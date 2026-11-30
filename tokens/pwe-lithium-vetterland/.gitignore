@@ -1,0 +1,9 @@
+node_modules/
+artifacts/
+cache/
+coverage/
+typechain-types/
+.env
+allocation.json
+scripts/args.js
+deployments/
