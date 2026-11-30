@@ -1,0 +1,25 @@
+{
+  "name": "bfpdating-token",
+  "version": "0.1.0",
+  "private": true,
+  "description": "BFPDating (BFPDATE) ERC-20 community token for Base",
+  "license": "MIT",
+  "scripts": {
+    "compile": "hardhat compile",
+    "test": "hardhat test",
+    "deploy:base-sepolia": "hardhat run scripts/deploy.js --network baseSepolia",
+    "deploy:base": "hardhat run scripts/deploy.js --network base",
+    "verify:base-sepolia": "hardhat verify --network baseSepolia --constructor-args scripts/args.js",
+    "verify:base": "hardhat verify --network base --constructor-args scripts/args.js"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-chai-matchers": "^2.0.8",
+    "@nomicfoundation/hardhat-ethers": "^3.0.8",
+    "@nomicfoundation/hardhat-verify": "^2.0.12",
+    "@openzeppelin/contracts": "5.1.0",
+    "chai": "^4.5.0",
+    "ethers": "^6.13.4",
+    "hardhat": "2.22.17",
+    "solc": "0.8.24"
+  }
+}
