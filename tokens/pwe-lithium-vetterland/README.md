@@ -3,6 +3,16 @@
 A fixed-supply ERC-20 meme token for **Base** (chain 8453), the companion to
 `tokens/pweni43-101/`. Same toolchain, same contract shape.
 
+## Purpose
+
+**Vetterland** is a project to raise funds for housing for military veterans.
+The longer-term plan is to support it with a lithium property, once that
+property's in-ground lithium is documented in an NI 43-101 technical report.
+No such report has been supplied yet, so this token makes no lithium resource,
+value or backing claim. How the token's sale proceeds would reach veterans'
+housing is not yet decided; see the charitable fundraising section of the
+compliance brief before launch.
+
 > PWELI is a community meme token. It is **not** backed by, redeemable for, or
 > a claim on any lithium resource, mineral property, company or other asset,
 > and it pays nothing. See [docs/COMPLIANCE-BRIEF.md](docs/COMPLIANCE-BRIEF.md).

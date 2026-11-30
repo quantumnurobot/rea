@@ -1,6 +1,6 @@
 # PWELI launch plan (draft)
 
-1. Confirm the name, ticker and what "vetterland" refers to.
+1. Confirm the name and ticker, and decide who receives proceeds for veterans' housing (see COMPLIANCE-BRIEF.md).
 2. Final allocation addresses in `allocation.json` (use a multisig such as Safe for the team and marketing wallets).
 3. Deploy to Base Sepolia, verify on BaseScan, test transfers, burn and permit.
 4. Deploy to Base mainnet and verify the source on BaseScan.
