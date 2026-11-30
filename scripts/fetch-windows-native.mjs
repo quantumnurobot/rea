@@ -11,7 +11,13 @@
 
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+} from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -35,35 +41,70 @@ if (files.every((file) => existsSync(join(target, file)))) {
   process.exit(0);
 }
 
-const { version } = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+const { version } = JSON.parse(
+  readFileSync(join(root, "package.json"), "utf8"),
+);
 // Work inside node_modules (git-ignored, already present after npm ci).
 const work = join(root, "node_modules", ".cache", "pakwone-rea-native");
 rmSync(work, { recursive: true, force: true });
 mkdirSync(work, { recursive: true });
 try {
-  process.stdout.write(`Windows helper: downloading rea-agents@${version} from npm...\n`);
+  process.stdout.write(
+    `Windows helper: downloading rea-agents@${version} from npm...\n`,
+  );
   // shell: true lets Windows run npm.cmd; quote the path in case it has spaces.
-  execFileSync("npm", ["pack", `rea-agents@${version}`, "--pack-destination", `"${work}"`, "--silent"], {
-    stdio: ["ignore", "ignore", "inherit"],
-    shell: true,
-  });
+  execFileSync(
+    "npm",
+    [
+      "pack",
+      `rea-agents@${version}`,
+      "--pack-destination",
+      `"${work}"`,
+      "--silent",
+    ],
+    {
+      stdio: ["ignore", "ignore", "inherit"],
+      shell: true,
+    },
+  );
   const tarball = join(work, `rea-agents-${version}.tgz`);
   if (!existsSync(tarball)) fail(`npm did not produce ${tarball}.`);
-  execFileSync("tar", ["-xzf", tarball, "-C", work, ...files.map((file) => `package/native/windows/build/${file}`)], {
-    stdio: ["ignore", "ignore", "inherit"],
-  });
+  execFileSync(
+    "tar",
+    [
+      "-xzf",
+      tarball,
+      "-C",
+      work,
+      ...files.map((file) => `package/native/windows/build/${file}`),
+    ],
+    {
+      stdio: ["ignore", "ignore", "inherit"],
+    },
+  );
 
   const extracted = join(work, "package", "native", "windows", "build");
-  const manifest = JSON.parse(readFileSync(join(extracted, "manifest.json"), "utf8"));
-  if (manifest.packageVersion !== version) fail(`manifest is for ${manifest.packageVersion}, expected ${version}.`);
-  if (manifest.platform !== "win32" || manifest.architecture !== "x64") fail("manifest is not for Windows x64.");
-  if (manifest.artifact !== "rea-windows-x64.node") fail(`unexpected artifact name ${manifest.artifact}.`);
-  const digest = createHash("sha256").update(readFileSync(join(extracted, manifest.artifact))).digest("hex");
-  if (digest !== manifest.artifactSha256) fail("artifact SHA-256 does not match its manifest.");
+  const manifest = JSON.parse(
+    readFileSync(join(extracted, "manifest.json"), "utf8"),
+  );
+  if (manifest.packageVersion !== version)
+    fail(`manifest is for ${manifest.packageVersion}, expected ${version}.`);
+  if (manifest.platform !== "win32" || manifest.architecture !== "x64")
+    fail("manifest is not for Windows x64.");
+  if (manifest.artifact !== "rea-windows-x64.node")
+    fail(`unexpected artifact name ${manifest.artifact}.`);
+  const digest = createHash("sha256")
+    .update(readFileSync(join(extracted, manifest.artifact)))
+    .digest("hex");
+  if (digest !== manifest.artifactSha256)
+    fail("artifact SHA-256 does not match its manifest.");
 
   mkdirSync(target, { recursive: true });
-  for (const file of files) copyFileSync(join(extracted, file), join(target, file));
-  process.stdout.write(`Windows helper: installed and verified (sha256 ${digest.slice(0, 12)}...).\n`);
+  for (const file of files)
+    copyFileSync(join(extracted, file), join(target, file));
+  process.stdout.write(
+    `Windows helper: installed and verified (sha256 ${digest.slice(0, 12)}...).\n`,
+  );
 } catch (cause) {
   fail(cause instanceof Error ? cause.message : String(cause));
 } finally {

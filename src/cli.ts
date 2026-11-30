@@ -99,7 +99,8 @@ export const createCli = (
   );
   const timedCli = Cli.create(PRODUCT_IDENTITY.cliBinary, {
     version: PRODUCT_IDENTITY.packageVersion,
-    description: "Pakwone REA: reverse engineer anything from your terminal or agent.",
+    description:
+      "Pakwone REA: reverse engineer anything from your terminal or agent.",
     globals: z.object({
       timings: z
         .boolean()
