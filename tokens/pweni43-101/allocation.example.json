@@ -1,10 +1,30 @@
 {
   "_note": "Copy to allocation.json and replace the placeholder addresses. Amounts are whole tokens and must add up to 43101000000.",
   "allocations": [
-    { "label": "Liquidity pool",            "address": "0x0000000000000000000000000000000000000001", "tokens": 21550500000 },
-    { "label": "Community and airdrops",    "address": "0x0000000000000000000000000000000000000002", "tokens": 8620200000 },
-    { "label": "Team (vesting contract)",   "address": "0x0000000000000000000000000000000000000003", "tokens": 4310100000 },
-    { "label": "Marketing and listings",    "address": "0x0000000000000000000000000000000000000004", "tokens": 4310100000 },
-    { "label": "Reserve (multisig)",        "address": "0x0000000000000000000000000000000000000005", "tokens": 4310100000 }
+    {
+      "label": "Liquidity pool",
+      "address": "0x0000000000000000000000000000000000000001",
+      "tokens": 21550500000
+    },
+    {
+      "label": "Community and airdrops",
+      "address": "0x0000000000000000000000000000000000000002",
+      "tokens": 8620200000
+    },
+    {
+      "label": "Team (vesting contract)",
+      "address": "0x0000000000000000000000000000000000000003",
+      "tokens": 4310100000
+    },
+    {
+      "label": "Marketing and listings",
+      "address": "0x0000000000000000000000000000000000000004",
+      "tokens": 4310100000
+    },
+    {
+      "label": "Reserve (multisig)",
+      "address": "0x0000000000000000000000000000000000000005",
+      "tokens": 4310100000
+    }
   ]
 }

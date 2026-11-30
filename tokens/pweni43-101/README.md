@@ -2,15 +2,15 @@
 
 A fixed-supply ERC-20 meme token for the Base network.
 
-| | |
-|---|---|
-| Name | PWENI43-101 |
-| Symbol | PWENI |
-| Decimals | 18 |
-| Total supply | 43,101,000,000, minted once at deployment |
-| Chain | Base (chain id 8453); Base Sepolia (84532) for testing |
-| Admin keys | None: no owner, no minting, no fees, no blacklist, no pause |
-| Extras | Holders can burn their own tokens; EIP-2612 `permit` for gasless approvals |
+|              |                                                                            |
+| ------------ | -------------------------------------------------------------------------- |
+| Name         | PWENI43-101                                                                |
+| Symbol       | PWENI                                                                      |
+| Decimals     | 18                                                                         |
+| Total supply | 43,101,000,000, minted once at deployment                                  |
+| Chain        | Base (chain id 8453); Base Sepolia (84532) for testing                     |
+| Admin keys   | None: no owner, no minting, no fees, no blacklist, no pause                |
+| Extras       | Holders can burn their own tokens; EIP-2612 `permit` for gasless approvals |
 
 PWENI is a community meme token. It is not backed by, and gives no claim on, any
 mineral, oil, gas, hydrogen or other asset. Read

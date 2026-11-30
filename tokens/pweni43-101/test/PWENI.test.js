@@ -6,7 +6,10 @@ const SUPPLY = ethers.parseEther("43101000000");
 describe("PWENI43-101", function () {
   async function deploy(split = [SUPPLY / 2n, SUPPLY / 2n]) {
     const [a, b, c] = await ethers.getSigners();
-    const token = await ethers.deployContract("PWENI", [[a.address, b.address], split]);
+    const token = await ethers.deployContract("PWENI", [
+      [a.address, b.address],
+      split,
+    ]);
     return { token, a, b, c };
   }
 
@@ -28,14 +31,21 @@ describe("PWENI43-101", function () {
   it("rejects allocations that do not add up to the total supply", async function () {
     const [a] = await ethers.getSigners();
     const f = await ethers.getContractFactory("PWENI");
-    await expect(f.deploy([a.address], [SUPPLY - 1n])).to.be.revertedWithCustomError(f, "AllocationTotalMismatch");
+    await expect(
+      f.deploy([a.address], [SUPPLY - 1n]),
+    ).to.be.revertedWithCustomError(f, "AllocationTotalMismatch");
   });
 
   it("rejects mismatched arrays and the zero address", async function () {
     const [a] = await ethers.getSigners();
     const f = await ethers.getContractFactory("PWENI");
-    await expect(f.deploy([a.address], [])).to.be.revertedWithCustomError(f, "LengthMismatch");
-    await expect(f.deploy([ethers.ZeroAddress], [SUPPLY])).to.be.revertedWithCustomError(f, "ZeroAddress");
+    await expect(f.deploy([a.address], [])).to.be.revertedWithCustomError(
+      f,
+      "LengthMismatch",
+    );
+    await expect(
+      f.deploy([ethers.ZeroAddress], [SUPPLY]),
+    ).to.be.revertedWithCustomError(f, "ZeroAddress");
   });
 
   it("transfers and burns, and burning lowers total supply", async function () {
@@ -58,15 +68,41 @@ describe("PWENI43-101", function () {
     const { token, a, c } = await deploy();
     const deadline = ethers.MaxUint256;
     const net = await ethers.provider.getNetwork();
-    const sig = ethers.Signature.from(await a.signTypedData(
-      { name: "PWENI43-101", version: "1", chainId: net.chainId, verifyingContract: await token.getAddress() },
-      { Permit: [
-        { name: "owner", type: "address" }, { name: "spender", type: "address" },
-        { name: "value", type: "uint256" }, { name: "nonce", type: "uint256" }, { name: "deadline", type: "uint256" },
-      ] },
-      { owner: a.address, spender: c.address, value: 500n, nonce: 0n, deadline }
-    ));
-    await token.permit(a.address, c.address, 500n, deadline, sig.v, sig.r, sig.s);
+    const sig = ethers.Signature.from(
+      await a.signTypedData(
+        {
+          name: "PWENI43-101",
+          version: "1",
+          chainId: net.chainId,
+          verifyingContract: await token.getAddress(),
+        },
+        {
+          Permit: [
+            { name: "owner", type: "address" },
+            { name: "spender", type: "address" },
+            { name: "value", type: "uint256" },
+            { name: "nonce", type: "uint256" },
+            { name: "deadline", type: "uint256" },
+          ],
+        },
+        {
+          owner: a.address,
+          spender: c.address,
+          value: 500n,
+          nonce: 0n,
+          deadline,
+        },
+      ),
+    );
+    await token.permit(
+      a.address,
+      c.address,
+      500n,
+      deadline,
+      sig.v,
+      sig.r,
+      sig.s,
+    );
     expect(await token.allowance(a.address, c.address)).to.equal(500n);
   });
 });

@@ -10,13 +10,13 @@
 
 ## Allocation (proposed)
 
-| Bucket | Share | Tokens | Wallet and lock-up |
-|---|---:|---:|---|
-| Liquidity pool | 50% | 21,550,500,000 | Paired with ETH on a Base DEX; LP tokens locked for at least 12 months |
-| Community and airdrops | 20% | 8,620,200,000 | Safe multisig; released in announced rounds |
-| Team | 10% | 4,310,100,000 | OpenZeppelin `VestingWallet`: 6-month cliff, then 18 months linear |
-| Marketing and listings | 10% | 4,310,100,000 | Safe multisig; spend published monthly |
-| Reserve | 10% | 4,310,100,000 | Safe multisig (e.g. 3-of-5); time-locked |
+| Bucket                 | Share |         Tokens | Wallet and lock-up                                                     |
+| ---------------------- | ----: | -------------: | ---------------------------------------------------------------------- |
+| Liquidity pool         |   50% | 21,550,500,000 | Paired with ETH on a Base DEX; LP tokens locked for at least 12 months |
+| Community and airdrops |   20% |  8,620,200,000 | Safe multisig; released in announced rounds                            |
+| Team                   |   10% |  4,310,100,000 | OpenZeppelin `VestingWallet`: 6-month cliff, then 18 months linear     |
+| Marketing and listings |   10% |  4,310,100,000 | Safe multisig; spend published monthly                                 |
+| Reserve                |   10% |  4,310,100,000 | Safe multisig (e.g. 3-of-5); time-locked                               |
 
 The split lives in `allocation.json` at deploy time, so it can change before
 launch without touching the contract. `allocation.example.json` has these numbers.
