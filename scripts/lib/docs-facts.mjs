@@ -132,10 +132,12 @@ export const documentationFactIssues = async (root, catalog) => {
       );
     }
   }
+  // Pakwone REA keeps its own short README.md; the translations follow the
+  // upstream English README, which the fork keeps as UPSTREAM_README.md.
   const canonicalLinks = readmeLinkTargets(
     root,
-    "README.md",
-    readmes.get("README.md") ?? "",
+    "UPSTREAM_README.md",
+    await readFile(join(root, "UPSTREAM_README.md"), "utf8"),
   );
   const languageInventory = JSON.parse(
     await readFile(join(root, "website/locales/languages.json"), "utf8"),
@@ -154,7 +156,9 @@ export const documentationFactIssues = async (root, catalog) => {
         ),
       ) !== JSON.stringify(canonicalLinks)
     )
-      issues.push(`${path}: documentation links differ from README.md`);
+      issues.push(
+        `${path}: documentation links differ from UPSTREAM_README.md`,
+      );
 
   const installationPath = "docs/installation.md";
   const installation = await readFile(join(root, installationPath), "utf8");

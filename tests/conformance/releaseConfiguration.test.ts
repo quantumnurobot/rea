@@ -153,8 +153,8 @@ describe("release configuration", () => {
     };
 
     expect(packageJson).toMatchObject({
-      name: "rea-agents",
-      mcpName: "io.github.morluto/rea",
+      name: "pakwone-rea",
+      mcpName: "io.github.quantumnurobot/rea",
     });
     expect(serverJson).toMatchObject({
       name: packageJson.mcpName,

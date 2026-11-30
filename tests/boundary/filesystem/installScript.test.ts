@@ -37,7 +37,7 @@ const createFixture = async (): Promise<Fixture> => {
   await Promise.all([
     executable(
       join(bin, "uname"),
-      '#!/bin/sh\nprintf \'%s\\n\' "${FAKE_PLATFORM:-Linux}"\n',
+      "#!/bin/sh\nprintf '%s\\n' \"${FAKE_PLATFORM:-Linux}\"\n",
     ),
     executable(
       join(bin, "node"),
@@ -117,15 +117,18 @@ describe("Pakwone REA installer Node.js admission", { timeout: 20_000 }, () => {
     "26.0.0",
     "26.12.0",
     "26.12.1-rc.1",
-  ])("rejects unsupported Node %s before touching git or npm", async (version) => {
-    const fixture = await createFixture();
-    await expect(
-      run(fixture, [], { FAKE_NODE_VERSION: version }),
-    ).rejects.toMatchObject({
-      stderr: expect.stringContaining(`Node.js ${version} is too old`),
-    });
-    expect(await calls(fixture)).toBe("");
-  });
+  ])(
+    "rejects unsupported Node %s before touching git or npm",
+    async (version) => {
+      const fixture = await createFixture();
+      await expect(
+        run(fixture, [], { FAKE_NODE_VERSION: version }),
+      ).rejects.toMatchObject({
+        stderr: expect.stringContaining(`Node.js ${version} is too old`),
+      });
+      expect(await calls(fixture)).toBe("");
+    },
+  );
 });
 
 describe("Pakwone REA installer", { timeout: 20_000 }, () => {
@@ -146,9 +149,12 @@ describe("Pakwone REA installer", { timeout: 20_000 }, () => {
     expect(log).toContain(
       `git clone --quiet --branch main https://github.com/quantumnurobot/rea.git ${target}`,
     );
-    const order = ["npm ci", "npm run build", "npm install --global", "node scripts/rea.mjs --version"].map(
-      (call) => log.indexOf(call),
-    );
+    const order = [
+      "npm ci",
+      "npm run build",
+      "npm install --global",
+      "node scripts/rea.mjs --version",
+    ].map((call) => log.indexOf(call));
     expect(order.every((index) => index >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(log).not.toMatch(/rea-agents|morluto/);
@@ -171,7 +177,9 @@ describe("Pakwone REA installer", { timeout: 20_000 }, () => {
     const log = await calls(fixture);
     expect(log).not.toContain("git clone");
     expect(log).toContain(`git -C ${target} fetch --quiet origin main`);
-    expect(log).toContain(`git -C ${target} merge --quiet --ff-only origin/main`);
+    expect(log).toContain(
+      `git -C ${target} merge --quiet --ff-only origin/main`,
+    );
   });
 
   it("refuses a target folder that is not a checkout", async () => {
@@ -224,16 +232,21 @@ describe("Pakwone REA installer", { timeout: 20_000 }, () => {
   it("runs nothing when a piped download is truncated", async () => {
     const fixture = await createFixture();
     const source = await readFile(SCRIPT, "utf8");
-    const cut = source.slice(0, source.indexOf('main "$@"') + 'main "$@"'.length);
-    const result = await new Promise<{ code: number | null }>((resolve, reject) => {
-      const child = spawn("/bin/bash", ["-s"], {
-        env: environment(fixture),
-        stdio: ["pipe", "ignore", "ignore"],
-      });
-      child.on("error", reject);
-      child.on("close", (code) => resolve({ code }));
-      child.stdin.end(cut);
-    });
+    const cut = source.slice(
+      0,
+      source.indexOf('main "$@"') + 'main "$@"'.length,
+    );
+    const result = await new Promise<{ code: number | null }>(
+      (resolve, reject) => {
+        const child = spawn("/bin/bash", ["-s"], {
+          env: environment(fixture),
+          stdio: ["pipe", "ignore", "ignore"],
+        });
+        child.on("error", reject);
+        child.on("close", (code) => resolve({ code }));
+        child.stdin.end(cut);
+      },
+    );
     expect(result.code).not.toBe(0);
     expect(await calls(fixture)).toBe("");
   });
