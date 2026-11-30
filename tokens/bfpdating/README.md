@@ -1,4 +1,4 @@
-# PWEDate (PWEDATE)
+# BFPDating (BFPDATE)
 
 A fixed-supply ERC-20 community token for **Base** (chain 8453), the dating-app
 sibling of `tokens/pweni43-101/` and `tokens/pwe-lithium-vetterland/`. Same
@@ -6,24 +6,23 @@ toolchain, same contract shape.
 
 ## Purpose
 
-PWEDate is a dating app concept built around trust: verified profiles first,
-and later an **optional, opt-in EEG "recognition check"** that two matched
-people can choose to take together. The design is in
+BFPDating is a dating app concept built around trust: verified profiles first,
+and later an **optional, opt-in Brain Fingerprinting session** that two
+matched people can choose to take together. The design is in
 [docs/APP-CONCEPT.md](docs/APP-CONCEPT.md). The token is the app's community
 token. It is not needed to use the app, unlocks no feature, and stores no
 personal or brain data.
 
-> The EEG feature is inspired by published P300 concealed-information research,
-> including Dr. Lawrence A. Farwell's work. "Brain Fingerprinting" is Dr.
-> Farwell's trademark. PWEDate is not affiliated with or endorsed by him, his
-> companies or any government agency, and does not use that name in its
-> product or marketing unless a license is signed. See
+> BFPDating is a joint venture with Dr. Lawrence A. Farwell, the neuroscientist
+> who invented Brain Fingerprinting, a P300-based EEG method. "Brain
+> Fingerprinting" is Dr. Farwell's trademark, used under the joint venture. The
+> token is not endorsed by any government agency. See
 > [docs/COMPLIANCE-BRIEF.md](docs/COMPLIANCE-BRIEF.md).
 
 | Item         | Value                                                   |
 | ------------ | ------------------------------------------------------- |
-| Name         | `PWEDate` (placeholder until confirmed)                 |
-| Symbol       | `PWEDATE` (placeholder until confirmed)                 |
+| Name         | `BFPDating`                                             |
+| Symbol       | `BFPDATE`                                               |
 | Decimals     | 18                                                      |
 | Total supply | 300,000,000 (a nod to the P300 brain wave)              |
 | Minting      | Once, in the constructor. No owner, no further minting. |
@@ -32,7 +31,7 @@ personal or brain data.
 ## Setup
 
 ```bash
-cd tokens/pwedate
+cd tokens/bfpdating
 npm install --legacy-peer-deps
 npx hardhat test
 ```

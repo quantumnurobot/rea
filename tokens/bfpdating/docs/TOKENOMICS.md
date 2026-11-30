@@ -1,6 +1,6 @@
-# PWEDATE tokenomics (draft)
+# BFPDATE tokenomics (draft)
 
-Total supply: **300,000,000 PWEDATE**, all minted at deployment. The split below is the example in `allocation.example.json`; change it before launch.
+Total supply: **300,000,000 BFPDATE**, all minted at deployment. The split below is the example in `allocation.example.json`; change it before launch.
 
 | Bucket                                | Share | Tokens      |
 | ------------------------------------- | ----- | ----------- |

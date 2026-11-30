@@ -1,8 +1,8 @@
 {
-  "name": "pwedate-token",
+  "name": "bfpdating-token",
   "version": "0.1.0",
   "private": true,
-  "description": "PWEDate (PWEDATE) ERC-20 community token for Base",
+  "description": "BFPDating (BFPDATE) ERC-20 community token for Base",
   "license": "MIT",
   "scripts": {
     "compile": "hardhat compile",

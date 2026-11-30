@@ -3,16 +3,16 @@ const { ethers } = require("hardhat");
 
 const TOTAL = ethers.parseUnits("300000000", 18);
 
-describe("PWEDate", function () {
+describe("BFPDating", function () {
   let a, b, c;
   beforeEach(async () => {
     [a, b, c] = await ethers.getSigners();
   });
 
   it("has the right name, symbol, decimals and supply", async () => {
-    const t = await ethers.deployContract("PWEDate", [[a.address], [TOTAL]]);
-    expect(await t.name()).to.equal("PWEDate");
-    expect(await t.symbol()).to.equal("PWEDATE");
+    const t = await ethers.deployContract("BFPDating", [[a.address], [TOTAL]]);
+    expect(await t.name()).to.equal("BFPDating");
+    expect(await t.symbol()).to.equal("BFPDATE");
     expect(await t.decimals()).to.equal(18n);
     expect(await t.totalSupply()).to.equal(TOTAL);
     expect(await t.TOTAL_SUPPLY()).to.equal(TOTAL);
@@ -21,7 +21,7 @@ describe("PWEDate", function () {
 
   it("splits the supply across several recipients", async () => {
     const x = TOTAL / 4n;
-    const t = await ethers.deployContract("PWEDate", [
+    const t = await ethers.deployContract("BFPDating", [
       [a.address, b.address],
       [x, TOTAL - x],
     ]);
@@ -30,7 +30,7 @@ describe("PWEDate", function () {
   });
 
   it("rejects mismatched or empty arrays", async () => {
-    const F = await ethers.getContractFactory("PWEDate");
+    const F = await ethers.getContractFactory("BFPDating");
     await expect(
       F.deploy([a.address, b.address], [TOTAL]),
     ).to.be.revertedWithCustomError(F, "LengthMismatch");
@@ -41,21 +41,21 @@ describe("PWEDate", function () {
   });
 
   it("rejects the zero address", async () => {
-    const F = await ethers.getContractFactory("PWEDate");
+    const F = await ethers.getContractFactory("BFPDating");
     await expect(
       F.deploy([ethers.ZeroAddress], [TOTAL]),
     ).to.be.revertedWithCustomError(F, "ZeroAddress");
   });
 
   it("rejects allocations that do not sum to the total", async () => {
-    const F = await ethers.getContractFactory("PWEDate");
+    const F = await ethers.getContractFactory("BFPDating");
     await expect(F.deploy([a.address], [TOTAL - 1n]))
       .to.be.revertedWithCustomError(F, "AllocationTotalMismatch")
       .withArgs(TOTAL, TOTAL - 1n);
   });
 
   it("transfers and burns, and has no mint function", async () => {
-    const t = await ethers.deployContract("PWEDate", [[a.address], [TOTAL]]);
+    const t = await ethers.deployContract("BFPDating", [[a.address], [TOTAL]]);
     await t.transfer(b.address, 100n);
     expect(await t.balanceOf(b.address)).to.equal(100n);
     await t.connect(b).burn(40n);
@@ -65,13 +65,13 @@ describe("PWEDate", function () {
   });
 
   it("supports EIP-2612 permit", async () => {
-    const t = await ethers.deployContract("PWEDate", [[a.address], [TOTAL]]);
+    const t = await ethers.deployContract("BFPDating", [[a.address], [TOTAL]]);
     const { chainId } = await ethers.provider.getNetwork();
     const deadline = BigInt(Math.floor(Date.now() / 1000) + 3600);
     const value = 500n;
     const sig = await a.signTypedData(
       {
-        name: "PWEDate",
+        name: "BFPDating",
         version: "1",
         chainId,
         verifyingContract: await t.getAddress(),

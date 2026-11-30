@@ -23,15 +23,15 @@ async function main() {
 
   const [deployer] = await hre.ethers.getSigners();
   console.log(
-    `Deploying PWEDate to ${hre.network.name} from ${deployer.address}`,
+    `Deploying BFPDating to ${hre.network.name} from ${deployer.address}`,
   );
-  const token = await hre.ethers.deployContract("PWEDate", [
+  const token = await hre.ethers.deployContract("BFPDating", [
     recipients,
     amounts,
   ]);
   await token.waitForDeployment();
   const address = await token.getAddress();
-  console.log(`PWEDate deployed at ${address}`);
+  console.log(`BFPDating deployed at ${address}`);
 
   fs.writeFileSync(
     path.join(__dirname, "args.js"),
