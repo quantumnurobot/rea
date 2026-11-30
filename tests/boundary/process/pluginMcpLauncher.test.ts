@@ -20,7 +20,7 @@ const pluginFixture = async (runtime: string) => {
   await copyFile(launcher, entry);
   await writeFile(
     join(root, "package.json"),
-    JSON.stringify({ name: "rea-agents", version: "6.8.0", type: "module" }),
+    JSON.stringify({ name: "pakwone-rea", version: "6.8.0", type: "module" }),
   );
   await writeFile(join(root, "dist/mcp/main.js"), "");
   await writeFile(join(root, "scripts/rea.mjs"), runtime);
@@ -92,7 +92,7 @@ it.each([["latest"], ["6.8.0&echo wrong"], ["6.8.0", "extra"], []])(
     expect(await closed).toEqual({
       code: 1,
       stdout: "",
-      stderr: "REA plugin requires one exact rea-agents@VERSION pin.\n",
+      stderr: "REA plugin requires one exact pakwone-rea@VERSION pin.\n",
     });
   },
 );
@@ -107,7 +107,7 @@ it("rejects a mismatched runtime instead of downloading another package", async 
     code: 1,
     stdout: "",
     stderr:
-      "REA plugin version pin does not match its installed rea-agents package; reinstall the plugin.\n",
+      "REA plugin version pin does not match its installed pakwone-rea package; reinstall the plugin.\n",
   });
 });
 

@@ -11,17 +11,17 @@ try {
     extra.length !== 0 ||
     !/^\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?$/u.test(version ?? "")
   )
-    throw new Error("requires one exact rea-agents@VERSION pin");
+    throw new Error("requires one exact pakwone-rea@VERSION pin");
 
   const bundledPackage = JSON.parse(
     await readFile(new URL("../package.json", import.meta.url), "utf8"),
   );
   if (
-    bundledPackage.name !== "rea-agents" ||
+    bundledPackage.name !== "pakwone-rea" ||
     bundledPackage.version !== version
   )
     throw new Error(
-      "version pin does not match its installed rea-agents package; reinstall the plugin",
+      "version pin does not match its installed pakwone-rea package; reinstall the plugin",
     );
 
   await access(new URL("../dist/mcp/main.js", import.meta.url)).catch(
