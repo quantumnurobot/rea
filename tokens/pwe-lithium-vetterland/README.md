@@ -7,14 +7,14 @@ A fixed-supply ERC-20 meme token for **Base** (chain 8453), the companion to
 > a claim on any lithium resource, mineral property, company or other asset,
 > and it pays nothing. See [docs/COMPLIANCE-BRIEF.md](docs/COMPLIANCE-BRIEF.md).
 
-| Item | Value |
-| --- | --- |
-| Name | `PWE-Lithium_vetterland` |
-| Symbol | `PWELI` (placeholder until confirmed) |
-| Decimals | 18 |
+| Item         | Value                                                   |
+| ------------ | ------------------------------------------------------- |
+| Name         | `PWE-Lithium_vetterland`                                |
+| Symbol       | `PWELI` (placeholder until confirmed)                   |
+| Decimals     | 18                                                      |
 | Total supply | 6,941,000,000 (a nod to lithium's atomic weight, 6.941) |
-| Minting | Once, in the constructor. No owner, no further minting. |
-| Extras | Burnable, EIP-2612 permit. No fees, pause or blacklist. |
+| Minting      | Once, in the constructor. No owner, no further minting. |
+| Extras       | Burnable, EIP-2612 permit. No fees, pause or blacklist. |
 
 ## Setup
 

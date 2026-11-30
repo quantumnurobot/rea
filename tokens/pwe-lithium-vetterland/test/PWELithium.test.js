@@ -21,20 +21,30 @@ describe("PWELithium", function () {
 
   it("splits the supply across several recipients", async () => {
     const x = TOTAL / 4n;
-    const t = await ethers.deployContract("PWELithium", [[a.address, b.address], [x, TOTAL - x]]);
+    const t = await ethers.deployContract("PWELithium", [
+      [a.address, b.address],
+      [x, TOTAL - x],
+    ]);
     expect(await t.balanceOf(a.address)).to.equal(x);
     expect(await t.balanceOf(b.address)).to.equal(TOTAL - x);
   });
 
   it("rejects mismatched or empty arrays", async () => {
     const F = await ethers.getContractFactory("PWELithium");
-    await expect(F.deploy([a.address, b.address], [TOTAL])).to.be.revertedWithCustomError(F, "LengthMismatch");
-    await expect(F.deploy([], [])).to.be.revertedWithCustomError(F, "LengthMismatch");
+    await expect(
+      F.deploy([a.address, b.address], [TOTAL]),
+    ).to.be.revertedWithCustomError(F, "LengthMismatch");
+    await expect(F.deploy([], [])).to.be.revertedWithCustomError(
+      F,
+      "LengthMismatch",
+    );
   });
 
   it("rejects the zero address", async () => {
     const F = await ethers.getContractFactory("PWELithium");
-    await expect(F.deploy([ethers.ZeroAddress], [TOTAL])).to.be.revertedWithCustomError(F, "ZeroAddress");
+    await expect(
+      F.deploy([ethers.ZeroAddress], [TOTAL]),
+    ).to.be.revertedWithCustomError(F, "ZeroAddress");
   });
 
   it("rejects allocations that do not sum to the total", async () => {
@@ -60,12 +70,22 @@ describe("PWELithium", function () {
     const deadline = BigInt(Math.floor(Date.now() / 1000) + 3600);
     const value = 500n;
     const sig = await a.signTypedData(
-      { name: "PWE-Lithium_vetterland", version: "1", chainId, verifyingContract: await t.getAddress() },
-      { Permit: [
-        { name: "owner", type: "address" }, { name: "spender", type: "address" },
-        { name: "value", type: "uint256" }, { name: "nonce", type: "uint256" }, { name: "deadline", type: "uint256" },
-      ] },
-      { owner: a.address, spender: c.address, value, nonce: 0n, deadline }
+      {
+        name: "PWE-Lithium_vetterland",
+        version: "1",
+        chainId,
+        verifyingContract: await t.getAddress(),
+      },
+      {
+        Permit: [
+          { name: "owner", type: "address" },
+          { name: "spender", type: "address" },
+          { name: "value", type: "uint256" },
+          { name: "nonce", type: "uint256" },
+          { name: "deadline", type: "uint256" },
+        ],
+      },
+      { owner: a.address, spender: c.address, value, nonce: 0n, deadline },
     );
     const { v, r, s } = ethers.Signature.from(sig);
     await t.permit(a.address, c.address, value, deadline, v, r, s);

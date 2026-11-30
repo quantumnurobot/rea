@@ -1,9 +1,25 @@
 {
   "_comment": "Copy to allocation.json and replace the addresses. Amounts are whole tokens and must sum to 6941000000.",
   "allocations": [
-    { "label": "Liquidity pool", "address": "0x0000000000000000000000000000000000000001", "amount": "4164600000" },
-    { "label": "Community and airdrops", "address": "0x0000000000000000000000000000000000000002", "amount": "1388200000" },
-    { "label": "Team (to be locked)", "address": "0x0000000000000000000000000000000000000003", "amount": "694100000" },
-    { "label": "Marketing and listings", "address": "0x0000000000000000000000000000000000000004", "amount": "694100000" }
+    {
+      "label": "Liquidity pool",
+      "address": "0x0000000000000000000000000000000000000001",
+      "amount": "4164600000"
+    },
+    {
+      "label": "Community and airdrops",
+      "address": "0x0000000000000000000000000000000000000002",
+      "amount": "1388200000"
+    },
+    {
+      "label": "Team (to be locked)",
+      "address": "0x0000000000000000000000000000000000000003",
+      "amount": "694100000"
+    },
+    {
+      "label": "Marketing and listings",
+      "address": "0x0000000000000000000000000000000000000004",
+      "amount": "694100000"
+    }
   ]
 }
