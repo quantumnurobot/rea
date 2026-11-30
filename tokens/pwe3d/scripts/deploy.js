@@ -25,10 +25,7 @@ async function main() {
   console.log(
     `Deploying PWE3D to ${hre.network.name} from ${deployer.address}`,
   );
-  const token = await hre.ethers.deployContract("PWE3D", [
-    recipients,
-    amounts,
-  ]);
+  const token = await hre.ethers.deployContract("PWE3D", [recipients, amounts]);
   await token.waitForDeployment();
   const address = await token.getAddress();
   console.log(`PWE3D deployed at ${address}`);
