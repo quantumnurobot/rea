@@ -1,0 +1,1 @@
+ccxt>=4.0  # optional: crypto, meme coin and perpetual connectors

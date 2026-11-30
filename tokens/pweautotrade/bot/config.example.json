@@ -1,0 +1,58 @@
+{
+  "_readme": "Copy to config.json. Paper mode is the default: connectors supply prices and orders fill in a local simulated account. See README.md before changing mode to live.",
+  "mode": "paper",
+  "starting_cash": 10000,
+  "fee_bps": 10,
+  "slippage_bps": 5,
+  "poll_seconds": 60,
+  "state_dir": "state",
+  "connectors": {
+    "crypto": {
+      "type": "ccxt",
+      "exchange": "kraken",
+      "market_type": "spot",
+      "quote_currency": "USD"
+    },
+    "fx": { "type": "oanda", "environment": "practice" }
+  },
+  "markets": [
+    {
+      "symbol": "BTC/USD",
+      "connector": "crypto",
+      "asset_class": "crypto",
+      "timeframe": "1h",
+      "strategy": "sma_cross",
+      "params": { "fast": 10, "slow": 30 },
+      "allow_short": false,
+      "position_fraction": 0.1
+    },
+    {
+      "symbol": "DOGE/USD",
+      "connector": "crypto",
+      "asset_class": "meme",
+      "timeframe": "1h",
+      "strategy": "donchian_breakout",
+      "params": { "entry": 20, "exit": 10 },
+      "allow_short": false,
+      "position_fraction": 0.02
+    },
+    {
+      "symbol": "EUR_USD",
+      "connector": "fx",
+      "asset_class": "forex",
+      "timeframe": "1h",
+      "strategy": "rsi_reversion",
+      "params": { "period": 14, "low": 30, "high": 70 },
+      "allow_short": true,
+      "position_fraction": 0.1,
+      "qty_step": 1
+    }
+  ],
+  "risk": {
+    "max_notional_per_symbol": 2000,
+    "max_daily_loss_pct": 3,
+    "max_orders_per_day": 20,
+    "kill_switch_file": "state/STOP"
+  },
+  "live": { "enabled": false }
+}
