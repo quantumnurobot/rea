@@ -1,0 +1,15 @@
+{
+  "name": "pwe-terminal",
+  "private": true,
+  "version": "0.1.0",
+  "description": "PWE Terminal: a self-custody meme coin trading terminal for Base",
+  "type": "module",
+  "scripts": {
+    "start": "node serve.mjs",
+    "test": "node --test test/unit.test.mjs",
+    "test:browser": "node test/smoke.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

@@ -1,0 +1,361 @@
+// Browser smoke test: runs the real page in headless Chromium with the market
+// data, swap API, RPC and wallet replaced by local fakes, then walks through
+// browse -> select -> connect -> quote -> buy. Usage: node test/smoke.mjs [screenshot.png]
+import { createRequire } from "node:module";
+// require() so a globally installed Playwright (NODE_PATH) also works.
+const { chromium } = createRequire(import.meta.url)("playwright");
+import assert from "node:assert/strict";
+import { startServer } from "../serve.mjs";
+
+const WETH = "0x4200000000000000000000000000000000000006";
+const ROUTER = "0x6131b5fae19ea4f9d964eac0408e4408b66337b5";
+const ACCOUNT = "0xabcabcabcabcabcabcabcabcabcabcabcabcabca";
+const now = Date.now();
+const hex40 = (n) => "0x" + n.toString(16).padStart(40, "0");
+
+function pool(i, { evil = false, wethBase = false } = {}) {
+  const tokenAddr = hex40(0x1000 + i);
+  const tokenId = `base_${tokenAddr}`;
+  const wethId = `base_${WETH}`;
+  return {
+    data: {
+      id: `base_${hex40(0x9000 + i)}`,
+      type: "pool",
+      attributes: {
+        address: hex40(0x9000 + i),
+        name: `TKN${i} / WETH`,
+        base_token_price_usd: wethBase ? "3500" : String(0.0000012 * (i + 1)),
+        quote_token_price_usd: wethBase ? String(0.0000012 * (i + 1)) : "3500",
+        pool_created_at: new Date(now - (i + 1) * 7 * 60_000).toISOString(),
+        fdv_usd: String(50_000 * (i + 1)),
+        market_cap_usd: null,
+        reserve_in_usd: String(5_000 * (i + 1)),
+        price_change_percentage: {
+          m5: String(i % 2 ? -3.2 : 8.4),
+          h1: "21.5",
+          h6: "40",
+          h24: "120",
+        },
+        transactions: {
+          m5: { buys: 3, sells: 1 },
+          h1: { buys: 30, sells: 12 },
+          h24: { buys: 90, sells: 40 },
+        },
+        volume_usd: { m5: "800", h1: "12000", h6: "30000", h24: "90000" },
+      },
+      relationships: {
+        base_token: { data: { id: wethBase ? wethId : tokenId } },
+        quote_token: { data: { id: wethBase ? tokenId : wethId } },
+        dex: { data: { id: "uniswap-v3-base" } },
+      },
+    },
+    included: [
+      {
+        id: tokenId,
+        type: "token",
+        attributes: {
+          address: tokenAddr,
+          symbol: evil ? "<b>X" : `TKN${i}`,
+          name: evil ? '<img src=x onerror="window.__xss=1">' : `Token ${i}`,
+          image_url: "missing.png",
+        },
+      },
+      {
+        id: wethId,
+        type: "token",
+        attributes: {
+          address: WETH,
+          symbol: "WETH",
+          name: "Wrapped Ether",
+          image_url: "missing.png",
+        },
+      },
+    ],
+  };
+}
+
+const pools = [
+  pool(0),
+  pool(1, { evil: true }),
+  pool(2, { wethBase: true }),
+  pool(3),
+];
+const list = {
+  data: pools.map((p) => p.data),
+  included: pools.flatMap((p) => p.included),
+};
+
+function geckoResponse(url) {
+  const u = new URL(url);
+  const path = u.pathname.replace("/api/v2", "");
+  if (
+    path.endsWith("/new_pools") ||
+    path.endsWith("/trending_pools") ||
+    path.startsWith("/search/")
+  )
+    return list;
+  if (/\/pools\/0x[0-9a-f]{40}\/ohlcv\//.test(path)) {
+    const rows = Array.from({ length: 120 }, (_, k) => {
+      const t = Math.floor(now / 1000) - (120 - k) * 300;
+      const o = 0.000001 + k * 1e-8;
+      return [t, o, o * 1.05, o * 0.97, o * 1.02, 1000 + k * 10];
+    }).reverse();
+    return { data: { attributes: { ohlcv_list: rows } } };
+  }
+  if (/\/pools\/0x[0-9a-f]{40}\/trades$/.test(path)) {
+    const p = pools[0].data.attributes;
+    return {
+      data: Array.from({ length: 5 }, (_, k) => ({
+        attributes: {
+          block_timestamp: new Date(now - k * 30_000).toISOString(),
+          kind: k % 2 ? "sell" : "buy",
+          volume_in_usd: String(100 + k),
+          from_token_amount: "0.03",
+          to_token_amount: "25000",
+          to_token_address: k % 2 ? WETH : hex40(0x1000),
+          tx_from_address: ACCOUNT,
+          tx_hash: "0x" + "ab".repeat(32),
+          pool: p.address,
+        },
+      })),
+    };
+  }
+  const single = path.match(/\/pools\/(0x[0-9a-f]{40})$/);
+  if (single)
+    return (
+      pools.find((p) => p.data.attributes.address === single[1]) || {
+        data: null,
+      }
+    );
+  if (path.includes("/token_price/"))
+    return { data: { attributes: { token_prices: { [WETH]: "3500" } } } };
+  if (path.includes("/tokens/")) return list;
+  return { data: [] };
+}
+
+const sent = [];
+async function main() {
+  const shot = process.argv[2];
+  const server = await startServer(0);
+  const { port } = server.address();
+  const browser = await chromium.launch();
+  const page = await browser.newPage({
+    viewport: { width: 1600, height: 1000 },
+    deviceScaleFactor: shot ? 2 : 1,
+  });
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+
+  await page.route("https://api.geckoterminal.com/**", (r) =>
+    r.fulfill({ json: geckoResponse(r.request().url()) }),
+  );
+  await page.route("https://aggregator-api.kyberswap.com/**", async (r) => {
+    const req = r.request();
+    if (req.url().includes("/route/build")) {
+      const body = JSON.parse(req.postData());
+      assert.equal(body.sender, ACCOUNT);
+      assert.equal(body.slippageTolerance, 100);
+      return r.fulfill({
+        json: {
+          code: 0,
+          data: {
+            amountIn: body.routeSummary.amountIn,
+            routerAddress: ROUTER,
+            data: "0xdeadbeef",
+            transactionValue: body.routeSummary.amountIn,
+          },
+        },
+      });
+    }
+    const u = new URL(req.url());
+    return r.fulfill({
+      json: {
+        code: 0,
+        data: {
+          routerAddress: ROUTER,
+          routeSummary: {
+            tokenIn: u.searchParams.get("tokenIn"),
+            tokenOut: u.searchParams.get("tokenOut"),
+            amountIn: u.searchParams.get("amountIn"),
+            amountOut: "28000000000000000000000",
+            amountInUsd: "35",
+            amountOutUsd: "34.3",
+            gasUsd: "0.02",
+          },
+        },
+      },
+    });
+  });
+  // Fake public RPC (used before a wallet connects).
+  await page.route("https://mainnet.base.org/**", (r) =>
+    r.fulfill({
+      json: {
+        jsonrpc: "2.0",
+        id: 1,
+        result: "0x" + (18).toString(16).padStart(64, "0"),
+      },
+    }),
+  );
+
+  // Fake EIP-1193 wallet announced through EIP-6963.
+  await page.exposeFunction("__walletSent", (tx) => sent.push(tx));
+  await page.addInitScript(
+    ({ ACCOUNT }) => {
+      const provider = {
+        chainId: "0x1",
+        async request({ method, params }) {
+          switch (method) {
+            case "eth_requestAccounts":
+            case "eth_accounts":
+              return [ACCOUNT];
+            case "eth_chainId":
+              return this.chainId;
+            case "wallet_switchEthereumChain":
+              this.chainId = params[0].chainId;
+              (this.handlers.chainChanged || []).forEach((h) =>
+                h(this.chainId),
+              );
+              return null;
+            case "eth_getBalance":
+              return "0x" + (5n * 10n ** 17n).toString(16);
+            case "eth_call":
+              return params[0].data.startsWith("0x313ce567")
+                ? "0x" + "12".padStart(64, "0")
+                : "0x" + "0".padStart(64, "0");
+            case "eth_sendTransaction":
+              window.__walletSent(params[0]);
+              return "0x" + "cd".repeat(32);
+            case "eth_getTransactionReceipt":
+              return { status: "0x1" };
+            default:
+              throw new Error("unsupported " + method);
+          }
+        },
+        handlers: {},
+        on(ev, h) {
+          (this.handlers[ev] ||= []).push(h);
+        },
+      };
+      window.addEventListener("eip6963:requestProvider", () =>
+        window.dispatchEvent(
+          new CustomEvent("eip6963:announceProvider", {
+            detail: {
+              info: { uuid: "test", name: "Test Wallet", icon: "" },
+              provider,
+            },
+          }),
+        ),
+      );
+    },
+    { ACCOUNT },
+  );
+
+  await page.goto(`http://127.0.0.1:${port}/`);
+  await page.waitForSelector("#feed-list .row");
+  assert.equal(
+    await page.locator("#feed-list .row").count(),
+    4,
+    "feed shows 4 pairs",
+  );
+  assert.equal(
+    await page.evaluate(() => window.__xss),
+    undefined,
+    "token name HTML is not executed",
+  );
+  assert.match(
+    await page.locator("#feed-list .row").nth(1).innerText(),
+    /<b>X/,
+    "evil symbol shown as text",
+  );
+  // WETH-based pool is flipped so the meme coin is shown.
+  assert.match(
+    await page.locator("#feed-list .row").nth(2).innerText(),
+    /TKN2/,
+  );
+
+  await page.locator("#feed-list .row").first().click();
+  await page.waitForSelector(".th-main h2");
+  assert.match(await page.locator(".th-main h2").innerText(), /TKN0/);
+  await page.waitForFunction(() =>
+    document.querySelector("#chart-status").textContent.includes("candles"),
+  );
+  assert.ok(await page.locator("#chart canvas").count(), "chart drawn");
+  await page.waitForSelector("#trades li.up");
+  assert.ok(
+    !(await page.locator("#risk").isHidden()),
+    "young/low-liquidity warning shown",
+  );
+
+  // Watchlist toggle persists.
+  await page.locator(".th-main .star").click();
+  assert.equal(
+    await page.evaluate(
+      () => JSON.parse(localStorage.getItem("pwe.watch")).length,
+    ),
+    1,
+  );
+
+  // Connect wallet (starts on the wrong chain and is switched to Base).
+  await page.click("#connect");
+  await page.click("#wallet-list [data-wallet='0']");
+  await page.waitForFunction(() =>
+    document.querySelector("#connect").textContent.includes("Disconnect"),
+  );
+  await page.waitForFunction(() =>
+    document.querySelector("#holdings").textContent.includes("ETH"),
+  );
+  assert.match(
+    await page.locator("#portfolio-total").innerText(),
+    /\$1,?750|\$1\.8K|\$1750/,
+  );
+
+  // Quote and buy.
+  await page.click("#presets [data-preset='0.01']");
+  await page.waitForFunction(() =>
+    document.querySelector("#quote").textContent.includes("You receive"),
+  );
+  const quoteText = await page.locator("#quote").innerText();
+  assert.match(quoteText, /28\.00K TKN0/);
+  assert.match(quoteText, /Price impact\s+2\.00%/);
+  assert.equal(await page.locator("#trade-btn").innerText(), "Buy TKN0");
+  if (shot) await page.screenshot({ path: shot });
+  await page.click("#trade-btn");
+  await page
+    .waitForFunction(
+      () =>
+        document.querySelector("#trade-status").textContent ===
+        "Swap confirmed.",
+      null,
+      { timeout: 8000 },
+    )
+    .catch(async (e) => {
+      console.log(
+        "status:",
+        await page.locator("#trade-status").innerText(),
+        sent,
+      );
+      throw e;
+    });
+  assert.equal(sent.length, 1, "one transaction (no approval needed for ETH)");
+  assert.equal(sent[0].to, ROUTER);
+  assert.equal(sent[0].data, "0xdeadbeef");
+  assert.equal(BigInt(sent[0].value), 10n ** 16n, "sends exactly 0.01 ETH");
+
+  // Sell 50%: wallet holds 0 tokens -> the preset asks for a balance, no tx.
+  await page.click("#side-sell");
+  assert.equal(
+    await page.locator("#amount-label").innerText(),
+    "Amount (TKN0)",
+  );
+
+  assert.deepEqual(errors, [], "no console errors");
+  await browser.close();
+  server.close();
+  console.log("smoke test passed");
+}
+
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

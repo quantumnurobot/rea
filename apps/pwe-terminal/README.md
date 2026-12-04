@@ -1,0 +1,72 @@
+# PWE Terminal
+
+A self-custody meme coin trading terminal for **Base**, under the PWE brand.
+It is a static web app: no server-side code, no API keys and no build step.
+
+## What it does
+
+| Area        | Features                                                                                                                                                                                                                |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Pair feed   | **New pairs** on Base as they launch, **Trending**, your **PWE coins** pinned, and a **Watchlist** (★). Filter by minimum liquidity and hide pairs with no trades. Auto-refreshes every 20 s.                           |
+| Search      | Token name, symbol, token address or pool address.                                                                                                                                                                      |
+| Token view  | Price, market cap, liquidity, 24 h volume, buys/sells, pair age, 5m/1h/6h/24h change, links to Basescan and GeckoTerminal, copy address.                                                                                |
+| Risk flags  | Warns when a pair is under 24 h old, liquidity is under $10K, a token shows buys but no sells, or a quote's price impact is over 5 %.                                                                                   |
+| Chart       | Candlesticks and volume at 1m, 5m, 15m, 1h, 4h, 1d.                                                                                                                                                                     |
+| Trades      | Live recent buys and sells with links to each transaction.                                                                                                                                                              |
+| Quick trade | Buy with ETH presets or sell 25/50/75/100 % of your balance. Best route across Base DEXes, with amount out, minimum after slippage, price impact and network fee shown before you sign. Adjustable slippage (0.1–20 %). |
+| Wallet      | MetaMask, Coinbase Wallet, Rabby or any EIP-1193 / EIP-6963 browser wallet. Switches the wallet to Base, reconnects on reload.                                                                                          |
+| Portfolio   | ETH plus every PWE coin, watchlist token and token you traded here, valued in USD.                                                                                                                                      |
+
+### Safety by design
+
+- Keys never leave the user's wallet. Every approval and swap is signed in the wallet.
+- Sells approve **exactly** the amount being sold, never an unlimited allowance.
+- Every swap has a minimum-received limit from the slippage setting and a 20-minute deadline.
+- Token names and images from public APIs are escaped before display, and a Content Security Policy limits the page to the three services it uses.
+
+## Run it
+
+```bash
+cd apps/pwe-terminal
+node serve.mjs          # http://localhost:5173
+```
+
+Any static host works too (GitHub Pages, Netlify, Cloudflare Pages, S3): upload this folder as is. Wallet extensions only inject into `https://` pages or `localhost`.
+
+## Configure
+
+Everything lives in [`js/config.js`](js/config.js):
+
+- **`PWE_COINS`**: fill in each coin's Base contract address after it is deployed. Until then the PWE coins tab lists it as "not live on Base yet".
+- **`TRADING.buyPresetsEth` / `sellPresetsPct` / `defaultSlippageBps`**: quick-trade buttons and default slippage.
+- **`TRADING.feeBps` + `feeReceiver`**: an optional platform fee on each swap, collected by the aggregator and paid to your address. Off by default. If you turn it on, show it to users (the trade panel already lists it) and get advice on whether charging it needs a licence where you operate.
+- **`RISK`**: thresholds for the warnings.
+
+## Data and services
+
+| Service                                                                                         | Used for                          | Key                                            |
+| ----------------------------------------------------------------------------------------------- | --------------------------------- | ---------------------------------------------- |
+| [GeckoTerminal API](https://www.geckoterminal.com/dex-api)                                      | Pairs, prices, candles, trades    | None (≈30 calls/min; the app spaces its calls) |
+| [KyberSwap Aggregator API](https://docs.kyberswap.com/kyberswap-solutions/kyberswap-aggregator) | Swap routes and transactions      | None                                           |
+| `https://mainnet.base.org`                                                                      | Balances before a wallet connects | None                                           |
+
+For heavy traffic, move to paid plans or your own RPC and change the URLs in `config.js` and the CSP in `index.html`.
+
+## Tests
+
+```bash
+npm test                 # unit tests: ABI encoding, unit maths, formatting, HTML escaping
+npm run test:browser     # headless Chromium walk-through with faked APIs and wallet (needs Playwright)
+```
+
+The browser test loads the real page, checks the feed, the WETH-pair flip, HTML escaping of a hostile token name, the chart, trades, risk banner and watchlist, connects a fake wallet on the wrong chain (and switches it), gets a quote and buys, and checks the exact transaction sent to the wallet.
+
+## Not included yet
+
+- Limit orders, take-profit / stop-loss and copy-trading (they need a server that watches prices and holds signed orders).
+- Solana. The app is EVM-only; other EVM chains need a new `CHAIN` entry.
+- Holder distribution and contract-safety scans (needs a paid data source).
+
+## Third-party code
+
+`vendor/lightweight-charts.standalone.production.js` is TradingView Lightweight Charts™ 4.2.3, Apache License 2.0 (`vendor/lightweight-charts.LICENSE`). Its attribution logo is left on, as the library asks.

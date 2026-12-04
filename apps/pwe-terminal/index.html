@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PWE Terminal</title>
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' https://api.geckoterminal.com https://aggregator-api.kyberswap.com https://mainnet.base.org"
+    />
+    <link rel="icon" href="assets/mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="css/terminal.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="PWE Terminal home">
+        <img src="assets/mark.svg" alt="" width="28" height="28" />
+        <span class="brand-name">PWE <b>Terminal</b></span>
+        <span class="chain-pill">Base</span>
+      </a>
+      <form id="search-form" class="search" role="search">
+        <input
+          id="search"
+          type="search"
+          placeholder="Search token name, symbol or paste a 0x address"
+          autocomplete="off"
+        />
+      </form>
+      <div class="top-actions">
+        <label
+          class="slippage"
+          title="Maximum price movement you accept on a swap"
+        >
+          Slippage
+          <input
+            id="slippage"
+            type="number"
+            min="0.1"
+            max="20"
+            step="0.1"
+            value="1"
+          />%
+        </label>
+        <button id="connect" class="btn btn-gold" type="button">
+          Connect wallet
+        </button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="panel feed" aria-label="Pairs">
+        <nav class="tabs" role="tablist">
+          <button class="tab active" data-feed="new" role="tab">
+            New pairs
+          </button>
+          <button class="tab" data-feed="trending" role="tab">Trending</button>
+          <button class="tab" data-feed="pwe" role="tab">PWE coins</button>
+          <button class="tab" data-feed="watch" role="tab">Watchlist</button>
+        </nav>
+        <div class="feed-filters">
+          <label
+            ><input
+              id="f-minliq"
+              type="number"
+              min="0"
+              step="1000"
+              placeholder="Min liquidity $"
+          /></label>
+          <label class="check"
+            ><input id="f-hide-flat" type="checkbox" /> Hide no-trade
+            pairs</label
+          >
+          <span id="feed-status" class="muted small"></span>
+        </div>
+        <div class="feed-head">
+          <span>Token</span><span>Age</span><span>Liq</span><span>MCap</span
+          ><span>Vol 1h</span><span>5m</span><span>1h</span>
+        </div>
+        <ol id="feed-list" class="feed-list"></ol>
+      </section>
+
+      <section class="panel center" aria-label="Chart">
+        <div id="token-head" class="token-head">
+          <div class="empty">
+            Pick a pair from the list or search for a token.
+          </div>
+        </div>
+        <div id="risk" class="risk" hidden></div>
+        <div class="chart-bar">
+          <div id="tf" class="tf">
+            <button data-tf="1m">1m</button
+            ><button data-tf="5m" class="active">5m</button
+            ><button data-tf="15m">15m</button><button data-tf="1h">1h</button
+            ><button data-tf="4h">4h</button><button data-tf="1d">1d</button>
+          </div>
+          <span id="chart-status" class="muted small"></span>
+        </div>
+        <div id="chart" class="chart"></div>
+        <div class="trades-wrap">
+          <h3>Recent trades</h3>
+          <div class="trades-head">
+            <span>Age</span><span>Type</span><span>USD</span><span>Amount</span
+            ><span>Wallet</span>
+          </div>
+          <ol id="trades" class="trades"></ol>
+        </div>
+      </section>
+
+      <aside class="side">
+        <section class="panel trade" aria-label="Trade">
+          <div class="seg">
+            <button id="side-buy" class="seg-btn buy active" type="button">
+              Buy
+            </button>
+            <button id="side-sell" class="seg-btn sell" type="button">
+              Sell
+            </button>
+          </div>
+          <div id="trade-token" class="trade-token muted">
+            No token selected
+          </div>
+          <label class="amount">
+            <span id="amount-label">Amount (ETH)</span>
+            <input
+              id="amount"
+              inputmode="decimal"
+              placeholder="0.0"
+              autocomplete="off"
+            />
+          </label>
+          <div id="presets" class="presets"></div>
+          <div id="balance-line" class="muted small"></div>
+          <dl id="quote" class="quote"></dl>
+          <button
+            id="trade-btn"
+            class="btn btn-buy wide"
+            type="button"
+            disabled
+          >
+            Select a token
+          </button>
+          <p id="trade-status" class="small" role="status"></p>
+        </section>
+
+        <section class="panel portfolio" aria-label="Portfolio">
+          <div class="portfolio-head">
+            <h3>Portfolio</h3>
+            <span id="portfolio-total" class="muted"></span>
+          </div>
+          <ol id="holdings" class="holdings">
+            <li class="muted small">Connect a wallet to see your holdings.</li>
+          </ol>
+        </section>
+      </aside>
+    </main>
+
+    <footer class="foot small muted">
+      PWE Terminal is self-custody software: your wallet holds your keys and
+      signs every trade. New tokens are high risk and can lose all value;
+      nothing here is investment advice. Market data:
+      <a href="https://www.geckoterminal.com" target="_blank" rel="noopener"
+        >GeckoTerminal</a
+      >. Swaps routed by
+      <a href="https://kyberswap.com" target="_blank" rel="noopener"
+        >KyberSwap</a
+      >. Charts by
+      <a
+        href="https://www.tradingview.com/lightweight-charts/"
+        target="_blank"
+        rel="noopener"
+        >TradingView Lightweight Charts</a
+      >.
+    </footer>
+
+    <div id="wallet-picker" class="modal" hidden>
+      <div class="modal-card">
+        <h3>Connect a wallet</h3>
+        <ul id="wallet-list"></ul>
+        <p class="small muted">
+          No wallet listed? Install MetaMask, Coinbase Wallet or Rabby in this
+          browser and reload.
+        </p>
+        <button id="wallet-close" class="btn" type="button">Close</button>
+      </div>
+    </div>
+    <div id="toasts" class="toasts" aria-live="polite"></div>
+
+    <script src="vendor/lightweight-charts.standalone.production.js"></script>
+    <script type="module" src="js/main.js"></script>
+  </body>
+</html>

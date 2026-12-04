@@ -1,0 +1,72 @@
+// PWE Terminal settings. Edit this file to change the chain, the pinned
+// PWE coins, the quick-trade presets or the optional platform fee.
+
+export const CHAIN = {
+  id: 8453,
+  hexId: "0x2105",
+  name: "Base",
+  geckoNetwork: "base",
+  kyberChain: "base",
+  rpcUrls: ["https://mainnet.base.org"],
+  explorer: "https://basescan.org",
+  nativeSymbol: "ETH",
+  nativeDecimals: 18,
+};
+
+// Address the aggregator uses for the chain's native coin (ETH on Base).
+export const NATIVE = "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE";
+
+// Tokens that are usually the "money" side of a pair. When one of these is
+// the pool's base token, the terminal shows the other side as the coin.
+export const QUOTE_TOKENS = new Set(
+  [
+    "0x4200000000000000000000000000000000000006", // WETH
+    "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913", // USDC
+    "0xd9aaec86b65d86f6a7b5b1b0c42ffa531710b6ca", // USDbC
+    "0x50c5725949a6f0c72e6c4a641f24049a917db0cb", // DAI
+    "0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf", // cbBTC
+    "0x2ae3f1ec7f1f5012cfeab0185bfc7aa3cf0dec22", // cbETH
+  ].map((a) => a.toLowerCase()),
+);
+
+// Your own coins, pinned in the "PWE coins" tab. Fill in each address once
+// the token is deployed on Base; rows without an address show as "not live".
+export const PWE_COINS = [
+  { symbol: "PWENI", name: "PWENI43-101", address: "" },
+  { symbol: "PWE3D", name: "PWE3D", address: "" },
+  { symbol: "PWELI", name: "PWE-Lithium_vetterland", address: "" },
+  { symbol: "BFPDATE", name: "BFPDating", address: "" },
+  { symbol: "PWEAT", name: "PWEAutoTrade", address: "" },
+];
+
+export const API = {
+  gecko: "https://api.geckoterminal.com/api/v2",
+  kyber: "https://aggregator-api.kyberswap.com",
+  kyberClientId: "pwe-terminal",
+};
+
+export const TRADING = {
+  buyPresetsEth: ["0.005", "0.01", "0.05", "0.1"],
+  sellPresetsPct: [25, 50, 75, 100],
+  defaultSlippageBps: 100, // 1%
+  maxSlippageBps: 2000, // 20%, the aggregator's limit
+  // Optional platform fee, charged by the aggregator on each swap and sent to
+  // feeReceiver. Off by default. Set both to turn it on, e.g. 50 = 0.5%.
+  feeBps: 0,
+  feeReceiver: "",
+};
+
+export const REFRESH_MS = {
+  feed: 20_000,
+  pool: 15_000,
+  trades: 12_000,
+  chart: 30_000,
+  portfolio: 30_000,
+};
+
+// Shown as warnings on a token, not as advice.
+export const RISK = {
+  youngPoolHours: 24,
+  lowLiquidityUsd: 10_000,
+  highPriceImpactPct: 5,
+};
