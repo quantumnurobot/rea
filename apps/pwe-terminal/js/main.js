@@ -1,0 +1,886 @@
+import {
+  CHAIN,
+  NATIVE,
+  PWE_COINS,
+  REFRESH_MS,
+  RISK,
+  TRADING,
+} from "./config.js";
+import * as api from "./api.js";
+import {
+  formatUnits,
+  isAddress,
+  minOut,
+  parseUnits,
+  percentOf,
+} from "./abi.js";
+import {
+  esc,
+  fmtAge,
+  fmtAmount,
+  fmtPct,
+  fmtPrice,
+  fmtUsd,
+  pctClass,
+  safeImageUrl,
+  shortAddr,
+} from "./format.js";
+import {
+  connect,
+  disconnect,
+  discoverWallets,
+  listWallets,
+  nativeBalance,
+  switchToChain,
+  tokenBalance,
+  tokenDecimals,
+  wallet,
+} from "./wallet.js";
+import { executeSwap, quote } from "./swap.js";
+
+const $ = (id) => document.getElementById(id);
+const store = {
+  get(key, fallback) {
+    try {
+      return JSON.parse(localStorage.getItem(key)) ?? fallback;
+    } catch {
+      return fallback;
+    }
+  },
+  set(key, value) {
+    localStorage.setItem(key, JSON.stringify(value));
+  },
+};
+
+const state = {
+  feed: "new",
+  feedPools: [],
+  selected: null,
+  tf: "5m",
+  side: "buy",
+  slippageBps: store.get("pwe.slippageBps", TRADING.defaultSlippageBps),
+  watch: store.get("pwe.watch", []), // [{ pool, token, symbol }]
+  held: store.get("pwe.held", []), // token addresses traded here
+  quote: null,
+  sellRaw: null, // exact raw amount when a % preset was used
+  tokenBal: null,
+  tokenDec: null,
+  busy: false,
+};
+
+// ---------- toasts ----------
+function toast(message, kind = "info", link) {
+  const el = document.createElement("div");
+  el.className = `toast ${kind}`;
+  el.innerHTML =
+    esc(message) +
+    (link
+      ? ` <a href="${esc(link)}" target="_blank" rel="noopener">View</a>`
+      : "");
+  $("toasts").append(el);
+  setTimeout(() => el.remove(), kind === "error" ? 9000 : 6000);
+}
+
+// ---------- feed ----------
+function feedRow(p) {
+  const img = safeImageUrl(p.token.image);
+  const watched = state.watch.some((w) => w.pool === p.pool);
+  const active = state.selected?.pool === p.pool ? " active" : "";
+  const tx1h = (p.txns.h1.buys || 0) + (p.txns.h1.sells || 0);
+  return `<li class="row${active}" data-pool="${esc(p.pool)}" tabindex="0">
+    <span class="tok">
+      ${img ? `<img src="${esc(img)}" alt="" loading="lazy" />` : `<i class="ph">${esc(p.token.symbol.slice(0, 2))}</i>`}
+      <span><b>${esc(p.token.symbol)}</b><small>${esc(p.token.name || p.name)} · ${esc(p.pair.symbol)}</small></span>
+      <button class="star${watched ? " on" : ""}" data-star="${esc(p.pool)}" title="Watchlist" aria-label="Toggle watchlist">★</button>
+    </span>
+    <span>${fmtAge(p.createdAt)}</span>
+    <span>${fmtUsd(p.liquidity)}</span>
+    <span>${fmtUsd(p.marketCap)}</span>
+    <span title="${tx1h} trades in the last hour">${fmtUsd(p.volume.h1)}</span>
+    <span class="${pctClass(p.change.m5)}">${fmtPct(p.change.m5)}</span>
+    <span class="${pctClass(p.change.h1)}">${fmtPct(p.change.h1)}</span>
+  </li>`;
+}
+
+function renderFeed() {
+  const minLiq = parseFloat($("f-minliq").value) || 0;
+  const hideFlat = $("f-hide-flat").checked;
+  const rows = state.feedPools.filter((p) => {
+    if (p.placeholder) return true;
+    if (minLiq && (p.liquidity || 0) < minLiq) return false;
+    if (hideFlat && !((p.txns.h24.buys || 0) + (p.txns.h24.sells || 0)))
+      return false;
+    return true;
+  });
+  $("feed-list").innerHTML = rows.length
+    ? rows
+        .map((p) =>
+          p.placeholder
+            ? `<li class="row placeholder"><span class="tok"><i class="ph">${esc(p.symbol.slice(0, 2))}</i><span><b>${esc(
+                p.symbol,
+              )}</b><small>${esc(p.name)} · not live on Base yet</small></span></span></li>`
+            : feedRow(p),
+        )
+        .join("")
+    : `<li class="muted small pad">${state.feed === "watch" ? "Star a pair to add it here." : "No pairs match."}</li>`;
+}
+
+let feedToken = 0;
+async function loadFeed({ quiet = false } = {}) {
+  const mine = ++feedToken;
+  if (!quiet) $("feed-status").textContent = "Loading…";
+  try {
+    let pools;
+    if (state.feed === "new") pools = await api.newPools();
+    else if (state.feed === "trending") pools = await api.trendingPools();
+    else if (state.feed === "watch")
+      pools = await api.getPools(state.watch.map((w) => w.pool));
+    else if (state.feed === "pwe") pools = await loadPweCoins();
+    else return; // search results stay until the user picks another tab
+    if (mine !== feedToken) return;
+    state.feedPools = pools;
+    renderFeed();
+    $("feed-status").textContent = `Updated ${new Date().toLocaleTimeString()}`;
+  } catch (err) {
+    if (mine === feedToken) $("feed-status").textContent = err.message;
+  }
+}
+
+async function loadPweCoins() {
+  const out = [];
+  for (const coin of PWE_COINS) {
+    if (!isAddress(coin.address)) {
+      out.push({ placeholder: true, ...coin });
+      continue;
+    }
+    const pools = await api.tokenPools(coin.address.toLowerCase());
+    if (pools[0]) out.push(pools[0]);
+    else out.push({ placeholder: true, ...coin });
+  }
+  return out;
+}
+
+async function runSearch(query) {
+  const q = query.trim();
+  if (!q) return;
+  feedToken++;
+  state.feed = "search";
+  document
+    .querySelectorAll(".tab")
+    .forEach((t) => t.classList.remove("active"));
+  $("feed-status").textContent = "Searching…";
+  try {
+    let pools = [];
+    if (isAddress(q)) {
+      pools = await api.tokenPools(q.toLowerCase());
+      if (!pools.length) {
+        const pool = await api.getPool(q.toLowerCase());
+        if (pool) pools = [pool];
+      }
+    } else {
+      pools = await api.searchPools(q);
+    }
+    state.feedPools = pools;
+    renderFeed();
+    $("feed-status").textContent =
+      `${pools.length} result${pools.length === 1 ? "" : "s"} for “${q}”`;
+    if (pools.length && isAddress(q)) selectPool(pools[0]);
+  } catch (err) {
+    $("feed-status").textContent = err.message;
+  }
+}
+
+function toggleWatch(poolAddr) {
+  const i = state.watch.findIndex((w) => w.pool === poolAddr);
+  if (i >= 0) state.watch.splice(i, 1);
+  else {
+    const p =
+      state.feedPools.find((x) => x.pool === poolAddr) || state.selected;
+    if (p)
+      state.watch.push({
+        pool: p.pool,
+        token: p.token.address,
+        symbol: p.token.symbol,
+      });
+  }
+  store.set("pwe.watch", state.watch);
+  renderFeed();
+  renderHead();
+}
+
+// ---------- selected token ----------
+function renderHead() {
+  const p = state.selected;
+  if (!p) return;
+  const img = safeImageUrl(p.token.image);
+  const watched = state.watch.some((w) => w.pool === p.pool);
+  $("token-head").innerHTML = `
+    <div class="th-main">
+      ${img ? `<img src="${esc(img)}" alt="" />` : `<i class="ph big">${esc(p.token.symbol.slice(0, 2))}</i>`}
+      <div>
+        <h2>${esc(p.token.symbol)} <small>${esc(p.token.name)}</small>
+          <button class="star${watched ? " on" : ""}" data-star="${esc(p.pool)}" aria-label="Toggle watchlist">★</button></h2>
+        <div class="addr">
+          <button class="link" data-copy="${esc(p.token.address)}" title="Copy token address">${esc(shortAddr(p.token.address))} ⧉</button>
+          <a href="${CHAIN.explorer}/token/${esc(p.token.address)}" target="_blank" rel="noopener">Basescan</a>
+          <a href="https://www.geckoterminal.com/${CHAIN.geckoNetwork}/pools/${esc(p.pool)}" target="_blank" rel="noopener">GeckoTerminal</a>
+          <span class="muted">${esc(p.dex)} · ${esc(p.token.symbol)}/${esc(p.pair.symbol)}</span>
+        </div>
+      </div>
+      <div class="price"><b>${fmtPrice(p.priceUsd)}</b><span class="${pctClass(p.change.h24)}">${fmtPct(p.change.h24)} 24h</span></div>
+    </div>
+    <div class="stats">
+      <div><small>Market cap</small><b>${fmtUsd(p.marketCap)}</b></div>
+      <div><small>Liquidity</small><b>${fmtUsd(p.liquidity)}</b></div>
+      <div><small>Vol 24h</small><b>${fmtUsd(p.volume.h24)}</b></div>
+      <div><small>Buys / sells 24h</small><b><span class="up">${p.txns.h24.buys ?? "–"}</span> / <span class="down">${p.txns.h24.sells ?? "–"}</span></b></div>
+      <div><small>Pair age</small><b>${fmtAge(p.createdAt)}</b></div>
+      <div><small>5m · 1h · 6h</small><b><span class="${pctClass(p.change.m5)}">${fmtPct(p.change.m5)}</span> · <span class="${pctClass(
+        p.change.h1,
+      )}">${fmtPct(p.change.h1)}</span> · <span class="${pctClass(p.change.h6)}">${fmtPct(p.change.h6)}</span></b></div>
+    </div>`;
+
+  const warnings = [];
+  const ageH = p.createdAt
+    ? (Date.now() - Date.parse(p.createdAt)) / 3.6e6
+    : null;
+  if (ageH !== null && ageH < RISK.youngPoolHours)
+    warnings.push(`Pair is under ${RISK.youngPoolHours}h old.`);
+  if ((p.liquidity ?? 0) < RISK.lowLiquidityUsd)
+    warnings.push(
+      `Liquidity is below ${fmtUsd(RISK.lowLiquidityUsd)}; prices can move sharply.`,
+    );
+  if (p.txns.h24.buys > 20 && !p.txns.h24.sells)
+    warnings.push("No sells in 24h despite buys: the token may block selling.");
+  $("risk").hidden = !warnings.length;
+  $("risk").textContent = warnings.length ? "⚠ " + warnings.join(" ") : "";
+}
+
+async function selectPool(p) {
+  state.selected = p;
+  history.replaceState(null, "", `#pool=${p.pool}`);
+  document.title = `${p.token.symbol} · PWE Terminal`;
+  renderHead();
+  renderFeed();
+  resetTradeInputs();
+  renderTradeToken();
+  loadChart();
+  loadTrades();
+  refreshTokenBalance();
+}
+
+async function refreshPool() {
+  if (!state.selected) return;
+  try {
+    const fresh = await api.getPool(state.selected.pool);
+    if (fresh && fresh.pool === state.selected?.pool) {
+      state.selected = fresh;
+      renderHead();
+    }
+  } catch {
+    /* next tick retries */
+  }
+}
+
+// ---------- chart ----------
+let chart, candles, volumes;
+function ensureChart() {
+  if (chart) return;
+  const LC = window.LightweightCharts;
+  chart = LC.createChart($("chart"), {
+    autoSize: true,
+    layout: {
+      background: { color: "#0b1414" },
+      textColor: "#9fb8b4",
+      fontFamily: "Inter, system-ui, sans-serif",
+    },
+    grid: { vertLines: { color: "#132322" }, horzLines: { color: "#132322" } },
+    rightPriceScale: { borderColor: "#1d3331" },
+    timeScale: {
+      borderColor: "#1d3331",
+      timeVisible: true,
+      secondsVisible: false,
+    },
+    crosshair: { mode: 0 },
+  });
+  candles = chart.addCandlestickSeries({
+    upColor: "#2dd4bf",
+    downColor: "#f2545b",
+    borderVisible: false,
+    wickUpColor: "#2dd4bf",
+    wickDownColor: "#f2545b",
+    priceFormat: {
+      type: "custom",
+      minMove: 1e-12,
+      formatter: (v) => fmtPrice(v).replace("$", ""),
+    },
+  });
+  volumes = chart.addHistogramSeries({
+    priceScaleId: "vol",
+    priceFormat: { type: "volume" },
+  });
+  chart
+    .priceScale("vol")
+    .applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
+}
+
+async function loadChart({ quiet = false } = {}) {
+  const p = state.selected;
+  if (!p) return;
+  ensureChart();
+  if (!quiet) $("chart-status").textContent = "Loading chart…";
+  try {
+    const rows = await api.ohlcv(p.pool, state.tf, p.side);
+    if (state.selected?.pool !== p.pool) return;
+    candles.setData(
+      rows.map(({ time, open, high, low, close }) => ({
+        time,
+        open,
+        high,
+        low,
+        close,
+      })),
+    );
+    volumes.setData(
+      rows.map((r) => ({
+        time: r.time,
+        value: r.volume,
+        color: r.close >= r.open ? "#2dd4bf55" : "#f2545b55",
+      })),
+    );
+    if (!quiet) chart.timeScale().fitContent();
+    $("chart-status").textContent = rows.length
+      ? `${state.tf} candles · USD`
+      : "No candles yet for this pair";
+  } catch (err) {
+    $("chart-status").textContent = err.message;
+  }
+}
+
+async function loadTrades() {
+  const p = state.selected;
+  if (!p) return;
+  try {
+    const list = await api.trades(p.pool, p.token.address);
+    if (state.selected?.pool !== p.pool) return;
+    $("trades").innerHTML = list.length
+      ? list
+          .map(
+            (t) => `<li class="${t.kind === "buy" ? "up" : "down"}">
+        <span>${fmtAge(t.time)}</span><span>${t.kind === "buy" ? "Buy" : "Sell"}</span>
+        <span>${fmtUsd(t.usd)}</span><span>${fmtAmount(t.amount)}</span>
+        <a href="${CHAIN.explorer}/tx/${esc(t.tx)}" target="_blank" rel="noopener">${esc(shortAddr(t.wallet))}</a></li>`,
+          )
+          .join("")
+      : `<li class="muted small">No trades yet.</li>`;
+  } catch {
+    /* keep the last list */
+  }
+}
+
+// ---------- trading ----------
+function renderTradeToken() {
+  const p = state.selected;
+  $("trade-token").innerHTML = p
+    ? `${state.side === "buy" ? "Buy" : "Sell"} <b>${esc(p.token.symbol)}</b> <span class="muted">${fmtPrice(p.priceUsd)}</span>`
+    : "No token selected";
+  $("amount-label").textContent =
+    state.side === "buy"
+      ? `Amount (${CHAIN.nativeSymbol})`
+      : `Amount (${p ? p.token.symbol : "token"})`;
+  $("presets").innerHTML =
+    state.side === "buy"
+      ? TRADING.buyPresetsEth
+          .map((v) => `<button type="button" data-preset="${v}">${v}</button>`)
+          .join("")
+      : TRADING.sellPresetsPct
+          .map((v) => `<button type="button" data-pct="${v}">${v}%</button>`)
+          .join("");
+  updateTradeButton();
+}
+
+function resetTradeInputs() {
+  $("amount").value = "";
+  state.quote = null;
+  state.sellRaw = null;
+  state.tokenBal = null;
+  state.tokenDec = null;
+  $("quote").innerHTML = "";
+  $("trade-status").textContent = "";
+}
+
+function setSide(side) {
+  state.side = side;
+  $("side-buy").classList.toggle("active", side === "buy");
+  $("side-sell").classList.toggle("active", side === "sell");
+  $("trade-btn").classList.toggle("btn-buy", side === "buy");
+  $("trade-btn").classList.toggle("btn-sell", side === "sell");
+  $("amount").value = "";
+  state.quote = null;
+  state.sellRaw = null;
+  $("quote").innerHTML = "";
+  renderTradeToken();
+  renderBalanceLine();
+}
+
+function updateTradeButton() {
+  const btn = $("trade-btn");
+  let label;
+  let disabled = true;
+  if (!state.selected) label = "Select a token";
+  else if (!wallet.connected) {
+    label = "Connect wallet";
+    disabled = false;
+  } else if (!wallet.onRightChain) {
+    label = `Switch to ${CHAIN.name}`;
+    disabled = false;
+  } else if (state.busy) label = "Working…";
+  else if (!state.quote) label = "Enter an amount";
+  else {
+    label = `${state.side === "buy" ? "Buy" : "Sell"} ${state.selected.token.symbol}`;
+    disabled = false;
+  }
+  btn.textContent = label;
+  btn.disabled = disabled;
+}
+
+async function refreshTokenBalance() {
+  state.tokenBal = null;
+  if (!wallet.connected || !wallet.onRightChain || !state.selected)
+    return renderBalanceLine();
+  const token = state.selected.token.address;
+  try {
+    const [dec, bal] = await Promise.all([
+      tokenDecimals(token),
+      tokenBalance(token, wallet.account),
+    ]);
+    if (state.selected?.token.address !== token) return;
+    state.tokenDec = dec;
+    state.tokenBal = bal;
+  } catch {
+    /* shown as unknown */
+  }
+  renderBalanceLine();
+}
+
+let ethBal = null;
+function renderBalanceLine() {
+  const el = $("balance-line");
+  if (!wallet.connected) return (el.textContent = "");
+  if (state.side === "buy")
+    el.textContent =
+      ethBal === null
+        ? ""
+        : `Balance: ${formatUnits(ethBal, 18, 5)} ${CHAIN.nativeSymbol}`;
+  else if (state.tokenBal !== null && state.tokenDec !== null && state.selected)
+    el.textContent = `Balance: ${fmtAmount(formatUnits(state.tokenBal, state.tokenDec, 6))} ${state.selected.token.symbol}`;
+  else el.textContent = "";
+}
+
+let quoteTimer;
+let quoteSeq = 0;
+function scheduleQuote() {
+  clearTimeout(quoteTimer);
+  state.quote = null;
+  updateTradeButton();
+  quoteTimer = setTimeout(getQuote, 400);
+}
+
+async function getQuote() {
+  const p = state.selected;
+  const text = $("amount").value.trim();
+  $("quote").innerHTML = "";
+  if (!p || !text) return;
+  const mine = ++quoteSeq;
+  try {
+    let amountIn;
+    let tokenIn;
+    let tokenOut;
+    if (state.side === "buy") {
+      amountIn = parseUnits(text, 18);
+      tokenIn = NATIVE;
+      tokenOut = p.token.address;
+    } else {
+      const dec = state.tokenDec ?? (await tokenDecimals(p.token.address));
+      state.tokenDec = dec;
+      amountIn = state.sellRaw ?? parseUnits(text, dec);
+      tokenIn = p.token.address;
+      tokenOut = NATIVE;
+    }
+    if (amountIn <= 0n) return;
+    $("quote").innerHTML =
+      `<dt>Quote</dt><dd class="muted">Finding best route…</dd>`;
+    const q = await quote({ tokenIn, tokenOut, amountIn });
+    if (mine !== quoteSeq) return;
+    const outDec =
+      state.side === "buy"
+        ? (state.tokenDec ?? (await tokenDecimals(p.token.address)))
+        : 18;
+    state.tokenDec = state.side === "buy" ? outDec : state.tokenDec;
+    const outSym = state.side === "buy" ? p.token.symbol : CHAIN.nativeSymbol;
+    const minRecv = minOut(q.amountOut, state.slippageBps);
+    const impactWarn =
+      q.impactPct !== null && q.impactPct > RISK.highPriceImpactPct;
+    state.quote = q;
+    $("quote").innerHTML = `
+      <dt>You receive</dt><dd><b>${fmtAmount(formatUnits(q.amountOut, outDec, 8))} ${esc(outSym)}</b> <span class="muted">${fmtUsd(q.amountOutUsd)}</span></dd>
+      <dt>Minimum after ${(state.slippageBps / 100).toFixed(1)}% slippage</dt><dd>${fmtAmount(formatUnits(minRecv, outDec, 8))} ${esc(outSym)}</dd>
+      <dt>Price impact</dt><dd class="${impactWarn ? "down" : ""}">${q.impactPct === null ? "–" : q.impactPct.toFixed(2) + "%"}</dd>
+      <dt>Network fee</dt><dd>${fmtUsd(q.gasUsd)}</dd>
+      ${TRADING.feeBps && isAddress(TRADING.feeReceiver) ? `<dt>Platform fee</dt><dd>${(TRADING.feeBps / 100).toFixed(2)}%</dd>` : ""}`;
+  } catch (err) {
+    if (mine === quoteSeq)
+      $("quote").innerHTML =
+        `<dt>Quote</dt><dd class="down">${esc(err.message)}</dd>`;
+  }
+  updateTradeButton();
+}
+
+async function onTradeClick() {
+  if (!wallet.connected) return openWalletPicker();
+  if (!wallet.onRightChain) {
+    try {
+      await switchToChain();
+    } catch (err) {
+      toast(err.message || "Could not switch network", "error");
+    }
+    return;
+  }
+  if (!state.quote || state.busy) return;
+  const q = state.quote;
+  if (q.impactPct !== null && q.impactPct > RISK.highPriceImpactPct) {
+    if (
+      !window.confirm(
+        `Price impact is ${q.impactPct.toFixed(1)}%. Trade anyway?`,
+      )
+    )
+      return;
+  }
+  state.busy = true;
+  updateTradeButton();
+  const status = $("trade-status");
+  try {
+    const { hash } = await executeSwap(
+      q,
+      state.slippageBps,
+      (msg) => (status.textContent = msg),
+    );
+    toast(
+      `${state.side === "buy" ? "Bought" : "Sold"} ${state.selected.token.symbol}`,
+      "ok",
+      `${CHAIN.explorer}/tx/${hash}`,
+    );
+    const tok = state.selected.token.address;
+    if (!state.held.includes(tok)) {
+      state.held.push(tok);
+      store.set("pwe.held", state.held);
+    }
+    resetTradeInputs();
+    status.textContent = "Swap confirmed.";
+    refreshTokenBalance();
+    loadPortfolio();
+  } catch (err) {
+    const msg =
+      err?.code === 4001
+        ? "You rejected the request in your wallet."
+        : err.message || "Swap failed";
+    status.textContent = msg;
+    toast(
+      msg,
+      "error",
+      err?.hash ? `${CHAIN.explorer}/tx/${err.hash}` : undefined,
+    );
+  } finally {
+    state.busy = false;
+    updateTradeButton();
+  }
+}
+
+// ---------- wallet & portfolio ----------
+function openWalletPicker() {
+  const list = listWallets();
+  $("wallet-list").innerHTML = list.length
+    ? list
+        .map(
+          (w, i) =>
+            `<li><button class="btn wide" data-wallet="${i}">${
+              safeImageUrl(w.info.icon) ||
+              /^data:image\//.test(w.info.icon || "")
+                ? `<img src="${esc(w.info.icon)}" alt="" />`
+                : ""
+            }${esc(w.info.name)}</button></li>`,
+        )
+        .join("")
+    : `<li class="muted">No browser wallet found.</li>`;
+  $("wallet-picker").hidden = false;
+  $("wallet-list").onclick = async (e) => {
+    const btn = e.target.closest("[data-wallet]");
+    if (!btn) return;
+    $("wallet-picker").hidden = true;
+    try {
+      await connect(list[Number(btn.dataset.wallet)]);
+      if (!wallet.onRightChain)
+        await switchToChain().catch(() =>
+          toast(`Switch your wallet to ${CHAIN.name}`, "error"),
+        );
+    } catch (err) {
+      toast(
+        err?.code === 4001
+          ? "Connection request rejected."
+          : err.message || "Could not connect",
+        "error",
+      );
+    }
+  };
+}
+
+function renderWalletButton() {
+  const btn = $("connect");
+  if (!wallet.connected) btn.textContent = "Connect wallet";
+  else if (!wallet.onRightChain)
+    btn.textContent = `Wrong network · switch to ${CHAIN.name}`;
+  else btn.textContent = `${shortAddr(wallet.account)} · Disconnect`;
+}
+
+async function loadPortfolio() {
+  if (!wallet.connected || !wallet.onRightChain) {
+    $("holdings").innerHTML = `<li class="muted small">${
+      wallet.connected
+        ? `Switch your wallet to ${CHAIN.name}.`
+        : "Connect a wallet to see your holdings."
+    }</li>`;
+    $("portfolio-total").textContent = "";
+    return;
+  }
+  const owner = wallet.account;
+  const tracked = [
+    ...new Set(
+      [
+        ...PWE_COINS.filter((c) => isAddress(c.address)).map((c) =>
+          c.address.toLowerCase(),
+        ),
+        ...state.watch.map((w) => w.token),
+        ...state.held,
+      ].filter(isAddress),
+    ),
+  ];
+  try {
+    const weth = "0x4200000000000000000000000000000000000006";
+    const [eth, prices, ...bals] = await Promise.all([
+      nativeBalance(owner),
+      api.tokenPrices([weth, ...tracked]).catch(() => ({})),
+      ...tracked.map(async (t) => {
+        const [bal, dec] = await Promise.all([
+          tokenBalance(t, owner),
+          tokenDecimals(t),
+        ]);
+        return { token: t, bal, dec };
+      }),
+    ]);
+    ethBal = eth;
+    renderBalanceLine();
+    const symbols = new Map([
+      ...PWE_COINS.filter((c) => isAddress(c.address)).map((c) => [
+        c.address.toLowerCase(),
+        c.symbol,
+      ]),
+      ...state.watch.map((w) => [w.token, w.symbol]),
+    ]);
+    const rows = [
+      {
+        sym: CHAIN.nativeSymbol,
+        amount: formatUnits(eth, 18, 6),
+        price: prices[weth] ?? null,
+        token: null,
+      },
+    ];
+    for (const b of bals) {
+      if (b.bal === 0n) continue;
+      rows.push({
+        sym: symbols.get(b.token) || shortAddr(b.token),
+        amount: formatUnits(b.bal, b.dec, 6),
+        price: prices[b.token] ?? null,
+        token: b.token,
+      });
+    }
+    let total = 0;
+    $("holdings").innerHTML = rows
+      .map((r) => {
+        const usd = r.price === null ? null : parseFloat(r.amount) * r.price;
+        if (usd) total += usd;
+        return `<li ${r.token ? `data-token="${esc(r.token)}" tabindex="0"` : ""}><b>${esc(r.sym)}</b><span>${fmtAmount(r.amount)}</span><span>${fmtUsd(usd)}</span></li>`;
+      })
+      .join("");
+    $("portfolio-total").textContent = fmtUsd(total);
+  } catch (err) {
+    $("holdings").innerHTML = `<li class="down small">${esc(err.message)}</li>`;
+  }
+}
+
+function onWalletChange() {
+  renderWalletButton();
+  updateTradeButton();
+  loadPortfolio();
+  refreshTokenBalance();
+}
+
+// ---------- wiring ----------
+function bind() {
+  document.querySelectorAll(".tab").forEach((tab) =>
+    tab.addEventListener("click", () => {
+      document
+        .querySelectorAll(".tab")
+        .forEach((t) => t.classList.toggle("active", t === tab));
+      state.feed = tab.dataset.feed;
+      state.feedPools = [];
+      renderFeed();
+      loadFeed();
+    }),
+  );
+  $("f-minliq").addEventListener("input", renderFeed);
+  $("f-hide-flat").addEventListener("change", renderFeed);
+
+  const pick = (e) => {
+    const star = e.target.closest("[data-star]");
+    if (star) {
+      e.stopPropagation();
+      return toggleWatch(star.dataset.star);
+    }
+    const row = e.target.closest("[data-pool]");
+    if (row) {
+      const p = state.feedPools.find((x) => x.pool === row.dataset.pool);
+      if (p) selectPool(p);
+    }
+  };
+  $("feed-list").addEventListener("click", pick);
+  $("feed-list").addEventListener(
+    "keydown",
+    (e) => e.key === "Enter" && pick(e),
+  );
+  $("token-head").addEventListener("click", async (e) => {
+    const star = e.target.closest("[data-star]");
+    if (star) return toggleWatch(star.dataset.star);
+    const copy = e.target.closest("[data-copy]");
+    if (copy) {
+      await navigator.clipboard?.writeText(copy.dataset.copy).catch(() => {});
+      toast("Address copied", "ok");
+    }
+  });
+  $("holdings").addEventListener("click", (e) => {
+    const li = e.target.closest("[data-token]");
+    if (li) {
+      $("search").value = li.dataset.token;
+      runSearch(li.dataset.token);
+    }
+  });
+
+  $("search-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    runSearch($("search").value);
+  });
+
+  $("tf").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-tf]");
+    if (!b) return;
+    state.tf = b.dataset.tf;
+    $("tf")
+      .querySelectorAll("button")
+      .forEach((x) => x.classList.toggle("active", x === b));
+    loadChart();
+  });
+
+  $("slippage").value = (state.slippageBps / 100).toString();
+  $("slippage").addEventListener("change", () => {
+    const pct = parseFloat($("slippage").value);
+    const bps = Math.round(
+      Math.min(
+        Math.max(Number.isFinite(pct) ? pct : 1, 0.1),
+        TRADING.maxSlippageBps / 100,
+      ) * 100,
+    );
+    state.slippageBps = bps;
+    $("slippage").value = (bps / 100).toString();
+    store.set("pwe.slippageBps", bps);
+    if (state.quote) getQuote();
+  });
+
+  $("side-buy").addEventListener("click", () => setSide("buy"));
+  $("side-sell").addEventListener("click", () => setSide("sell"));
+  $("amount").addEventListener("input", () => {
+    state.sellRaw = null;
+    scheduleQuote();
+  });
+  $("presets").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.dataset.preset) {
+      $("amount").value = b.dataset.preset;
+      state.sellRaw = null;
+    } else if (b.dataset.pct) {
+      if (state.tokenBal === null || state.tokenDec === null)
+        return toast("Connect a wallet that holds this token first", "error");
+      state.sellRaw = percentOf(state.tokenBal, Number(b.dataset.pct));
+      $("amount").value = formatUnits(
+        state.sellRaw,
+        state.tokenDec,
+        state.tokenDec,
+      );
+    }
+    scheduleQuote();
+  });
+  $("trade-btn").addEventListener("click", onTradeClick);
+
+  $("connect").addEventListener("click", () => {
+    if (!wallet.connected) openWalletPicker();
+    else if (!wallet.onRightChain)
+      switchToChain().catch((err) => toast(err.message, "error"));
+    else disconnect();
+  });
+  $("wallet-close").addEventListener(
+    "click",
+    () => ($("wallet-picker").hidden = true),
+  );
+  wallet.onChange(onWalletChange);
+}
+
+function every(ms, fn) {
+  setInterval(() => {
+    if (!document.hidden) fn();
+  }, ms);
+}
+
+async function start() {
+  discoverWallets();
+  bind();
+  renderTradeToken();
+  await loadFeed();
+  const hashPool = location.hash
+    .match(/pool=(0x[0-9a-fA-F]{40})/)?.[1]
+    ?.toLowerCase();
+  if (hashPool) {
+    const p =
+      state.feedPools.find((x) => x.pool === hashPool) ||
+      (await api.getPool(hashPool).catch(() => null));
+    if (p) selectPool(p);
+  }
+  every(REFRESH_MS.feed, () => loadFeed({ quiet: true }));
+  every(REFRESH_MS.pool, refreshPool);
+  every(REFRESH_MS.trades, loadTrades);
+  every(REFRESH_MS.chart, () => loadChart({ quiet: true }));
+  every(REFRESH_MS.portfolio, loadPortfolio);
+
+  // Reconnect silently if the wallet already trusts this site.
+  const saved = localStorage.getItem("pwe.wallet");
+  if (saved) {
+    setTimeout(async () => {
+      const entry = listWallets().find((w) => w.info.uuid === saved);
+      if (!entry) return;
+      const accounts = await entry.provider
+        .request({ method: "eth_accounts" })
+        .catch(() => []);
+      if (accounts?.length) connect(entry).catch(() => {});
+    }, 300);
+  }
+}
+
+start();
