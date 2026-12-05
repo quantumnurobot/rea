@@ -422,3 +422,79 @@ test("15. PAKWONE analysis and predictive timeline", () => {
   for (const p of pr.positions)
     assert.ok(p.timeExitT > p.entryT && p.stopPrice < p.entryPrice);
 });
+
+test("16. JEV Memecoin Skill vetoes and sizes entries; Narrative Watch lists top-narrative coins", async () => {
+  const { reviewEntry } = await import("../src/engine/memeSkill.mjs");
+  const on = {
+    noChase: true,
+    poolDepth: true,
+    orderFlow: true,
+    tooNew: true,
+    rugWave: true,
+    sizing: true,
+    initials: true,
+  };
+  const base = tok({
+    createdAt: 0,
+    buys5m: 50,
+    sells5m: 20,
+    liquidityUsd: 30000,
+    mcapUsd: 100000,
+  });
+  base.history = [
+    { t: 0, price: 0.0001 },
+    { t: 100, price: 0.0001 },
+  ];
+  const pick = (grade = "LOW", id = "surge") => ({
+    strategy: { id },
+    risk: { grade },
+  });
+  const ctx = {
+    now: 100,
+    rugsRecent: 0,
+    rugsBaseline: 1,
+    narrativeRank: () => 0,
+  };
+  assert.equal(reviewEntry(base, pick(), ctx, on).ok, true);
+  assert.equal(reviewEntry(base, pick("MED"), ctx, on).sizeMult, 0.5);
+  assert.equal(
+    reviewEntry(base, pick(), { ...ctx, narrativeRank: () => 1 }, on).sizeMult,
+    1.5,
+  );
+  assert.equal(
+    reviewEntry(base, pick(), { ...ctx, now: 10 }, on).veto,
+    "tooNew",
+  );
+  assert.equal(
+    reviewEntry(base, pick("LOW", "sniper"), { ...ctx, now: 10 }, on).ok,
+    true,
+  );
+  assert.equal(
+    reviewEntry({ ...base, sells5m: 80 }, pick(), ctx, on).veto,
+    "orderFlow",
+  );
+  assert.equal(
+    reviewEntry({ ...base, liquidityUsd: 5000 }, pick(), ctx, on).veto,
+    "poolDepth",
+  );
+  assert.equal(
+    reviewEntry(base, pick(), { ...ctx, rugsRecent: 5, rugsBaseline: 1 }, on)
+      .veto,
+    "rugWave",
+  );
+  const chase = { ...base, priceUsd: 0.0003 };
+  assert.equal(reviewEntry(chase, pick(), ctx, on).veto, "noChase");
+  assert.equal(
+    reviewEntry(chase, pick(), ctx, { ...on, noChase: false }).ok,
+    true,
+  );
+
+  const d = new Desk({ feed: new SimFeed({ seed: 3 }) });
+  d.simTick(900);
+  const w = d.snapshot().watch;
+  const top = new Set(w.top.map((n) => n.name));
+  assert.ok(w.fresh.length > 0);
+  for (const c of w.fresh) assert.ok(top.has(c.narrative) && c.ageSec <= 600);
+  assert.ok(d.toggleWatch(w.fresh[0].id));
+  assert.equal(d.snapshot().watch.watched.length, 1);
+});

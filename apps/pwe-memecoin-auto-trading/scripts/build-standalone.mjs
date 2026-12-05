@@ -18,6 +18,7 @@ const MODULES = [
   "src/engine/strategyFolder.mjs",
   "src/engine/pakwoneCode.mjs",
   "src/market/simFeed.mjs",
+  "src/engine/memeSkill.mjs",
   "src/engine/jev.mjs",
   "src/desk.mjs",
 ];
@@ -51,6 +52,8 @@ const actions = {
   armBest: () => desk.armBest(),
   newAccount: (a) => desk.newAccount(a),
   switchAccount: (a) => desk.switchAccount(a.name),
+  watch: (a) => desk.toggleWatch(a.tokenId),
+  skill: (a) => desk.jev.toggleSkill(a.rule),
   pause: () => (paused = !paused),
   speed: () => (speed = speed >= 16 ? 1 : speed * 2),
 };

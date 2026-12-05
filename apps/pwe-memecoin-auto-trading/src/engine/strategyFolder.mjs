@@ -103,6 +103,14 @@ export const FOLDER = [
       "Early Cut, ERP Stop, Peak Exit, Trail, Time Exit and Hard Stop on every JEV trade; switches on the ERP panel.",
   },
   {
+    id: "memeskill",
+    name: "JEV Memecoin Skill",
+    status: "built-in",
+    source: "Memecoin trading practice",
+    rules:
+      "No chasing, pool depth, order flow, not too new, rug-wave caution, risk sizing, take initials at 2x. Switches and counts on the Trade ERP tab.",
+  },
+  {
     id: "jev",
     name: "JEV · Optimizer (JEV's Idea)",
     status: "built-in",

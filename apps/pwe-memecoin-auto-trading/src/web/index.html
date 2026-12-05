@@ -457,6 +457,7 @@
       body[data-tab="live-chart"] main > section:not([data-tabs~="live-chart"]),
       body[data-tab="pakwone"] main > section:not([data-tabs~="pakwone"]),
       body[data-tab="erp"] main > section:not([data-tabs~="erp"]),
+      body[data-tab="watch"] main > section:not([data-tabs~="watch"]),
       body[data-tab="folder"] main > section:not([data-tabs~="folder"]),
       body[data-tab="accounts"] main > section:not([data-tabs~="accounts"]) {
         display: none;
@@ -546,6 +547,39 @@
           border-left: 0;
           border-top: 1px solid var(--line);
         }
+      }
+      .wcards {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+        gap: 8px;
+        padding: 0 10px 12px;
+      }
+      .wcard {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 10px;
+        display: grid;
+        gap: 6px;
+        background: #0f1216;
+      }
+      .wcard.starred {
+        border-color: var(--gold);
+      }
+      .wcard .meta {
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .wrow {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 12px;
+        align-items: center;
+        font-size: 12px;
+      }
+      .spark {
+        width: 100%;
+        height: 36px;
+        display: block;
       }
       .sw {
         display: inline-flex;
@@ -939,6 +973,26 @@
             <tbody id="a-journal"></tbody>
           </table>
         </div>
+      </section>
+      <section class="full" data-tabs="watch" id="watch-sec">
+        <h2>
+          <span>NARRATIVE WATCH · NEW COINS IN THE STRONGEST NARRATIVES</span
+          ><span id="w-top"></span>
+        </h2>
+        <div class="esub">MY WATCHLIST · STARRED COINS</div>
+        <div id="w-mine" class="wcards"></div>
+        <div class="esub">
+          NEWEST COINS IN THE TOP 3 NARRATIVES · UNDER 10 MINUTES OLD · NEWEST
+          FIRST
+        </div>
+        <div id="w-fresh" class="wcards"></div>
+      </section>
+      <section class="full" data-tabs="erp" id="skill-sec">
+        <h2>
+          <span>JEV MEMECOIN SKILL</span
+          ><span id="s-last" class="k-scout"></span>
+        </h2>
+        <div id="s-rules" class="fcards" style="padding: 10px"></div>
       </section>
       <section class="full" id="chart-sec" data-tabs="terminal live-chart">
         <h2>
@@ -1338,14 +1392,21 @@
         const volH = Math.round((H - padB - top) * 0.16);
         const priceH = H - padB - top - volH - 8;
         const candW = indOn("projection") ? plotW * 0.72 : plotW;
-        const cw = Math.max(3, Math.min(16, candW / Math.max(all.length, 1)));
+        const cw = view.auto
+          ? Math.max(3, Math.min(16, candW / Math.max(all.length, 1)))
+          : view.cw;
         const n = Math.max(1, Math.floor(candW / cw));
-        // keep the latest fill in view
-        const lastFill = rec.fills.at(-1)?.t ?? all.at(-1).t;
         let end = all.length;
-        const fi = all.findIndex((c) => c.t > lastFill);
-        if (fi > 0 && all.length - fi > n * 0.35)
-          end = Math.min(all.length, fi + Math.floor(n * 0.35));
+        if (view.auto) {
+          // keep the latest fill in view
+          const lastFill = rec.fills.at(-1)?.t ?? all.at(-1).t;
+          const fi = all.findIndex((c) => c.t > lastFill);
+          if (fi > 0 && all.length - fi > n * 0.35)
+            end = Math.min(all.length, fi + Math.floor(n * 0.35));
+        } else {
+          view.back = Math.min(view.back, Math.max(0, all.length - 2));
+          end = Math.max(1, all.length - Math.round(view.back));
+        }
         const cds = all.slice(Math.max(0, end - n), end);
         if (!cds.length) return;
         let lo = Math.min(...cds.map((c) => c.l)),
@@ -1370,6 +1431,12 @@
         const span = hi - lo || hi * 0.01 || 1e-9;
         lo = Math.max(0, lo - span * 0.08);
         hi += span * 0.12;
+        if (!view.auto) {
+          const mid = (lo + hi) / 2 + view.yPan * (hi - lo);
+          const half = (hi - lo) / 2 / view.yZoom;
+          lo = mid - half;
+          hi = mid + half;
+        }
         const y = (p) => top + (1 - (p - lo) / (hi - lo)) * priceH;
         const x = (i) => 4 + i * cw + cw / 2;
         const xt = (t) => {
@@ -1425,7 +1492,26 @@
           g.stroke();
           g.setLineDash([]);
         }
-        cs.L = { t0: cds[0].t, tf: cs.tf, cw, top, priceH, lo, hi, plotW };
+        cs.L = {
+          t0: cds[0].t,
+          tf: cs.tf,
+          cw,
+          top,
+          priceH,
+          lo,
+          hi,
+          plotW,
+          back: all.length - end,
+        };
+        if (!view.auto) {
+          g.fillStyle = "#8a93a3";
+          g.textBaseline = "top";
+          g.fillText(
+            "manual scale · double-click to auto-fit",
+            plotW - 260,
+            H - 18,
+          );
+        }
         if (indOn("bubble")) paintBubbleFlow(g, cds);
         if (indOn("liq")) paintLiq(g, cds);
         if (indOn("boxes")) paintBoxes(g);
@@ -1582,11 +1668,13 @@
               `<button type="button" data-tool="${k}" class="${dr.tool === k ? "on" : ""}" title="${l}">${l}</button>`,
           ).join(" ") +
           ` <input id="d-text" aria-label="Text for the text tool" value="note" maxlength="40">` +
-          ` <button type="button" id="d-clear">Clear drawings</button>`;
+          ` <button type="button" id="d-clear">Clear drawings</button>` +
+          ` <button type="button" id="d-fit" title="Or double-click the chart">Auto-fit</button>`;
       }
       $("d-tools").addEventListener("click", (e) => {
         const t = e.target.closest("button");
         if (!t) return;
+        if (t.id === "d-fit") return autoFit();
         if (t.dataset.tool) dr.tool = t.dataset.tool;
         else if (t.id === "d-clear" && cs.sel) {
           dr.store[cs.sel] = [];
@@ -2403,6 +2491,106 @@
         if (dr.draft) paintDrawing(g, dr.draft);
         g.restore();
       }
+      // ---- scalable axes: wheel / drag to zoom and pan, double-click to auto-fit ------
+      // Plot: wheel zooms time, Shift+wheel zooms price, drag (Cursor tool) pans.
+      // Price axis (right gutter): drag up/down or wheel to scale price.
+      // Time axis (bottom strip): drag left/right or wheel to scale time.
+      const view = { auto: true, cw: 8, back: 0, yZoom: 1, yPan: 0 };
+      function autoFit() {
+        Object.assign(view, { auto: true, back: 0, yZoom: 1, yPan: 0 });
+        paintChart();
+      }
+      function zone(pt) {
+        const L = cs.L;
+        if (!L) return "plot";
+        if (pt.x > L.plotW + 4) return "price";
+        if (pt.y > L.top + L.priceH + 8) return "time";
+        return "plot";
+      }
+      function takeManual() {
+        if (view.auto && cs.L) {
+          view.auto = false;
+          view.cw = cs.L.cw;
+          view.back = cs.L.back ?? 0;
+        }
+      }
+      cv.addEventListener("dblclick", (e) => {
+        e.preventDefault();
+        autoFit();
+      });
+      cv.addEventListener(
+        "wheel",
+        (e) => {
+          if (!cs.L) return;
+          e.preventDefault();
+          const z = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+          const where = zone(ptOf(e));
+          takeManual();
+          if (where === "price" || e.shiftKey)
+            view.yZoom = Math.max(0.2, Math.min(40, view.yZoom * z));
+          else view.cw = Math.max(1.5, Math.min(60, view.cw * z));
+          paintChart();
+        },
+        { passive: false },
+      );
+      let axisDrag = null;
+      cv.addEventListener("pointerdown", (e) => {
+        if (!cs.L || e.button !== 0) return;
+        const pt = ptOf(e);
+        const where = zone(pt);
+        if (where === "plot" && dr.tool !== "cursor") return; // drawing tools own the plot
+        takeManual();
+        axisDrag = {
+          where,
+          x: pt.x,
+          y: pt.y,
+          cw: view.cw,
+          back: view.back,
+          yZoom: view.yZoom,
+          yPan: view.yPan,
+        };
+        cv.setPointerCapture(e.pointerId);
+      });
+      cv.addEventListener("pointermove", (e) => {
+        if (!axisDrag) {
+          const where = zone(ptOf(e));
+          cv.style.cursor =
+            where === "price"
+              ? "ns-resize"
+              : where === "time"
+                ? "ew-resize"
+                : dr.tool === "cursor"
+                  ? "grab"
+                  : dr.tool === "eraser"
+                    ? "not-allowed"
+                    : "copy";
+          return;
+        }
+        const pt = ptOf(e);
+        const dx = pt.x - axisDrag.x,
+          dy = pt.y - axisDrag.y;
+        if (axisDrag.where === "price")
+          view.yZoom = Math.max(
+            0.2,
+            Math.min(40, axisDrag.yZoom * Math.exp(-dy * 0.01)),
+          );
+        else if (axisDrag.where === "time")
+          view.cw = Math.max(
+            1.5,
+            Math.min(60, axisDrag.cw * Math.exp(dx * 0.01)),
+          );
+        else {
+          view.back = Math.max(0, axisDrag.back + dx / view.cw);
+          view.yPan = axisDrag.yPan + dy / cs.L.priceH / view.yZoom;
+          cv.style.cursor = "grabbing";
+        }
+        paintChart();
+      });
+      const endDrag = () => {
+        axisDrag = null;
+      };
+      cv.addEventListener("pointerup", endDrag);
+      cv.addEventListener("pointercancel", endDrag);
       cv.addEventListener("mousemove", (e) => {
         const r = cv.getBoundingClientRect();
         cs.hover = { x: e.clientX - r.left, y: e.clientY - r.top };
@@ -2840,6 +3028,7 @@
         ["terminal", "Terminal"],
         ["live-chart", "Live Chart"],
         ["pakwone", "PAKWONE Code"],
+        ["watch", "Narrative Watch"],
         ["erp", "Trade ERP"],
         ["folder", "Strategy Folder"],
         ["accounts", "Paper Accounts"],
@@ -3015,7 +3204,63 @@
         setTimeout(() => ($("a-copy").textContent = "Copy CSV"), 1500);
       });
       if (local) $("a-dl").hidden = true;
+      // ---- Narrative Watch -----------------------------------------------------------
+      function spark(vals, up) {
+        if (!vals || vals.length < 2)
+          return '<svg class="spark" aria-hidden="true"></svg>';
+        const lo = Math.min(...vals),
+          hi = Math.max(...vals);
+        const pts = vals
+          .map(
+            (v, i) =>
+              `${((i / (vals.length - 1)) * 100).toFixed(1)},${(28 - ((v - lo) / (hi - lo || 1)) * 26).toFixed(1)}`,
+          )
+          .join(" ");
+        return `<svg class="spark" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${up ? "#2fd27a" : "#ff5a5f"}" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`;
+      }
+      function watchCard(c) {
+        return `<div class="wcard ${c.watched ? "starred" : ""}"><div class="fhead"><b>${esc(c.symbol)}</b><span class="grade ${c.grade}">${c.grade}</span></div><div class="meta">${esc(c.narrative)} · ${esc(c.stage)} · ${age(c.ageSec)} old${c.smart ? ` · <span class="k-tracker">★${c.smart} smart</span>` : ""}${c.held ? ' · <span class="held">● held</span>' : ""}</div>${spark(c.spark, c.change1m >= 0)}<div class="wrow"><span class="${c.change1m >= 0 ? "pos" : "neg"}"><b>${pct(c.change1m)}</b> 1m</span><span>mcap ${usd(c.mcapUsd)}</span><span>liq ${usd(c.liquidityUsd)}</span></div><div class="wrow"><span class="${doorCls(c.coinDoor)}">coin ${c.coinDoor}</span><span class="${doorCls(c.narrativeDoor)}">narr ${c.narrativeDoor}</span><span>score <b>${c.score ?? "—"}</b>${c.rank ? ` (#${c.rank})` : ""}</span></div>${c.flags.length ? `<div class="meta k-reject">${esc(c.flags.join(" · "))}</div>` : ""}<div class="wrow">${btn(c.watched ? "★ Watching" : "☆ Watch", { type: "watch", tokenId: c.id }, c.watched ? "on" : "")} ${btn("Chart", { type: "chart", tokenId: c.id })} ${btn("Buy", { type: "buy", tokenId: c.id }, "buy")}</div></div>`;
+      }
+      function watchUpdate(s) {
+        const w = s.watch;
+        if (!w) return;
+        $("w-top").innerHTML = w.top
+          .map(
+            (n) =>
+              `<span class="tag ${doorCls(n.door)}">#${n.rank} ${esc(n.name)} · ${n.share}% vol · door ${n.door}</span>`,
+          )
+          .join(" ");
+        setHtml(
+          $("w-mine"),
+          w.watched.map(watchCard).join("") ||
+            '<div class="meta" style="padding:0 10px 10px">Star a coin with ☆ Watch to keep it here.</div>',
+        );
+        setHtml(
+          $("w-fresh"),
+          w.fresh.map(watchCard).join("") ||
+            '<div class="meta" style="padding:0 10px 10px">No new coins in the top narratives right now.</div>',
+        );
+      }
+      // ---- JEV Memecoin Skill switches -------------------------------------------------
+      function skillUpdate(s) {
+        const k = s.skill;
+        if (!k) return;
+        $("s-last").textContent = k.lastVeto
+          ? `last veto: ${k.lastVeto.symbol} · ${k.lastVeto.rule} (${k.lastVeto.why}) at ${clock(k.lastVeto.t)}`
+          : "no vetoes yet";
+        setHtml(
+          $("s-rules"),
+          k.rules
+            .map(
+              (r) =>
+                `<div class="fcard ${r.on ? "live" : ""}"><div class="fhead"><b>${esc(r.name)}</b>${btn(r.on ? "ON" : "OFF", { type: "skill", rule: r.id }, r.on ? "on" : "")}</div><div class="meta">${esc(r.rule)}</div><div class="meta">${r.id === "sizing" ? `${r.count} coins re-sized` : r.id === "initials" ? `${r.count} times taken` : `${r.count} coins skipped`}</div></div>`,
+            )
+            .join(""),
+        );
+      }
       function draw(s) {
+        watchUpdate(s);
+        skillUpdate(s);
         chartUpdate(s);
         liveUpdate(s);
         pakwoneUpdate(s);

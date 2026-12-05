@@ -140,7 +140,7 @@ export function analyze(tokens, now, macro) {
   );
 
   // the picks
-  const picks = live
+  const scored = live
     .map((t) => {
       const risk = scoreToken(t, now);
       const coinDoor = pakwoneDoor(t, now);
@@ -181,8 +181,10 @@ export function analyze(tokens, now, macro) {
       };
     })
     .sort((a, b) => b.score - a.score)
-    .slice(0, 10)
     .map((p, i) => ({ ...p, rank: i + 1 }));
+  const picks = scored.slice(0, 10);
+  // kept off the snapshot (large); the desk uses it for Narrative Watch
+  Object.defineProperty(picks, "all", { value: scored, enumerable: false });
 
   return { meme, markets, regime, regimeScore, memeVsUsd, narratives, picks };
 }

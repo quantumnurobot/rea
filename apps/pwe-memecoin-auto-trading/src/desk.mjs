@@ -5,7 +5,7 @@ import { TradeErp } from "./engine/tradeErp.mjs";
 import { Jev, ALL_STRATEGIES } from "./engine/jev.mjs";
 import { toBars } from "./engine/bars.mjs";
 import { FOLDER } from "./engine/strategyFolder.mjs";
-import { analyze } from "./engine/pakwoneCode.mjs";
+import { analyze, narrativeOf } from "./engine/pakwoneCode.mjs";
 import { scoreToken } from "./engine/memeScout.mjs";
 import { fmtUsd, round, changePct } from "./util.mjs";
 
@@ -41,6 +41,7 @@ export class Desk {
     this.presetIdx = 1;
     this.sessionStartEquity = this.broker.equity();
     this.tape = new Map(); // tokenId -> recorded 1-second ticks and every fill
+    this.watchlist = new Set(); // coins the user starred
     this.say(
       `${BRAND.product} online. Paper mode, ${this.broker.cash} SOL. Feed: ${feed.kind}.`,
       "eugenius",
@@ -97,11 +98,22 @@ export class Desk {
       now,
       sessionStartEquity: this.sessionStartEquity,
       selector: this.pakwone.picks,
+      rugsRecent: (this.rugTimes ?? []).filter((t) => t >= now - 120).length,
+      // normal rugs per 2 minutes over the last 15 minutes
+      rugsBaseline:
+        ((this.rugTimes ?? []).filter((t) => t >= now - 900).length /
+          Math.min(900, Math.max(120, now))) *
+        120,
+      narrativeRank: (tok) =>
+        (this.pakwone?.narratives ?? []).findIndex(
+          (n) => n.name === narrativeOf(tok),
+        ) + 1,
     });
     for (const p of picks) {
       const res = this.broker.buy({
         token: p.token,
-        amountSol: this.cfg.auto.tradeSol,
+        amountSol:
+          Math.round(this.cfg.auto.tradeSol * (p.sizeMult ?? 1) * 1000) / 1000,
         slippagePct: this.cfg.auto.slippagePct,
         now,
         strategy: p.strategy.name,
@@ -119,12 +131,13 @@ export class Desk {
       this.announceFill(
         res,
         null,
-        `JEV · ${p.strategy.name}: ${p.why} · risk ${p.risk.grade}`,
+        `JEV · ${p.strategy.name}: ${p.why} · risk ${p.risk.grade}${p.skillNotes?.length ? ` · skill: ${p.skillNotes.join(", ")}` : ""}`,
       );
     }
 
     const keep = (id) =>
       this.isRecording(id, now) ||
+      this.watchlist.has(id) ||
       this.accounts.some(
         (a) =>
           a.positions.has(id) ||
@@ -144,6 +157,16 @@ export class Desk {
           "scout",
           `launch:${e.tokenId}`,
         );
+        // Narrative Watch: call out new coins in the top 3 narratives
+        const n = narrativeOf(tok);
+        const rank =
+          (this.pakwone?.narratives ?? []).findIndex((x) => x.name === n) + 1;
+        if (rank >= 1 && rank <= 3)
+          this.say(
+            `Narrative Watch: new ${n} coin ${tok.symbol} (narrative #${rank}) · risk ${r.grade}`,
+            "watch",
+            `nw:${e.tokenId}`,
+          );
         break;
       }
       case "migrate":
@@ -154,6 +177,8 @@ export class Desk {
         );
         break;
       case "rug":
+        (this.rugTimes ??= []).push(e.t);
+        if (this.rugTimes.length > 400) this.rugTimes.shift();
         this.say(
           `${e.symbol} RUGGED — liquidity pulled.`,
           "risk",
@@ -208,6 +233,21 @@ export class Desk {
         : pos.plan
           ? this.planExit(pos, tok, now)
           : null;
+      // Memecoin Skill: take initials — at +100% sell half once, the rest rides free
+      if (
+        !exit &&
+        pos.managed &&
+        this.jev.skill.initials &&
+        !pos.initialsTaken &&
+        pos.pnlPct >= 100
+      ) {
+        pos.initialsTaken = true;
+        this.jev.skillCounts.initials++;
+        exit = {
+          reason: "Skill: take initials at 2x (half off)",
+          fraction: 0.5,
+        };
+      }
       if (!exit) continue;
       const voters = pos.voters;
       const res = this.broker.sell({
@@ -242,6 +282,82 @@ export class Desk {
     this.lastCloseCount = n;
     this.erp.learn(this.broker.closed, this.strategyNames());
     this.jev.maybeOptimize(this.broker.closed.filter((c) => c.managed));
+  }
+
+  // ---- Narrative Watch --------------------------------------------------------------
+
+  toggleWatch(tokenId) {
+    if (this.watchlist.has(tokenId)) this.watchlist.delete(tokenId);
+    else if (this.feed.tokens.has(tokenId)) this.watchlist.add(tokenId);
+    return this.watchlist.has(tokenId);
+  }
+
+  /**
+   * New coins (under 10 minutes old) in the strongest narratives, newest first, each
+   * with a 2-minute sparkline and its PAKWONE score; plus the user's starred coins.
+   */
+  watchView(now) {
+    const pk = this.pakwone;
+    if (!pk) return null;
+    const top = pk.narratives
+      .slice(0, 3)
+      .map((n, i) => ({ ...n, rank: i + 1 }));
+    const topNames = new Set(top.map((n) => n.name));
+    const scored = new Map((pk.picks.all ?? pk.picks).map((p) => [p.id, p]));
+    const card = (t) => {
+      const p = scored.get(t.id);
+      const r = this.scout(t);
+      const spark = [];
+      for (let sec = 120; sec >= 0; sec -= 5) {
+        let v = null;
+        for (const h of t.history) {
+          if (h.t <= now - sec) v = h.price;
+          else break;
+        }
+        if (v != null) spark.push(v);
+      }
+      return {
+        id: t.id,
+        symbol: t.symbol,
+        narrative: narrativeOf(t),
+        stage: t.stage,
+        ageSec: now - t.createdAt,
+        mcapUsd: t.mcapUsd,
+        liquidityUsd: t.liquidityUsd,
+        curvePct: t.curvePct,
+        change1m: round(changePct(t, now, 60), 1),
+        grade: r.grade,
+        flags: r.flags.slice(0, 2),
+        coinDoor: p?.coinDoor ?? "—",
+        narrativeDoor: p?.narrativeDoor ?? "—",
+        score: p?.score ?? null,
+        rank: p?.rank ?? null,
+        smart: new Set(
+          t.smartBuys.filter((b) => b.t >= now - 300).map((b) => b.wallet),
+        ).size,
+        held: this.broker.positions.has(t.id),
+        watched: this.watchlist.has(t.id),
+        dead: t.stage === "dead" || t.rugged,
+        spark,
+      };
+    };
+    const fresh = [...this.feed.tokens.values()]
+      .filter(
+        (t) =>
+          !t.rugged &&
+          t.stage !== "dead" &&
+          now - t.createdAt <= 600 &&
+          topNames.has(narrativeOf(t)),
+      )
+      .sort((a, b) => b.createdAt - a.createdAt)
+      .slice(0, 18)
+      .map(card);
+    for (const id of [...this.watchlist])
+      if (!this.feed.tokens.has(id)) this.watchlist.delete(id);
+    const watched = [...this.watchlist].map((id) =>
+      card(this.feed.tokens.get(id)),
+    );
+    return { top, fresh, watched };
   }
 
   // ---- predictive timeline -------------------------------------------------------
@@ -1026,6 +1142,11 @@ export class Desk {
       accounts: this.accountsView(),
       journal: this.broker.journal.slice(-150).reverse(),
       predict: this.predictView(now),
+      watch: this.watchView(now),
+      skill: {
+        rules: this.jev.skillView(),
+        lastVeto: this.jev.lastVeto ?? null,
+      },
       pakwone:
         this.pakwone ??
         analyze(this.feed.tokens, now, this.feed.macroSnapshot?.() ?? null),

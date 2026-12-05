@@ -59,6 +59,14 @@ chart, traded or not. In live mode it also asks DexScreener.
 
 ## Chart tools and indicators
 
+- **Scalable axes:**
+  - Mouse wheel over the chart zooms time; Shift+wheel, or the wheel over the price axis,
+    zooms price.
+  - Drag the price axis up or down to scale price, and the time axis left or right to
+    scale time.
+  - With the Cursor tool, drag the chart to pan.
+  - **Double-click the chart (or press Auto-fit) to fit it back automatically.**
+
 - **Drawing tools:** trend line, ray, horizontal, vertical, rectangle, Fibonacci
   retracement, measure, long position (2R target), text and eraser. Drawings are kept per
   coin in time and price, so they stay put across timeframes, and are remembered in the
@@ -72,6 +80,21 @@ chart, traded or not. In live mode it also asks DexScreener.
   - Liquidity walls and Bubble Flow (volume heatmap, bubbles and price ladder).
   - Session boxes: launch and migration opening ranges.
   - Predictive timeline (below).
+
+## JEV Memecoin Skill
+
+JEV reviews every auto entry with memecoin trading habits before it buys. Each habit has a
+switch and a count on the Trade ERP tab.
+
+| Rule             | What it does                                                                  |
+| ---------------- | ----------------------------------------------------------------------------- |
+| No chasing       | Skips coins already up more than 150% in a minute                             |
+| Pool depth       | Liquidity must be at least 8% of market cap                                   |
+| Order flow       | Skips coins where sellers outnumber buyers over 5 minutes                     |
+| Not too new      | No buys in the first 30 s (the Migration Sniper is exempt)                    |
+| Rug-wave caution | Stands aside while rugs run at twice their normal rate                        |
+| Risk sizing      | Half size for MED risk; +50% for a top-3 narrative leader or 2+ smart wallets |
+| Take initials    | At +100%, sells half to take the cost out; the rest rides                     |
 
 ## PAKWONE Code selector
 

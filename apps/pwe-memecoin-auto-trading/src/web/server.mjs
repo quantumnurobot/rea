@@ -45,6 +45,8 @@ export function startWeb(
     armBest: () => desk.armBest(),
     newAccount: (a) => desk.newAccount(a),
     switchAccount: (a) => desk.switchAccount(a.name),
+    watch: (a) => desk.toggleWatch(a.tokenId),
+    skill: (a) => desk.jev.toggleSkill(a.rule),
     pause: () => (paused = !paused),
   };
 

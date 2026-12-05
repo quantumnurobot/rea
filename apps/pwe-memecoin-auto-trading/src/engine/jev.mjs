@@ -2,6 +2,7 @@
 // and enforces the desk's risk caps. All orders it makes go to the paper broker.
 import { gradeRank } from "../config.mjs";
 import { changePct } from "../util.mjs";
+import { SKILL_RULES, reviewEntry } from "./memeSkill.mjs";
 import {
   ribbonSignal,
   hummingbirdSignal,
@@ -123,6 +124,10 @@ export class Jev {
     this.hbConfirm = cfg.hummingbirdConfirm ?? "NORMAL";
     this.hbVotes = {}; // strategyId -> {n, right} on Hummingbird's past trades
     this.hbZones = new Set();
+    // Memecoin Skill: every rule on by default; counts of what each rule did
+    this.skill = Object.fromEntries(SKILL_RULES.map(([k]) => [k, true]));
+    this.skillCounts = Object.fromEntries(SKILL_RULES.map(([k]) => [k, 0]));
+    this.skillSeen = new Set(); // rule:token pairs already counted
     this.recentVotes = new Map(); // tokenId -> Map(strategyId -> last signal time)
     this.blocked = new Set();
     this.locked = new Set();
@@ -145,6 +150,9 @@ export class Jev {
     now,
     sessionStartEquity,
     selector = [],
+    rugsRecent = 0,
+    rugsBaseline = 0,
+    narrativeRank = () => 0,
   }) {
     const a = this.cfg;
     if (!a.enabled) return [];
@@ -231,6 +239,34 @@ export class Jev {
     for (const id of this.recentVotes.keys())
       if (!tokens.has(id)) this.recentVotes.delete(id);
     picks.sort((x, y) => y.score - x.score);
+    // Memecoin Skill review: veto or size every candidate
+    const reviewed = [];
+    const skillCtx = { now, rugsRecent, rugsBaseline, narrativeRank };
+    for (const p of picks) {
+      const r = reviewEntry(p.token, p, skillCtx, this.skill);
+      if (!r.ok) {
+        const key = `${r.veto}:${p.token.id}`;
+        if (!this.skillSeen.has(key)) {
+          this.skillSeen.add(key);
+          this.skillCounts[r.veto]++;
+        }
+        this.lastVeto = {
+          t: now,
+          symbol: p.token.symbol,
+          rule: r.veto,
+          why: r.why,
+        };
+        continue;
+      }
+      const sk = `sizing:${p.token.id}`;
+      if (r.sizeMult !== 1 && !this.skillSeen.has(sk)) {
+        this.skillSeen.add(sk);
+        this.skillCounts.sizing++;
+      }
+      reviewed.push({ ...p, sizeMult: r.sizeMult, skillNotes: r.notes });
+    }
+    picks.length = 0;
+    picks.push(...reviewed);
     const out = [];
     const seen = new Set();
     for (const p of picks) {
@@ -336,6 +372,21 @@ export class Jev {
       "jev",
     );
     return changes;
+  }
+
+  toggleSkill(rule) {
+    if (rule in this.skill) this.skill[rule] = !this.skill[rule];
+    return this.skill[rule];
+  }
+
+  skillView() {
+    return SKILL_RULES.map(([k, name, rule]) => ({
+      id: k,
+      name,
+      rule,
+      on: this.skill[k],
+      count: this.skillCounts[k],
+    }));
   }
 
   toggle(id) {
