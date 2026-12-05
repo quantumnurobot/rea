@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>PWE Memecoin Auto Trading · Pak Won E</title>
+    <style>
+      :root {
+        --bg: #0b0d10;
+        --panel: #12151a;
+        --line: #232832;
+        --text: #e6e9ef;
+        --muted: #8a93a3;
+        --gold: #e0b341;
+        --green: #2fd27a;
+        --red: #ff5a5f;
+        --orange: #ff9f43;
+        --yellow: #ffd34d;
+        --cyan: #45c8ff;
+        --violet: #b48cff;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          13px/1.4 ui-monospace,
+          SFMono-Regular,
+          Menlo,
+          Consolas,
+          monospace;
+      }
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px;
+        align-items: center;
+        padding: 10px 16px;
+        border-bottom: 1px solid var(--line);
+        background: var(--panel);
+        position: sticky;
+        top: 0;
+        z-index: 2;
+      }
+      .brand {
+        font-weight: 700;
+        letter-spacing: 0.04em;
+      }
+      .brand small {
+        color: var(--gold);
+        font-weight: 600;
+        margin-left: 6px;
+      }
+      .pill {
+        padding: 2px 8px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        color: var(--muted);
+      }
+      .pill b {
+        color: var(--text);
+      }
+      .paper {
+        color: #111;
+        background: var(--gold);
+        border-color: var(--gold);
+        font-weight: 700;
+      }
+      button {
+        font: inherit;
+        color: var(--text);
+        background: #1b2029;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 5px 10px;
+        cursor: pointer;
+        min-height: 30px;
+      }
+      button:hover {
+        border-color: var(--muted);
+      }
+      button.on {
+        border-color: var(--green);
+        color: var(--green);
+      }
+      button.buy {
+        color: var(--cyan);
+        border-color: #1e4d63;
+      }
+      button.sell {
+        color: var(--red);
+        border-color: #5a2428;
+      }
+      main {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+        padding: 10px;
+      }
+      section {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        min-width: 0;
+      }
+      section h2 {
+        margin: 0;
+        padding: 8px 10px;
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        color: var(--muted);
+        border-bottom: 1px solid var(--line);
+        display: flex;
+        justify-content: space-between;
+      }
+      .rows {
+        max-height: 46vh;
+        overflow: auto;
+      }
+      .tok {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 6px;
+        padding: 7px 10px;
+        border-bottom: 1px solid #1a1f27;
+      }
+      .tok .sym {
+        font-weight: 700;
+      }
+      .tok .meta {
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .grade {
+        font-weight: 700;
+      }
+      .LOW {
+        color: var(--green);
+      }
+      .MED {
+        color: var(--yellow);
+      }
+      .HIGH {
+        color: var(--orange);
+      }
+      .EXTREME {
+        color: var(--red);
+      }
+      .held {
+        color: var(--cyan);
+      }
+      .wide {
+        grid-column: span 2;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 5px 8px;
+        border-bottom: 1px solid #1a1f27;
+        white-space: nowrap;
+      }
+      th {
+        color: var(--muted);
+        font-weight: 500;
+        font-size: 12px;
+      }
+      .pos {
+        color: var(--green);
+      }
+      .neg {
+        color: var(--red);
+      }
+      .log {
+        max-height: 34vh;
+        overflow: auto;
+        padding: 6px 10px;
+      }
+      .log div {
+        padding: 2px 0;
+      }
+      .k-buy {
+        color: var(--cyan);
+      }
+      .k-win {
+        color: var(--green);
+      }
+      .k-loss,
+      .k-risk {
+        color: var(--red);
+      }
+      .k-reject {
+        color: var(--orange);
+      }
+      .k-migrate,
+      .k-tracker {
+        color: var(--violet);
+      }
+      .k-jev,
+      .k-eugenius {
+        color: var(--gold);
+      }
+      .k-scout {
+        color: var(--muted);
+      }
+      footer {
+        color: var(--muted);
+        padding: 8px 16px 18px;
+      }
+      @media (max-width: 900px) {
+        main {
+          grid-template-columns: 1fr;
+        }
+        .wide {
+          grid-column: span 1;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        PWE MEMECOIN AUTO TRADING <small>Pak Won E</small>
+      </div>
+      <span class="pill paper">PAPER</span>
+      <span class="pill">feed <b id="feed">—</b></span>
+      <span class="pill">equity <b id="equity">—</b></span>
+      <span class="pill">cash <b id="cash">—</b></span>
+      <span class="pill">trades <b id="trades">—</b></span>
+      <button id="auto" type="button">AUTO</button>
+      <span id="presets"></span>
+      <button id="pause" type="button">Pause</button>
+      <button id="opt" type="button">Run Optimizer</button>
+    </header>
+    <main>
+      <section>
+        <h2><span>NEW PAIRS</span><span id="n-new"></span></h2>
+        <div class="rows" id="newPairs"></div>
+      </section>
+      <section>
+        <h2><span>FINAL STRETCH</span><span id="n-final"></span></h2>
+        <div class="rows" id="finalStretch"></div>
+      </section>
+      <section>
+        <h2><span>MIGRATED</span><span id="n-mig"></span></h2>
+        <div class="rows" id="migrated"></div>
+      </section>
+      <section class="wide">
+        <h2><span>POSITIONS</span><span id="n-pos"></span></h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Token</th>
+              <th>Strategy</th>
+              <th>Hold</th>
+              <th>PnL</th>
+              <th>Peak</th>
+              <th>Value</th>
+              <th>ERP</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="positions"></tbody>
+        </table>
+        <h2><span>OPEN ORDERS</span></h2>
+        <table>
+          <tbody id="orders"></tbody>
+        </table>
+      </section>
+      <section>
+        <h2><span>JEV · STRATEGIES</span></h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Strategy</th>
+              <th>State</th>
+              <th>n</th>
+              <th>Win</th>
+              <th>PnL</th>
+            </tr>
+          </thead>
+          <tbody id="strategies"></tbody>
+        </table>
+        <h2><span>TRADE ERP</span></h2>
+        <div class="log" id="erp"></div>
+        <h2><span>WALLET TRACKER</span></h2>
+        <div class="log" id="tracker"></div>
+      </section>
+      <section class="wide">
+        <h2><span>EUGENIUS</span></h2>
+        <div class="log" id="log"></div>
+      </section>
+      <section>
+        <h2><span>RECENT CLOSES</span></h2>
+        <table>
+          <tbody id="closed"></tbody>
+        </table>
+      </section>
+    </main>
+    <footer>
+      Paper trading only. Simulated or read-only market data; nothing here
+      places a real order. Not financial advice.
+    </footer>
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const esc = (s) =>
+        String(s ?? "").replace(
+          /[&<>"']/g,
+          (ch) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            })[ch],
+        );
+      const usd = (x) => {
+        const a = Math.abs(x);
+        return a >= 1e6
+          ? `$${(x / 1e6).toFixed(2)}M`
+          : a >= 1e3
+            ? `$${(x / 1e3).toFixed(1)}K`
+            : `$${(x || 0).toFixed(0)}`;
+      };
+      const age = (s) =>
+        s < 60
+          ? `${s}s`
+          : s < 3600
+            ? `${Math.floor(s / 60)}m`
+            : `${Math.floor(s / 3600)}h`;
+      const pct = (x) => `${x >= 0 ? "+" : ""}${x.toFixed(1)}%`;
+      async function act(body) {
+        await fetch("/api/action", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(body),
+        });
+      }
+      document.addEventListener("click", (e) => {
+        const b = e.target.closest("button[data-a]");
+        if (!b) return;
+        const a = JSON.parse(b.dataset.a);
+        act(a);
+      });
+      $("auto").onclick = () => act({ type: "auto" });
+      $("pause").onclick = () => act({ type: "pause" });
+      $("opt").onclick = () => act({ type: "optimize" });
+      const btn = (label, a, cls = "") =>
+        `<button type="button" class="${cls}" data-a='${esc(JSON.stringify(a))}'>${label}</button>`;
+      function tokRow(t, migrated) {
+        return `<div class="tok"><div><span class="sym">${esc(t.symbol)}</span> ${t.held ? '<span class="held">● held</span>' : ""} <span class="grade ${t.grade}">${t.grade}</span> ${t.smart ? `<span class="k-tracker">★${t.smart}</span>` : ""}
+  <div class="meta">${age(t.ageSec)} · mcap ${usd(t.mcapUsd)} · liq ${usd(t.liquidityUsd)} · vol ${usd(t.volume5mUsd)} · ${t.buys5m}/${t.sells5m} · ${pct(t.change1m)} 1m${migrated ? "" : ` · curve ${t.curvePct.toFixed(0)}%`}</div>
+  ${t.flags.length ? `<div class="meta">${esc(t.flags.join(" · "))}</div>` : ""}</div>
+  <div>${btn("Buy", { type: "buy", tokenId: t.id }, "buy")} ${migrated ? "" : btn("Snipe", { type: "sniper", tokenId: t.id })}</div></div>`;
+      }
+      function draw(s) {
+        $("feed").textContent =
+          s.feed.toUpperCase() + (s.paused ? " · paused" : "");
+        $("equity").innerHTML =
+          `${s.equitySol.toFixed(3)} SOL <span class="${s.pnlSol >= 0 ? "pos" : "neg"}">(${s.pnlSol >= 0 ? "+" : ""}${s.pnlSol.toFixed(3)})</span>`;
+        $("cash").textContent = `${s.cashSol.toFixed(3)} SOL`;
+        $("trades").textContent = `${s.trades} · ${s.winRate}% win`;
+        $("auto").textContent = s.halted
+          ? "AUTO HALTED"
+          : `AUTO ${s.auto ? "ON" : "OFF"}`;
+        $("auto").className = s.auto && !s.halted ? "on" : "";
+        $("presets").innerHTML = s.presets
+          .map(
+            (p, i) =>
+              `<button type="button" class="${p.name === s.preset.name ? "on" : ""}" data-a='${esc(JSON.stringify({ type: "preset", index: i }))}'>${p.name} ${p.amountSol} SOL</button>`,
+          )
+          .join(" ");
+        $("newPairs").innerHTML = s.pulse.newPairs
+          .map((t) => tokRow(t, false))
+          .join("");
+        $("finalStretch").innerHTML = s.pulse.finalStretch
+          .map((t) => tokRow(t, false))
+          .join("");
+        $("migrated").innerHTML = s.pulse.migrated
+          .map((t) => tokRow(t, true))
+          .join("");
+        $("n-new").textContent = s.pulse.newPairs.length;
+        $("n-final").textContent = s.pulse.finalStretch.length;
+        $("n-mig").textContent = s.pulse.migrated.length;
+        $("n-pos").textContent = s.positions.length;
+        $("positions").innerHTML =
+          s.positions
+            .map(
+              (p) =>
+                `<tr><td><b>${esc(p.symbol)}</b></td><td>${esc(p.managed ? "JEV · " + p.strategy : p.strategy)}</td><td>${age(p.holdSec)}</td><td class="${p.pnlPct >= 0 ? "pos" : "neg"}">${pct(p.pnlPct)}</td><td>${pct(p.peakPct)}</td><td>${p.valueSol.toFixed(3)} SOL</td><td class="${p.erp === "WINNER-LIKE" ? "pos" : p.erp === "LOSER-LIKE" ? "neg" : ""}">${p.erp}</td><td>${btn("Sell", { type: "sell", tokenId: p.tokenId }, "sell")} ${btn("½", { type: "sell", tokenId: p.tokenId, fraction: 0.5 }, "sell")}</td></tr>`,
+            )
+            .join("") ||
+          '<tr><td colspan="8" style="color:var(--muted)">No open positions</td></tr>';
+        $("orders").innerHTML =
+          s.orders
+            .map(
+              (o) =>
+                `<tr><td>#${o.id}</td><td>${o.kind}</td><td>${o.side}</td><td>${esc(o.symbol)}</td><td>${o.kind === "limit" ? "@ " + o.triggerPrice.toExponential(2) : "on migration"}</td><td>${btn("Cancel", { type: "cancel", orderId: o.id })}</td></tr>`,
+            )
+            .join("") || '<tr><td style="color:var(--muted)">None</td></tr>';
+        $("strategies").innerHTML = s.strategies
+          .map(
+            (x) =>
+              `<tr><td>${esc(x.name)}</td><td class="${x.state === "BLOCKED" ? "neg" : x.state === "LOCKED" ? "pos" : ""}">${btn(x.state, { type: "strategy", id: x.id })}</td><td>${x.n}</td><td>${x.winRate.toFixed(0)}%</td><td class="${x.pnlSol >= 0 ? "pos" : "neg"}">${x.pnlSol >= 0 ? "+" : ""}${x.pnlSol.toFixed(3)}</td></tr>`,
+          )
+          .join("");
+        $("erp").innerHTML = `<div>${
+          Object.entries(s.erp.fired)
+            .map(([k, v]) => `${esc(k)} ${v}`)
+            .join(" · ") || "No ERP exits yet"
+        }</div><div class="pos">winner curve ${s.erp.win.join(" / ")}</div><div class="neg">loser curve ${s.erp.loss.join(" / ")}</div><div class="k-scout">% at ${s.erp.checkpoints.join(" / ")} s</div>`;
+        $("tracker").innerHTML =
+          s.tracker
+            .map(
+              (t) =>
+                `<div><span class="k-tracker">${esc(t.wallet)}</span> bought ${esc(t.symbol)} ${usd(t.usd)}</div>`,
+            )
+            .join("") || '<div class="k-scout">No tracked buys yet</div>';
+        $("log").innerHTML = s.log
+          .map((e) => `<div class="k-${e.kind}">${esc(e.text)}</div>`)
+          .join("");
+        $("closed").innerHTML = s.closed
+          .map(
+            (c) =>
+              `<tr><td>${esc(c.symbol)}</td><td>${esc(c.reason)}</td><td class="${c.pnlSol >= 0 ? "pos" : "neg"}">${c.pnlSol >= 0 ? "+" : ""}${c.pnlSol.toFixed(4)}</td></tr>`,
+          )
+          .join("");
+      }
+      const es = new EventSource("/events");
+      es.onmessage = (m) => draw(JSON.parse(m.data));
+    </script>
+  </body>
+</html>

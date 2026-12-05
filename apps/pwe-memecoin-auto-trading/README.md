@@ -1,0 +1,70 @@
+# PWE Memecoin Auto Trading
+
+**Pak Won E** memecoin trading terminal, built with Pakwone REA. It is modelled on the
+public feature set of Axiom-style terminals (Pulse, quick buy, limit orders, migration
+sniper, wallet tracker, rug-risk columns) and runs on the PWE Auto Trading engine:
+JEV, the Optimizer, Trade ERP, Meme Scout and Eugenius.
+
+> **Paper trading only.** There are no wallet keys, no signing and no real orders
+> anywhere in this app. The default market is a simulator; `--live` reads public
+> DexScreener prices but still trades on paper. Simulated results are not evidence
+> of live results, and nothing here is financial advice.
+
+## Run it
+
+Needs Node.js 20 or newer. No `npm install` needed: the app has no dependencies.
+
+```bash
+cd apps/pwe-memecoin-auto-trading
+node src/cli.mjs terminal          # keyboard terminal on the simulator
+node src/cli.mjs terminal --live   # same, with live Solana prices from DexScreener
+node src/cli.mjs web               # browser terminal at http://127.0.0.1:8787
+node src/cli.mjs sim --minutes 60  # headless run with a report
+npm test                           # acceptance tests
+```
+
+`npm link` inside this folder installs the `pwe-meme` command.
+
+### Terminal keys
+
+| Key         | Action                                                        |
+| ----------- | ------------------------------------------------------------- |
+| ← → / Tab   | Move between NEW PAIRS, FINAL STRETCH, MIGRATED and POSITIONS |
+| ↑ ↓         | Select a row                                                  |
+| `b`         | Quick buy the selected token with the active preset           |
+| `s` / `h`   | Sell all / sell half                                          |
+| `l`         | Limit buy 10% lower, with TP +50% and SL −20%                 |
+| `m`         | Migration sniper (buy on migration, or sell if you hold it)   |
+| `1` `2` `3` | Presets P1 0.1 SOL · P2 0.25 SOL · P3 0.5 SOL                 |
+| `a`         | Auto-trading on/off (JEV)                                     |
+| `o`         | Run the Optimizer now                                         |
+| `p`         | Pause · `+` / `-` speed (sim) · `q` quit                      |
+
+## How it works
+
+| Part               | What it does                                                                                                                                                                                                                                                                                                                                            |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Pulse**          | Three live columns by lifecycle: NEW PAIRS on the bonding curve, FINAL STRETCH (curve ≥ 70%), MIGRATED to full DEX liquidity. Each row shows age, market cap, liquidity, 5-min volume, buy/sell ratio, smart-wallet buys (★) and risk grade.                                                                                                            |
+| **Meme Scout**     | Scores rug risk 0–100 from liquidity, top-10 share, dev holdings, snipers, bundles, insiders, socials, age and dev sells. Grades LOW / MED / HIGH / EXTREME.                                                                                                                                                                                            |
+| **JEV**            | Runs four strategies (Migration Sniper, Final Stretch Momentum, Smart Wallet Follow, Volume Surge). Only buys grade MED or better, max 5 open positions, one per token, and halts if the session loses 2 SOL.                                                                                                                                           |
+| **Optimizer**      | Every 20 auto closes, locks in strategies with positive expectancy (≥ 5 trades) and blocks ones with negative expectancy (≥ 10 trades).                                                                                                                                                                                                                 |
+| **Trade ERP**      | Learns the average winning and losing paths at 15/30/60/120/180/300 s and labels each open trade WINNER-LIKE or LOSER-LIKE. Exits: Early Cut (−8% at 30–60 s when loser-like), ERP Stop (−12% after 60 s), Peak Exit (+40%), Trail (gives back half of a +20% peak), Time Exit (5½ min), Hard Stop (−25% or rug). Manual trades get the Hard Stop only. |
+| **Paper broker**   | 10 SOL to start, 1% fee plus 0.001 SOL priority fee, price impact from pool liquidity, and a buy is rejected if impact exceeds the preset's slippage. Limit orders carry TP and SL.                                                                                                                                                                     |
+| **Wallet Tracker** | Shows recent buys by followed smart wallets (simulated wallets in sim mode).                                                                                                                                                                                                                                                                            |
+| **Eugenius**       | Announces new pairs, migrations, rugs, fills and JEV decisions, each once.                                                                                                                                                                                                                                                                              |
+
+Settings live in `src/config.mjs`. The spec and acceptance criteria are in
+[SPEC.md](SPEC.md); the intake brief is [cases/axiom.md](../../cases/axiom.md).
+
+## Live mode limits
+
+- DexScreener's public API gives price, liquidity, volume, buys/sells and socials, but
+  not holder distribution, so Meme Scout marks those as unknown and adds risk.
+- It polls every 10 seconds; fast launches move faster than that.
+- The Wallet Tracker has no live wallet source yet.
+
+## Moving to live trading later
+
+Not built, on purpose. It would need a broker module that signs with a wallet you
+control (for example through Jupiter's swap API), a security review, and your sign-off.
+The paper broker's interface (`buy`, `sell`, `processOrders`) is the seam to replace.

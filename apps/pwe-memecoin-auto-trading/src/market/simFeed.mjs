@@ -1,0 +1,266 @@
+// Seeded memecoin market simulator: bonding-curve launches, final stretch, migration,
+// rugs, fades and runners, plus a set of "smart" wallets that buy into tokens.
+import { rng, round } from "../util.mjs";
+import { makeToken, recordPrice } from "./token.mjs";
+
+const SUPPLY = 1e9;
+const LAUNCH_MCAP = [4500, 6500];
+const MIGRATE_MCAP = 69000;
+
+const A = [
+  "DOGE",
+  "PEPE",
+  "BONK",
+  "CAT",
+  "FROG",
+  "MOON",
+  "APE",
+  "SHIB",
+  "WIF",
+  "GIGA",
+  "CHAD",
+  "BIRD",
+  "HUM",
+  "ROCKET",
+  "BASED",
+  "TURBO",
+  "NEON",
+  "QUANT",
+  "ZAP",
+  "LUCKY",
+];
+const B = [
+  "",
+  "INU",
+  "KING",
+  "AI",
+  "X",
+  "COIN",
+  "MAX",
+  "BRO",
+  "LORD",
+  "PUP",
+  "2",
+  "SOL",
+  "DAO",
+  "CAT",
+  "GOD",
+];
+
+export const SMART_WALLETS = [
+  "Smart·7xQe",
+  "Smart·Bh4n",
+  "Smart·Fq9t",
+  "Smart·Kd2w",
+  "Smart·Mz8r",
+  "Smart·Pv3c",
+  "Smart·Ty6u",
+  "Smart·Wn1a",
+];
+
+const FATES = [
+  ["rug", 0.4],
+  ["fade", 0.43],
+  ["runner", 0.14],
+  ["mega", 0.03],
+];
+
+export class SimFeed {
+  constructor({ seed = 42, launchEverySec = 6 } = {}) {
+    this.r = rng(seed);
+    this.kind = "sim";
+    this.t = 0;
+    this.seq = 0;
+    this.launchEverySec = launchEverySec;
+    this.tokens = new Map();
+    this.hidden = new Map(); // id -> fate params, never shown to strategies
+    this.wallets = SMART_WALLETS.slice();
+  }
+
+  now() {
+    return this.t;
+  }
+
+  pickFate() {
+    let x = this.r.next();
+    for (const [f, p] of FATES) {
+      if (x < p) return f;
+      x -= p;
+    }
+    return "fade";
+  }
+
+  launch() {
+    const r = this.r;
+    const fate = this.pickFate();
+    const symbol = `${r.pick(A)}${r.pick(B)}`.slice(0, 10);
+    const id = `sim${++this.seq}`;
+    const mcap = r.range(...LAUNCH_MCAP);
+    const bad = fate === "rug" ? 1 : 0;
+    const tok = makeToken({
+      id,
+      symbol,
+      name: `${symbol} (${id})`,
+      source: "sim",
+      createdAt: this.t,
+      priceUsd: mcap / SUPPLY,
+      mcapUsd: mcap,
+      liquidityUsd: mcap * 0.25,
+      holders: r.int(5, 25),
+      top10Pct: round(r.range(18, 34) + bad * r.range(5, 25), 1),
+      devPct: round(r.range(0, 7) + bad * r.range(3, 15), 1),
+      sniperPct: round(r.range(2, 18) + bad * r.range(0, 15), 1),
+      bundlePct: round(r.range(0, 15) + bad * r.range(5, 30), 1),
+      insiderPct: round(r.range(0, 10) + bad * r.range(0, 15), 1),
+      socials: {
+        x: r.chance(bad ? 0.4 : 0.75),
+        telegram: r.chance(bad ? 0.3 : 0.6),
+        website: r.chance(bad ? 0.2 : 0.5),
+      },
+    });
+    recordPrice(tok, this.t);
+    this.tokens.set(id, tok);
+    const h = {
+      fate,
+      mu:
+        { rug: 0.004, fade: 0.003, runner: 0.0075, mega: 0.0095 }[fate] *
+        r.range(0.6, 1.4),
+      vol: r.range(0.04, 0.07),
+      dumpP: r.range(0.004, 0.012), // chance per second of a holder dump
+      rugAt: fate === "rug" ? r.range(30, 300) : Infinity,
+      fadeAt: fate === "fade" ? r.range(20, 150) : Infinity,
+      postMu: fate === "mega" ? r.range(0.002, 0.005) : r.range(-0.004, 0.0015),
+      smartBias: { rug: 0.15, fade: 0.25, runner: 0.7, mega: 0.9 }[fate],
+    };
+    this.hidden.set(id, h);
+    return { type: "launch", tokenId: id, symbol, t: this.t };
+  }
+
+  /** Advance the market by `dt` whole seconds. Returns events. */
+  tick(dt = 1) {
+    const events = [];
+    for (let s = 0; s < dt; s++) {
+      this.t += 1;
+      if (this.r.chance(1 / this.launchEverySec)) events.push(this.launch());
+      for (const tok of this.tokens.values()) events.push(...this.step(tok));
+    }
+    return events;
+  }
+
+  step(tok) {
+    const r = this.r;
+    const h = this.hidden.get(tok.id);
+    const ev = [];
+    if (!h || tok.stage === "dead") return ev;
+    const age = this.t - tok.createdAt;
+
+    // rug pull
+    if (!tok.rugged && age >= h.rugAt) {
+      tok.rugged = true;
+      tok.devSold = true;
+      tok.priceUsd *= r.range(0.04, 0.15);
+      tok.liquidityUsd *= 0.05;
+      tok.devPct = 0;
+      ev.push({ type: "rug", tokenId: tok.id, symbol: tok.symbol, t: this.t });
+    }
+
+    let mu;
+    if (tok.rugged) mu = -0.01;
+    else if (tok.stage === "migrated") mu = h.postMu;
+    else if (age >= h.fadeAt) mu = -0.007;
+    else mu = h.mu;
+    let ret = mu + h.vol * r.normal();
+    if (!tok.rugged && r.chance(h.dumpP)) ret += Math.log(r.range(0.6, 0.88)); // a holder dumps
+    const prev = tok.priceUsd;
+    tok.priceUsd = Math.max(prev * Math.exp(ret), 1e-12);
+    tok.mcapUsd = tok.priceUsd * SUPPLY;
+
+    if (tok.stage === "new" || tok.stage === "final") {
+      tok.curvePct = round(
+        Math.min(
+          100,
+          Math.max(0, ((tok.mcapUsd - 5000) / (MIGRATE_MCAP - 5000)) * 100),
+        ),
+        1,
+      );
+      if (!tok.rugged) tok.liquidityUsd = tok.mcapUsd * 0.25;
+      tok.stage = tok.curvePct >= 70 ? "final" : "new";
+      if (tok.curvePct >= 100 && !tok.rugged) {
+        tok.stage = "migrated";
+        tok.migratedAt = this.t;
+        tok.liquidityUsd = tok.mcapUsd * 0.3;
+        ev.push({
+          type: "migrate",
+          tokenId: tok.id,
+          symbol: tok.symbol,
+          t: this.t,
+        });
+      }
+    } else if (!tok.rugged) {
+      tok.liquidityUsd = tok.mcapUsd * 0.3;
+    } else {
+      tok.liquidityUsd *= 0.99;
+    }
+
+    // order flow
+    const activity = Math.max(
+      1,
+      Math.sqrt(tok.mcapUsd / 8000) * (1 + Math.abs(ret) * 20),
+    );
+    const buys = Math.round(
+      activity * (ret > 0 ? r.range(0.6, 1) : r.range(0.2, 0.5)),
+    );
+    const sells = Math.round(
+      activity * (ret > 0 ? r.range(0.2, 0.5) : r.range(0.6, 1)),
+    );
+    const vol = (buys + sells) * r.range(15, 60);
+    tok.flow.push({ t: this.t, buys, sells, vol });
+    while (tok.flow.length && tok.flow[0].t <= this.t - 300) tok.flow.shift();
+    tok.buys5m = tok.flow.reduce((a, f) => a + f.buys, 0);
+    tok.sells5m = tok.flow.reduce((a, f) => a + f.sells, 0);
+    tok.volume5mUsd = round(
+      tok.flow.reduce((a, f) => a + f.vol, 0),
+      0,
+    );
+    if (tok.holders != null)
+      tok.holders = Math.max(tok.holders, Math.round(tok.mcapUsd / 400));
+
+    // smart wallets
+    if (!tok.rugged && tok.stage !== "dead" && r.chance(0.004 * h.smartBias)) {
+      const wallet = r.pick(this.wallets);
+      const usd = round(r.range(200, 3000), 0);
+      tok.smartBuys.push({ t: this.t, wallet, usd });
+      ev.push({
+        type: "smartBuy",
+        tokenId: tok.id,
+        symbol: tok.symbol,
+        wallet,
+        usd,
+        t: this.t,
+      });
+    }
+    while (tok.smartBuys.length && tok.smartBuys[0].t < this.t - 600)
+      tok.smartBuys.shift();
+
+    recordPrice(tok, this.t);
+
+    // death: collapsed or stale
+    const collapsed = tok.priceUsd < tok.athUsd * 0.03;
+    const stale = tok.stage !== "migrated" && age > 900;
+    if (collapsed || stale || (tok.stage === "migrated" && age > 2400)) {
+      tok.stage = "dead";
+      ev.push({ type: "dead", tokenId: tok.id, symbol: tok.symbol, t: this.t });
+    }
+    return ev;
+  }
+
+  /** Forget dead tokens the app no longer needs. */
+  prune(keep = () => false) {
+    for (const [id, tok] of this.tokens) {
+      if (tok.stage === "dead" && !keep(id)) {
+        this.tokens.delete(id);
+        this.hidden.delete(id);
+      }
+    }
+  }
+}

@@ -1,0 +1,116 @@
+// Browser terminal: serves one page plus a JSON/SSE API over the same desk.
+import http from "node:http";
+import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+
+const PAGE = fileURLToPath(new URL("./index.html", import.meta.url));
+
+export function startWeb(
+  desk,
+  { port = 8787, host = "127.0.0.1", step, intervalMs = 1000 } = {},
+) {
+  const clients = new Set();
+  let paused = false;
+  const push = () => {
+    const data = `data: ${JSON.stringify({ ...desk.snapshot(), paused })}\n\n`;
+    for (const res of clients) res.write(data);
+  };
+  let busy = false;
+  const timer = setInterval(async () => {
+    if (busy) return;
+    busy = true;
+    try {
+      if (!paused) await step();
+    } finally {
+      busy = false;
+    }
+    push();
+  }, intervalMs);
+
+  const actions = {
+    buy: (a) => desk.quickBuy(a.tokenId, a.preset),
+    sell: (a) => desk.sell(a.tokenId, a.fraction ?? 1),
+    limit: (a) => desk.limitBuy(a.tokenId, a),
+    sniper: (a) => desk.sniper(a.tokenId, a.side ?? "buy"),
+    cancel: (a) => desk.broker.cancel(a.orderId),
+    auto: () => desk.toggleAuto(),
+    preset: (a) => desk.setPreset(a.index),
+    strategy: (a) => desk.jev.toggle(a.id),
+    optimize: () =>
+      desk.jev.maybeOptimize(
+        desk.broker.closed.filter((t) => t.managed),
+        true,
+      ),
+    pause: () => (paused = !paused),
+  };
+
+  const server = http.createServer(async (req, res) => {
+    try {
+      if (
+        req.method === "GET" &&
+        (req.url === "/" || req.url === "/index.html")
+      ) {
+        res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+        res.end(await readFile(PAGE));
+      } else if (req.method === "GET" && req.url === "/api/state") {
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(JSON.stringify({ ...desk.snapshot(), paused }));
+      } else if (req.method === "GET" && req.url === "/api/report") {
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(JSON.stringify(desk.report()));
+      } else if (req.method === "GET" && req.url === "/events") {
+        res.writeHead(200, {
+          "content-type": "text/event-stream",
+          "cache-control": "no-cache",
+          connection: "keep-alive",
+        });
+        clients.add(res);
+        res.write(`data: ${JSON.stringify(desk.snapshot())}\n\n`);
+        req.on("close", () => clients.delete(res));
+      } else if (req.method === "POST" && req.url === "/api/action") {
+        let body = "";
+        for await (const chunk of req) {
+          body += chunk;
+          if (body.length > 10_000) throw new Error("body too large");
+        }
+        const a = JSON.parse(body || "{}");
+        const fn = actions[a.type];
+        if (!fn) {
+          res.writeHead(400, { "content-type": "application/json" });
+          res.end(
+            JSON.stringify({ ok: false, error: `unknown action ${a.type}` }),
+          );
+          return;
+        }
+        const result = fn(a);
+        push();
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(
+          JSON.stringify({
+            ok: true,
+            result:
+              typeof result === "object"
+                ? { ok: result?.ok ?? true, error: result?.error }
+                : result,
+          }),
+        );
+      } else {
+        res.writeHead(404);
+        res.end("not found");
+      }
+    } catch (err) {
+      res.writeHead(500, { "content-type": "application/json" });
+      res.end(JSON.stringify({ ok: false, error: String(err.message ?? err) }));
+    }
+  });
+  server.listen(port, host);
+  return {
+    server,
+    close: () =>
+      new Promise((r) => {
+        clearInterval(timer);
+        for (const c of clients) c.end();
+        server.close(r);
+      }),
+  };
+}

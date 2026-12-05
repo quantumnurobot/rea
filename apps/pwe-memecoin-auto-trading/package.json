@@ -1,0 +1,21 @@
+{
+  "name": "pwe-memecoin-auto-trading",
+  "version": "0.1.0",
+  "description": "PWE Memecoin Auto Trading — Pak Won E memecoin terminal (Pulse, Meme Scout, JEV, Trade ERP). Paper trading only.",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "pwe-meme": "src/cli.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "terminal": "node src/cli.mjs terminal",
+    "web": "node src/cli.mjs web",
+    "live": "node src/cli.mjs terminal --live",
+    "sim": "node src/cli.mjs sim",
+    "test": "node --test test/*.test.mjs"
+  }
+}

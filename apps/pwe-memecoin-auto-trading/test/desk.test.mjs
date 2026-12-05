@@ -1,0 +1,310 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+import { Desk } from "../src/desk.mjs";
+import { SimFeed } from "../src/market/simFeed.mjs";
+import { makeToken, impactPct } from "../src/market/token.mjs";
+import { PaperBroker } from "../src/broker/paperBroker.mjs";
+import { TradeErp } from "../src/engine/tradeErp.mjs";
+import { Jev } from "../src/engine/jev.mjs";
+import { scoreToken } from "../src/engine/memeScout.mjs";
+import {
+  pairToFields,
+  DexScreenerFeed,
+} from "../src/market/dexScreenerFeed.mjs";
+import { DEFAULTS } from "../src/config.mjs";
+
+const tok = (over = {}) =>
+  makeToken({
+    id: "t1",
+    symbol: "TEST",
+    priceUsd: 0.0001,
+    mcapUsd: 100000,
+    liquidityUsd: 60000,
+    top10Pct: 20,
+    devPct: 2,
+    sniperPct: 5,
+    bundlePct: 5,
+    insiderPct: 2,
+    socials: { x: true, telegram: true, website: true },
+    ...over,
+  });
+
+test("1. Pulse has three columns, newest first, with the required fields", () => {
+  const d = new Desk({
+    feed: new SimFeed({ seed: 3 }),
+    config: { auto: { enabled: false } },
+  });
+  d.simTick(900);
+  const p = d.pulse();
+  assert.deepEqual(Object.keys(p), ["newPairs", "finalStretch", "migrated"]);
+  assert.ok(p.newPairs.length > 0 && p.migrated.length > 0);
+  for (let i = 1; i < p.newPairs.length; i++)
+    assert.ok(p.newPairs[i - 1].ageSec <= p.newPairs[i].ageSec);
+  for (const k of [
+    "ageSec",
+    "mcapUsd",
+    "liquidityUsd",
+    "volume5mUsd",
+    "buys5m",
+    "sells5m",
+    "grade",
+  ])
+    assert.ok(k in p.newPairs[0], k);
+});
+
+test("2. buy debits SOL incl. fee; sell credits minus fee; PnL matches fills", () => {
+  const b = new PaperBroker({
+    startSol: 10,
+    feePct: 1,
+    priorityFeeSol: 0.001,
+    solUsd: 150,
+  });
+  const t = tok();
+  const buy = b.buy({ token: t, amountSol: 1, slippagePct: 50, now: 0 });
+  assert.ok(buy.ok);
+  assert.equal(b.cash, 10 - 1 - 0.011);
+  t.priceUsd *= 1.5;
+  const sell = b.sell({ token: t, now: 10 });
+  assert.ok(sell.ok);
+  const proceeds = (buy.position.qty * sell.fillPrice) / 150;
+  const fee = (proceeds * 1) / 100 + 0.001;
+  assert.ok(Math.abs(b.cash - (10 - 1.011 + proceeds - fee)) < 1e-6);
+  assert.ok(Math.abs(sell.trade.pnlSol - (proceeds - fee - 1.011)) < 1e-6);
+});
+
+test("3. a buy whose price impact exceeds slippage is rejected", () => {
+  const b = new PaperBroker();
+  const t = tok({ liquidityUsd: 2000 });
+  assert.ok(impactPct(150, 2000) > 15);
+  const r = b.buy({ token: t, amountSol: 1, slippagePct: 15, now: 0 });
+  assert.equal(r.ok, false);
+  assert.match(r.error, /exceeds slippage/);
+  assert.equal(b.cash, 10);
+});
+
+test("4. limit order with TP/SL fires on the right side; sniper fires on migration", () => {
+  const b = new PaperBroker();
+  const t = tok();
+  const tokens = new Map([[t.id, t]]);
+  b.addLimit({
+    tokenId: t.id,
+    side: "buy",
+    triggerPrice: 0.00009,
+    amountSol: 0.5,
+    slippagePct: 50,
+    tp: 0.00012,
+    sl: 0.00007,
+  });
+  b.processOrders(tokens, [], 1);
+  assert.equal(b.positions.size, 0, "no fill above trigger");
+  t.priceUsd = 0.000089;
+  b.processOrders(tokens, [], 2);
+  assert.equal(b.positions.size, 1, "filled at/below trigger");
+  t.priceUsd = 0.000125;
+  b.processOrders(tokens, [], 3);
+  assert.equal(b.positions.size, 0);
+  assert.equal(b.closed.at(-1).reason, "take profit");
+
+  const m = tok({ id: "m1", stage: "final" });
+  tokens.set(m.id, m);
+  b.addSniper({ tokenId: "m1", side: "buy", amountSol: 0.2, slippagePct: 50 });
+  b.processOrders(tokens, [], 4);
+  assert.ok(!b.positions.has("m1"));
+  b.processOrders(tokens, [{ type: "migrate", tokenId: "m1" }], 5);
+  assert.ok(b.positions.has("m1"));
+});
+
+test("5. ERP exit rules fire; a rug triggers the hard stop", () => {
+  const erp = new TradeErp(DEFAULTS.erp);
+  const pos = { entryT: 0, pnlPct: 45, peakPct: 45, path: [] };
+  assert.equal(erp.exitFor(pos, tok(), 100), "Peak Exit");
+  assert.equal(
+    erp.exitFor({ entryT: 0, pnlPct: -13, peakPct: 0, path: [] }, tok(), 90),
+    "ERP Stop",
+  );
+  assert.equal(
+    erp.exitFor({ entryT: 0, pnlPct: -9, peakPct: 0, path: [] }, tok(), 40),
+    "Early Cut",
+  );
+  assert.equal(
+    erp.exitFor({ entryT: 0, pnlPct: 12, peakPct: 30, path: [] }, tok(), 100),
+    "Trail",
+  );
+  assert.equal(
+    erp.exitFor(
+      { entryT: 0, pnlPct: 5, peakPct: 5, path: [] },
+      tok({ rugged: true }),
+      10,
+      false,
+    ),
+    "Hard Stop",
+  );
+  assert.equal(
+    erp.exitFor(
+      { entryT: 0, pnlPct: -9, peakPct: 0, path: [] },
+      tok(),
+      40,
+      false,
+    ),
+    null,
+    "manual positions: hard stop only",
+  );
+});
+
+test("6a. JEV only buys grade ≤ MED and respects max open positions", () => {
+  const d = new Desk({
+    feed: new SimFeed({ seed: 11 }),
+    config: { auto: { maxOpen: 2 } },
+  });
+  let maxOpen = 0;
+  const grades = [];
+  const orig = d.broker.buy.bind(d.broker);
+  d.broker.buy = (args) => {
+    if (args.strategy !== "Manual") grades.push(d.scout(args.token).grade);
+    return orig(args);
+  };
+  for (let i = 0; i < 1800; i++) {
+    d.simTick(1);
+    maxOpen = Math.max(
+      maxOpen,
+      [...d.broker.positions.values()].filter((p) => p.managed).length,
+    );
+  }
+  assert.ok(grades.length > 0, "JEV traded");
+  assert.ok(
+    grades.every((g) => g === "LOW" || g === "MED"),
+    grades.join(","),
+  );
+  assert.ok(maxOpen <= 2);
+});
+
+test("6b. JEV halts at the daily loss limit", () => {
+  const jev = new Jev({ ...DEFAULTS.auto });
+  const broker = { equity: () => 7.9, positions: new Map() };
+  const erp = new TradeErp(DEFAULTS.erp);
+  const out = jev.decide({
+    tokens: new Map([["t1", tok()]]),
+    broker,
+    scout: () => ({ grade: "LOW" }),
+    erp,
+    now: 100,
+    sessionStartEquity: 10,
+  });
+  assert.equal(jev.halted, true);
+  assert.deepEqual(out, []);
+});
+
+test("6c. Optimizer blocks a strategy with negative expectancy after ≥ 10 closes", () => {
+  const jev = new Jev({ ...DEFAULTS.auto });
+  const closed = [];
+  for (let i = 0; i < 10; i++)
+    closed.push({ strategyId: "surge", pnlSol: -0.02, managed: true });
+  for (let i = 0; i < 10; i++)
+    closed.push({ strategyId: "follow", pnlSol: 0.03, managed: true });
+  jev.maybeOptimize(closed, true);
+  assert.ok(jev.blocked.has("surge"));
+  assert.ok(!jev.armed.has("surge"));
+  assert.ok(jev.locked.has("follow"));
+});
+
+test("7. Eugenius announces each new token and migration once", () => {
+  const d = new Desk({
+    feed: new SimFeed({ seed: 5 }),
+    config: { auto: { enabled: false } },
+  });
+  const counts = {};
+  const say = d.say.bind(d);
+  d.say = (text, kind, key) => {
+    const before = d.log.length;
+    say(text, kind, key);
+    if (key && d.log.length > before) counts[key] = (counts[key] ?? 0) + 1;
+  };
+  d.simTick(1500);
+  // replaying the same events must not announce again
+  for (const id of d.feed.tokens.keys())
+    d.announceEvent({ type: "launch", tokenId: id });
+  assert.ok(Object.keys(counts).length > 0);
+  for (const [text, n] of Object.entries(counts)) assert.equal(n, 1, text);
+  d.announceEvent({ type: "migrate", tokenId: "x", symbol: "X" });
+  d.announceEvent({ type: "migrate", tokenId: "x", symbol: "X" });
+  assert.equal(d.log.filter((e) => e.text.startsWith("X migrated")).length, 1);
+});
+
+test("8. same seed gives the same report", () => {
+  const run = () => {
+    const d = new Desk({ feed: new SimFeed({ seed: 99 }) });
+    d.simTick(1200);
+    return JSON.stringify(d.report());
+  };
+  assert.equal(run(), run());
+});
+
+test("9. live feed maps DexScreener pairs into tokens (fixture)", async () => {
+  const now = 1_800_000_000;
+  const pair = {
+    chainId: "solana",
+    dexId: "pumpfun",
+    url: "https://dexscreener.com/solana/abc",
+    baseToken: { address: "Mint111", name: "Hum Coin", symbol: "HUM" },
+    priceUsd: "0.0000512",
+    txns: { m5: { buys: 40, sells: 12 } },
+    volume: { m5: 18000 },
+    liquidity: { usd: 14000 },
+    marketCap: 51200,
+    pairCreatedAt: (now - 120) * 1000,
+    info: { socials: [{ type: "twitter", url: "x" }], websites: [] },
+  };
+  const f = pairToFields(pair, now);
+  assert.equal(f.symbol, "HUM");
+  assert.equal(f.stage, "final");
+  assert.equal(f.createdAt, now - 120);
+  assert.equal(f.buys5m, 40);
+  assert.deepEqual(f.socials, { x: true, telegram: false, website: false });
+  assert.equal(
+    pairToFields({ ...pair, dexId: "pumpswap" }, now).stage,
+    "migrated",
+  );
+
+  const calls = [];
+  const fetchImpl = async (url) => {
+    calls.push(url);
+    const body = url.includes("token-profiles")
+      ? [
+          { chainId: "solana", tokenAddress: "Mint111" },
+          { chainId: "base", tokenAddress: "B" },
+        ]
+      : { pairs: [pair] };
+    return { ok: true, json: async () => body };
+  };
+  const feed = new DexScreenerFeed({ fetchImpl });
+  const ev = await feed.poll();
+  assert.equal(ev[0].type, "launch");
+  assert.ok(feed.tokens.has("Mint111"));
+  assert.ok(calls.every((u) => u.startsWith("https://api.dexscreener.com/")));
+  const risk = scoreToken(feed.tokens.get("Mint111"), now);
+  assert.ok(risk.flags.includes("holder stats unknown"));
+});
+
+test("10. no code path signs or sends a transaction", () => {
+  const root = path.join(
+    path.dirname(fileURLToPath(import.meta.url)),
+    "..",
+    "src",
+  );
+  const files = [];
+  const walk = (dir) => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const p = path.join(dir, e.name);
+      if (e.isDirectory()) walk(p);
+      else if (/\.(mjs|html)$/.test(e.name)) files.push(p);
+    }
+  };
+  walk(root);
+  const banned =
+    /(sendTransaction|signTransaction|sendRawTransaction|privateKey|secretKey|Keypair|@solana\/web3|mnemonic|seed phrase)/i;
+  for (const f of files)
+    assert.doesNotMatch(readFileSync(f, "utf8"), banned, f);
+});
