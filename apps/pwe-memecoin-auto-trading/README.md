@@ -113,6 +113,39 @@ chart, traded or not. In live mode it also asks DexScreener.
   core, which flashes blue for a buy, green for profit and red for a loss. Motion stops if
   your device asks for reduced motion.
 
+## JEV odds and the hummingbird
+
+Every coin carries a **JEV %** badge, in Pulse, Narrative Watch, the PAKWONE picks and the
+Live Chart bar.
+
+- **Coins you don't hold:** the chance a buy now ends in profit.
+  - It starts from the PAKWONE score: doors, narrative, market, risk, liquidity and
+    momentum.
+  - It is then corrected by how JEV's own closed auto trades did at a similar score, and
+    nudged by the market's mood.
+- **Coins you hold** (orange badge): the chance it's time to sell. This comes from how far
+  the trade has run against the learned win peak, and whether its path looks like a loser.
+- **High odds:** at 65% or more the badge turns solid, reads BUY or SELL, and the PWE
+  hummingbird flaps beside the coin.
+
+These are estimates from paper trades, not guarantees.
+
+## JEV Strategy Lab (JEV Lab tab)
+
+- **Meme market sentiment, 0–100 from Extreme Fear to Extreme Greed,** built from six
+  readings: the median coin's 5-minute move, breadth, buy/sell pressure, the rug rate,
+  migrations and smart-wallet buys.
+- **JEV writes strategies:** every 2 minutes, or on "Write new strategies now", it writes
+  candidates for the top 3 narratives. Each combines the current mood (fear, neutral or
+  greed), a stage (new, final stretch or migrated) and a trigger (momentum, buy pressure,
+  smart money or dip buy).
+- **Shadow testing:** each candidate paper-trades in the shadows without spending SOL
+  (+30% target, −15% stop, 180 s max, 2% fees).
+- **Promotion and retirement:** after 8 or more shadow trades with an average above +2% and
+  a win rate of 45% or more, it is promoted into JEV's live line-up and paper-trades like
+  any strategy, under the Optimizer and the Memecoin Skill. Losers, and live ones that
+  turn bad, are retired. You can promote or retire by hand.
+
 ## JEV Memecoin Skill
 
 JEV reviews every auto entry with memecoin trading habits before it buys. Each habit has a

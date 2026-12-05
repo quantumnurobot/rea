@@ -6,6 +6,9 @@ import { Jev, ALL_STRATEGIES } from "./engine/jev.mjs";
 import { toBars } from "./engine/bars.mjs";
 import { FOLDER } from "./engine/strategyFolder.mjs";
 import { analyze, narrativeOf } from "./engine/pakwoneCode.mjs";
+import { memeSentiment } from "./engine/sentiment.mjs";
+import { AutoLab } from "./engine/autoLab.mjs";
+import { rng } from "./util.mjs";
 import { scoreToken } from "./engine/memeScout.mjs";
 import { fmtUsd, round, changePct } from "./util.mjs";
 
@@ -42,6 +45,13 @@ export class Desk {
     this.sessionStartEquity = this.broker.equity();
     this.tape = new Map(); // tokenId -> recorded 1-second ticks and every fill
     this.watchlist = new Set(); // coins the user starred
+    this.lab = new AutoLab(rng((this.cfg.seed ?? 42) * 31 + 7).next);
+    this.sentiment = {
+      score: 50,
+      label: "Neutral",
+      mood: "neutral",
+      parts: [],
+    };
     this.fx = []; // trade events for sounds, toasts and the Quantum Node view
     this.fxSeq = 0;
     this.say(
@@ -92,6 +102,17 @@ export class Desk {
     this.broker = active;
     this.afterCloses();
     this.pakwone = analyze(tokens, now, this.feed.macroSnapshot?.() ?? null);
+    // JEV Strategy Lab: read the mood, write strategies, shadow-test, promote or retire
+    this.sentiment = memeSentiment(tokens, now, {
+      rugTimes: this.rugTimes ?? [],
+      migrateTimes: this.migTimes ?? [],
+    });
+    const before = this.lab.log.length;
+    this.lab.generate(now, this.pakwone.narratives, this.sentiment);
+    this.lab.step(tokens, now, this.sentiment);
+    for (const l of this.lab.log.slice(before))
+      this.say(`JEV Lab: ${l.text}`, l.kind === "retire" ? "risk" : "jev");
+    this.jev.extraStrategies = this.lab.liveStrategies(() => this.sentiment);
     const picks = this.jev.decide({
       tokens,
       broker: this.broker,
@@ -126,6 +147,7 @@ export class Desk {
         const pos = res.position;
         pos.managed = true;
         pos.strategyId = p.strategy.id;
+        pos.entryScore = this.scoreOf(p.token.id);
         if (p.plan) pos.plan = this.makePlan(p.plan, pos.entryPrice);
         if (p.voters) pos.voters = p.voters;
         if (p.zoneKey) this.jev.hbZones.add(p.zoneKey);
@@ -172,6 +194,8 @@ export class Desk {
         break;
       }
       case "migrate":
+        (this.migTimes ??= []).push(e.t);
+        if (this.migTimes.length > 200) this.migTimes.shift();
         this.say(
           `${e.symbol} migrated to full DEX liquidity.`,
           "migrate",
@@ -286,7 +310,73 @@ export class Desk {
     this.jev.maybeOptimize(this.broker.closed.filter((c) => c.managed));
   }
 
+  // ---- JEV odds: a % on every coin ----------------------------------------------------
+
+  scoreOf(tokenId) {
+    const all = this.pakwone?.picks?.all ?? this.pakwone?.picks ?? [];
+    return all.find((p) => p.id === tokenId)?.score ?? null;
+  }
+
+  /**
+   * JEV's odds for a coin, 0–100%.
+   * Not held: the chance a buy now ends in profit. A prior from the PAKWONE score
+   * (doors, narrative, market, risk, liquidity, momentum), corrected by what JEV's own
+   * closed auto trades won at that score, then nudged by the market's mood.
+   * Held: the chance it's time to sell, from how far the trade has run against the
+   * learned win peak (Trade ERP) and whether its path looks like a loser.
+   */
+  jevOdds(tok) {
+    const now = this.now();
+    const pos = this.broker.positions.get(tok.id);
+    if (pos) {
+      const peak = this.erp.sig?.peak ?? { sec: 60, pct: 20 };
+      const held = now - pos.entryT;
+      let p =
+        0.15 +
+        0.4 * Math.min(1.2, held / Math.max(5, peak.sec)) +
+        0.35 *
+          Math.max(-0.5, Math.min(1.2, pos.pnlPct / Math.max(1, peak.pct)));
+      if (pos.erp === "LOSER-LIKE") p += 0.2;
+      if (tok.rugged) p = 0.98;
+      p = Math.max(0.03, Math.min(0.97, p));
+      return { jevPct: Math.round(p * 100), jevSide: "sell" };
+    }
+    const score = this.scoreOf(tok.id);
+    if (score == null) return { jevPct: null, jevSide: "buy" };
+    const prior = 1 / (1 + Math.exp(-(score - 55) / 12));
+    // what JEV's closed auto trades won at a similar score
+    const near = this.broker.closed.filter(
+      (c) =>
+        c.managed &&
+        c.entryScore != null &&
+        Math.abs(c.entryScore - score) <= 10,
+    );
+    const wins = near.filter((c) => c.pnlSol > 0).length;
+    let p = (wins + 4 * prior) / (near.length + 4);
+    p +=
+      this.sentiment?.mood === "greed"
+        ? 0.04
+        : this.sentiment?.mood === "fear"
+          ? -0.04
+          : 0;
+    p = Math.max(0.03, Math.min(0.95, p));
+    return { jevPct: Math.round(p * 100), jevSide: "buy" };
+  }
+
   // ---- Narrative Watch --------------------------------------------------------------
+
+  labAction(a) {
+    if (a.op === "generate")
+      return this.lab.generate(
+        this.now(),
+        this.pakwone?.narratives ?? [],
+        this.sentiment,
+        true,
+      ).length;
+    if (a.op === "promote") return this.lab.promote(a.id);
+    if (a.op === "retire") return this.lab.retire(a.id);
+    return null;
+  }
 
   toggleWatch(tokenId) {
     if (this.watchlist.has(tokenId)) this.watchlist.delete(tokenId);
@@ -339,6 +429,7 @@ export class Desk {
         ).size,
         held: this.broker.positions.has(t.id),
         watched: this.watchlist.has(t.id),
+        ...this.jevOdds(t),
         dead: t.stage === "dead" || t.rugged,
         spark,
       };
@@ -1089,6 +1180,7 @@ export class Desk {
           flags: risk.flags,
           held: this.broker.positions.has(t.id),
           url: t.url,
+          ...this.jevOdds(t),
         };
       });
     const all = [...this.feed.tokens.values()];
@@ -1176,13 +1268,24 @@ export class Desk {
       predict: this.predictView(now),
       watch: this.watchView(now),
       fx: this.fx.slice(-20),
+      sentiment: this.sentiment,
+      lab: this.lab.view(),
       skill: {
         rules: this.jev.skillView(),
         lastVeto: this.jev.lastVeto ?? null,
       },
-      pakwone:
-        this.pakwone ??
-        analyze(this.feed.tokens, now, this.feed.macroSnapshot?.() ?? null),
+      pakwone: (() => {
+        const pk =
+          this.pakwone ??
+          analyze(this.feed.tokens, now, this.feed.macroSnapshot?.() ?? null);
+        return {
+          ...pk,
+          picks: pk.picks.map((p) => {
+            const tok = this.feed.tokens.get(p.id);
+            return tok ? { ...p, ...this.jevOdds(tok) } : p;
+          }),
+        };
+      })(),
       tracker: tracker.slice(0, 10),
       log: this.log.slice(-40).reverse(),
       tape: this.tapeList(),

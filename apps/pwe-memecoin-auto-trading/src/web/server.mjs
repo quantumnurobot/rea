@@ -47,6 +47,7 @@ export function startWeb(
     switchAccount: (a) => desk.switchAccount(a.name),
     watch: (a) => desk.toggleWatch(a.tokenId),
     skill: (a) => desk.jev.toggleSkill(a.rule),
+    lab: (a) => desk.labAction(a),
     pause: () => (paused = !paused),
   };
 

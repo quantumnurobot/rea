@@ -458,6 +458,7 @@
       body[data-tab="pakwone"] main > section:not([data-tabs~="pakwone"]),
       body[data-tab="erp"] main > section:not([data-tabs~="erp"]),
       body[data-tab="watch"] main > section:not([data-tabs~="watch"]),
+      body[data-tab="lab"] main > section:not([data-tabs~="lab"]),
       body[data-tab="folder"] main > section:not([data-tabs~="folder"]),
       body[data-tab="accounts"] main > section:not([data-tabs~="accounts"]) {
         display: none;
@@ -759,6 +760,122 @@
         color: var(--cyan);
         background: #0f1a22;
         border-bottom: 1px solid #1e4d63;
+      }
+      .sent {
+        padding: 8px 14px 14px;
+      }
+      .sgauge {
+        position: relative;
+        height: 14px;
+        border-radius: 999px;
+        background: linear-gradient(
+          90deg,
+          #ff5a5f,
+          #ff9f43 30%,
+          #5b6475 50%,
+          #8fd67a 70%,
+          #2fd27a
+        );
+      }
+      .sneedle {
+        position: absolute;
+        top: -5px;
+        width: 4px;
+        height: 24px;
+        margin-left: -2px;
+        background: #e6e9ef;
+        border-radius: 2px;
+        box-shadow: 0 0 0 2px #0b0d10;
+        transition: left 0.6s;
+      }
+      .sscale {
+        display: flex;
+        justify-content: space-between;
+        font-size: 11px;
+        color: var(--muted);
+        margin-top: 6px;
+      }
+      .sval {
+        font-size: 22px;
+        margin: 8px 0;
+      }
+      .spart {
+        display: grid;
+        grid-template-columns: 170px minmax(60px, 1fr) 120px;
+        gap: 8px;
+        align-items: center;
+        font-size: 12px;
+        padding: 3px 0;
+      }
+      .sbar {
+        position: relative;
+        height: 8px;
+        background: #1b2029;
+        border-radius: 4px;
+      }
+      .sbar i {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        border-radius: 4px;
+      }
+      .labt {
+        max-height: 70vh;
+      }
+      #lab-log {
+        max-height: 260px;
+      }
+      @media (max-width: 600px) {
+        .spart {
+          grid-template-columns: minmax(0, 1fr) 70px;
+        }
+        .spart > :last-child {
+          grid-column: 1 / -1;
+        }
+      }
+      .jodds {
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        font-size: 11px;
+        font-weight: 700;
+        padding: 1px 6px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        white-space: nowrap;
+        vertical-align: middle;
+      }
+      .jodds.big {
+        font-size: 13px;
+        padding: 2px 8px;
+      }
+      .jodds.jlow {
+        color: var(--muted);
+      }
+      .jodds.jbuy {
+        color: var(--cyan);
+        border-color: #1e4d63;
+      }
+      .jodds.jsell {
+        color: var(--orange);
+        border-color: #6b4a1d;
+      }
+      .jodds.hot.jbuy {
+        color: #0b0d10;
+        background: var(--green);
+        border-color: var(--green);
+      }
+      .jodds.hot.jsell {
+        color: #0b0d10;
+        background: var(--orange);
+        border-color: var(--orange);
+      }
+      .bird.sm.jbird {
+        --w: 26px;
+        margin: -6px 2px -6px -4px;
+      }
+      .labt td {
+        white-space: normal;
       }
       .sw {
         display: inline-flex;
@@ -1183,6 +1300,60 @@
         </h2>
         <div id="s-rules" class="fcards" style="padding: 10px"></div>
       </section>
+      <section class="full" data-tabs="lab" id="lab-sec">
+        <h2>
+          <span
+            >JEV STRATEGY LAB · STRATEGIES JEV WRITES FROM NARRATIVES AND
+            SENTIMENT</span
+          >
+          <span
+            ><button type="button" data-a='{"type":"lab","op":"generate"}'>
+              Write new strategies now
+            </button></span
+          >
+        </h2>
+        <div class="pgrid">
+          <div>
+            <div class="esub">MEME MARKET SENTIMENT</div>
+            <div class="sent">
+              <div class="sgauge">
+                <div class="sneedle" id="m-needle"></div>
+              </div>
+              <div class="sscale">
+                <span>Extreme fear</span><span>Neutral</span
+                ><span>Extreme greed</span>
+              </div>
+              <div class="sval">
+                <b id="m-score">—</b> <span id="m-label"></span>
+              </div>
+              <div id="m-parts"></div>
+            </div>
+            <div class="esub">LAB LOG</div>
+            <div id="lab-log" class="log"></div>
+          </div>
+          <div>
+            <div class="esub">
+              STRATEGIES · LIVE, IN SHADOW TEST, RETIRED
+              <span id="lab-rules" class="k-scout"></span>
+            </div>
+            <div class="tlist labt">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Strategy</th>
+                    <th>State</th>
+                    <th>Shadow</th>
+                    <th>Win</th>
+                    <th>Avg</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="lab-rows"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
       <section class="full" id="chart-sec" data-tabs="terminal live-chart">
         <h2>
           <span>EXECUTION CHART · <b id="c-sym">—</b></span
@@ -1521,8 +1692,27 @@
       $("opt").onclick = () => act({ type: "optimize" });
       const btn = (label, a, cls = "") =>
         `<button type="button" class="${cls}" data-a='${esc(JSON.stringify(a))}'>${label}</button>`;
+      /** JEV odds badge: the % for every coin; a flapping hummingbird when the odds are high. */
+      function jevBadge(t, big = false) {
+        if (t.jevPct == null) return "";
+        const hot = t.jevPct >= 65;
+        const cls =
+          t.jevSide === "sell"
+            ? hot
+              ? "jsell hot"
+              : "jsell"
+            : hot
+              ? "jbuy hot"
+              : t.jevPct >= 50
+                ? "jbuy"
+                : "jlow";
+        const bird = hot
+          ? '<span class="bird sm jbird" aria-hidden="true"><i class="body"></i><i class="wings"></i></span>'
+          : "";
+        return `<span class="jodds ${cls}${big ? " big" : ""}" title="JEV's odds that ${t.jevSide === "sell" ? "it's time to sell this position" : "a buy now ends in profit"}">${bird}JEV ${hot ? (t.jevSide === "sell" ? "SELL " : "BUY ") : ""}${t.jevPct}%</span>`;
+      }
       function tokRow(t, migrated) {
-        return `<div class="tok"><div><span class="sym">${esc(t.symbol)}</span> ${t.held ? '<span class="held">● held</span>' : ""} <span class="grade ${t.grade}">${t.grade}</span> ${t.smart ? `<span class="k-tracker">★${t.smart}</span>` : ""}
+        return `<div class="tok"><div><span class="sym">${esc(t.symbol)}</span> ${t.held ? '<span class="held">● held</span>' : ""} <span class="grade ${t.grade}">${t.grade}</span> ${t.smart ? `<span class="k-tracker">★${t.smart}</span>` : ""} ${jevBadge(t)}
   <div class="meta">${age(t.ageSec)} · mcap ${usd(t.mcapUsd)} · liq ${usd(t.liquidityUsd)} · vol ${usd(t.volume5mUsd)} · ${t.buys5m}/${t.sells5m} · ${pct(t.change1m)} 1m${migrated ? "" : ` · curve ${t.curvePct.toFixed(0)}%`}</div>
   ${t.flags.length ? `<div class="meta">${esc(t.flags.join(" · "))}</div>` : ""}</div>
   <div>${btn("Buy", { type: "buy", tokenId: t.id }, "buy")} ${migrated ? "" : btn("Snipe", { type: "sniper", tokenId: t.id })} ${btn("Chart", { type: "chart", tokenId: t.id })}</div></div>`;
@@ -3467,6 +3657,7 @@
         ["live-chart", "Live Chart"],
         ["pakwone", "PAKWONE Code"],
         ["watch", "Narrative Watch"],
+        ["lab", "JEV Lab"],
         ["erp", "Trade ERP"],
         ["folder", "Strategy Folder"],
         ["accounts", "Paper Accounts"],
@@ -3505,7 +3696,7 @@
         const pos = s.positions.find((p) => p.tokenId === id);
         $("l-sym").textContent = rec?.symbol ?? "—";
         $("l-grade").innerHTML = row
-          ? `<span class="grade ${row.grade}">${row.grade}</span>`
+          ? `<span class="grade ${row.grade}">${row.grade}</span> ${jevBadge(row, true)}`
           : "";
         const last = rec?.ticks.at(-1)?.p;
         $("l-price").textContent = last ? pfmt(last) : "—";
@@ -3573,7 +3764,7 @@
           pk.picks
             .map(
               (p) =>
-                `<tr><td>${p.rank}</td><td><b>${esc(p.symbol)}</b><br><span class="k-scout">${esc(p.narrative)} · ${esc(p.stage)} · ${pct(p.change1m)} 1m</span></td><td><span class="${doorCls(p.coinDoor)}">coin ${p.coinDoor}</span><br><span class="${doorCls(p.narrativeDoor)}">narr ${p.narrativeDoor}</span></td><td><span class="grade ${p.grade}">${p.grade}</span></td><td><b>${p.score}</b></td><td>${btn("Chart", { type: "chart", tokenId: p.id })} ${btn("Buy", { type: "buy", tokenId: p.id }, "buy")}</td></tr>`,
+                `<tr><td>${p.rank}</td><td><b>${esc(p.symbol)}</b><br><span class="k-scout">${esc(p.narrative)} · ${esc(p.stage)} · ${pct(p.change1m)} 1m</span></td><td><span class="${doorCls(p.coinDoor)}">coin ${p.coinDoor}</span><br><span class="${doorCls(p.narrativeDoor)}">narr ${p.narrativeDoor}</span></td><td><span class="grade ${p.grade}">${p.grade}</span></td><td><b>${p.score}</b><br>${jevBadge(p)}</td><td>${btn("Chart", { type: "chart", tokenId: p.id })} ${btn("Buy", { type: "buy", tokenId: p.id }, "buy")}</td></tr>`,
             )
             .join("") ||
             '<tr><td colspan="6" class="k-scout">No coins yet.</td></tr>',
@@ -3657,7 +3848,7 @@
         return `<svg class="spark" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${up ? "#2fd27a" : "#ff5a5f"}" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`;
       }
       function watchCard(c) {
-        return `<div class="wcard ${c.watched ? "starred" : ""}"><div class="fhead"><b>${esc(c.symbol)}</b><span class="grade ${c.grade}">${c.grade}</span></div><div class="meta">${esc(c.narrative)} · ${esc(c.stage)} · ${age(c.ageSec)} old${c.smart ? ` · <span class="k-tracker">★${c.smart} smart</span>` : ""}${c.held ? ' · <span class="held">● held</span>' : ""}</div>${spark(c.spark, c.change1m >= 0)}<div class="wrow"><span class="${c.change1m >= 0 ? "pos" : "neg"}"><b>${pct(c.change1m)}</b> 1m</span><span>mcap ${usd(c.mcapUsd)}</span><span>liq ${usd(c.liquidityUsd)}</span></div><div class="wrow"><span class="${doorCls(c.coinDoor)}">coin ${c.coinDoor}</span><span class="${doorCls(c.narrativeDoor)}">narr ${c.narrativeDoor}</span><span>score <b>${c.score ?? "—"}</b>${c.rank ? ` (#${c.rank})` : ""}</span></div>${c.flags.length ? `<div class="meta k-reject">${esc(c.flags.join(" · "))}</div>` : ""}<div class="wrow">${btn(c.watched ? "★ Watching" : "☆ Watch", { type: "watch", tokenId: c.id }, c.watched ? "on" : "")} ${btn("Chart", { type: "chart", tokenId: c.id })} ${btn("Buy", { type: "buy", tokenId: c.id }, "buy")}</div></div>`;
+        return `<div class="wcard ${c.watched ? "starred" : ""}"><div class="fhead"><b>${esc(c.symbol)}</b><span class="grade ${c.grade}">${c.grade}</span></div><div>${jevBadge(c, true)}</div><div class="meta">${esc(c.narrative)} · ${esc(c.stage)} · ${age(c.ageSec)} old${c.smart ? ` · <span class="k-tracker">★${c.smart} smart</span>` : ""}${c.held ? ' · <span class="held">● held</span>' : ""}</div>${spark(c.spark, c.change1m >= 0)}<div class="wrow"><span class="${c.change1m >= 0 ? "pos" : "neg"}"><b>${pct(c.change1m)}</b> 1m</span><span>mcap ${usd(c.mcapUsd)}</span><span>liq ${usd(c.liquidityUsd)}</span></div><div class="wrow"><span class="${doorCls(c.coinDoor)}">coin ${c.coinDoor}</span><span class="${doorCls(c.narrativeDoor)}">narr ${c.narrativeDoor}</span><span>score <b>${c.score ?? "—"}</b>${c.rank ? ` (#${c.rank})` : ""}</span></div>${c.flags.length ? `<div class="meta k-reject">${esc(c.flags.join(" · "))}</div>` : ""}<div class="wrow">${btn(c.watched ? "★ Watching" : "☆ Watch", { type: "watch", tokenId: c.id }, c.watched ? "on" : "")} ${btn("Chart", { type: "chart", tokenId: c.id })} ${btn("Buy", { type: "buy", tokenId: c.id }, "buy")}</div></div>`;
       }
       function watchUpdate(s) {
         const w = s.watch;
@@ -4189,7 +4380,48 @@
       setInterval(() => {
         if (Object.keys(frozen).length && lastSnap) renderPulse(lastSnap);
       }, 1000);
+      // ---- JEV Strategy Lab ------------------------------------------------------------
+      function labUpdate(s) {
+        const m = s.sentiment;
+        const lab = s.lab;
+        if (!m || !lab) return;
+        $("m-needle").style.left = `${m.score}%`;
+        $("m-score").textContent = m.score;
+        $("m-label").innerHTML =
+          `<span class="${m.mood === "greed" ? "pos" : m.mood === "fear" ? "neg" : "k-scout"}">${esc(m.label)}</span>${s.feed === "sim" ? ' <span class="k-scout">· simulated market</span>' : ""}`;
+        setHtml(
+          $("m-parts"),
+          m.parts
+            .map(
+              (p) =>
+                `<div class="spart"><span>${esc(p.name)}</span><span class="sbar"><i style="left:50%;width:${Math.abs(p.value) * 50}%;${p.value < 0 ? `transform:translateX(-100%);background:var(--red)` : "background:var(--green)"}"></i></span><span class="k-scout">${esc(p.shown)} · ${Math.round(p.weight * 100)}%</span></div>`,
+            )
+            .join(""),
+        );
+        $("lab-rules").textContent =
+          `shadow trade: +${lab.shadowRules.tpPct}% target, ${lab.shadowRules.slPct}% stop, ${lab.shadowRules.maxHoldSec}s max, ${lab.shadowRules.feePct}% fees · promote at 8+ trades, avg > 2%, win ≥ 45%`;
+        setHtml(
+          $("lab-rows"),
+          lab.candidates
+            .map(
+              (c) =>
+                `<tr><td><b>${esc(c.narrative)}</b> · <span class="${c.mood === "greed" ? "pos" : c.mood === "fear" ? "neg" : "k-scout"}">${c.mood}</span> · ${esc(c.stage)} · ${esc(c.trigger)}<br><span class="k-scout">${esc(c.rules)}</span></td><td class="${c.state === "live" ? "pos" : c.state === "retired" ? "neg" : "k-buy"}"><b>${c.state.toUpperCase()}</b></td><td>${c.n}${c.open ? ` <span class="k-scout">+${c.open} open</span>` : ""}</td><td>${c.n ? `${c.winRate}%` : "—"}</td><td class="${c.avgPct >= 0 ? "pos" : "neg"}">${c.n ? `${c.avgPct >= 0 ? "+" : ""}${c.avgPct}%` : "—"}</td><td>${c.state === "testing" ? btn("Promote", { type: "lab", op: "promote", id: c.id }) : ""} ${c.state !== "retired" ? btn("Retire", { type: "lab", op: "retire", id: c.id }, "sell") : ""}</td></tr>`,
+            )
+            .join("") ||
+            '<tr><td colspan="6" class="k-scout">JEV writes its first strategies within a couple of minutes.</td></tr>',
+        );
+        setHtml(
+          $("lab-log"),
+          lab.log
+            .map(
+              (l) =>
+                `<div class="${l.kind === "promote" ? "pos" : l.kind === "retire" ? "neg" : "k-scout"}">${clock(l.t)} · ${esc(l.text)}</div>`,
+            )
+            .join("") || '<div class="k-scout">Nothing yet.</div>',
+        );
+      }
       function draw(s) {
+        labUpdate(s);
         fxUpdate(s);
         quantumUpdate(s);
         watchUpdate(s);

@@ -3,6 +3,14 @@
 // stay on the forex desk, each with the reason.
 export const FOLDER = [
   {
+    id: "lab",
+    name: "JEV Strategy Lab · auto strategies",
+    status: "built-in",
+    source: "JEV",
+    rules:
+      "JEV writes strategies from the top narratives and the market's sentiment, shadow-tests each on paper, promotes winners into the live line-up and retires losers. See the JEV Lab tab.",
+  },
+  {
     id: "selector",
     name: "PAKWONE Selector · best memecoin",
     status: "live",

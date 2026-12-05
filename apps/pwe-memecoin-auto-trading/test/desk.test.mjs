@@ -498,3 +498,35 @@ test("16. JEV Memecoin Skill vetoes and sizes entries; Narrative Watch lists top
   assert.ok(d.toggleWatch(w.fresh[0].id));
   assert.equal(d.snapshot().watch.watched.length, 1);
 });
+
+test("17. meme sentiment and JEV Strategy Lab", () => {
+  const d = new Desk({ feed: new SimFeed({ seed: 42 }) });
+  d.simTick(7200);
+  const s = d.snapshot();
+  assert.ok(s.sentiment.score >= 0 && s.sentiment.score <= 100);
+  assert.ok(["fear", "neutral", "greed"].includes(s.sentiment.mood));
+  const states = new Set(d.lab.candidates.map((c) => c.state));
+  assert.ok(d.lab.candidates.length > 3, "JEV wrote strategies");
+  assert.ok(states.has("retired"), "losers retired");
+  assert.ok(states.has("live"), "winners promoted");
+  for (const c of d.lab.candidates.filter((x) => x.state === "live")) {
+    const st = d.lab.stats(c);
+    assert.ok(st.n >= 8 || c.promotedAt == null);
+  }
+  // promoted strategies join JEV's line-up
+  assert.ok(s.strategies.some((x) => x.id.startsWith("auto")));
+  assert.ok(d.labAction({ op: "generate" }) >= 0);
+});
+
+test("18. JEV odds: a % on every coin, buy for unheld and sell for held", () => {
+  const d = new Desk({ feed: new SimFeed({ seed: 3 }) });
+  d.simTick(900);
+  const rows = Object.values(d.pulse()).flat();
+  const withOdds = rows.filter((r) => r.jevPct != null);
+  assert.ok(withOdds.length > 0);
+  for (const r of withOdds) {
+    assert.ok(r.jevPct >= 3 && r.jevPct <= 97);
+    assert.equal(r.jevSide, d.broker.positions.has(r.id) ? "sell" : "buy");
+  }
+  for (const p of d.snapshot().pakwone.picks) assert.ok(p.jevPct != null);
+});

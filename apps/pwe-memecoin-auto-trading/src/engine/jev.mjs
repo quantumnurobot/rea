@@ -128,6 +128,7 @@ export class Jev {
     this.skill = Object.fromEntries(SKILL_RULES.map(([k]) => [k, true]));
     this.skillCounts = Object.fromEntries(SKILL_RULES.map(([k]) => [k, 0]));
     this.skillSeen = new Set(); // rule:token pairs already counted
+    this.extraStrategies = []; // JEV Strategy Lab's promoted strategies
     this.recentVotes = new Map(); // tokenId -> Map(strategyId -> last signal time)
     this.blocked = new Set();
     this.locked = new Set();
@@ -138,7 +139,10 @@ export class Jev {
   }
 
   strategyName(id) {
-    return ALL_STRATEGIES.find((s) => s.id === id)?.name ?? id;
+    return (
+      [...ALL_STRATEGIES, ...this.extraStrategies].find((s) => s.id === id)
+        ?.name ?? id
+    );
   }
 
   /** Candidate buys for this tick, best first, already filtered by every cap. */
@@ -185,7 +189,9 @@ export class Jev {
       const risk = scout(tok);
       if (gradeRank(risk.grade) > gradeRank(a.maxGrade)) continue;
       const votes = [];
-      for (const s of STRATEGIES) {
+      for (const s of [...STRATEGIES, ...this.extraStrategies]) {
+        if (s.auto && !this.armed.has(s.id) && !this.blocked.has(s.id))
+          this.armed.add(s.id);
         if (this.blocked.has(s.id)) continue; // benched strategies get no vote
         const sig = s.signal(tok, ctx);
         if (!sig) continue;
@@ -301,7 +307,7 @@ export class Jev {
 
   stats(closed) {
     const by = {};
-    for (const s of ALL_STRATEGIES)
+    for (const s of [...ALL_STRATEGIES, ...this.extraStrategies])
       by[s.id] = { id: s.id, name: s.name, n: 0, wins: 0, pnlSol: 0 };
     for (const t of closed) {
       const s = by[t.strategyId];

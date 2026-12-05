@@ -17,6 +17,8 @@ const MODULES = [
   "src/engine/pweStrategies.mjs",
   "src/engine/strategyFolder.mjs",
   "src/engine/pakwoneCode.mjs",
+  "src/engine/sentiment.mjs",
+  "src/engine/autoLab.mjs",
   "src/market/simFeed.mjs",
   "src/engine/memeSkill.mjs",
   "src/engine/jev.mjs",
@@ -54,6 +56,7 @@ const actions = {
   switchAccount: (a) => desk.switchAccount(a.name),
   watch: (a) => desk.toggleWatch(a.tokenId),
   skill: (a) => desk.jev.toggleSkill(a.rule),
+  lab: (a) => desk.labAction(a),
   pause: () => (paused = !paused),
   speed: () => (speed = speed >= 16 ? 1 : speed * 2),
 };

@@ -145,6 +145,7 @@ export class PaperBroker {
       symbol: pos.symbol,
       strategy: pos.strategy,
       strategyId: pos.strategyId ?? null,
+      entryScore: pos.entryScore ?? null,
       managed: Boolean(pos.managed),
       entryT: pos.entryT,
       exitT: now,
