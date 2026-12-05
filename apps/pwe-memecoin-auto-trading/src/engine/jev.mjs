@@ -2,6 +2,7 @@
 // and enforces the desk's risk caps. All orders it makes go to the paper broker.
 import { gradeRank } from "../config.mjs";
 import { changePct } from "../util.mjs";
+import { ribbonSignal, hummingbirdSignal } from "./pweStrategies.mjs";
 
 export const STRATEGIES = [
   {
@@ -55,13 +56,30 @@ export const STRATEGIES = [
       };
     },
   },
+  {
+    id: "ribbon",
+    name: "Ribbon Pullback · MTF",
+    signal(tok, ctx) {
+      return ribbonSignal(tok, ctx.now, ctx.ribbonMode);
+    },
+  },
 ];
+
+/** PWE HUMMINGBIRD: a confirmation strategy that needs the others to vote. */
+export const HUMMINGBIRD = { id: "hummingbird", name: "PWE Hummingbird" };
+export const ALL_STRATEGIES = [...STRATEGIES, HUMMINGBIRD];
 
 export class Jev {
   constructor(cfg, { announce = () => {} } = {}) {
     this.cfg = cfg;
     this.announce = announce;
-    this.armed = new Set(STRATEGIES.map((s) => s.id));
+    this.armed = new Set(ALL_STRATEGIES.map((s) => s.id));
+    this.ribbonMode = cfg.ribbonMode ?? "BALANCED";
+    this.hbStyle = cfg.hummingbirdStyle ?? "MEDIUM";
+    this.hbConfirm = cfg.hummingbirdConfirm ?? "NORMAL";
+    this.hbVotes = {}; // strategyId -> {n, right} on Hummingbird's past trades
+    this.hbZones = new Set();
+    this.recentVotes = new Map(); // tokenId -> Map(strategyId -> last signal time)
     this.blocked = new Set();
     this.locked = new Set();
     this.traded = new Set();
@@ -71,7 +89,7 @@ export class Jev {
   }
 
   strategyName(id) {
-    return STRATEGIES.find((s) => s.id === id)?.name ?? id;
+    return ALL_STRATEGIES.find((s) => s.id === id)?.name ?? id;
   }
 
   /** Candidate buys for this tick, best first, already filtered by every cap. */
@@ -93,20 +111,54 @@ export class Jev {
       a.maxOpen -
       [...broker.positions.values()].filter((p) => p.managed).length;
     if (room <= 0) return [];
-    const ctx = { now, fastEntryMin: erp.fastEntryMinPct() };
+    const ctx = {
+      now,
+      fastEntryMin: erp.fastEntryMinPct(),
+      ribbonMode: this.ribbonMode,
+    };
     const picks = [];
     for (const tok of tokens.values()) {
       if (tok.stage === "dead" || tok.rugged || broker.positions.has(tok.id))
         continue;
       const risk = scout(tok);
       if (gradeRank(risk.grade) > gradeRank(a.maxGrade)) continue;
+      const votes = [];
       for (const s of STRATEGIES) {
+        if (this.blocked.has(s.id)) continue; // benched strategies get no vote
+        const sig = s.signal(tok, ctx);
+        if (!sig) continue;
+        let rv = this.recentVotes.get(tok.id);
+        if (!rv) this.recentVotes.set(tok.id, (rv = new Map()));
+        rv.set(s.id, now);
         if (!this.armed.has(s.id) || this.traded.has(`${s.id}:${tok.id}`))
           continue;
-        const sig = s.signal(tok, ctx);
-        if (sig) picks.push({ token: tok, strategy: s, risk, ...sig });
+        picks.push({ token: tok, strategy: s, risk, ...sig });
+      }
+      // votes = strategies that signalled this coin in the last 30 seconds
+      for (const [id, t] of this.recentVotes.get(tok.id) ?? []) {
+        if (now - t > 30 || this.blocked.has(id)) continue;
+        const w = this.voteWeight(id);
+        if (w > 0) votes.push({ id, name: this.strategyName(id), weight: w });
+      }
+      if (this.armed.has("hummingbird")) {
+        const sig = hummingbirdSignal(tok, now, {
+          style: this.hbStyle,
+          confirm: this.hbConfirm,
+          votes,
+          zonesUsed: this.hbZones,
+        });
+        if (sig)
+          picks.push({
+            token: tok,
+            strategy: HUMMINGBIRD,
+            risk,
+            voters: votes.map((v) => v.id),
+            ...sig,
+          });
       }
     }
+    for (const id of this.recentVotes.keys())
+      if (!tokens.has(id)) this.recentVotes.delete(id);
     picks.sort((x, y) => y.score - x.score);
     const out = [];
     const seen = new Set();
@@ -119,6 +171,22 @@ export class Jev {
     return out;
   }
 
+  /** A strategy's vote weight: how often it was right on Hummingbird's trades. */
+  voteWeight(id) {
+    const v = this.hbVotes[id] ?? { n: 0, right: 0 };
+    if (v.n >= 8 && v.right / v.n < 0.35) return 0; // keeps being wrong: dropped
+    return (v.right + 1) / (v.n + 2);
+  }
+
+  /** Score each voter when a Hummingbird trade closes. */
+  noteHummingbirdClose(voters, won) {
+    for (const id of voters ?? []) {
+      const v = (this.hbVotes[id] ??= { n: 0, right: 0 });
+      v.n++;
+      if (won) v.right++;
+    }
+  }
+
   /** One entry per strategy per token, so a strategy never re-buys the same coin. */
   markTraded(strategyId, tokenId) {
     this.traded.add(`${strategyId}:${tokenId}`);
@@ -126,7 +194,7 @@ export class Jev {
 
   stats(closed) {
     const by = {};
-    for (const s of STRATEGIES)
+    for (const s of ALL_STRATEGIES)
       by[s.id] = { id: s.id, name: s.name, n: 0, wins: 0, pnlSol: 0 };
     for (const t of closed) {
       const s = by[t.strategyId];

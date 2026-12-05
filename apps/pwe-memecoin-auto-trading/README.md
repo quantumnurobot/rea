@@ -56,6 +56,37 @@ browser terminal with the engine built in (simulator only), which opens without 
 | **Wallet Tracker** | Shows recent buys by followed smart wallets (simulated wallets in sim mode).                                                                                                                                                                                                                                                                            |
 | **Eugenius**       | Announces new pairs, migrations, rugs, fills and JEV decisions, each once.                                                                                                                                                                                                                                                                              |
 
+### Strategies from the PWE Auto Trading desk
+
+Both are adapted for memecoins: long-only (a DEX has no shorting) and on short bars
+built from 1-second prices, because memecoins live for minutes, not hours. Each brings
+its own exits; the ERP Hard Stop still applies to them.
+
+- **Ribbon Pullback · MTF Trend** (concept credit: PhenLabs' Ribbon Pullback indicator,
+  MPL-2.0; independent re-implementation). A Supertrend "frontier" on a 4× higher
+  timeframe sets the side; the EMA ribbon must be stacked and sloping (else CHOP LOCKED);
+  a pullback into the fast EMA arms the setup for 10 bars and a strong close back above
+  it fires. Stop beyond the pullback (1.3–2.8× ATR), TP1 at 1R takes half and moves the
+  stop to break-even, TP2 at 2.4R. Modes FAST / BALANCED (default) / SWING on 3s / 5s /
+  10s bars.
+- **PWE Hummingbird**. Direction from the PAKWONE door (GR = long, anything else = no
+  trade). MOTB entry: a bounce off the lower zone of the recent range that crosses the
+  midpoint with room to the upper zone; each zone is traded once. Confirmation: at least
+  2 other strategies (3 in STRICT) must have signalled the coin in the last 30 s, each
+  vote weighted by how often that strategy was right on Hummingbird's past trades;
+  blocked strategies get no vote and persistently wrong ones are dropped. Exits:
+  break-even halfway to target, then the stop steps up behind each new swing low; max
+  hold per style (SCALP / MEDIUM / SWING). It is selective and fires rarely.
+
+### Execution chart
+
+Every token that JEV or you trade is recorded tick by tick (1 second in the simulator,
+each poll in live mode), from its price history before entry until 2 minutes after the
+position is closed. The chart draws candles at 1s, 5s, 15s, 30s, 1m, 5m or 15m with
+volume, marks each buy and sell at its fill price with the strategy and exit reason,
+shades each trade green or red, and shows OHLC on hover. "Follow latest trade" keeps
+it on the newest execution; pick any recording from the list to replay it.
+
 Settings live in `src/config.mjs`. The spec and acceptance criteria are in
 [SPEC.md](SPEC.md); the intake brief is [cases/axiom.md](../../cases/axiom.md).
 

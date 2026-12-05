@@ -2,7 +2,8 @@
 import { DEFAULTS, BRAND } from "./config.mjs";
 import { PaperBroker } from "./broker/paperBroker.mjs";
 import { TradeErp } from "./engine/tradeErp.mjs";
-import { Jev, STRATEGIES } from "./engine/jev.mjs";
+import { Jev, ALL_STRATEGIES } from "./engine/jev.mjs";
+import { toBars } from "./engine/bars.mjs";
 import { scoreToken } from "./engine/memeScout.mjs";
 import { fmtUsd, round, changePct } from "./util.mjs";
 
@@ -34,6 +35,7 @@ export class Desk {
     });
     this.presetIdx = 1;
     this.sessionStartEquity = this.broker.equity();
+    this.tape = new Map(); // tokenId -> recorded 1-second ticks and every fill
     this.say(
       `${BRAND.product} online. Paper mode, ${this.broker.cash} SOL. Feed: ${feed.kind}.`,
       "eugenius",
@@ -73,6 +75,7 @@ export class Desk {
     const tokens = this.feed.tokens;
     for (const e of events) this.announceEvent(e);
     this.broker.mark(tokens, now);
+    this.recordTicks(now);
 
     const before = this.broker.closed.length;
     for (const r of this.broker.processOrders(tokens, events, now))
@@ -81,15 +84,38 @@ export class Desk {
     for (const pos of [...this.broker.positions.values()]) {
       const tok = tokens.get(pos.tokenId);
       if (!tok) continue;
-      const rule = this.erp.exitFor(pos, tok, now, pos.managed);
-      if (rule)
-        this.announceFill(
-          this.broker.sell({
-            token: tok,
-            now,
-            reason: rule.startsWith("ERP") ? rule : `ERP ${rule}`,
-          }),
+      // Hard Stop always applies; a strategy with its own plan manages the rest.
+      const hard = this.erp.exitFor(pos, tok, now, pos.managed && !pos.plan);
+      let exit = hard
+        ? { reason: hard.startsWith("ERP") ? hard : `ERP ${hard}`, fraction: 1 }
+        : pos.plan
+          ? this.planExit(pos, tok, now)
+          : null;
+      if (!exit) continue;
+      const voters = pos.voters;
+      const res = this.broker.sell({
+        token: tok,
+        now,
+        fraction: exit.fraction,
+        reason: exit.reason,
+      });
+      this.announceFill(res);
+      if (
+        res.ok &&
+        pos.strategyId === "hummingbird" &&
+        !this.broker.positions.has(pos.tokenId)
+      ) {
+        const all = this.broker.closed.filter(
+          (c) =>
+            c.tokenId === pos.tokenId &&
+            c.strategyId === "hummingbird" &&
+            c.entryT === pos.entryT,
         );
+        this.jev.noteHummingbirdClose(
+          voters,
+          all.reduce((a, c) => a + c.pnlSol, 0) > 0,
+        );
+      }
     }
 
     if (this.broker.closed.length > before) {
@@ -116,8 +142,12 @@ export class Desk {
       });
       this.jev.markTraded(p.strategy.id, p.token.id);
       if (res.ok) {
-        res.position.managed = true;
-        res.position.strategyId = p.strategy.id;
+        const pos = res.position;
+        pos.managed = true;
+        pos.strategyId = p.strategy.id;
+        if (p.plan) pos.plan = this.makePlan(p.plan, pos.entryPrice);
+        if (p.voters) pos.voters = p.voters;
+        if (p.zoneKey) this.jev.hbZones.add(p.zoneKey);
       }
       this.announceFill(
         res,
@@ -128,6 +158,7 @@ export class Desk {
 
     const keep = (id) =>
       this.broker.positions.has(id) ||
+      this.isRecording(id, now) ||
       this.broker.orders.some((o) => o.status === "open" && o.tokenId === id);
     this.feed.prune(keep);
   }
@@ -172,8 +203,198 @@ export class Desk {
     }
   }
 
+  // ---- strategy trade plans (Ribbon R-multiples, Hummingbird swing stops) -----
+
+  makePlan(plan, entry) {
+    const at = (pct) => entry * (1 + pct / 100);
+    if (plan.kind === "R")
+      return {
+        ...plan,
+        stop: at(plan.stopPct),
+        tp1: at(plan.tp1Pct),
+        tp2: at(plan.tp2Pct),
+        tp1Done: false,
+      };
+    return {
+      ...plan,
+      stop: at(plan.stopPct),
+      target: at(plan.targetPct),
+      beAt: at(plan.beAtPct),
+      be: false,
+    };
+  }
+
+  planExit(pos, tok, now) {
+    const pl = pos.plan;
+    const px = tok.priceUsd;
+    const hold = now - pos.entryT;
+    if (pl.kind === "R") {
+      if (px >= pl.tp2) return { reason: "Ribbon TP2 (2.4R)", fraction: 1 };
+      if (!pl.tp1Done && px >= pl.tp1) {
+        pl.tp1Done = true;
+        pl.stop = Math.max(pl.stop, pos.entryPrice);
+        return {
+          reason: "Ribbon TP1 (1R) · half off, stop to break-even",
+          fraction: 0.5,
+        };
+      }
+      if (px <= pl.stop)
+        return {
+          reason: pl.tp1Done ? "Ribbon break-even stop" : "Ribbon stop",
+          fraction: 1,
+        };
+    } else {
+      if (px >= pl.target)
+        return { reason: "Hummingbird target zone", fraction: 1 };
+      if (!pl.be && px >= pl.beAt) {
+        pl.be = true;
+        pl.stop = Math.max(pl.stop, pos.entryPrice);
+      }
+      if (pl.be) {
+        // step the stop up behind each new swing low
+        const bars = toBars(
+          tok.history.filter((h) => h.t >= pos.entryT),
+          pl.trailTf,
+        ).slice(0, -1);
+        if (bars.length >= 3) {
+          const swing = Math.min(...bars.slice(-3).map((b) => b.l));
+          if (swing > pl.stop) pl.stop = swing;
+        }
+      }
+      if (px <= pl.stop)
+        return {
+          reason: pl.be ? "Hummingbird trailing stop" : "Hummingbird stop",
+          fraction: 1,
+        };
+    }
+    if (hold >= pl.maxHoldSec)
+      return {
+        reason: `${pl.kind === "R" ? "Ribbon" : "Hummingbird"} max hold`,
+        fraction: 1,
+      };
+    return null;
+  }
+
+  // ---- execution recorder -------------------------------------------------
+
+  /** Start (or extend) the recording for a filled token and log the fill. */
+  recordFill(res) {
+    const now = this.now();
+    const id = res.side === "buy" ? res.position.tokenId : res.trade.tokenId;
+    const tok = this.feed.tokens.get(id);
+    let rec = this.tape.get(id);
+    if (!rec) {
+      rec = {
+        tokenId: id,
+        symbol: tok?.symbol ?? res.position?.symbol ?? res.trade?.symbol,
+        startT: now,
+        until: null,
+        ticks: [],
+        fills: [],
+      };
+      // seed with the price history the token already had before entry
+      for (const h of tok?.history ?? []) {
+        if (h.t < now) rec.ticks.push({ t: h.t, p: h.price, v: 0 });
+      }
+      for (const f of tok?.flow ?? []) {
+        const tk = rec.ticks.find((x) => x.t === f.t);
+        if (tk) tk.v = f.vol;
+      }
+      if (rec.ticks.length) rec.startT = rec.ticks[0].t;
+      this.tape.set(id, rec);
+    }
+    this.pushTick(rec, tok, now);
+    if (res.side === "buy") {
+      const p = res.position;
+      rec.until = null;
+      rec.fills.push({
+        t: now,
+        side: "buy",
+        price: res.fillPrice,
+        strategy: p.managed === false ? "Manual" : p.strategy,
+        reason: res.reason ?? "",
+        impact: round(res.impact, 2),
+      });
+    } else {
+      const t = res.trade;
+      rec.fills.push({
+        t: now,
+        side: "sell",
+        price: res.fillPrice,
+        strategy: t.strategy,
+        reason: t.reason,
+        pnlSol: t.pnlSol,
+        pnlPct: t.pnlPct,
+      });
+      // keep recording 2 minutes after the position is flat
+      if (!this.broker.positions.has(id)) rec.until = now + 120;
+    }
+    // cap the tape: drop the oldest finished recordings
+    if (this.tape.size > 80) {
+      for (const [k, r] of this.tape) {
+        if (r.until != null && r.until < now) {
+          this.tape.delete(k);
+          if (this.tape.size <= 80) break;
+        }
+      }
+    }
+  }
+
+  pushTick(rec, tok, now) {
+    if (!tok) return;
+    const last = rec.ticks[rec.ticks.length - 1];
+    const f = tok.flow?.[tok.flow.length - 1];
+    const v = f && f.t === now ? f.vol : 0;
+    if (last && last.t === now) {
+      last.p = tok.priceUsd;
+      last.v = v;
+    } else rec.ticks.push({ t: now, p: tok.priceUsd, v });
+  }
+
+  isRecording(id, now) {
+    const r = this.tape.get(id);
+    return Boolean(r) && (r.until == null || now <= r.until);
+  }
+
+  recordTicks(now) {
+    for (const rec of this.tape.values()) {
+      if (rec.until != null && now > rec.until) continue;
+      this.pushTick(rec, this.feed.tokens.get(rec.tokenId), now);
+    }
+  }
+
+  /** Recordings, newest activity first (no ticks; small enough for every snapshot). */
+  tapeList() {
+    return [...this.tape.values()]
+      .map((r) => {
+        const last = r.fills[r.fills.length - 1];
+        const sells = r.fills.filter((f) => f.side === "sell");
+        return {
+          tokenId: r.tokenId,
+          symbol: r.symbol,
+          lastT: last?.t ?? r.startT,
+          fills: r.fills.length,
+          open: this.broker.positions.has(r.tokenId),
+          recording: r.until == null || this.now() <= r.until,
+          strategy: r.fills[0]?.strategy ?? "",
+          pnlSol: round(
+            sells.reduce((a, f) => a + (f.pnlSol ?? 0), 0),
+            4,
+          ),
+        };
+      })
+      .sort((a, b) => b.lastT - a.lastT);
+  }
+
+  /** One recording with all its ticks and fills. */
+  tapeGet(tokenId) {
+    const r = this.tape.get(tokenId);
+    return r ? { ...r, ticks: r.ticks.slice(), fills: r.fills.slice() } : null;
+  }
+
   announceFill(res, order = null, prefix = null) {
     if (!res) return;
+    if (res.ok) this.recordFill(res);
     if (!res.ok) {
       this.say(
         `${prefix ? `${prefix} — ` : ""}order rejected: ${res.error}`,
@@ -400,7 +621,7 @@ export class Desk {
         })),
       closed: closed.slice(-12).reverse(),
       strategies: this.jev.stats(closed.filter((c) => c.managed)),
-      strategyIds: STRATEGIES.map((s) => s.id),
+      strategyIds: ALL_STRATEGIES.map((s) => s.id),
       erp: {
         fired: this.erp.fired,
         win: this.erp.win.map((x) => round(x, 1)),
@@ -409,6 +630,7 @@ export class Desk {
       },
       tracker: tracker.slice(0, 10),
       log: this.log.slice(-40).reverse(),
+      tape: this.tapeList(),
     };
   }
 

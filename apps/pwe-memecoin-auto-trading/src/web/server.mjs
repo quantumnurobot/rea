@@ -55,6 +55,11 @@ export function startWeb(
       } else if (req.method === "GET" && req.url === "/api/state") {
         res.writeHead(200, { "content-type": "application/json" });
         res.end(JSON.stringify({ ...desk.snapshot(), paused }));
+      } else if (req.method === "GET" && req.url.startsWith("/api/tape")) {
+        const id = new URL(req.url, "http://x").searchParams.get("id");
+        const rec = id ? desk.tapeGet(id) : null;
+        res.writeHead(rec ? 200 : 404, { "content-type": "application/json" });
+        res.end(JSON.stringify(rec));
       } else if (req.method === "GET" && req.url === "/api/report") {
         res.writeHead(200, { "content-type": "application/json" });
         res.end(JSON.stringify(desk.report()));

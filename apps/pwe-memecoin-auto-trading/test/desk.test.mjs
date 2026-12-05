@@ -308,3 +308,30 @@ test("10. no code path signs or sends a transaction", () => {
   for (const f of files)
     assert.doesNotMatch(readFileSync(f, "utf8"), banned, f);
 });
+
+test("11. the recorder keeps 1-second ticks and every fill for traded tokens", () => {
+  const d = new Desk({ feed: new SimFeed({ seed: 42 }) });
+  d.simTick(1500);
+  const list = d.tapeList();
+  assert.ok(list.length > 0);
+  const rec = d.tapeGet(list.find((r) => r.fills >= 2).tokenId);
+  const buy = rec.fills.find((f) => f.side === "buy");
+  const sell = rec.fills.find((f) => f.side === "sell");
+  assert.ok(buy && sell && sell.t >= buy.t);
+  const ts = new Set(rec.ticks.map((k) => k.t));
+  for (let t = buy.t; t <= sell.t; t++) assert.ok(ts.has(t), `tick at ${t}`);
+});
+
+test("12. Ribbon and Hummingbird strategies trade with their own plans", () => {
+  const seen = new Set();
+  for (const seed of [1, 42]) {
+    const d = new Desk({ feed: new SimFeed({ seed }) });
+    d.simTick(3600);
+    for (const c of d.broker.closed) {
+      seen.add(c.strategyId);
+      if (c.reason.startsWith("Ribbon")) seen.add("ribbon-plan-exit");
+    }
+  }
+  assert.ok(seen.has("ribbon") && seen.has("ribbon-plan-exit"), [...seen].join(","));
+  assert.ok(seen.has("hummingbird"), [...seen].join(","));
+});

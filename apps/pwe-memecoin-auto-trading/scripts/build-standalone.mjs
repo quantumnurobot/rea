@@ -13,6 +13,8 @@ const MODULES = [
   "src/engine/memeScout.mjs",
   "src/broker/paperBroker.mjs",
   "src/engine/tradeErp.mjs",
+  "src/engine/bars.mjs",
+  "src/engine/pweStrategies.mjs",
   "src/engine/jev.mjs",
   "src/desk.mjs",
 ];
@@ -56,6 +58,7 @@ const push = () => {
 window.PWE_LOCAL = {
   act: (a) => { actions[a.type]?.(a); push(); },
   subscribe: (fn) => { drawFn = fn; push(); },
+  tape: (id) => desk.tapeGet(id),
 };
 document.addEventListener('DOMContentLoaded', () => {
   const opt = document.getElementById('opt');
