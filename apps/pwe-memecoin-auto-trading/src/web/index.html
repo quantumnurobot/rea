@@ -722,6 +722,44 @@
         width: 40px;
         padding: 2px;
       }
+      .frzbar {
+        display: inline-flex;
+        gap: 4px;
+        align-items: center;
+        letter-spacing: 0;
+      }
+      .frzbar button {
+        min-height: 26px;
+        padding: 1px 7px;
+        font-size: 11px;
+      }
+      .frzbar button.dflt {
+        border-color: #1e4d63;
+        color: var(--cyan);
+      }
+      .frz.on {
+        color: var(--cyan);
+        font-weight: 700;
+      }
+      .cnt {
+        color: var(--muted);
+        font-weight: 400;
+      }
+      .rows.is-frozen {
+        outline: 1px solid #1e4d63;
+        outline-offset: -1px;
+        background: rgba(69, 200, 255, 0.04);
+      }
+      .frzbanner {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        padding: 6px 10px;
+        font-size: 12px;
+        color: var(--cyan);
+        background: #0f1a22;
+        border-bottom: 1px solid #1e4d63;
+      }
       .sw {
         display: inline-flex;
         align-items: center;
@@ -968,15 +1006,24 @@
     <nav class="tabs" id="tabs" aria-label="Views"></nav>
     <main>
       <section data-tabs="terminal">
-        <h2><span>NEW PAIRS</span><span id="n-new"></span></h2>
+        <h2>
+          <span>NEW PAIRS <span id="n-new" class="cnt"></span></span
+          ><span id="f-new" class="frzbar"></span>
+        </h2>
         <div class="rows" id="newPairs"></div>
       </section>
       <section data-tabs="terminal">
-        <h2><span>FINAL STRETCH</span><span id="n-final"></span></h2>
+        <h2>
+          <span>FINAL STRETCH <span id="n-final" class="cnt"></span></span
+          ><span id="f-final" class="frzbar"></span>
+        </h2>
         <div class="rows" id="finalStretch"></div>
       </section>
       <section data-tabs="terminal">
-        <h2><span>MIGRATED</span><span id="n-mig"></span></h2>
+        <h2>
+          <span>MIGRATED <span id="n-mig" class="cnt"></span></span
+          ><span id="f-mig" class="frzbar"></span>
+        </h2>
         <div class="rows" id="migrated"></div>
       </section>
       <section class="full" data-tabs="live-chart" id="live-bar">
@@ -4075,6 +4122,73 @@
         cePanel();
         paintChart();
       });
+      // ---- Pulse freeze: hold a column still for 10, 20 or 30 seconds to read it ----
+      const PULSE_COLS = [
+        ["newPairs", "n-new", "f-new", false],
+        ["finalStretch", "n-final", "f-final", false],
+        ["migrated", "n-mig", "f-mig", true],
+      ];
+      const frozen = {}; // column -> { until, rows, at }
+      const DEFAULT_FREEZE = 10;
+      function freezeBar(col, fid) {
+        const f = frozen[col];
+        const left = f ? Math.ceil((f.until - Date.now()) / 1000) : 0;
+        const html =
+          f && left > 0
+            ? `<span class="frz on">❄ Frozen · ${left}s</span> <button type="button" data-unfreeze="${col}">Unfreeze</button>`
+            : [10, 20, 30]
+                .map(
+                  (sec) =>
+                    `<button type="button" data-freeze="${col}" data-sec="${sec}" title="Freeze this column for ${sec} seconds"${sec === DEFAULT_FREEZE ? ' class="dflt"' : ""}>❄ ${sec}s</button>`,
+                )
+                .join("");
+        if ($(fid).dataset.h !== html) {
+          $(fid).dataset.h = html;
+          $(fid).innerHTML = html;
+        }
+      }
+      function renderPulse(s) {
+        for (const [col, nid, fid, migrated] of PULSE_COLS) {
+          let f = frozen[col];
+          if (f && Date.now() >= f.until) {
+            delete frozen[col];
+            f = null;
+          }
+          const rows = f ? f.rows : s.pulse[col];
+          $(col).classList.toggle("is-frozen", Boolean(f));
+          $(col).innerHTML =
+            (f
+              ? `<div class="frzbanner">❄ Frozen at ${clock(f.at)} for reading · unfreezes in ${Math.ceil((f.until - Date.now()) / 1000)}s · buttons still trade at live prices</div>`
+              : "") + rows.map((t) => tokRow(t, migrated)).join("");
+          $(nid).textContent = f
+            ? `${rows.length} (live ${s.pulse[col].length})`
+            : s.pulse[col].length;
+          freezeBar(col, fid);
+        }
+      }
+      function freezeClick(e) {
+        const b = e.target.closest(
+          "button[data-freeze], button[data-unfreeze]",
+        );
+        if (!b || (e.type === "pointerdown" && e.button !== 0)) return;
+        if (e.type === "click" && e.detail !== 0) return;
+        if (b.dataset.unfreeze) delete frozen[b.dataset.unfreeze];
+        else {
+          const col = b.dataset.freeze;
+          frozen[col] = {
+            until: Date.now() + Number(b.dataset.sec) * 1000,
+            rows: (lastSnap?.pulse[col] ?? []).slice(),
+            at: lastSnap?.now ?? 0,
+          };
+        }
+        if (lastSnap) renderPulse(lastSnap);
+      }
+      document.addEventListener("pointerdown", freezeClick);
+      document.addEventListener("click", freezeClick);
+      // keep the countdown ticking between snapshots
+      setInterval(() => {
+        if (Object.keys(frozen).length && lastSnap) renderPulse(lastSnap);
+      }, 1000);
       function draw(s) {
         fxUpdate(s);
         quantumUpdate(s);
@@ -4102,18 +4216,7 @@
               `<button type="button" class="${p.name === s.preset.name ? "on" : ""}" data-a='${esc(JSON.stringify({ type: "preset", index: i }))}'>${p.name} ${p.amountSol} SOL</button>`,
           )
           .join(" ");
-        $("newPairs").innerHTML = s.pulse.newPairs
-          .map((t) => tokRow(t, false))
-          .join("");
-        $("finalStretch").innerHTML = s.pulse.finalStretch
-          .map((t) => tokRow(t, false))
-          .join("");
-        $("migrated").innerHTML = s.pulse.migrated
-          .map((t) => tokRow(t, true))
-          .join("");
-        $("n-new").textContent = s.pulse.newPairs.length;
-        $("n-final").textContent = s.pulse.finalStretch.length;
-        $("n-mig").textContent = s.pulse.migrated.length;
+        renderPulse(s);
         $("n-pos").textContent = s.positions.length;
         $("positions").innerHTML =
           s.positions

@@ -54,6 +54,11 @@ browser terminal with the engine built in (simulator only), which opens without 
 | **Strategy Folder** | Every PWE Auto Trading strategy and what it does here                                                    |
 | **Paper Accounts**  | Create and switch paper accounts; the journal of every paper action, as CSV                              |
 
+**Freeze a Pulse column to read it:** each column (New Pairs, Final Stretch, Migrated) has
+❄ 10s, 20s and 30s buttons. While frozen, the column holds still with a countdown, then goes
+live again by itself. Unfreeze ends it early. Buy, Snipe and Chart keep trading at live
+prices while frozen.
+
 Search (top of the page) finds any coin by name, symbol or address and opens it on the
 chart, traded or not. In live mode it also asks DexScreener.
 
