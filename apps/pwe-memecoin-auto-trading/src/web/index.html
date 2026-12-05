@@ -646,6 +646,33 @@
         z-index: 20;
         width: min(440px, calc(100vw - 32px));
       }
+      .tpz {
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 8px;
+        padding: 2px 10px;
+        font-size: 11px;
+        color: #eab308;
+      }
+      .tpz button,
+      .tpz-n {
+        font-size: 11px;
+        white-space: nowrap;
+      }
+      .tpz button {
+        padding: 2px 8px;
+      }
+      .tpz-in {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        background: var(--panel);
+      }
+      .tpz-on {
+        outline: 1px dashed #eab308;
+        outline-offset: -1px;
+      }
       .simctl {
         display: flex;
         flex-wrap: wrap;
@@ -5371,6 +5398,81 @@
             '<div class="meta" style="padding:0 10px 12px">No coins yet. Fill in the form and launch one.</div>',
         );
       }
+      // ---- Pause for live data tables ---------------------------------------------------
+      // Each live table gets a Pause button. While paused, new data is held (not drawn), so
+      // rows stop flashing and moving; Resume draws the latest data.
+      const NATIVE_HTML = Object.getOwnPropertyDescriptor(
+        Element.prototype,
+        "innerHTML",
+      );
+      const tpz = { all: false, tables: [] };
+      function tpzRender(t) {
+        const on = t.paused || tpz.all;
+        t.host.classList.toggle("tpz-on", on);
+        const b = t.bar.querySelector("button");
+        b.textContent = t.paused ? "▶ Resume table" : "⏸ Pause table";
+        b.classList.toggle("on", t.paused);
+        b.setAttribute("aria-pressed", String(t.paused));
+        t.bar.querySelector(".tpz-n").textContent = on
+          ? `${tpz.all && !t.paused ? "all tables paused" : "paused"} · ${t.waiting ? `${t.waiting} update${t.waiting > 1 ? "s" : ""} waiting` : "no new data yet"}`
+          : "";
+      }
+      function tpzFlush(t) {
+        for (const [el, v] of t.pending) NATIVE_HTML.set.call(el, v);
+        t.pending.clear();
+        t.waiting = 0;
+      }
+      function makePausable(host, targets) {
+        const bar = document.createElement("div");
+        bar.className = "tpz";
+        bar.innerHTML =
+          '<span class="tpz-n"></span><button type="button" aria-pressed="false"></button>';
+        // a host that is itself a grid cell keeps the bar inside it (pinned at its top)
+        if (host.parentElement?.classList.contains("apnl-grid")) {
+          bar.classList.add("tpz-in");
+          host.prepend(bar);
+        } else host.before(bar);
+        const t = { host, bar, paused: false, pending: new Map(), waiting: 0 };
+        for (const el of targets)
+          Object.defineProperty(el, "innerHTML", {
+            configurable: true,
+            get: () => NATIVE_HTML.get.call(el),
+            set(v) {
+              if (!t.paused && !tpz.all) return NATIVE_HTML.set.call(el, v);
+              if (t.pending.get(el) !== v) {
+                t.pending.set(el, v);
+                t.waiting++;
+                tpzRender(t);
+              }
+            },
+          });
+        bar.querySelector("button").addEventListener("click", () => {
+          t.paused = !t.paused;
+          if (!t.paused && !tpz.all) tpzFlush(t);
+          tpzRender(t);
+        });
+        tpz.tables.push(t);
+        tpzRender(t);
+      }
+      function tpzAll(on) {
+        tpz.all = on;
+        for (const t of tpz.tables) {
+          if (!on && !t.paused) tpzFlush(t);
+          tpzRender(t);
+        }
+      }
+      for (const table of document.querySelectorAll("main table")) {
+        const targets = [...table.querySelectorAll("tbody[id]")];
+        if (!targets.length) continue;
+        const host = table.closest(".tlist, .apnl-scroll, .lt-tbl") ?? table;
+        if (
+          host.previousElementSibling?.classList.contains("tpz") ||
+          host.querySelector(":scope > .tpz")
+        )
+          continue;
+        makePausable(host, targets);
+      }
+      makePausable($("lt-pnl"), [$("lt-pnl")]); // its table is rebuilt on every update
       // ---- Visuals switchboard: show/hide, drag, and motion off ---------------------------
       const VIS_DEFAULTS = {
         notes: true,
@@ -5379,6 +5481,7 @@
         qt: true,
         qtDrag: false,
         qn: true,
+        tablesLive: true,
         notePos: null,
         qtPos: null,
       };
@@ -5401,6 +5504,7 @@
         ["qt", "Quick trade box visible"],
         ["qtDrag", "Quick trade box draggable"],
         ["qn", "Quantum Node panel visible"],
+        ["tablesLive", "Data tables update live (off = pause all tables)"],
       ];
       function applyVis() {
         document.body.classList.toggle("no-motion", !vis.motion);
@@ -5414,6 +5518,7 @@
           : `🔕 Notifications <b>OFF</b>${mutedNotes ? ` · ${mutedNotes} missed` : ""}`;
         document.body.classList.toggle("hide-qt", !vis.qt);
         document.body.classList.toggle("hide-qn", !vis.qn);
+        tpzAll(!vis.tablesLive);
         $("toasts").classList.toggle("dragging-on", vis.notesDrag);
         $("qt").classList.toggle("dragging-on", vis.qtDrag);
         const tp = vis.notePos;

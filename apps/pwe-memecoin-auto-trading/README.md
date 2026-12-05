@@ -131,6 +131,7 @@ chart, traded or not. In live mode it also asks DexScreener.
     Quantum Node)
   - quick-trade box visible, and draggable on the chart
   - Quantum Node panel visible
+  - data tables update live (switch off to pause every table at once)
   - "Reset positions"; everything is remembered in your browser
 
 ## LT · JEV Select (all-signals selection)
@@ -196,6 +197,17 @@ has earned on the active paper account:
 
 The lower-right **🔔 Notifications ON/OFF** switch turns the bird cards off and counts how
 many you missed.
+
+## Pausing data tables
+
+Every live data table (positions, orders, strategies, recent closes, fills, Auto Signals
+P&L, LT ranking, PAKWONE, Narrative Watch, JEV Lab, Trade ERP, journal and more) has its
+own **⏸ Pause table** button.
+
+- While a table is paused its rows stop changing and flashing. A dashed yellow outline
+  and "N updates waiting" show that new data is being held.
+- **▶ Resume table** draws the latest data straight away.
+- To pause every table at once, switch off **Data tables update live** in 🎛 Visuals.
 
 ## Developer tab: launch your own memecoin (simulated)
 
