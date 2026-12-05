@@ -4584,7 +4584,11 @@
         }
         setTimeout(() => ($("a-copy").textContent = "Copy CSV"), 1500);
       });
-      if (local) $("a-dl").hidden = true;
+      $("a-dl").addEventListener("click", (e) => {
+        if (!local) return; // served: the link fetches /api/journal.csv
+        e.preventDefault();
+        download(`pwe-meme-journal.csv`, local.csv(), "text/csv");
+      });
       // ---- Narrative Watch -----------------------------------------------------------
       function spark(vals, up) {
         if (!vals || vals.length < 2)
@@ -5840,7 +5844,26 @@
               .join("")}</tbody></table>`
           : '<div class="k-scout">No runs saved yet.</div>';
       }
-      const download = (name, text, type) => {
+      // In the published page, files go through the viewer's downloads capability (the
+      // viewer asks first); served locally, a plain download link works.
+      let dlCap;
+      const dlReady = window.claude?.use
+        ? window.claude
+            .use("downloads")
+            .then((d) => (dlCap = d))
+            .catch(() => (dlCap = null))
+        : Promise.resolve((dlCap = null));
+      const download = async (name, text, type) => {
+        await dlReady;
+        if (dlCap) {
+          try {
+            await dlCap.save({ filename: name, data: text });
+          } catch {
+            $("sim-status").textContent =
+              "The download was declined or blocked.";
+          }
+          return;
+        }
         const a = document.createElement("a");
         a.href = URL.createObjectURL(new Blob([text], { type }));
         a.download = name;
