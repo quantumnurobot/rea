@@ -25,6 +25,7 @@ export const NARRATIVES = [
 ];
 
 export function narrativeOf(tok) {
+  if (tok.narrative) return tok.narrative; // a coin you launched carries the one you chose
   const s = `${tok.symbol} ${tok.name ?? ""}`.toUpperCase();
   for (const [name, re] of NARRATIVES)
     if (re.test(tok.symbol.toUpperCase()) || re.test(s)) return name;

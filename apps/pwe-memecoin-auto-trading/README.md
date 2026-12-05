@@ -113,6 +113,46 @@ chart, traded or not. In live mode it also asks DexScreener.
   core, which flashes blue for a buy, green for profit and red for a loss. Motion stops if
   your device asks for reduced motion.
 
+## Notifications, Developer mode and the Visuals switchboard
+
+- **Notification cards:** medium-size cards with the PWE hummingbird. It **flies up** on a
+  buy and **dives down** on a sell. Sells are labelled CLOSED IN PROFIT, CLOSED AT A LOSS
+  or **STOPPED OUT** (red card).
+  - Cards pause while you hover over them; × dismisses one.
+  - **📌 Pin notifications** keeps them on screen until you close them.
+- **👩‍💻 Developer mode:** every close shows strategy, reason, entry → exit price, hold
+  time and SOL result, plus the account. Milestones for coins you launched appear as gold
+  cards.
+- **Eugenius freeze:** ❄ 10s / 20s / 30s, or **Hold** until Unfreeze, so you can read
+  JEV's announcements while new ones keep arriving underneath.
+- **🎛 Visuals** (header) has switches for:
+  - notifications visible, and notifications draggable (drag the ⠿ handle anywhere)
+  - moving visuals (turn off to stop every animation: birds, pulses, flutter, the
+    Quantum Node)
+  - quick-trade box visible, and draggable on the chart
+  - Quantum Node panel visible
+  - "Reset positions"; everything is remembered in your browser
+
+## Developer tab: launch your own memecoin (simulated)
+
+- **Design it:** name, symbol, narrative (or Auto), description, X / Telegram / website,
+  and a dev buy in paper SOL.
+- **Pre-flight checklist:**
+  - Scores launch quality: socials, description, a top-3 narrative, dev buy at or under
+    3% of the curve, a unique symbol, and an openly shown dev buy.
+  - Previews the Meme Scout grade.
+  - Launch is disabled until the required items pass.
+- **Launch:** puts the coin on the simulated bonding curve, makes the dev buy from your
+  active paper account and stars the coin in Narrative Watch. Quality tilts the odds of it
+  running, but nothing is guaranteed, and the platform never rugs your coin.
+- **Your coins:** a dashboard per coin with curve progress, % since launch, market cap,
+  liquidity, holders, buys/sells, smart wallets, dev holdings and your bag. Milestones
+  (curve 25/50/75%, migration, 2x, 10x, 100 holders) announce themselves.
+  - Selling the dev bag flags the coin "dev sold" for every trader.
+- **Honest-launch rules:** no bundled or hidden dev wallets, and a public dev buy. A real
+  launch needs a wallet you control and a launchpad such as pump.fun; check the rules
+  where you live. This app never signs or sends anything.
+
 ## JEV odds and the hummingbird
 
 Every coin carries a **JEV %** badge, in Pulse, Narrative Watch, the PAKWONE picks and the

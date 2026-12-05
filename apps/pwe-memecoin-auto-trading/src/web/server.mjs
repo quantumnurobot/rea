@@ -48,6 +48,9 @@ export function startWeb(
     watch: (a) => desk.toggleWatch(a.tokenId),
     skill: (a) => desk.jev.toggleSkill(a.rule),
     lab: (a) => desk.labAction(a),
+    devCheck: (a) => desk.devCheck(a),
+    launch: (a) => desk.launchCoin(a),
+    devSell: (a) => desk.devSell(a.tokenId, a.fraction ?? 1),
     pause: () => (paused = !paused),
   };
 
@@ -111,8 +114,12 @@ export function startWeb(
           JSON.stringify({
             ok: true,
             result:
-              typeof result === "object"
-                ? { ok: result?.ok ?? true, error: result?.error }
+              result && typeof result === "object"
+                ? JSON.parse(
+                    JSON.stringify(result, (k, v) =>
+                      k === "position" || k === "trade" ? undefined : v,
+                    ),
+                  )
                 : result,
           }),
         );

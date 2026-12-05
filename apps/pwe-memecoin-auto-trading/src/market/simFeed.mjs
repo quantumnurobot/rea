@@ -79,6 +79,8 @@ export class SimFeed {
     this.wallets = SMART_WALLETS.slice();
     // cross-market context and narrative heat, separate random streams
     this.macro = new MacroSim(seed);
+    this.devR = rng(seed * 17 + 11); // separate stream for coins you launch
+    this.pending = []; // events from your own launches, delivered on the next tick
     this.nr = rng(seed * 13 + 5);
     this.heat = Object.fromEntries(
       [...NARRATIVES.map(([n]) => n), "Other"].map((n) => [n, 0]),
@@ -145,9 +147,69 @@ export class SimFeed {
     return { type: "launch", tokenId: id, symbol, t: this.t };
   }
 
+  /**
+   * Launch your own coin onto the simulated bonding curve. `quality` (0..1) is the
+   * launch checklist score; it tilts the odds of the coin running, but nothing is
+   * guaranteed, and a coin you launch never rugs (you are the dev).
+   */
+  launchCustom({
+    symbol,
+    name,
+    description = "",
+    socials,
+    quality = 0.5,
+    narrative = null,
+  }) {
+    const r = this.devR;
+    const x = r.next();
+    const mega = 0.04 + 0.1 * quality;
+    const runner = 0.12 + 0.35 * quality;
+    const fate = x < mega ? "mega" : x < mega + runner ? "runner" : "fade";
+    const id = `dev${++this.seq}`;
+    const mcap = r.range(...LAUNCH_MCAP);
+    const tok = makeToken({
+      id,
+      symbol,
+      name,
+      source: "you",
+      createdAt: this.t,
+      priceUsd: mcap / SUPPLY,
+      mcapUsd: mcap,
+      liquidityUsd: mcap * 0.25,
+      holders: 1,
+      top10Pct: round(r.range(15, 28), 1),
+      devPct: 0,
+      sniperPct: round(r.range(1, 10), 1),
+      bundlePct: 0,
+      insiderPct: 0,
+      socials,
+    });
+    tok.dev = true;
+    if (narrative) tok.narrative = narrative;
+    tok.description = description;
+    recordPrice(tok, this.t);
+    this.tokens.set(id, tok);
+    const h = {
+      fate,
+      mu:
+        { fade: 0.003, runner: 0.0075, mega: 0.0095 }[fate] * r.range(0.6, 1.4),
+      vol: r.range(0.04, 0.07),
+      dumpP: r.range(0.004, 0.01),
+      rugAt: Infinity,
+      fadeAt: fate === "fade" ? r.range(40, 200) : Infinity,
+      postMu: fate === "mega" ? r.range(0.002, 0.005) : r.range(-0.004, 0.0015),
+      smartBias: { fade: 0.25, runner: 0.7, mega: 0.9 }[fate],
+      narrative: narrative ?? narrativeOf(tok),
+    };
+    this.hidden.set(id, h);
+    const ev = { type: "launch", tokenId: id, symbol, t: this.t, dev: true };
+    this.pending.push(ev);
+    return tok;
+  }
+
   /** Advance the market by `dt` whole seconds. Returns events. */
   tick(dt = 1) {
-    const events = [];
+    const events = this.pending.splice(0);
     for (let s = 0; s < dt; s++) {
       this.t += 1;
       this.macro.step(this.t);

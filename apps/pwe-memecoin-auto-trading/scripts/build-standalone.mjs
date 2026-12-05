@@ -57,6 +57,9 @@ const actions = {
   watch: (a) => desk.toggleWatch(a.tokenId),
   skill: (a) => desk.jev.toggleSkill(a.rule),
   lab: (a) => desk.labAction(a),
+  devCheck: (a) => desk.devCheck(a),
+  launch: (a) => desk.launchCoin(a),
+  devSell: (a) => desk.devSell(a.tokenId, a.fraction ?? 1),
   pause: () => (paused = !paused),
   speed: () => (speed = speed >= 16 ? 1 : speed * 2),
 };

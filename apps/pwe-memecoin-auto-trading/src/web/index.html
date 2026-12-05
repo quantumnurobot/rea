@@ -459,6 +459,7 @@
       body[data-tab="erp"] main > section:not([data-tabs~="erp"]),
       body[data-tab="watch"] main > section:not([data-tabs~="watch"]),
       body[data-tab="lab"] main > section:not([data-tabs~="lab"]),
+      body[data-tab="dev"] main > section:not([data-tabs~="dev"]),
       body[data-tab="folder"] main > section:not([data-tabs~="folder"]),
       body[data-tab="accounts"] main > section:not([data-tabs~="accounts"]) {
         display: none;
@@ -641,11 +642,13 @@
         display: grid;
         gap: 8px;
         z-index: 20;
-        width: min(380px, calc(100vw - 32px));
+        width: min(440px, calc(100vw - 32px));
       }
       .toast {
+        position: relative;
         display: grid;
-        grid-template-columns: 28px minmax(0, 1fr);
+        grid-template-columns: 64px minmax(0, 1fr) 24px;
+        min-height: 76px;
         gap: 10px;
         align-items: center;
         padding: 10px 12px;
@@ -670,6 +673,231 @@
       }
       .toast.loss {
         border-color: #5a2428;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .vwrap {
+        position: relative;
+      }
+      .vispanel {
+        position: absolute;
+        right: 0;
+        top: calc(100% + 6px);
+        z-index: 30;
+        display: grid;
+        gap: 4px;
+        min-width: 300px;
+        padding: 10px;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        box-shadow: 0 12px 30px #000a;
+      }
+      body.no-motion *,
+      body.no-motion *::before,
+      body.no-motion *::after {
+        animation: none !important;
+        transition: none !important;
+      }
+      body.hide-notes #toasts,
+      body.hide-qt #qt,
+      body.hide-qn #qn-sec {
+        display: none !important;
+      }
+      .ndh {
+        display: none;
+        justify-self: end;
+        font-size: 11px;
+        color: var(--muted);
+        padding: 3px 8px;
+        border: 1px dashed var(--line);
+        border-radius: 6px;
+        background: rgba(18, 21, 26, 0.9);
+        cursor: grab;
+        user-select: none;
+        touch-action: none;
+      }
+      .toasts.dragging-on .ndh {
+        display: block;
+      }
+      .qt.dragging-on .qthead {
+        cursor: grab;
+        touch-action: none;
+      }
+      .qt.dragging-on .qthead::before {
+        content: "⠿ ";
+        color: var(--muted);
+      }
+      .is-dragging,
+      .is-dragging .ndh,
+      .is-dragging .qthead {
+        cursor: grabbing !important;
+        opacity: 0.92;
+      }
+      .qmini .qnode {
+        width: 16px;
+        height: 16px;
+        vertical-align: -3px;
+        margin-right: 6px;
+      }
+      .dvform {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 10px 14px;
+        padding: 12px;
+      }
+      .dvform label {
+        display: grid;
+        gap: 4px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .dvform .wide {
+        grid-column: 1 / -1;
+      }
+      .dvform input:not([type="checkbox"]),
+      .dvform select,
+      .dvform textarea {
+        font: inherit;
+        font-size: 16px;
+        color: var(--text);
+        background: #1b2029;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 6px 10px;
+        min-height: 40px;
+      }
+      .dvsoc {
+        display: flex;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+      .dvsoc .sw {
+        display: inline-flex;
+        color: var(--text);
+      }
+      .dvgo {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+      }
+      .dvgo button {
+        min-height: 44px;
+        padding: 6px 18px;
+        font-size: 15px;
+      }
+      .dvgo button:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+      .dvcheck {
+        padding: 4px 12px 8px;
+        display: grid;
+        gap: 4px;
+        font-size: 13px;
+      }
+      .dvrules {
+        margin: 0;
+        padding: 4px 12px 12px 28px;
+        color: var(--muted);
+        font-size: 12px;
+        display: grid;
+        gap: 4px;
+      }
+      .wcard.dev {
+        border-color: var(--gold);
+      }
+      .curve {
+        height: 8px;
+        border-radius: 4px;
+        background: #1b2029;
+        overflow: hidden;
+      }
+      .curve i {
+        display: block;
+        height: 100%;
+        background: linear-gradient(90deg, var(--violet), var(--green));
+      }
+      @media (max-width: 600px) {
+        .dvform {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+      .toast.stop {
+        border-color: var(--red);
+        background: rgba(60, 18, 20, 0.96);
+      }
+      .toast.dev {
+        border-color: var(--gold);
+      }
+      .nbody {
+        font-size: 14px;
+        line-height: 1.35;
+      }
+      .nsub {
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 2px;
+      }
+      .nsub.mono {
+        color: #c9d0dc;
+      }
+      .nx {
+        align-self: start;
+        min-height: 24px;
+        padding: 0 6px;
+        border: 0;
+        background: transparent;
+        color: var(--muted);
+        font-size: 16px;
+      }
+      .nfly {
+        height: 60px;
+        display: grid;
+        place-items: center;
+        overflow: visible;
+      }
+      .bird.nbird {
+        --w: 56px;
+        animation: none;
+      }
+      .nfly.up .bird {
+        animation: flyup 1.4s ease-out both;
+      }
+      .nfly.down .bird {
+        animation: dive 1.4s ease-in both;
+      }
+      @keyframes flyup {
+        from {
+          transform: translate(-6px, 22px) rotate(10deg) scale(0.85);
+          opacity: 0.4;
+        }
+        60% {
+          transform: translate(2px, -10px) rotate(-14deg) scale(1.05);
+          opacity: 1;
+        }
+        to {
+          transform: translate(0, -6px) rotate(-8deg);
+        }
+      }
+      @keyframes dive {
+        from {
+          transform: translate(-6px, -22px) rotate(-10deg) scale(1.05);
+          opacity: 0.4;
+        }
+        60% {
+          transform: translate(4px, 12px) rotate(28deg);
+          opacity: 1;
+        }
+        to {
+          transform: translate(2px, 8px) rotate(20deg);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .nfly .bird {
+          animation: none !important;
+        }
       }
       .toast.info {
         border-color: #6b5a1d;
@@ -1118,6 +1346,14 @@
       <span id="presets"></span>
       <button id="pause" type="button">Pause</button>
       <button id="snd" type="button">🔇 Sound off</button>
+      <button id="n-pin" type="button">📌 Pin notifications</button>
+      <button id="n-dev" type="button">👩‍💻 Developer mode</button>
+      <span class="vwrap"
+        ><button id="vis-btn" type="button" aria-controls="vis-panel">
+          🎛 Visuals
+        </button>
+        <div id="vis-panel" class="vispanel" hidden></div
+      ></span>
       <button id="opt" type="button">Run Optimizer</button>
     </header>
     <nav class="tabs" id="tabs" aria-label="Views"></nav>
@@ -1354,6 +1590,102 @@
           </div>
         </div>
       </section>
+      <section class="full" data-tabs="dev" id="dev-sec">
+        <h2>
+          <span>DEVELOPER · DESIGN AND LAUNCH YOUR OWN MEMECOIN</span>
+          <span class="k-scout"
+            >simulated launch on the paper market · no real token is
+            created</span
+          >
+        </h2>
+        <div class="pgrid">
+          <div>
+            <form id="dv-form" class="dvform" autocomplete="off">
+              <label
+                >Coin name
+                <input
+                  id="dv-name"
+                  maxlength="32"
+                  placeholder="PWE Hummingbird"
+              /></label>
+              <label
+                >Symbol
+                <input id="dv-symbol" maxlength="10" placeholder="PWE3D"
+              /></label>
+              <label
+                >Narrative
+                <select id="dv-narr"></select
+              ></label>
+              <label class="wide"
+                >Description
+                <textarea
+                  id="dv-desc"
+                  maxlength="280"
+                  rows="3"
+                  placeholder="What the coin is about, who it's for, and what makes it different."
+                ></textarea>
+              </label>
+              <div class="wide dvsoc">
+                <label class="sw"
+                  ><input type="checkbox" id="dv-x" /><span></span>X
+                  account</label
+                >
+                <label class="sw"
+                  ><input type="checkbox" id="dv-tg" /><span></span
+                  >Telegram</label
+                >
+                <label class="sw"
+                  ><input type="checkbox" id="dv-web" /><span></span
+                  >Website</label
+                >
+              </div>
+              <label
+                >Dev buy (paper SOL)
+                <input
+                  id="dv-buy"
+                  type="number"
+                  min="0"
+                  max="5"
+                  step="0.05"
+                  value="0.25"
+              /></label>
+              <div class="wide dvgo">
+                <button type="submit" class="on" id="dv-launch">
+                  🚀 Launch coin
+                </button>
+                <span id="dv-msg" class="meta"></span>
+              </div>
+            </form>
+          </div>
+          <div>
+            <div class="esub">
+              PRE-FLIGHT CHECKLIST <span id="dv-score"></span>
+            </div>
+            <div id="dv-check" class="dvcheck"></div>
+            <div class="esub">HONEST-LAUNCH RULES ON THIS PLATFORM</div>
+            <ul class="dvrules">
+              <li>
+                Your dev buy is public and shown in Meme Scout; there are no
+                bundled or hidden wallets.
+              </li>
+              <li>
+                Selling your dev bag flags the coin "dev sold" for every trader.
+              </li>
+              <li>
+                Your coin can't be rugged by the platform; how it trades is up
+                to the market.
+              </li>
+              <li>
+                A real launch needs a wallet you control, a launchpad such as
+                pump.fun, and a check of the rules where you live. This platform
+                doesn't sign or send anything.
+              </li>
+            </ul>
+          </div>
+        </div>
+        <div class="esub">YOUR COINS</div>
+        <div id="dv-coins" class="wcards"></div>
+      </section>
       <section class="full" id="chart-sec" data-tabs="terminal live-chart">
         <h2>
           <span>EXECUTION CHART · <b id="c-sym">—</b></span
@@ -1574,7 +1906,7 @@
         <div class="log" id="tracker"></div>
       </section>
       <section class="wide" data-tabs="terminal">
-        <h2><span>EUGENIUS</span></h2>
+        <h2><span>EUGENIUS</span><span id="e-frz" class="frzbar"></span></h2>
         <div class="log" id="log"></div>
       </section>
       <section data-tabs="terminal">
@@ -1584,7 +1916,11 @@
         </table>
       </section>
     </main>
-    <div class="toasts" id="toasts" aria-live="polite"></div>
+    <div class="toasts" id="toasts" aria-live="polite">
+      <div class="ndh" title="Drag to move the notifications">
+        ⠿ drag notifications
+      </div>
+    </div>
     <footer>
       Paper trading only. Simulated or read-only market data; nothing here
       places a real order. Not financial advice.
@@ -3658,6 +3994,7 @@
         ["pakwone", "PAKWONE Code"],
         ["watch", "Narrative Watch"],
         ["lab", "JEV Lab"],
+        ["dev", "Developer"],
         ["erp", "Trade ERP"],
         ["folder", "Strategy Folder"],
         ["accounts", "Paper Accounts"],
@@ -3966,16 +4303,73 @@
       if (audio.wanted)
         $("snd").textContent = "🔇 Sound off (click to turn on)";
 
-      function toast(html, cls) {
+      // ---- medium notifications: the hummingbird flies up on a buy, dives on a sell ----
+      const note = { pinned: false, dev: false };
+      try {
+        note.dev = localStorage.getItem("pwe-meme-devmode") === "1";
+      } catch {}
+      const BIRD =
+        '<span class="bird nbird" aria-hidden="true"><i class="body"></i><i class="wings"></i></span>';
+      function toast(html, cls, motion = "up") {
         const box = $("toasts");
         const el = document.createElement("div");
         el.className = `toast ${cls}`;
-        el.innerHTML = `${NODE_SVG}<div>${html}</div>`;
-        box.prepend(el);
-        while (box.children.length > 3) box.lastChild.remove();
-        setTimeout(() => el.classList.add("out"), 3800);
-        setTimeout(() => el.remove(), 4300);
+        el.setAttribute("role", "status");
+        el.innerHTML = `<div class="nfly ${motion}">${BIRD}</div><div class="nbody"><span class="qmini">${NODE_SVG}</span>${html}</div><button type="button" class="nx" aria-label="Dismiss">×</button>`;
+        el.querySelector(".nx").addEventListener("click", () => el.remove());
+        box.querySelector(".ndh").after(el);
+        while (box.querySelectorAll(".toast").length > (note.pinned ? 6 : 3))
+          [...box.querySelectorAll(".toast")].at(-1).remove();
+        // pause while the pointer or keyboard focus is on the card; pinned cards stay
+        let left = 5200;
+        let t0 = Date.now();
+        let timer = null;
+        const arm = () => {
+          if (note.pinned) return;
+          t0 = Date.now();
+          timer = setTimeout(() => {
+            el.classList.add("out");
+            setTimeout(() => el.remove(), 450);
+          }, left);
+        };
+        const hold = () => {
+          if (timer) {
+            clearTimeout(timer);
+            timer = null;
+            left = Math.max(1200, left - (Date.now() - t0));
+          }
+        };
+        el.addEventListener("pointerenter", hold);
+        el.addEventListener("pointerleave", arm);
+        el.addEventListener("focusin", hold);
+        el.addEventListener("focusout", arm);
+        arm();
       }
+      function noteBar() {
+        $("n-pin").textContent = note.pinned
+          ? "📌 Notifications pinned"
+          : "📌 Pin notifications";
+        $("n-pin").className = note.pinned ? "on" : "";
+        $("n-dev").textContent = note.dev
+          ? "👩‍💻 Developer mode on"
+          : "👩‍💻 Developer mode";
+        $("n-dev").className = note.dev ? "on" : "";
+      }
+      $("n-pin").addEventListener("click", () => {
+        note.pinned = !note.pinned;
+        if (!note.pinned)
+          for (const el of [...$("toasts").querySelectorAll(".toast")])
+            el.remove();
+        noteBar();
+      });
+      $("n-dev").addEventListener("click", () => {
+        note.dev = !note.dev;
+        try {
+          localStorage.setItem("pwe-meme-devmode", note.dev ? "1" : "0");
+        } catch {}
+        noteBar();
+      });
+      noteBar();
       const stratEmoji = (name) =>
         /Hummingbird/.test(name)
           ? "🐦"
@@ -3989,9 +4383,13 @@
                   ? "🧬"
                   : /Consensus/.test(name)
                     ? "🤝"
-                    : /Manual/.test(name)
-                      ? "🖐️"
-                      : "🧠";
+                    : /Auto ·/.test(name)
+                      ? "🧪"
+                      : /Dev buy/.test(name)
+                        ? "👩‍💻"
+                        : /Manual/.test(name)
+                          ? "🖐️"
+                          : "🧠";
       let lastFx = null;
       function fxUpdate(s) {
         const list = s.fx || [];
@@ -4003,28 +4401,47 @@
         if (!fresh.length) return;
         lastFx = fresh.at(-1).id;
         let played = false;
-        for (const e of fresh.slice(-3)) {
+        for (const e of fresh.slice(note.dev ? -6 : -3)) {
           qn.pulse(e);
           if (e.kind === "auto") {
             toast(
               e.on
-                ? "⚡ <b>Auto-trading ON</b> · JEV is live (paper)"
+                ? '⚡ <b>Auto-trading ON</b><div class="nsub">JEV is live (paper)</div>'
                 : "💤 <b>Auto-trading OFF</b>",
               "info",
+              e.on ? "up" : "down",
             );
             if (!played) SOUNDS[e.on ? "autoOn" : "autoOff"]();
+          } else if (e.kind === "dev") {
+            toast(
+              `👩‍💻 <b>${esc(e.symbol)}</b> ${esc(e.text)}<div class="nsub">your coin · simulated launch</div>`,
+              "dev",
+              e.milestone === "dead" ? "down" : "up",
+            );
+            if (!played) SOUNDS.win();
           } else if (e.kind === "buy") {
             toast(
-              `🚀 <b>BUY ${esc(e.symbol)}</b> · ${stratEmoji(e.strategy)} ${esc(e.strategy)}${e.auto ? " · JEV" : ""}`,
+              `🚀 <b>BUY ${esc(e.symbol)}</b><div class="nsub">${stratEmoji(e.strategy)} ${esc(e.strategy)}${e.auto ? " · JEV" : ""}${e.account && note.dev ? ` · account ${esc(e.account)}` : ""}</div>`,
               "buy",
+              "up",
             );
             if (!played) SOUNDS.buy();
           } else {
             const win = e.pnlSol > 0;
-            const stop = /Stop|Hard/.test(e.reason ?? "");
+            const stop = /Stop|Hard|stop/.test(e.reason ?? "");
+            const head =
+              stop && !win
+                ? "🛑 <b>STOPPED OUT</b>"
+                : win
+                  ? "💰 <b>CLOSED IN PROFIT</b>"
+                  : "📉 <b>CLOSED AT A LOSS</b>";
+            const detail = note.dev
+              ? `<div class="nsub">${esc(e.strategy ?? "")} · ${esc(e.reason ?? "")}</div><div class="nsub mono">entry ${pfmt(e.entryPrice)} → exit ${pfmt(e.exitPrice)} · held ${e.holdSec}s · ${e.pnlSol >= 0 ? "+" : ""}${e.pnlSol.toFixed(4)} SOL</div>`
+              : `<div class="nsub">${esc(e.reason ?? "")}</div>`;
             toast(
-              `${win ? "💰" : stop ? "🛑" : "📉"} <b>SELL ${esc(e.symbol)} ${e.pnlPct >= 0 ? "+" : ""}${e.pnlPct.toFixed(1)}%</b> · ${esc(e.reason ?? "")}`,
-              win ? "win" : "loss",
+              `${head} · ${esc(e.symbol)} <b class="${win ? "pos" : "neg"}">${e.pnlPct >= 0 ? "+" : ""}${e.pnlPct.toFixed(1)}%</b>${detail}`,
+              stop && !win ? "stop" : win ? "win" : "loss",
+              "down",
             );
             if (!played)
               (win ? SOUNDS.win : stop ? SOUNDS.stop : SOUNDS.loss)();
@@ -4036,7 +4453,7 @@
       // Quantum Node: JEV at the core, each strategy a node; fills pulse along the links.
       const qn = (() => {
         const c = $("qn-canvas");
-        const reduce = window.matchMedia(
+        const reduce0 = window.matchMedia(
           "(prefers-reduced-motion: reduce)",
         ).matches;
         let strats = [];
@@ -4077,6 +4494,8 @@
             g.setTransform(dpr, 0, 0, dpr, 0, 0);
             g.clearRect(0, 0, W, H);
             const L = layout();
+            const reduce =
+              reduce0 || document.body.classList.contains("no-motion");
             const tt = reduce ? 0 : time / 1000;
             // links
             L.pos.forEach((p, i) => {
@@ -4181,7 +4600,12 @@
             });
             g.textAlign = "start";
           }
-          if (!reduce || pulses.length || flash) requestAnimationFrame(frame);
+          if (
+            !(reduce0 || document.body.classList.contains("no-motion")) ||
+            pulses.length ||
+            flash
+          )
+            requestAnimationFrame(frame);
           else setTimeout(() => requestAnimationFrame(frame), 1000);
         }
         requestAnimationFrame(frame);
@@ -4420,7 +4844,254 @@
             .join("") || '<div class="k-scout">Nothing yet.</div>',
         );
       }
+      // ---- freeze JEV's announcements (Eugenius) to read them ----------------------------
+      const ef = { until: 0, hold: false, rows: null, at: 0 };
+      function eugeniusUpdate(s) {
+        const frozen = ef.hold || Date.now() < ef.until;
+        if (!frozen) ef.rows = null;
+        const rows = frozen ? (ef.rows ??= s.log.slice()) : s.log;
+        const left = Math.ceil((ef.until - Date.now()) / 1000);
+        const bar = frozen
+          ? `<span class="frz on">❄ ${ef.hold ? "Held" : `Frozen · ${left}s`}</span> <button type="button" data-ef="off">Unfreeze</button>`
+          : `${[10, 20, 30].map((x) => `<button type="button" data-ef="${x}">❄ ${x}s</button>`).join("")} <button type="button" data-ef="hold">Hold</button>`;
+        if ($("e-frz").dataset.h !== bar) {
+          $("e-frz").dataset.h = bar;
+          $("e-frz").innerHTML = bar;
+        }
+        $("log").classList.toggle("is-frozen", frozen);
+        $("log").innerHTML =
+          (frozen
+            ? `<div class="frzbanner">❄ Announcements ${ef.hold ? "held until you unfreeze" : `frozen · back to live in ${left}s`} · new ones keep arriving underneath</div>`
+            : "") +
+          rows
+            .map(
+              (e) =>
+                `<div class="k-${e.kind}">${clock(e.t)} · ${esc(e.text)}</div>`,
+            )
+            .join("");
+      }
+      $("e-frz").addEventListener("click", (e) => {
+        const b = e.target.closest("button[data-ef]");
+        if (!b) return;
+        const v = b.dataset.ef;
+        if (v === "off")
+          Object.assign(ef, { until: 0, hold: false, rows: null });
+        else if (v === "hold") ef.hold = true;
+        else ef.until = Date.now() + Number(v) * 1000;
+        if (lastSnap) eugeniusUpdate(lastSnap);
+      });
+      setInterval(() => {
+        if ((ef.hold || Date.now() < ef.until + 1200) && lastSnap)
+          eugeniusUpdate(lastSnap);
+      }, 1000);
+      // ---- Developer tab ------------------------------------------------------------------
+      function devForm() {
+        return {
+          name: $("dv-name").value,
+          symbol: $("dv-symbol").value.toUpperCase(),
+          narrative: $("dv-narr").value || "Auto",
+          description: $("dv-desc").value,
+          x: $("dv-x").checked,
+          telegram: $("dv-tg").checked,
+          website: $("dv-web").checked,
+          devBuySol: Number($("dv-buy").value),
+        };
+      }
+      async function devCheck() {
+        const r = await act({ type: "devCheck", ...devForm() });
+        if (!r || !r.items) return;
+        if (!$("dv-narr").options.length)
+          $("dv-narr").innerHTML = r.narratives
+            .map((n) => `<option>${esc(n)}</option>`)
+            .join("");
+        $("dv-score").innerHTML =
+          `<b class="${r.quality >= 0.7 ? "pos" : r.quality >= 0.45 ? "k-buy" : "neg"}">launch quality ${Math.round(r.quality * 100)}%</b> · Meme Scout <span class="grade ${r.grade}">${r.grade}</span> · dev ≈ ${r.devPct}%`;
+        $("dv-check").innerHTML = r.items
+          .map(
+            (i) =>
+              `<div class="${i.ok ? "pos" : i.weight === 0 ? "neg" : "k-reject"}">${i.ok ? "✓" : i.weight === 0 ? "✗" : "○"} ${esc(i.name)} <span class="k-scout">· ${esc(i.note)}${i.weight ? ` · +${Math.round(i.weight * 100)}` : " · required"}</span></div>`,
+          )
+          .join("");
+        $("dv-launch").disabled = !r.ok;
+      }
+      let dvTimer = null;
+      $("dv-form").addEventListener("input", () => {
+        if (document.activeElement === $("dv-symbol"))
+          $("dv-symbol").value = $("dv-symbol")
+            .value.toUpperCase()
+            .replace(/[^A-Z0-9]/g, "");
+        clearTimeout(dvTimer);
+        dvTimer = setTimeout(devCheck, 150);
+      });
+      $("dv-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const r = await act({ type: "launch", ...devForm() });
+        $("dv-msg").textContent = r?.ok
+          ? `${r.symbol} is live on the bonding curve.`
+          : (r?.error ?? "Launch failed.");
+        devCheck();
+      });
+      devCheck();
+      function devUpdate(s) {
+        const coins = s.dev || [];
+        setHtml(
+          $("dv-coins"),
+          coins
+            .map(
+              (c) =>
+                `<div class="wcard dev"><div class="fhead"><b>${esc(c.symbol)}</b><span class="grade ${c.grade}">${c.grade}</span></div><div class="meta">${esc(c.name)} · ${esc(c.stage)} · ${age(c.ageSec)} old · quality ${Math.round(c.quality * 100)}%</div><div class="curve"><i style="width:${Math.min(100, c.stage === "migrated" ? 100 : c.curvePct)}%"></i></div><div class="wrow"><span>${c.stage === "migrated" ? "migrated ✓" : `curve ${c.curvePct.toFixed(0)}%`}</span><span class="${c.sinceLaunch >= 0 ? "pos" : "neg"}"><b>${c.sinceLaunch >= 0 ? "+" : ""}${c.sinceLaunch}%</b> since launch</span><span>${pct(c.change1m)} 1m</span></div><div class="wrow"><span>mcap ${usd(c.mcapUsd)}</span><span>liq ${usd(c.liquidityUsd)}</span><span>${c.holders} holders</span><span>${c.buys5m}/${c.sells5m} 5m</span>${c.smart ? `<span class="k-tracker">★${c.smart} smart</span>` : ""}</div><div class="wrow"><span>dev holds ${c.devPct}%${c.devSold ? ' · <b class="neg">dev sold</b>' : ""}</span>${c.bag ? `<span>bag ${c.bag.valueSol.toFixed(3)} SOL <b class="${c.bag.pnlPct >= 0 ? "pos" : "neg"}">${c.bag.pnlPct >= 0 ? "+" : ""}${c.bag.pnlPct}%</b></span>` : ""}</div><div class="meta">${c.milestones.map((m) => `<span class="tag">${esc(m)}</span>`).join(" ")}</div><div class="wrow">${btn("Chart", { type: "chart", tokenId: c.id })}${c.bag ? ` ${btn("Sell 25% of bag", { type: "devSell", tokenId: c.id, fraction: 0.25 }, "sell")} ${btn("Sell all", { type: "devSell", tokenId: c.id, fraction: 1 }, "sell")}` : ""}</div></div>`,
+            )
+            .join("") ||
+            '<div class="meta" style="padding:0 10px 12px">No coins yet. Fill in the form and launch one.</div>',
+        );
+      }
+      // ---- Visuals switchboard: show/hide, drag, and motion off ---------------------------
+      const VIS_DEFAULTS = {
+        notes: true,
+        notesDrag: false,
+        motion: true,
+        qt: true,
+        qtDrag: false,
+        qn: true,
+        notePos: null,
+        qtPos: null,
+      };
+      const vis = { ...VIS_DEFAULTS };
+      try {
+        Object.assign(
+          vis,
+          JSON.parse(localStorage.getItem("pwe-meme-vis") || "{}"),
+        );
+      } catch {}
+      const saveVis = () => {
+        try {
+          localStorage.setItem("pwe-meme-vis", JSON.stringify(vis));
+        } catch {}
+      };
+      const VIS_SWITCHES = [
+        ["notes", "Notifications visible"],
+        ["notesDrag", "Notifications draggable"],
+        ["motion", "Moving visuals (birds, pulses, flutter)"],
+        ["qt", "Quick trade box visible"],
+        ["qtDrag", "Quick trade box draggable"],
+        ["qn", "Quantum Node panel visible"],
+      ];
+      function applyVis() {
+        document.body.classList.toggle("no-motion", !vis.motion);
+        document.body.classList.toggle("hide-notes", !vis.notes);
+        document.body.classList.toggle("hide-qt", !vis.qt);
+        document.body.classList.toggle("hide-qn", !vis.qn);
+        $("toasts").classList.toggle("dragging-on", vis.notesDrag);
+        $("qt").classList.toggle("dragging-on", vis.qtDrag);
+        const tp = vis.notePos;
+        Object.assign(
+          $("toasts").style,
+          tp
+            ? {
+                left: `${tp.x}px`,
+                top: `${tp.y}px`,
+                right: "auto",
+                bottom: "auto",
+              }
+            : { left: "", top: "", right: "", bottom: "" },
+        );
+        const qp = vis.qtPos;
+        Object.assign(
+          $("qt").style,
+          qp ? { left: `${qp.x}px`, top: `${qp.y}px` } : { left: "", top: "" },
+        );
+        $("vis-panel").innerHTML =
+          VIS_SWITCHES.map(
+            ([k, l]) =>
+              `<label class="sw"><input type="checkbox" data-vis="${k}" ${vis[k] ? "checked" : ""}><span></span>${l}</label>`,
+          ).join("") +
+          `<button type="button" data-vis-reset>Reset positions</button>`;
+      }
+      $("vis-btn").addEventListener("click", () => {
+        $("vis-panel").hidden = !$("vis-panel").hidden;
+        $("vis-btn").classList.toggle("on", !$("vis-panel").hidden);
+      });
+      $("vis-panel").addEventListener("change", (e) => {
+        const k = e.target.dataset.vis;
+        if (!k) return;
+        vis[k] = e.target.checked;
+        saveVis();
+        applyVis();
+      });
+      $("vis-panel").addEventListener("click", (e) => {
+        if (!e.target.closest("[data-vis-reset]")) return;
+        vis.notePos = null;
+        vis.qtPos = null;
+        saveVis();
+        applyVis();
+      });
+      /** Make `el` draggable by `handleSel` when `on()` is true; save the spot in vis[key]. */
+      function makeDraggable(el, handleSel, key, on, bounds) {
+        let start = null;
+        el.addEventListener("pointerdown", (e) => {
+          if (
+            !on() ||
+            e.button !== 0 ||
+            !e.target.closest(handleSel) ||
+            e.target.closest("button:not(.dh)")
+          )
+            return;
+          e.preventDefault();
+          e.stopPropagation();
+          const r = el.getBoundingClientRect();
+          const b = bounds();
+          start = {
+            x: e.clientX,
+            y: e.clientY,
+            left: r.left - b.left,
+            top: r.top - b.top,
+          };
+          el.setPointerCapture(e.pointerId);
+          el.classList.add("is-dragging");
+        });
+        el.addEventListener("pointermove", (e) => {
+          if (!start) return;
+          const b = bounds();
+          const x = Math.max(
+            0,
+            Math.min(b.width - 60, start.left + e.clientX - start.x),
+          );
+          const y = Math.max(
+            0,
+            Math.min(b.height - 30, start.top + e.clientY - start.y),
+          );
+          vis[key] = { x: Math.round(x), y: Math.round(y) };
+          el.style.left = `${vis[key].x}px`;
+          el.style.top = `${vis[key].y}px`;
+          el.style.right = "auto";
+          el.style.bottom = "auto";
+        });
+        const end = () => {
+          if (!start) return;
+          start = null;
+          el.classList.remove("is-dragging");
+          saveVis();
+        };
+        el.addEventListener("pointerup", end);
+        el.addEventListener("pointercancel", end);
+      }
+      makeDraggable(
+        $("toasts"),
+        ".ndh",
+        "notePos",
+        () => vis.notesDrag,
+        () => ({ left: 0, top: 0, width: innerWidth, height: innerHeight }),
+      );
+      makeDraggable(
+        $("qt"),
+        ".qthead",
+        "qtPos",
+        () => vis.qtDrag,
+        () => $("c-wrap").getBoundingClientRect(),
+      );
+      applyVis();
       function draw(s) {
+        devUpdate(s);
         labUpdate(s);
         fxUpdate(s);
         quantumUpdate(s);
@@ -4478,9 +5149,7 @@
                 `<div><span class="k-tracker">${esc(t.wallet)}</span> bought ${esc(t.symbol)} ${usd(t.usd)}</div>`,
             )
             .join("") || '<div class="k-scout">No tracked buys yet</div>';
-        $("log").innerHTML = s.log
-          .map((e) => `<div class="k-${e.kind}">${esc(e.text)}</div>`)
-          .join("");
+        eugeniusUpdate(s);
         $("closed").innerHTML = s.closed
           .map(
             (c) =>

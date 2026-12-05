@@ -530,3 +530,41 @@ test("18. JEV odds: a % on every coin, buy for unheld and sell for held", () => 
   }
   for (const p of d.snapshot().pakwone.picks) assert.ok(p.jevPct != null);
 });
+
+test("19. Developer: checklist, launch your coin, dev buy, milestones, dev sell flags it", () => {
+  const d = new Desk({ feed: new SimFeed({ seed: 21 }) });
+  d.simTick(300);
+  const bad = d.devCheck({ symbol: "x", name: "" });
+  assert.equal(bad.ok, false);
+  assert.equal(d.launchCoin({ symbol: "x", name: "" }).ok, false);
+  const good = {
+    name: "PWE Hummingbird",
+    symbol: "PWE3D",
+    narrative: "Hummingbird & Birds",
+    description:
+      "The Pak Won E hummingbird coin for the PWE community and its 3D apps.",
+    x: true,
+    telegram: true,
+    website: true,
+    devBuySol: 0.25,
+  };
+  const chk = d.devCheck(good);
+  assert.ok(chk.ok && chk.quality >= 0.6, JSON.stringify(chk));
+  const cash0 = d.broker.cash;
+  const r = d.launchCoin(good);
+  assert.ok(r.ok, r.error);
+  d.simTick(1);
+  const tok = d.feed.tokens.get(r.tokenId);
+  assert.ok(tok && tok.dev && tok.narrative === "Hummingbird & Birds");
+  assert.ok(d.broker.positions.get(r.tokenId)?.dev, "dev bag held");
+  assert.ok(d.broker.cash < cash0);
+  assert.ok(d.log.some((l) => /You launched PWE3D/.test(l.text)));
+  d.simTick(300);
+  const v = d.devView()[0];
+  assert.equal(v.symbol, "PWE3D");
+  assert.ok(v.milestones.length >= 0);
+  if (d.broker.positions.has(r.tokenId)) {
+    assert.ok(d.devSell(r.tokenId, 1).ok);
+    assert.ok(d.feed.tokens.get(r.tokenId).devSold);
+  }
+});

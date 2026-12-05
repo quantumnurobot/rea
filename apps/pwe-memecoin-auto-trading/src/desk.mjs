@@ -9,6 +9,7 @@ import { analyze, narrativeOf } from "./engine/pakwoneCode.mjs";
 import { memeSentiment } from "./engine/sentiment.mjs";
 import { AutoLab } from "./engine/autoLab.mjs";
 import { rng } from "./util.mjs";
+import { NARRATIVES } from "./engine/pakwoneCode.mjs";
 import { scoreToken } from "./engine/memeScout.mjs";
 import { fmtUsd, round, changePct } from "./util.mjs";
 
@@ -52,6 +53,7 @@ export class Desk {
       mood: "neutral",
       parts: [],
     };
+    this.devCoins = []; // coins you launched (Developer tab)
     this.fx = []; // trade events for sounds, toasts and the Quantum Node view
     this.fxSeq = 0;
     this.say(
@@ -113,6 +115,7 @@ export class Desk {
     for (const l of this.lab.log.slice(before))
       this.say(`JEV Lab: ${l.text}`, l.kind === "retire" ? "risk" : "jev");
     this.jev.extraStrategies = this.lab.liveStrategies(() => this.sentiment);
+    this.devMilestones(now);
     const picks = this.jev.decide({
       tokens,
       broker: this.broker,
@@ -252,6 +255,7 @@ export class Desk {
     for (const pos of [...this.broker.positions.values()]) {
       const tok = tokens.get(pos.tokenId);
       if (!tok) continue;
+      if (pos.dev) continue; // your dev bag: you decide when to sell it
       // Hard Stop always applies; a strategy with its own plan manages the rest.
       const hard = this.erp.exitFor(pos, tok, now, pos.managed && !pos.plan);
       let exit = hard
@@ -364,6 +368,250 @@ export class Desk {
   }
 
   // ---- Narrative Watch --------------------------------------------------------------
+
+  // ---- Developer: design and launch your own memecoin (simulated) --------------------
+
+  /** Pre-flight checklist and quality score for a coin you plan to launch. */
+  devCheck(p = {}) {
+    const sym = String(p.symbol ?? "").toUpperCase();
+    const narratives = this.pakwone?.narratives ?? [];
+    const narr = p.narrative && p.narrative !== "Auto" ? p.narrative : null;
+    const rank = narr ? narratives.findIndex((n) => n.name === narr) + 1 : 0;
+    const devBuy = Number(p.devBuySol) || 0;
+    const devPct = ((devBuy * this.cfg.solUsd) / 5500) * 100; // share of a ~$5.5K launch curve
+    const taken = [...this.feed.tokens.values()].some(
+      (t) => t.symbol === sym && t.stage !== "dead",
+    );
+    const items = [
+      [
+        "Symbol is 2–10 letters/numbers",
+        /^[A-Z0-9]{2,10}$/.test(sym),
+        0,
+        "required",
+      ],
+      [
+        "Symbol not already trading",
+        sym && !taken,
+        0.1,
+        taken ? `${sym} is already live` : "unique",
+      ],
+      ["Name given", String(p.name ?? "").trim().length >= 2, 0, "required"],
+      [
+        "X (Twitter) account",
+        Boolean(p.x),
+        0.15,
+        "coins without socials get flagged",
+      ],
+      ["Telegram group", Boolean(p.telegram), 0.1, "community channel"],
+      ["Website", Boolean(p.website), 0.1, "basic legitimacy signal"],
+      [
+        "Clear description (40+ characters)",
+        String(p.description ?? "").trim().length >= 40,
+        0.1,
+        "what the coin is about",
+      ],
+      [
+        "Narrative in today's top 3",
+        rank >= 1 && rank <= 3,
+        0.2,
+        rank
+          ? `#${rank} narrative right now`
+          : narr
+            ? "not in the top 3 now"
+            : "pick a narrative",
+      ],
+      [
+        "Dev buy at or under 3% of supply",
+        devPct <= 3,
+        0.15,
+        `dev buy ≈ ${devPct.toFixed(1)}% of the curve`,
+      ],
+      [
+        "Dev buy shown openly (no bundles or hidden wallets)",
+        true,
+        0.1,
+        "this platform never bundles or hides dev wallets",
+      ],
+    ];
+    const required = items.filter(([, , w]) => w === 0).every(([, ok]) => ok);
+    const quality =
+      Math.round(items.reduce((a, [, ok, w]) => a + (ok ? w : 0), 0) * 100) /
+      100;
+    const mock = {
+      rugged: false,
+      devSold: false,
+      liquidityUsd: 1400,
+      top10Pct: 22,
+      devPct,
+      sniperPct: 5,
+      bundlePct: 0,
+      insiderPct: 0,
+      socials: {
+        x: Boolean(p.x),
+        telegram: Boolean(p.telegram),
+        website: Boolean(p.website),
+      },
+      createdAt: this.now() - 120,
+    };
+    const grade = scoreToken(mock, this.now()).grade;
+    return {
+      ok: required,
+      quality,
+      grade,
+      devPct: Math.round(devPct * 10) / 10,
+      items: items.map(([name, ok, w, note]) => ({
+        name,
+        ok: Boolean(ok),
+        weight: w,
+        note,
+      })),
+      narratives: ["Auto", ...NARRATIVES.map(([n]) => n)],
+    };
+  }
+
+  /** Launch your coin into the simulated market (paper only). */
+  launchCoin(p = {}) {
+    if (!this.feed.launchCustom)
+      return {
+        ok: false,
+        error: "launching is only available on the simulated market",
+      };
+    const chk = this.devCheck(p);
+    if (!chk.ok)
+      return {
+        ok: false,
+        error: "finish the required checklist items first",
+        check: chk,
+      };
+    const devBuy = Math.max(0, Math.min(5, Number(p.devBuySol) || 0));
+    if (devBuy + 0.01 > this.broker.cash)
+      return { ok: false, error: "not enough paper SOL for the dev buy" };
+    const sym = String(p.symbol).toUpperCase();
+    const tok = this.feed.launchCustom({
+      symbol: sym,
+      name: String(p.name).trim().slice(0, 32),
+      description: String(p.description ?? "")
+        .trim()
+        .slice(0, 280),
+      socials: {
+        x: Boolean(p.x),
+        telegram: Boolean(p.telegram),
+        website: Boolean(p.website),
+      },
+      quality: chk.quality,
+      narrative: p.narrative && p.narrative !== "Auto" ? p.narrative : null,
+    });
+    const coin = {
+      id: tok.id,
+      symbol: sym,
+      launchedAt: this.now(),
+      devBuySol: devBuy,
+      quality: chk.quality,
+      milestones: new Set(),
+    };
+    this.devCoins.push(coin);
+    if (devBuy > 0) {
+      const res = this.broker.buy({
+        token: tok,
+        amountSol: devBuy,
+        slippagePct: 100,
+        now: this.now(),
+        strategy: "Dev buy",
+        reason: "dev buy at launch",
+      });
+      if (res.ok) {
+        res.position.managed = false;
+        res.position.dev = true;
+        tok.devPct = Math.round((res.position.qty / 1e9) * 1000) / 10;
+      }
+      this.announceFill(res, null, `Dev buy ${sym}`);
+    }
+    this.watchlist.add(tok.id);
+    this.say(
+      `🚀 You launched ${sym} (${tok.name}) on the bonding curve · launch quality ${Math.round(chk.quality * 100)}% · paper only.`,
+      "eugenius",
+    );
+    this.pushFx({
+      kind: "dev",
+      symbol: sym,
+      text: `launched on the bonding curve`,
+      milestone: "launch",
+    });
+    return { ok: true, tokenId: tok.id, symbol: sym };
+  }
+
+  devMilestones(now) {
+    for (const c of this.devCoins) {
+      const tok = this.feed.tokens.get(c.id);
+      if (!tok) continue;
+      const hit = (key, text) => {
+        if (c.milestones.has(key)) return;
+        c.milestones.add(key);
+        this.say(`Your coin ${c.symbol}: ${text}`, "eugenius");
+        this.pushFx({ kind: "dev", symbol: c.symbol, text, milestone: key });
+      };
+      for (const pc of [25, 50, 75])
+        if (tok.curvePct >= pc && tok.stage !== "migrated")
+          hit(`curve${pc}`, `bonding curve ${pc}% full`);
+      if (tok.stage === "migrated")
+        hit("migrated", "migrated to full DEX liquidity");
+      if (tok.holders >= 100) hit("holders100", "100 holders");
+      const first = tok.history[0]?.price ?? tok.priceUsd;
+      if (tok.priceUsd >= first * 2)
+        hit("x2", "market cap doubled since launch");
+      if (tok.priceUsd >= first * 10) hit("x10", "10x since launch");
+      if (tok.stage === "dead") hit("dead", "trading has died down");
+    }
+  }
+
+  devView() {
+    const now = this.now();
+    return this.devCoins.map((c) => {
+      const tok = this.feed.tokens.get(c.id);
+      const pos = this.broker.positions.get(c.id);
+      return {
+        id: c.id,
+        symbol: c.symbol,
+        name: tok?.name ?? c.symbol,
+        launchedAt: c.launchedAt,
+        ageSec: now - c.launchedAt,
+        quality: c.quality,
+        stage: tok?.stage ?? "gone",
+        curvePct: tok?.curvePct ?? 0,
+        mcapUsd: tok?.mcapUsd ?? 0,
+        liquidityUsd: tok?.liquidityUsd ?? 0,
+        holders: tok?.holders ?? 0,
+        buys5m: tok?.buys5m ?? 0,
+        sells5m: tok?.sells5m ?? 0,
+        volume5mUsd: tok?.volume5mUsd ?? 0,
+        change1m: tok ? round(changePct(tok, now, 60), 1) : 0,
+        sinceLaunch:
+          tok && tok.history[0]
+            ? round((tok.priceUsd / tok.history[0].price - 1) * 100, 1)
+            : 0,
+        devPct: tok?.devPct ?? 0,
+        devSold: Boolean(tok?.devSold),
+        grade: tok ? this.scout(tok).grade : "—",
+        smart: tok ? new Set(tok.smartBuys.map((b) => b.wallet)).size : 0,
+        bag: pos
+          ? {
+              valueSol: round(pos.valueSol, 4),
+              pnlPct: round(pos.pnlPct, 1),
+              costSol: round(pos.costSol, 4),
+            }
+          : null,
+        milestones: [...c.milestones],
+      };
+    });
+  }
+
+  /** Sell your dev bag (all or part). Meme Scout flags the coin "dev sold" afterwards. */
+  devSell(tokenId, fraction = 1) {
+    const tok = this.feed.tokens.get(tokenId);
+    const res = this.sell(tokenId, fraction);
+    if (res.ok && tok) tok.devSold = true;
+    return res;
+  }
 
   labAction(a) {
     if (a.op === "generate")
@@ -1028,6 +1276,10 @@ export class Desk {
           pnlPct: res.trade.pnlPct,
           pnlSol: res.trade.pnlSol,
           reason: res.trade.reason,
+          holdSec: res.trade.holdSec,
+          entryPrice: res.trade.entryPrice,
+          exitPrice: res.trade.exitPrice,
+          dev: Boolean(this.feed.tokens.get(res.trade.tokenId)?.dev),
           account: this.broker.name,
         });
     }
@@ -1269,6 +1521,7 @@ export class Desk {
       watch: this.watchView(now),
       fx: this.fx.slice(-20),
       sentiment: this.sentiment,
+      dev: this.devView(),
       lab: this.lab.view(),
       skill: {
         rules: this.jev.skillView(),
