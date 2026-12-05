@@ -133,6 +133,21 @@ chart, traded or not. In live mode it also asks DexScreener.
   - Quantum Node panel visible
   - "Reset positions"; everything is remembered in your browser
 
+## Auto trading signals · paper P&L
+
+On the Terminal and Paper Accounts tabs, this table shows what every auto-trading signal
+has earned on the active paper account:
+
+- **Totals:** total, realised and unrealised P&L in SOL; the number of auto trades and
+  win rate; average win and loss; profit factor; manual trades shown separately.
+- **By signal:** trades, win rate, P&L in SOL, and best and worst trade per strategy.
+- **Open auto positions:** each with its unrealised P&L.
+- **Every auto trade, newest first:** P&L in % and SOL, a running total, size, hold time
+  and exit reason.
+
+The lower-right **🔔 Notifications ON/OFF** switch turns the bird cards off and counts how
+many you missed.
+
 ## Developer tab: launch your own memecoin (simulated)
 
 - **Design it:** name, symbol, narrative (or Auto), description, X / Telegram / website,

@@ -638,11 +638,111 @@
       .toasts {
         position: fixed;
         right: 16px;
-        bottom: 16px;
+        bottom: 58px;
         display: grid;
         gap: 8px;
         z-index: 20;
         width: min(440px, calc(100vw - 32px));
+      }
+      .apnl-tot {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+        gap: 8px;
+        margin: 8px 0 12px;
+      }
+      .apnl-tot div {
+        display: grid;
+        gap: 2px;
+        padding: 8px 10px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+      }
+      .apnl-tot small {
+        color: var(--muted);
+        font-size: 11px;
+      }
+      .apnl-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+        gap: 16px;
+      }
+      @media (max-width: 900px) {
+        .apnl-grid {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+      .apnl-grid > div {
+        min-width: 0;
+        overflow-x: auto;
+      }
+      .apnl-grid h3 {
+        font-size: 11px;
+        color: var(--muted);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        margin: 6px 0;
+      }
+      .apnl-scroll {
+        max-height: 420px;
+        overflow: auto;
+      }
+      .apnl td,
+      .apnl th {
+        white-space: nowrap;
+      }
+      .notesw {
+        position: fixed;
+        right: 16px;
+        bottom: 16px;
+        z-index: 21;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 12px 6px 6px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        background: rgba(18, 21, 26, 0.95);
+        color: var(--muted);
+        font: inherit;
+        font-size: 12px;
+        cursor: pointer;
+        box-shadow: 0 6px 18px #0008;
+      }
+      .notesw .knob {
+        position: relative;
+        width: 34px;
+        height: 18px;
+        border-radius: 999px;
+        background: #3a3f47;
+        flex: none;
+      }
+      .notesw .knob::after {
+        content: "";
+        position: absolute;
+        left: 2px;
+        top: 2px;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: #c9ced6;
+        transition: left 0.15s;
+      }
+      .notesw.on {
+        color: var(--text, #e6e6e6);
+        border-color: #22c55e66;
+      }
+      .notesw.on .knob {
+        background: #22c55e;
+      }
+      .notesw.on .knob::after {
+        left: 18px;
+        background: #fff;
+      }
+      .notesw b {
+        color: #ef4444;
+      }
+      .notesw.on b {
+        color: #22c55e;
       }
       .toast {
         position: relative;
@@ -1909,6 +2009,63 @@
         <h2><span>EUGENIUS</span><span id="e-frz" class="frzbar"></span></h2>
         <div class="log" id="log"></div>
       </section>
+      <section class="wide" data-tabs="terminal accounts" id="apnl-sec">
+        <h2>
+          <span>AUTO TRADING SIGNALS · PAPER P&amp;L</span
+          ><span id="apnl-acct"></span>
+        </h2>
+        <div class="apnl-tot" id="apnl-tot"></div>
+        <div class="apnl-grid">
+          <div>
+            <h3>By signal</h3>
+            <table class="apnl">
+              <thead>
+                <tr>
+                  <th>Signal</th>
+                  <th>Trades</th>
+                  <th>Win</th>
+                  <th>P&amp;L SOL</th>
+                  <th>Best</th>
+                  <th>Worst</th>
+                </tr>
+              </thead>
+              <tbody id="apnl-sig"></tbody>
+            </table>
+            <h3>Open auto positions</h3>
+            <table class="apnl">
+              <thead>
+                <tr>
+                  <th>Token</th>
+                  <th>Signal</th>
+                  <th>Size</th>
+                  <th>Value</th>
+                  <th>Unrealised</th>
+                </tr>
+              </thead>
+              <tbody id="apnl-open"></tbody>
+            </table>
+          </div>
+          <div class="apnl-scroll">
+            <h3>Every auto trade (newest first)</h3>
+            <table class="apnl">
+              <thead>
+                <tr>
+                  <th>Exit time</th>
+                  <th>Token</th>
+                  <th>Signal</th>
+                  <th>P&amp;L %</th>
+                  <th>P&amp;L SOL</th>
+                  <th>Running</th>
+                  <th>Size</th>
+                  <th>Hold</th>
+                  <th>Exit reason</th>
+                </tr>
+              </thead>
+              <tbody id="apnl-rows"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
       <section data-tabs="terminal">
         <h2><span>RECENT CLOSES</span></h2>
         <table>
@@ -1916,6 +2073,17 @@
         </table>
       </section>
     </main>
+    <button
+      id="note-sw"
+      class="notesw on"
+      type="button"
+      role="switch"
+      aria-checked="true"
+      title="Turn the notifications on or off"
+    >
+      <span class="knob"></span
+      ><span class="nl">🔔 Notifications <b>ON</b></span>
+    </button>
     <div class="toasts" id="toasts" aria-live="polite">
       <div class="ndh" title="Drag to move the notifications">
         ⠿ drag notifications
@@ -4310,8 +4478,15 @@
       } catch {}
       const BIRD =
         '<span class="bird nbird" aria-hidden="true"><i class="body"></i><i class="wings"></i></span>';
+      let mutedNotes = 0;
       function toast(html, cls, motion = "up") {
         const box = $("toasts");
+        if (document.body.classList.contains("hide-notes")) {
+          mutedNotes++;
+          $("note-sw").querySelector(".nl").innerHTML =
+            `🔕 Notifications <b>OFF</b> · ${mutedNotes} missed`;
+          return;
+        }
         const el = document.createElement("div");
         el.className = `toast ${cls}`;
         el.setAttribute("role", "status");
@@ -4979,6 +5154,13 @@
       function applyVis() {
         document.body.classList.toggle("no-motion", !vis.motion);
         document.body.classList.toggle("hide-notes", !vis.notes);
+        const sw = $("note-sw");
+        sw.classList.toggle("on", vis.notes);
+        sw.setAttribute("aria-checked", String(vis.notes));
+        if (vis.notes) mutedNotes = 0;
+        sw.querySelector(".nl").innerHTML = vis.notes
+          ? "🔔 Notifications <b>ON</b>"
+          : `🔕 Notifications <b>OFF</b>${mutedNotes ? ` · ${mutedNotes} missed` : ""}`;
         document.body.classList.toggle("hide-qt", !vis.qt);
         document.body.classList.toggle("hide-qn", !vis.qn);
         $("toasts").classList.toggle("dragging-on", vis.notesDrag);
@@ -5007,6 +5189,11 @@
           ).join("") +
           `<button type="button" data-vis-reset>Reset positions</button>`;
       }
+      $("note-sw").addEventListener("click", () => {
+        vis.notes = !vis.notes;
+        saveVis();
+        applyVis();
+      });
       $("vis-btn").addEventListener("click", () => {
         $("vis-panel").hidden = !$("vis-panel").hidden;
         $("vis-btn").classList.toggle("on", !$("vis-panel").hidden);
@@ -5090,6 +5277,59 @@
         () => $("c-wrap").getBoundingClientRect(),
       );
       applyVis();
+      function apnlUpdate(a) {
+        if (!a) return;
+        const sg = (v, d = 4) =>
+          `<span class="${v >= 0 ? "pos" : "neg"}">${v >= 0 ? "+" : ""}${v.toFixed(d)}</span>`;
+        const pc = (v) =>
+          `<span class="${v >= 0 ? "pos" : "neg"}">${v >= 0 ? "+" : ""}${v.toFixed(1)}%</span>`;
+        const t = a.totals;
+        $("apnl-acct").textContent = `account ${a.account}`;
+        $("apnl-tot").innerHTML = [
+          ["Total P&L", `${sg(t.totalSol)} SOL`],
+          ["Realised", `${sg(t.realizedSol)} SOL`],
+          ["Unrealised", `${sg(t.unrealizedSol)} SOL`],
+          ["Auto trades", `${t.trades} · ${t.winRate.toFixed(1)}% win`],
+          ["Avg win / loss", `${sg(t.avgWinSol)} / ${sg(t.avgLossSol)}`],
+          [
+            "Profit factor",
+            t.profitFactor == null ? "—" : t.profitFactor.toFixed(2),
+          ],
+          ["Manual trades", `${sg(t.manualSol)} SOL`],
+        ]
+          .map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`)
+          .join("");
+        setHtml(
+          $("apnl-sig"),
+          a.bySignal
+            .map(
+              (x) =>
+                `<tr><td>${esc(x.signal)}</td><td>${x.n}</td><td>${x.winRate.toFixed(0)}%</td><td>${sg(x.pnlSol)}</td><td>${pc(x.best)}</td><td>${pc(x.worst)}</td></tr>`,
+            )
+            .join("") ||
+            '<tr><td colspan="6" class="k-scout">No auto trades closed yet</td></tr>',
+        );
+        setHtml(
+          $("apnl-open"),
+          a.open
+            .map(
+              (p) =>
+                `<tr><td>${esc(p.symbol)}</td><td>${esc(p.signal)}</td><td>${p.sizeSol.toFixed(3)}</td><td>${p.valueSol.toFixed(3)}</td><td>${sg(p.pnlSol)} (${pc(p.pnlPct)})</td></tr>`,
+            )
+            .join("") ||
+            '<tr><td colspan="5" class="k-scout">No open auto positions</td></tr>',
+        );
+        setHtml(
+          $("apnl-rows"),
+          a.rows
+            .map(
+              (r) =>
+                `<tr><td>${new Date(r.t * 1000).toLocaleTimeString([], { hour12: false })}</td><td>${esc(r.symbol)}</td><td>${esc(r.signal)}</td><td>${pc(r.pnlPct)}</td><td>${sg(r.pnlSol)}</td><td>${sg(r.cumSol)}</td><td>${r.sizeSol.toFixed(3)}</td><td>${r.holdSec}s</td><td>${esc(r.reason)}</td></tr>`,
+            )
+            .join("") ||
+            '<tr><td colspan="9" class="k-scout">Turn AUTO on to start trading signals on paper</td></tr>',
+        );
+      }
       function draw(s) {
         devUpdate(s);
         labUpdate(s);
@@ -5150,6 +5390,7 @@
             )
             .join("") || '<div class="k-scout">No tracked buys yet</div>';
         eugeniusUpdate(s);
+        apnlUpdate(s.autoPnl);
         $("closed").innerHTML = s.closed
           .map(
             (c) =>

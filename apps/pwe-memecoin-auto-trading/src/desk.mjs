@@ -564,6 +564,92 @@ export class Desk {
     }
   }
 
+  /**
+   * Paper P&L of every auto-trading signal on the active account: one row per closed
+   * auto trade (newest first, with running total), open auto positions with
+   * unrealised P&L, totals, and a per-signal breakdown.
+   */
+  autoPnlView() {
+    const b = this.broker;
+    const auto = b.closed.filter((c) => c.managed);
+    let cum = 0;
+    const rows = auto.map((c) => {
+      cum += c.pnlSol;
+      const sizeSol = c.pnlPct ? Math.abs(c.pnlSol / (c.pnlPct / 100)) : 0;
+      return {
+        t: c.exitT,
+        symbol: c.symbol,
+        signal: c.strategy,
+        signalId: c.strategyId,
+        reason: c.reason,
+        holdSec: c.holdSec,
+        entryPrice: c.entryPrice,
+        exitPrice: c.exitPrice,
+        sizeSol: round(sizeSol, 4),
+        pnlSol: round(c.pnlSol, 5),
+        pnlPct: c.pnlPct,
+        cumSol: round(cum, 5),
+      };
+    });
+    const open = [...b.positions.values()]
+      .filter((p) => p.managed)
+      .map((p) => ({
+        symbol: p.symbol,
+        signal: p.strategy,
+        sizeSol: round(p.costSol, 4),
+        valueSol: round(p.valueSol, 4),
+        pnlSol: round(p.valueSol - p.costSol, 5),
+        pnlPct: round(p.pnlPct, 2),
+      }));
+    const wins = auto.filter((c) => c.pnlSol > 0);
+    const losses = auto.filter((c) => c.pnlSol <= 0);
+    const sum = (a) => a.reduce((x, c) => x + c.pnlSol, 0);
+    const realized = sum(auto);
+    const unrealized = open.reduce((x, p) => x + p.pnlSol, 0);
+    const bySignal = {};
+    for (const c of auto) {
+      const k = c.strategy ?? "?";
+      const s = (bySignal[k] ??= {
+        signal: k,
+        n: 0,
+        wins: 0,
+        pnlSol: 0,
+        best: -Infinity,
+        worst: Infinity,
+      });
+      s.n++;
+      if (c.pnlSol > 0) s.wins++;
+      s.pnlSol += c.pnlSol;
+      s.best = Math.max(s.best, c.pnlPct);
+      s.worst = Math.min(s.worst, c.pnlPct);
+    }
+    return {
+      account: b.name,
+      totals: {
+        trades: auto.length,
+        wins: wins.length,
+        winRate: auto.length ? round((wins.length / auto.length) * 100, 1) : 0,
+        realizedSol: round(realized, 4),
+        unrealizedSol: round(unrealized, 4),
+        totalSol: round(realized + unrealized, 4),
+        avgWinSol: wins.length ? round(sum(wins) / wins.length, 5) : 0,
+        avgLossSol: losses.length ? round(sum(losses) / losses.length, 5) : 0,
+        profitFactor:
+          sum(losses) < 0 ? round(sum(wins) / -sum(losses), 2) : null,
+        manualSol: round(sum(b.closed.filter((c) => !c.managed)), 4),
+      },
+      bySignal: Object.values(bySignal)
+        .map((s) => ({
+          ...s,
+          pnlSol: round(s.pnlSol, 4),
+          winRate: round((s.wins / s.n) * 100, 1),
+        }))
+        .sort((a, z) => z.pnlSol - a.pnlSol),
+      open,
+      rows: rows.slice(-60).reverse(),
+    };
+  }
+
   devView() {
     const now = this.now();
     return this.devCoins.map((c) => {
@@ -1517,6 +1603,7 @@ export class Desk {
       account: this.broker.name,
       accounts: this.accountsView(),
       journal: this.broker.journal.slice(-150).reverse(),
+      autoPnl: this.autoPnlView(),
       predict: this.predictView(now),
       watch: this.watchView(now),
       fx: this.fx.slice(-20),

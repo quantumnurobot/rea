@@ -568,3 +568,26 @@ test("19. Developer: checklist, launch your coin, dev buy, milestones, dev sell 
     assert.ok(d.feed.tokens.get(r.tokenId).devSold);
   }
 });
+
+test("auto-signal P&L table adds up on the paper account", () => {
+  const d = new Desk({ feed: new SimFeed({ seed: 11 }) });
+  d.simTick(1800);
+  const a = d.autoPnlView();
+  const auto = d.broker.closed.filter((c) => c.managed);
+  assert.ok(auto.length > 0, "auto trades happened");
+  assert.equal(a.totals.trades, auto.length);
+  const realized = auto.reduce((x, c) => x + c.pnlSol, 0);
+  assert.ok(Math.abs(a.totals.realizedSol - realized) < 1e-3);
+  const bySig = a.bySignal.reduce((x, s) => x + s.pnlSol, 0);
+  assert.ok(Math.abs(bySig - realized) < 1e-3);
+  assert.ok(
+    Math.abs(a.rows[0].cumSol - realized) < 1e-3,
+    "newest row's running total = realised",
+  );
+  assert.ok(
+    Math.abs(
+      a.totals.totalSol - (a.totals.realizedSol + a.totals.unrealizedSol),
+    ) < 1e-3,
+  );
+  assert.ok(d.snapshot().autoPnl.rows.length > 0);
+});
