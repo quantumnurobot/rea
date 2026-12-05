@@ -16,6 +16,9 @@
     "web": "node src/cli.mjs web",
     "live": "node src/cli.mjs terminal --live",
     "sim": "node src/cli.mjs sim",
+    "sim:2h": "node scripts/sim-run.mjs --hours 2",
+    "sim:5h": "node scripts/sim-run.mjs --hours 5",
+    "sim:8h": "node scripts/sim-run.mjs --hours 8",
     "test": "node --test test/*.test.mjs"
   }
 }

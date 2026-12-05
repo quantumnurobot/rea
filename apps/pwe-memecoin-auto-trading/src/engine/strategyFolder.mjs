@@ -11,6 +11,22 @@ export const FOLDER = [
       "JEV writes strategies from the top narratives and the market's sentiment, shadow-tests each on paper, promotes winners into the live line-up and retires losers. See the JEV Lab tab.",
   },
   {
+    id: "active",
+    name: "Active Coin Detector · just-active memecoins",
+    status: "live",
+    source: "JEV · Sim Lab",
+    rules:
+      "Compares the last 20 s of trades with the coin's normal pace over the 2 minutes before. Buys when trading bursts to 2.5x+ normal (12+ trades), 62%+ of it is buyers, price is up 3%+ but not more than 45% in a minute, liquidity is $5K+, risk is LOW/MED, and the coin is under 15 minutes old or migrated in the last 5. Sim Lab tests 8 variants over 2, 5 or 8 simulated hours and can apply the best one. Trade ERP exits.",
+  },
+  {
+    id: "lt",
+    name: "JEV LT Selector · all-signals pick",
+    status: "live",
+    source: "JEV · LT selection",
+    rules:
+      "Ranks every live coin on sentiment (market mood + the coin's buy/sell pressure), narrative strength, newsbreaks in the last 5 minutes, flow (momentum, volume, smart wallets, holders) and Meme Scout safety. Buys a top-3 LT pick scoring 66+ with risk LOW/MED and no bad news. LT mode makes it the only strategy JEV trades. Trade ERP exits.",
+  },
+  {
     id: "selector",
     name: "PAKWONE Selector · best memecoin",
     status: "live",

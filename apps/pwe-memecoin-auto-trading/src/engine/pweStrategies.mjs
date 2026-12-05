@@ -20,6 +20,16 @@ export const RIBBON_MODES = {
 };
 
 export function ribbonSignal(tok, now, mode = "BALANCED") {
+  // the signal only reads closed bars, so it can change only when a bar closes
+  const key = `${mode}:${Math.floor(now / RIBBON_MODES[mode].tf)}:${tok.history.length > 0}`;
+  const c = (tok._ribbon ??= { key: null, v: null });
+  if (c.key === key) return c.v;
+  c.key = key;
+  c.v = ribbonCompute(tok, now, mode);
+  return c.v;
+}
+
+function ribbonCompute(tok, now, mode) {
   const m = RIBBON_MODES[mode];
   const pts = tok.history.filter((h) => h.t <= now);
   const bars = toBars(pts, m.tf).slice(0, -1); // closed bars only

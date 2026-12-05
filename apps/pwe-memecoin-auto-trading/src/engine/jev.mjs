@@ -1,6 +1,8 @@
 // JEV: the autonomous PWE engine. Picks strategies, arms proven ones, blocks losers,
 // and enforces the desk's risk caps. All orders it makes go to the paper broker.
 import { gradeRank } from "../config.mjs";
+import { ltEntryOk } from "./ltSelect.mjs";
+import { activeSignal, ACTIVE_DEFAULTS } from "./activeDetector.mjs";
 import { changePct } from "../util.mjs";
 import { SKILL_RULES, reviewEntry } from "./memeSkill.mjs";
 import {
@@ -87,6 +89,24 @@ STRATEGIES.push(
     },
   },
   {
+    id: "active",
+    name: "Active Coin Detector",
+    signal: (tok, ctx) =>
+      activeSignal(tok, ctx.now, ctx.scout(tok).grade, ctx.activeParams),
+  },
+  {
+    id: "lt",
+    name: "JEV LT Selector",
+    signal(tok, ctx) {
+      const r = ctx.lt?.get(tok.id);
+      if (!ltEntryOk(r)) return null;
+      return {
+        score: 45 + r.score / 2,
+        why: `LT pick #${r.rank} (LT ${r.score}: sentiment ${r.parts.sentiment}, narrative ${r.parts.narrative}, news ${r.parts.news}, flow ${r.parts.flow}, safety ${r.parts.safety}) · ${r.why}`,
+      };
+    },
+  },
+  {
     id: "pakwone",
     name: "PAKWONE Only",
     signal: (tok, ctx) => pakwoneOnlySignal(tok, ctx.now),
@@ -119,6 +139,8 @@ export class Jev {
     this.cfg = cfg;
     this.announce = announce;
     this.armed = new Set(ALL_STRATEGIES.map((s) => s.id));
+    this.only = null; // Set of strategy ids when a selection mode (LT) is on
+    this.activeParams = { ...ACTIVE_DEFAULTS }; // Active Coin Detector settings
     this.ribbonMode = cfg.ribbonMode ?? "BALANCED";
     this.hbStyle = cfg.hummingbirdStyle ?? "MEDIUM";
     this.hbConfirm = cfg.hummingbirdConfirm ?? "NORMAL";
@@ -157,6 +179,7 @@ export class Jev {
     rugsRecent = 0,
     rugsBaseline = 0,
     narrativeRank = () => 0,
+    lt = [],
   }) {
     const a = this.cfg;
     if (!a.enabled) return [];
@@ -181,7 +204,11 @@ export class Jev {
       ribbonMode: this.ribbonMode,
       erp,
       selector: new Map(selector.map((p) => [p.id, p])),
+      lt: new Map(lt.map((r) => [r.id, r])),
+      scout,
+      activeParams: this.activeParams,
     };
+    const allowed = (id) => !this.only || this.only.has(id);
     const picks = [];
     for (const tok of tokens.values()) {
       if (tok.stage === "dead" || tok.rugged || broker.positions.has(tok.id))
@@ -193,6 +220,7 @@ export class Jev {
         if (s.auto && !this.armed.has(s.id) && !this.blocked.has(s.id))
           this.armed.add(s.id);
         if (this.blocked.has(s.id)) continue; // benched strategies get no vote
+        if (!allowed(s.id)) continue; // a selection mode (LT) trades only its own picks
         const sig = s.signal(tok, ctx);
         if (!sig) continue;
         let rv = this.recentVotes.get(tok.id);
@@ -213,6 +241,7 @@ export class Jev {
         if (w > 0) votes.push({ id, name: this.strategyName(id), weight: w });
       }
       if (
+        allowed("consensus") &&
         this.armed.has("consensus") &&
         !erp.gateBlocks("consensus") &&
         votes.length >= 3 &&
@@ -225,7 +254,11 @@ export class Jev {
           score: 50 + votes.length * 8,
           why: `${votes.length} strategies agree: ${votes.map((v) => v.name).join(", ")}`,
         });
-      if (this.armed.has("hummingbird") && !erp.gateBlocks("hummingbird")) {
+      if (
+        allowed("hummingbird") &&
+        this.armed.has("hummingbird") &&
+        !erp.gateBlocks("hummingbird")
+      ) {
         const sig = hummingbirdSignal(tok, now, {
           style: this.hbStyle,
           confirm: this.hbConfirm,
@@ -393,6 +426,42 @@ export class Jev {
       on: this.skill[k],
       count: this.skillCounts[k],
     }));
+  }
+
+  /** Trade only these strategy ids (null = every armed strategy). */
+  setOnly(ids, label) {
+    this.only = ids?.length ? new Set(ids) : null;
+    for (const id of ids ?? []) {
+      this.blocked.delete(id);
+      this.armed.add(id);
+    }
+    this.announce(
+      this.only
+        ? `JEV ${label ?? "selection"} mode ON: auto-trading only ${[...this.only].map((i) => this.strategyName(i)).join(", ")}.`
+        : "JEV selection mode OFF: every armed strategy trades again.",
+      "jev",
+    );
+    return { only: this.only ? [...this.only] : null };
+  }
+
+  /** LT mode: when on, JEV auto-trades only the LT Selector's picks. */
+  setLtMode(on) {
+    if (on) {
+      this.only = new Set(["lt"]);
+      this.blocked.delete("lt");
+      this.armed.add("lt");
+      this.announce(
+        "JEV LT mode ON: auto-trading only LT picks (sentiment, narrative, news, flow, safety).",
+        "jev",
+      );
+    } else {
+      this.only = null;
+      this.announce(
+        "JEV LT mode OFF: every armed strategy trades again.",
+        "jev",
+      );
+    }
+    return { ltMode: Boolean(this.only) };
   }
 
   toggle(id) {

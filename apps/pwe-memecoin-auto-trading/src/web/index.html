@@ -459,6 +459,8 @@
       body[data-tab="erp"] main > section:not([data-tabs~="erp"]),
       body[data-tab="watch"] main > section:not([data-tabs~="watch"]),
       body[data-tab="lab"] main > section:not([data-tabs~="lab"]),
+      body[data-tab="lt"] main > section:not([data-tabs~="lt"]),
+      body[data-tab="simlab"] main > section:not([data-tabs~="simlab"]),
       body[data-tab="dev"] main > section:not([data-tabs~="dev"]),
       body[data-tab="folder"] main > section:not([data-tabs~="folder"]),
       body[data-tab="accounts"] main > section:not([data-tabs~="accounts"]) {
@@ -643,6 +645,164 @@
         gap: 8px;
         z-index: 20;
         width: min(440px, calc(100vw - 32px));
+      }
+      .simctl {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        padding: 10px;
+      }
+      .simctl input {
+        width: 90px;
+      }
+      .simbar {
+        flex: 1 1 200px;
+        height: 8px;
+        border-radius: 4px;
+        background: #ffffff14;
+        overflow: hidden;
+      }
+      .simbar i {
+        display: block;
+        height: 100%;
+        width: 0;
+        background: #22c55e;
+      }
+      #sim-status {
+        flex-basis: 100%;
+      }
+      .sim-pad {
+        padding: 4px 10px 10px;
+      }
+      .apnl-grid-1 {
+        overflow-x: auto;
+      }
+      .simcurve {
+        width: 100%;
+        height: 120px;
+        display: block;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+      }
+      tr.simbest td {
+        background: #22c55e18;
+      }
+      .lt-strip {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 8px;
+        padding: 8px 10px;
+      }
+      .lt-strip > div {
+        display: grid;
+        gap: 2px;
+        padding: 6px 10px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        font-size: 12px;
+      }
+      .lt-strip small {
+        color: var(--muted);
+        font-size: 11px;
+      }
+      .ltpk {
+        margin: 4px 10px 10px;
+        padding: 10px;
+        border: 1px solid #22c55e55;
+        border-radius: 10px;
+        display: grid;
+        gap: 4px;
+      }
+      .ltpk-h {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+      }
+      .ltscore {
+        margin-left: auto;
+        font-size: 14px;
+      }
+      .ltscore b {
+        font-size: 22px;
+        color: #22c55e;
+      }
+      .ltbar {
+        display: grid;
+        grid-template-columns: 80px minmax(0, 1fr) 32px;
+        align-items: center;
+        gap: 8px;
+        font-size: 11px;
+        color: var(--muted);
+      }
+      .ltbar i {
+        height: 6px;
+        border-radius: 3px;
+        background: #ffffff14;
+        overflow: hidden;
+      }
+      .ltbar b {
+        display: block;
+        height: 100%;
+      }
+      .ltbar em {
+        font-style: normal;
+        text-align: right;
+      }
+      .lt-tbl,
+      .lt-pnl {
+        padding: 0 10px;
+      }
+      .lt-news {
+        max-height: 300px;
+      }
+      .ltl {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 16px;
+        padding: 8px 10px 14px;
+      }
+      @media (max-width: 900px) {
+        .ltl {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+      .ltl ul {
+        margin: 6px 0;
+        padding-left: 18px;
+      }
+      .ltl-t {
+        padding: 6px 10px;
+        border-radius: 8px;
+        margin-bottom: 6px;
+        border: 1px solid var(--line);
+      }
+      .ltl-t.go {
+        border-color: #22c55e;
+        color: #22c55e;
+      }
+      .ltl-t.ok {
+        border-color: #eab308;
+        color: #eab308;
+      }
+      .ltl-t.wait {
+        border-color: #ef4444;
+        color: #ef4444;
+      }
+      .ltchips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 4px 0 8px;
+      }
+      .ltchips span {
+        padding: 2px 8px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+      }
+      #lt-useplan {
+        margin-top: 8px;
       }
       .apnl-tot {
         display: grid;
@@ -1689,6 +1849,91 @@
             </div>
           </div>
         </div>
+      </section>
+      <section class="full" data-tabs="simlab" id="sim-sec">
+        <h2>
+          <span
+            >SIM LAB · BEST STRATEGY FOR JUST-ACTIVE MEMECOINS · 2 / 5 / 8 HOUR
+            SIMULATIONS</span
+          >
+          <span class="k-scout"
+            >simulated market · your paper accounts are not touched</span
+          >
+        </h2>
+        <div class="simctl">
+          <button type="button" data-simh="2">▶ Run 2 h</button>
+          <button type="button" data-simh="5">▶ Run 5 h</button>
+          <button type="button" data-simh="8">▶ Run 8 h</button>
+          <label class="k-scout"
+            >Seed
+            <input
+              id="sim-seed"
+              inputmode="numeric"
+              placeholder="random"
+              size="8"
+          /></label>
+          <button type="button" id="sim-stop" hidden>■ Stop</button>
+          <div class="simbar"><i id="sim-bar"></i></div>
+          <span id="sim-status" class="k-scout"
+            >Pick a length. JEV trades a fresh simulated market for that many
+            hours and records every trade.</span
+          >
+        </div>
+        <div class="esub">ACTIVE COIN DETECTOR ON YOUR PAPER ACCOUNT</div>
+        <div id="sim-active" class="sim-pad"></div>
+        <div id="sim-result"></div>
+        <div class="esub">SIMULATION DATABASE · RUNS SAVED IN THIS BROWSER</div>
+        <div id="sim-db" class="sim-pad"></div>
+      </section>
+      <section class="full" data-tabs="lt" id="lt-sec">
+        <h2>
+          <span
+            >LT · JEV ALL-SIGNALS SELECTION · SENTIMENT · NARRATIVE · NEWS ·
+            FLOW · SAFETY</span
+          >
+          <span id="lt-ctl"></span>
+        </h2>
+        <div class="lt-strip" id="lt-strip"></div>
+        <div class="pgrid">
+          <div>
+            <div class="esub">JEV'S LT PICK</div>
+            <div id="lt-pick" class="lt-pick"></div>
+            <div class="esub">LT RANKING · TOP 15 · SCORES 0-100</div>
+            <div class="apnl-scroll lt-tbl">
+              <table class="apnl">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Coin</th>
+                    <th>Narrative</th>
+                    <th>LT</th>
+                    <th>Sent</th>
+                    <th>Narr</th>
+                    <th>News</th>
+                    <th>Flow</th>
+                    <th>Safe</th>
+                    <th>JEV</th>
+                    <th>Risk</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="lt-rows"></tbody>
+              </table>
+            </div>
+          </div>
+          <div>
+            <div class="esub">LT AUTO TRADING · PAPER ACCOUNT</div>
+            <div id="lt-pnl" class="lt-pnl"></div>
+            <div class="esub">
+              NEWSBREAKS <span class="k-scout" id="lt-newsnote"></span>
+            </div>
+            <div id="lt-news" class="log lt-news"></div>
+          </div>
+        </div>
+        <div class="esub">
+          LT LAUNCH PLAN · JEV'S HELP DEVELOPING YOUR MEMECOIN
+        </div>
+        <div id="lt-launch" class="lt-launch"></div>
       </section>
       <section class="full" data-tabs="dev" id="dev-sec">
         <h2>
@@ -4159,6 +4404,8 @@
       const TABS = [
         ["terminal", "Terminal"],
         ["live-chart", "Live Chart"],
+        ["lt", "LT · JEV Select"],
+        ["simlab", "Sim Lab"],
         ["pakwone", "PAKWONE Code"],
         ["watch", "Narrative Watch"],
         ["lab", "JEV Lab"],
@@ -5277,6 +5524,382 @@
         () => $("c-wrap").getBoundingClientRect(),
       );
       applyVis();
+      const ltBar = (k, v) =>
+        `<div class="ltbar"><span>${k}</span><i><b style="width:${v}%;background:${v >= 66 ? "var(--green, #22c55e)" : v >= 45 ? "#eab308" : "#ef4444"}"></b></i><em>${v}</em></div>`;
+      let ltPlan = null;
+      function ltUpdate(lt, autoOn) {
+        if (!lt) return;
+        const sg = (v, d = 4) =>
+          `<span class="${v >= 0 ? "pos" : "neg"}">${v >= 0 ? "+" : ""}${v.toFixed(d)}</span>`;
+        setHtml(
+          $("lt-ctl"),
+          `${btn(lt.mode ? "● LT mode ON · JEV trades only LT" : "Turn LT mode on", { type: "ltMode", on: !lt.mode }, lt.mode ? "on" : "")} <span class="k-scout">LT Selector ${lt.state}${autoOn ? "" : " · turn AUTO on to trade"}</span>`,
+        );
+        $("lt-strip").innerHTML = [
+          [
+            "Meme mood",
+            `<b>${Math.round(lt.mood.score)}</b> ${esc(lt.mood.label)}`,
+          ],
+          [
+            "Newsbreaks · 5 min",
+            `<b>${lt.newsCount.total}</b> · ${lt.newsCount.bull} bullish`,
+          ],
+          ["Coins ranked", `<b>${lt.top.length ? lt.top.length : 0}</b> shown`],
+          [
+            "LT buys when",
+            `top ${lt.entry.maxRank} · LT ≥ ${lt.entry.minScore} · risk LOW/MED`,
+          ],
+          [
+            "Weights",
+            Object.entries(lt.weights)
+              .map(([k, w]) => `${k} ${Math.round(w * 100)}%`)
+              .join(" · "),
+          ],
+        ]
+          .map(([k, v]) => `<div><small>${k}</small><span>${v}</span></div>`)
+          .join("");
+        const p = lt.pick;
+        setHtml(
+          $("lt-pick"),
+          p
+            ? `<div class="ltpk"><div class="ltpk-h"><b>${esc(p.symbol)}</b> <span class="k-scout">${esc(p.narrative)} · ${esc(p.stage)} · mcap ${usd(p.mcapUsd)}</span> <span class="grade ${p.grade}">${p.grade}</span> ${jevBadge(p, true)}<span class="ltscore">LT <b>${p.score}</b></span></div>${Object.entries(
+                p.parts,
+              )
+                .map(([k, v]) => ltBar(k, v))
+                .join(
+                  "",
+                )}<div class="meta">${esc(p.why)}</div><div class="wrow">${btn("Buy", { type: "buy", tokenId: p.id }, "buy")} ${btn("Chart", { type: "chart", tokenId: p.id })} ${btn(p.watched ? "★ Watching" : "☆ Watch", { type: "watch", tokenId: p.id }, p.watched ? "on" : "")}</div></div>`
+            : '<div class="k-scout" style="padding:10px">No coin passes LT right now. JEV waits for a stronger pick.</div>',
+        );
+        const cell = (v) =>
+          `<td class="${v >= 66 ? "pos" : v < 45 ? "neg" : ""}">${v}</td>`;
+        setHtml(
+          $("lt-rows"),
+          lt.top
+            .map(
+              (r) =>
+                `<tr><td>${r.rank}</td><td><b>${esc(r.symbol)}</b>${r.held ? ' <span class="held">●</span>' : ""}</td><td>${esc(r.narrative)}</td><td><b>${r.score}</b></td>${cell(r.parts.sentiment)}${cell(r.parts.narrative)}${cell(r.parts.news)}${cell(r.parts.flow)}${cell(r.parts.safety)}<td>${r.jevPct == null ? "—" : r.jevPct + "%"}</td><td><span class="grade ${r.grade}">${r.grade}</span></td><td>${btn("Buy", { type: "buy", tokenId: r.id }, "buy")} ${btn("Chart", { type: "chart", tokenId: r.id })}</td></tr>`,
+            )
+            .join("") ||
+            '<tr><td colspan="12" class="k-scout">Waiting for coins</td></tr>',
+        );
+        const pn = lt.pnl;
+        setHtml(
+          $("lt-pnl"),
+          `<div class="lt-strip"><div><small>LT trades</small><span><b>${pn.trades}</b> · ${pn.winRate}% win</span></div><div><small>LT P&amp;L</small><span>${sg(pn.pnlSol)} SOL</span></div><div><small>Open LT</small><span>${lt.open.map((o) => `${esc(o.symbol)} ${o.pnlPct >= 0 ? "+" : ""}${o.pnlPct}%`).join(" · ") || "none"}</span></div></div>` +
+            (pn.last.length
+              ? `<table class="apnl"><tbody>${pn.last.map((c) => `<tr><td>${esc(c.symbol)}</td><td>${sg(c.pnlPct, 1)}%</td><td>${sg(c.pnlSol)} SOL</td><td class="k-scout">${esc(c.reason)}</td></tr>`).join("")}</tbody></table>`
+              : '<div class="k-scout" style="padding:6px 10px">No LT trades closed yet.</div>'),
+        );
+        $("lt-newsnote").textContent = lt.newsLive
+          ? "· simulated newswire, not real news"
+          : "· no news source connected in live mode";
+        setHtml(
+          $("lt-news"),
+          lt.news
+            .map(
+              (n) =>
+                `<div><span class="k-scout">${clock(n.t)}</span> ${n.impact > 0 ? '<span class="pos">▲ bullish</span>' : '<span class="neg">▼ bearish</span>'} ${esc(n.headline)} <span class="k-scout">· ${esc(n.narrative)}</span></div>`,
+            )
+            .join("") || '<div class="k-scout">No newsbreaks yet</div>',
+        );
+        const L = lt.launch;
+        ltPlan = L.design;
+        setHtml(
+          $("lt-launch"),
+          `<div class="ltl"><div><div class="ltl-t ${L.timingCls}">${esc(L.timing)}</div><div>Best narrative to launch into: <b>${esc(L.narrative)}</b> <span class="k-scout">fit ${L.fit} · mood ${L.mood}</span></div><ul>${L.evidence.map((e) => `<li>${esc(e)}</li>`).join("")}</ul><div class="k-scout">Other options: ${L.alternatives.map((a) => `${esc(a.name)} (${a.fit})`).join(" · ")}</div></div><div><div class="k-scout">Symbol ideas (free right now)</div><div class="ltchips">${L.symbols.map((x) => `<span>${esc(x)}</span>`).join("")}</div><div class="k-scout">Starting design</div><div class="meta"><b>${esc(L.design.name)}</b> · ${esc(L.design.symbol)} · ${esc(L.design.narrative)} · dev buy ${L.design.devBuySol} SOL · X, Telegram, website</div><div class="meta">${esc(L.design.description)}</div><button type="button" class="on" id="lt-useplan">Use this plan in Developer →</button></div></div>`,
+        );
+      }
+      document.addEventListener("click", (e) => {
+        if (!e.target.closest("#lt-useplan") || !ltPlan) return;
+        const d = ltPlan;
+        $("dv-name").value = d.name;
+        $("dv-symbol").value = d.symbol;
+        const sel = $("dv-narr");
+        if (![...sel.options].some((o) => o.value === d.narrative))
+          sel.insertAdjacentHTML(
+            "beforeend",
+            `<option>${esc(d.narrative)}</option>`,
+          );
+        sel.value = d.narrative;
+        $("dv-desc").value = d.description;
+        $("dv-x").checked = d.x;
+        $("dv-tg").checked = d.telegram;
+        $("dv-web").checked = d.website;
+        $("dv-buy").value = d.devBuySol;
+        location.hash = "#dev";
+        devCheck();
+      });
+      // ---- Sim Lab ---------------------------------------------------------------------
+      const SIMDB_KEY = "pwe-meme-simdb";
+      let simDb = [];
+      try {
+        simDb = JSON.parse(localStorage.getItem(SIMDB_KEY) || "[]");
+      } catch {}
+      let simShown = null;
+      let simJob = null;
+      let simFilter = "all";
+      const sgn = (v, d = 2, unit = "") =>
+        v == null
+          ? "—"
+          : `<span class="${v >= 0 ? "pos" : "neg"}">${v >= 0 ? "+" : ""}${Number(v).toFixed(d)}${unit}</span>`;
+      function saveSimDb() {
+        const slim = (r) => ({
+          ...r,
+          trades: r.trades.slice(-4000),
+          shadowTrades: r.shadowTrades.slice(-4000),
+        });
+        let list = simDb.map(slim);
+        while (list.length) {
+          try {
+            localStorage.setItem(SIMDB_KEY, JSON.stringify(list));
+            return true;
+          } catch {
+            list = list.slice(1); // full: drop the oldest run and try again
+          }
+        }
+        return false;
+      }
+      function simActiveUpdate(a) {
+        if (!a) return;
+        const p = a.params;
+        setHtml(
+          $("sim-active"),
+          `<span>State <b>${a.state}</b> · burst ≥ ${p.minBurst}x normal pace · ${p.minTrades}+ trades in ${p.burstSec}s · ${Math.round(p.minBuyShare * 100)}%+ buys · move ≥ ${p.minMove}% · chase ≤ ${p.maxChase}% · liq ≥ $${p.minLiqUsd} · age ≤ ${p.maxAgeSec}s or migrated ≤ ${p.migratedWithinSec}s</span> ${btn(a.mode ? "● Active mode ON · JEV trades only this detector" : "Trade only the Active Coin Detector", { type: "activeMode", on: !a.mode }, a.mode ? "on" : "")}`,
+        );
+      }
+      function simRunStart(hours) {
+        if (simJob) return;
+        const SimRun = window.PWE_LOCAL?.SimRun;
+        if (!SimRun) {
+          $("sim-status").textContent =
+            "Sim Lab runs in the published page, or from the terminal: npm run sim:2h (sim:5h, sim:8h).";
+          return;
+        }
+        const seedIn = Number($("sim-seed").value);
+        const seed =
+          Number.isFinite(seedIn) && seedIn > 0
+            ? Math.floor(seedIn)
+            : Math.floor(Math.random() * 1e6);
+        const run = new SimRun({ hours, seed });
+        const t0 = performance.now();
+        simJob = { run, stop: false };
+        $("sim-stop").hidden = false;
+        document
+          .querySelectorAll("[data-simh]")
+          .forEach((b) => (b.disabled = true));
+        const chunk = () => {
+          if (simJob.stop)
+            return simEnd(`Stopped at ${run.progress().pct}% of ${hours} h.`);
+          const t = performance.now();
+          while (!run.finished && performance.now() - t < 35) run.step(30);
+          const pr = run.progress();
+          const el = (performance.now() - t0) / 1000;
+          const eta = pr.pct > 0 ? (el * (100 - pr.pct)) / pr.pct : 0;
+          $("sim-bar").style.width = `${pr.pct}%`;
+          $("sim-status").textContent =
+            `${hours} h run · seed ${seed} · ${pr.pct}% · ${Math.floor(pr.done / 60)} simulated minutes · ${el.toFixed(0)} s elapsed · about ${eta.toFixed(0)} s left`;
+          if (!run.finished) return setTimeout(chunk, 0);
+          const res = run.result();
+          res.meta.savedAt = new Date().toISOString();
+          simDb.push(res);
+          const ok = saveSimDb();
+          simShown = res;
+          renderSim(res);
+          renderSimDb();
+          simEnd(
+            `Done: ${hours} h simulated in ${el.toFixed(0)} s.${ok ? " Saved to the database." : " Browser storage is full or off; download it to keep it."}`,
+          );
+        };
+        setTimeout(chunk, 0);
+      }
+      function simEnd(msg) {
+        simJob = null;
+        $("sim-stop").hidden = true;
+        document
+          .querySelectorAll("[data-simh]")
+          .forEach((b) => (b.disabled = false));
+        $("sim-status").textContent = msg;
+      }
+      function curveSvg(curve, start) {
+        if (!curve.length) return "";
+        const ys = curve.map((c) => c.equity);
+        const lo = Math.min(start, ...ys);
+        const hi = Math.max(start, ...ys);
+        const W = 600;
+        const H = 120;
+        const x = (i) => (i / Math.max(1, curve.length - 1)) * W;
+        const y = (v) =>
+          H - 8 - ((v - lo) / Math.max(1e-9, hi - lo)) * (H - 16);
+        const pts = curve
+          .map((c, i) => `${x(i).toFixed(1)},${y(c.equity).toFixed(1)}`)
+          .join(" ");
+        return `<svg viewBox="0 0 ${W} ${H}" class="simcurve" preserveAspectRatio="none"><line x1="0" x2="${W}" y1="${y(start)}" y2="${y(start)}" stroke="#ffffff33" stroke-dasharray="4 4"/><polyline points="${pts}" fill="none" stroke="${ys.at(-1) >= start ? "#22c55e" : "#ef4444"}" stroke-width="2"/></svg>`;
+      }
+      const stCells = (s) =>
+        `<td>${s.n}</td><td>${s.n ? s.winRate + "%" : "—"}</td><td>${s.n ? sgn(s.avgPct, 2, "%") : "—"}</td><td>${s.profitFactor ?? "—"}</td>`;
+      function renderSim(r) {
+        if (!r) return ($("sim-result").innerHTML = "");
+        const p = r.paper;
+        const b = r.bestVariant;
+        const A = r.variants[0].params;
+        const diff = (v) =>
+          Object.entries(v.params)
+            .filter(([k, x]) => x !== A[k])
+            .map(([k, x]) => `${k} ${x}`)
+            .join(", ") || "defaults";
+        const kinds = [
+          "all",
+          "paper",
+          ...r.byStrategy.map((s) => `paper:${s.name}`),
+          ...r.variants.map((v) => `shadow:${v.id}`),
+        ];
+        const rows = [
+          ...r.trades.map((t) => ({
+            src: "paper",
+            key: `paper:${t.strategy}`,
+            who: t.strategy,
+            ...t,
+          })),
+          ...r.shadowTrades.map((t) => ({
+            src: "shadow",
+            key: `shadow:${t.variant}`,
+            who: `Active ${t.variant}`,
+            ...t,
+          })),
+        ]
+          .filter(
+            (t) =>
+              simFilter === "all" ||
+              (simFilter === "paper" ? t.src === "paper" : t.key === simFilter),
+          )
+          .sort((a, z) => z.exitT - a.exitT);
+        const hm = (sec) =>
+          `${Math.floor(sec / 3600)}:${String(Math.floor((sec % 3600) / 60)).padStart(2, "0")}:${String(sec % 60).padStart(2, "0")}`;
+        $("sim-result").innerHTML = `
+          <div class="esub">RUN · ${r.meta.hours} H SIMULATED · SEED ${r.meta.seed}${r.meta.savedAt ? " · " + esc(new Date(r.meta.savedAt).toLocaleString()) : ""}</div>
+          <div class="apnl-tot sim-pad">
+            <div><small>Paper P&amp;L</small><b>${sgn(p.pnlSol, 3)} SOL</b></div>
+            <div><small>Auto trades</small><b>${p.n} · ${p.winRate}% win</b></div>
+            <div><small>Avg trade</small><b>${sgn(p.avgPct, 2, "%")}</b></div>
+            <div><small>Profit factor</small><b>${p.profitFactor ?? "—"}</b></div>
+            <div><small>Max drawdown</small><b class="neg">${p.maxDrawdownSol} SOL</b></div>
+            <div><small>Market</small><b>${r.meta.coinsLaunched} coins · ${r.meta.newsbreaks} news</b></div>
+          </div>
+          <div class="sim-pad">${curveSvg(r.curve, p.startSol)}<div class="k-scout">Paper equity every 5 simulated minutes (dashed line = start).</div></div>
+          <div class="pgrid">
+            <div>
+              <div class="esub">BEST ACTIVE COIN DETECTOR VARIANT</div>
+              <div class="sim-pad">${
+                b
+                  ? `<div class="ltl-t ${b.holdsUp ? "go" : "wait"}">Variant <b>${b.id}</b> (${esc(diff(r.variants.find((v) => v.id === b.id)))}) won the first 60% of the run and ${b.holdsUp ? "<b>held up</b>" : "<b>did not hold up</b>"} on the last 40% it never saw.</div>
+                     <div>In-sample: ${b.inSample.n} trades · ${b.inSample.winRate}% win · avg ${sgn(b.inSample.avgPct, 2, "%")} · PF ${b.inSample.profitFactor ?? "—"}</div>
+                     <div>Holdout: ${b.holdout.n} trades · ${b.holdout.winRate}% win · avg ${sgn(b.holdout.avgPct, 2, "%")} · PF ${b.holdout.profitFactor ?? "—"}</div>
+                     <div class="wrow" style="margin-top:8px"><button type="button" class="on" id="sim-apply">Apply variant ${b.id} to my paper account</button></div>`
+                  : '<div class="k-scout">No variant made 10+ trades in the first 60% of the run. Try a longer run.</div>'
+              }</div>
+              <div class="esub">ALL 8 VARIANTS · SHADOW TRADES · SAME EXITS (TP +${r.meta.shadowExits.tpPct}%, SL ${r.meta.shadowExits.slPct}%, TRAIL, ${r.meta.shadowExits.maxHoldSec}s MAX, ${r.meta.shadowExits.costPct}% COSTS)</div>
+              <div class="sim-pad apnl-grid-1"><table class="apnl"><thead><tr><th>Variant</th><th>Change vs A</th><th colspan="4">In-sample (first 60%) n · win · avg · PF</th><th colspan="4">Holdout (last 40%) n · win · avg · PF</th></tr></thead><tbody>${r.variants
+                .map(
+                  (v) =>
+                    `<tr class="${b && v.id === b.id ? "simbest" : ""}"><td><b>${v.id}</b></td><td class="k-scout">${esc(diff(v))}</td>${stCells(v.inSample)}${stCells(v.holdout)}</tr>`,
+                )
+                .join("")}</tbody></table></div>
+            </div>
+            <div>
+              <div class="esub">EVERY JEV STRATEGY ON THE PAPER ACCOUNT · BEST FIRST</div>
+              <div class="sim-pad apnl-grid-1"><table class="apnl"><thead><tr><th>Strategy</th><th>Trades</th><th>Win</th><th>Avg</th><th>PF</th><th>P&amp;L SOL</th></tr></thead><tbody>${r.byStrategy
+                .map(
+                  (s) =>
+                    `<tr class="${r.bestStrategy && s.id === r.bestStrategy.id ? "simbest" : ""}"><td>${esc(s.name)}</td>${stCells(s)}<td>${sgn(s.pnlSol, 4)}</td></tr>`,
+                )
+                .join("")}</tbody></table>
+                <div class="k-scout">${r.bestStrategy ? `Best per trade (10+ trades): <b>${esc(r.bestStrategy.name)}</b>, ${sgn(r.bestStrategy.expectancySol, 4)} SOL a trade.` : ""}</div></div>
+            </div>
+          </div>
+          <div class="esub">TRADE DATABASE · ${rows.length} ROWS${rows.length > 300 ? " · NEWEST 300 SHOWN" : ""}
+            <span><select id="sim-filter">${kinds.map((k) => `<option value="${esc(k)}" ${k === simFilter ? "selected" : ""}>${esc(k === "all" ? "All trades" : k === "paper" ? "All paper trades" : k.replace("paper:", "Paper · ").replace("shadow:", "Shadow · Active "))}</option>`).join("")}</select>
+            <button type="button" id="sim-json">Download JSON</button> <button type="button" id="sim-csv">Download CSV</button></span></div>
+          <div class="apnl-scroll sim-pad"><table class="apnl"><thead><tr><th>Exit</th><th>Source</th><th>Strategy</th><th>Coin</th><th>P&amp;L %</th><th>P&amp;L SOL</th><th>Hold</th><th>Exit reason</th></tr></thead><tbody>${rows
+            .slice(0, 300)
+            .map(
+              (t) =>
+                `<tr><td>${hm(t.exitT)}</td><td class="k-scout">${t.src}</td><td>${esc(t.who)}</td><td>${esc(t.symbol)}</td><td>${sgn(t.pnlPct, 1, "%")}</td><td>${t.pnlSol == null ? "—" : sgn(t.pnlSol, 4)}</td><td>${t.holdSec}s</td><td class="k-scout">${esc(t.reason)}</td></tr>`,
+            )
+            .join("")}</tbody></table></div>
+          <div class="k-scout sim-pad">${esc(r.meta.note)}</div>`;
+      }
+      function renderSimDb() {
+        $("sim-db").innerHTML = simDb.length
+          ? `<table class="apnl"><thead><tr><th>Saved</th><th>Length</th><th>Seed</th><th>Paper P&amp;L</th><th>Trades</th><th>Best Active variant</th><th></th></tr></thead><tbody>${simDb
+              .map(
+                (r, i) =>
+                  `<tr><td>${esc(r.meta.savedAt ? new Date(r.meta.savedAt).toLocaleString() : "—")}</td><td>${r.meta.hours} h</td><td>${r.meta.seed}</td><td>${sgn(r.paper.pnlSol, 3)} SOL</td><td>${r.paper.n}</td><td>${r.bestVariant ? `${r.bestVariant.id} · ${r.bestVariant.holdsUp ? '<span class="pos">held up</span>' : '<span class="neg">did not hold up</span>'}` : "—"}</td><td><button type="button" data-simview="${i}">View</button> <button type="button" data-simdel="${i}">Delete</button></td></tr>`,
+              )
+              .reverse()
+              .join("")}</tbody></table>`
+          : '<div class="k-scout">No runs saved yet.</div>';
+      }
+      const download = (name, text, type) => {
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([text], { type }));
+        a.download = name;
+        document.body.append(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      };
+      $("sim-sec").addEventListener("click", (e) => {
+        const h = e.target.closest("[data-simh]");
+        if (h) return simRunStart(Number(h.dataset.simh));
+        if (e.target.closest("#sim-stop") && simJob)
+          return (simJob.stop = true);
+        const v = e.target.closest("[data-simview]");
+        if (v) {
+          simShown = simDb[Number(v.dataset.simview)];
+          simFilter = "all";
+          return renderSim(simShown);
+        }
+        const d = e.target.closest("[data-simdel]");
+        if (d) {
+          const gone = simDb.splice(Number(d.dataset.simdel), 1)[0];
+          if (gone === simShown) renderSim((simShown = null));
+          saveSimDb();
+          return renderSimDb();
+        }
+        if (!simShown) return;
+        const name = `pwe-meme-sim-${simShown.meta.hours}h-seed${simShown.meta.seed}`;
+        if (e.target.closest("#sim-json"))
+          download(
+            `${name}.json`,
+            JSON.stringify(simShown, null, 1),
+            "application/json",
+          );
+        if (e.target.closest("#sim-csv") && window.PWE_LOCAL?.simCsv)
+          download(
+            `${name}.csv`,
+            window.PWE_LOCAL.simCsv(simShown),
+            "text/csv",
+          );
+        if (e.target.closest("#sim-apply") && simShown.bestVariant) {
+          act({
+            type: "activeApply",
+            params: {
+              ...simShown.bestVariant.params,
+              label: `Sim Lab variant ${simShown.bestVariant.id}`,
+            },
+          });
+          $("sim-status").textContent =
+            `Variant ${simShown.bestVariant.id} applied to the Active Coin Detector on your paper account.`;
+        }
+      });
+      $("sim-sec").addEventListener("change", (e) => {
+        if (e.target.id !== "sim-filter" || !simShown) return;
+        simFilter = e.target.value;
+        renderSim(simShown);
+      });
+      renderSimDb();
+      if (simDb.length) renderSim((simShown = simDb[simDb.length - 1]));
       function apnlUpdate(a) {
         if (!a) return;
         const sg = (v, d = 4) =>
@@ -5391,6 +6014,8 @@
             .join("") || '<div class="k-scout">No tracked buys yet</div>';
         eugeniusUpdate(s);
         apnlUpdate(s.autoPnl);
+        ltUpdate(s.lt, s.auto);
+        simActiveUpdate(s.active);
         $("closed").innerHTML = s.closed
           .map(
             (c) =>

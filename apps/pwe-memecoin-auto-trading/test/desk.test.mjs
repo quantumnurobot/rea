@@ -591,3 +591,100 @@ test("auto-signal P&L table adds up on the paper account", () => {
   );
   assert.ok(d.snapshot().autoPnl.rows.length > 0);
 });
+
+test("LT ranks coins on five readings and its strategy trades only LT picks in LT mode", async () => {
+  const { ltEntryOk, LT_WEIGHTS } = await import("../src/engine/ltSelect.mjs");
+  const d = new Desk({ feed: new SimFeed({ seed: 21 }) });
+  d.setLtMode(true);
+  d.simTick(1500);
+  assert.ok(d.news.length > 0, "the sim newswire produced newsbreaks");
+  assert.ok(d.lt.length > 0);
+  for (const r of d.lt.slice(0, 5)) {
+    const w = Object.entries(LT_WEIGHTS).reduce(
+      (a, [k, x]) => a + x * r.parts[k],
+      0,
+    );
+    assert.ok(Math.abs(Math.round(w) - r.score) <= 1, "score = weighted parts");
+  }
+  for (let i = 1; i < d.lt.length; i++)
+    assert.ok(d.lt[i - 1].score >= d.lt[i].score);
+  const auto = d.broker.closed.filter((c) => c.managed);
+  const open = [...d.broker.positions.values()].filter((p) => p.managed);
+  for (const t of [...auto, ...open])
+    assert.equal(t.strategyId, "lt", "LT mode trades only LT");
+  assert.ok(
+    ltEntryOk({ rank: 1, score: 80, grade: "LOW", parts: { news: 60 } }),
+  );
+  assert.ok(
+    !ltEntryOk({ rank: 1, score: 80, grade: "HIGH", parts: { news: 60 } }),
+  );
+  const v = d.ltView();
+  assert.ok(
+    v.mode &&
+      v.launch.design.symbol &&
+      !v.launch.symbols.some((s) =>
+        [...d.feed.tokens.values()].some((t) => t.symbol === s),
+      ),
+  );
+});
+
+test("Active Coin Detector needs a buying burst, and Sim Lab records a comparable database", async () => {
+  const { activeSignal, ACTIVE_DEFAULTS } =
+    await import("../src/engine/activeDetector.mjs");
+  const { SimRun, simCsv } = await import("../src/sim/simLab.mjs");
+  const now = 400;
+  const tok = makeToken({
+    id: "x",
+    symbol: "BURST",
+    createdAt: 100,
+    priceUsd: 1,
+    liquidityUsd: 9000,
+    stage: "new",
+  });
+  for (let t = now - 140; t <= now; t++) {
+    const burst = t > now - 20;
+    tok.flow.push({
+      t,
+      buys: burst ? 3 : 0,
+      sells: burst ? 1 : t % 4 === 0 ? 1 : 0,
+      vol: 10,
+    });
+    tok.history.push({ t, price: burst ? 1 + (t - (now - 20)) * 0.004 : 1 });
+  }
+  tok.priceUsd = tok.history.at(-1).price;
+  assert.ok(
+    activeSignal(tok, now, "LOW", ACTIVE_DEFAULTS),
+    "a buying burst fires",
+  );
+  assert.equal(
+    activeSignal(tok, now, "HIGH", ACTIVE_DEFAULTS),
+    null,
+    "risky coins are skipped",
+  );
+  const sells = {
+    ...tok,
+    flow: tok.flow.map((f) => ({ ...f, buys: f.sells, sells: f.buys })),
+  };
+  assert.equal(
+    activeSignal(sells, now, "LOW", ACTIVE_DEFAULTS),
+    null,
+    "a selling burst does not",
+  );
+  assert.throws(() => new SimRun({ hours: 3 }));
+  const run = new SimRun({ hours: 2, seed: 9, seconds: 1200 });
+  const res = run.runAll();
+  assert.equal(res.meta.simulated, true);
+  assert.equal(run.done, 1200);
+  assert.equal(res.variants.length, 8);
+  assert.ok(res.trades.length > 0 && res.curve.length === 4);
+  const sum = res.byStrategy.reduce((a, s) => a + s.pnlSol, 0);
+  assert.ok(
+    Math.abs(sum - res.trades.reduce((a, t) => a + t.pnlSol, 0)) < 1e-3,
+  );
+  for (const v of res.variants)
+    assert.equal(v.inSample.n + v.holdout.n, v.all.n);
+  assert.equal(
+    simCsv(res).split("\n").length,
+    1 + res.trades.length + res.shadowTrades.length,
+  );
+});

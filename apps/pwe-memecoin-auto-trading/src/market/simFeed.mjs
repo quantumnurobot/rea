@@ -82,6 +82,8 @@ export class SimFeed {
     this.devR = rng(seed * 17 + 11); // separate stream for coins you launch
     this.pending = []; // events from your own launches, delivered on the next tick
     this.nr = rng(seed * 13 + 5);
+    this.wr = rng(seed * 19 + 3); // simulated newswire, its own random stream
+    this.newsEverySec = 35;
     this.heat = Object.fromEntries(
       [...NARRATIVES.map(([n]) => n), "Other"].map((n) => [n, 0]),
     );
@@ -207,6 +209,77 @@ export class SimFeed {
     return tok;
   }
 
+  /**
+   * Simulated newsbreak. It nudges a narrative's heat, or one coin's price drift, and
+   * returns a "news" event. Headlines are generic and invented by the simulator; they are
+   * not real news.
+   */
+  newsbreak() {
+    const w = this.wr;
+    const narratives = Object.keys(this.heat).filter((n) => n !== "Other");
+    const live = [...this.tokens.values()].filter(
+      (t) => !t.rugged && t.stage !== "dead" && this.t - t.createdAt > 20,
+    );
+    const good = w.chance(0.62);
+    const impact =
+      ((good ? 1 : -1) * Math.round(w.range(0.4, 1.2) * 100)) / 100;
+    if (live.length && w.chance(0.4)) {
+      const tok = w.pick(live);
+      const h = this.hidden.get(tok.id);
+      if (h) h.news = (h.news ?? 0) + impact;
+      const tpl = good
+        ? [
+            "{S} trends on crypto social feeds",
+            "A top KOL posts a {S} chart",
+            "{S} community raid goes viral",
+            "Whale wallet opens a {S} bag",
+          ]
+        : [
+            "{S} dev wallet flagged moving tokens",
+            "Holders report {S} sell walls",
+            "{S} chart called out as a pump",
+            "Large {S} holder starts selling",
+          ];
+      return {
+        type: "news",
+        t: this.t,
+        tokenId: tok.id,
+        symbol: tok.symbol,
+        narrative: h?.narrative ?? narrativeOf(tok),
+        impact,
+        headline: w.pick(tpl).replaceAll("{S}", tok.symbol),
+        source: "sim newswire",
+      };
+    }
+    const narrative = w.pick(narratives);
+    this.heat[narrative] = Math.max(
+      -1.5,
+      Math.min(1.5, (this.heat[narrative] ?? 0) + impact * 0.8),
+    );
+    const tpl = good
+      ? [
+          "{N} memes trend across crypto social",
+          "Big wallets rotate into {N} coins",
+          "Viral {N} meme video passes 5M views",
+          "{N} leader breaks to a new high",
+        ]
+      : [
+          "Rug wave hits {N} coins; traders cautious",
+          "{N} leader dumps 40% as whales exit",
+          "Crypto social cools on {N} memes",
+          "Copycat {N} launches flood the curve",
+        ];
+    return {
+      type: "news",
+      t: this.t,
+      tokenId: null,
+      narrative,
+      impact,
+      headline: w.pick(tpl).replaceAll("{N}", narrative),
+      source: "sim newswire",
+    };
+  }
+
   /** Advance the market by `dt` whole seconds. Returns events. */
   tick(dt = 1) {
     const events = this.pending.splice(0);
@@ -216,6 +289,7 @@ export class SimFeed {
       for (const n of Object.keys(this.heat))
         this.heat[n] = 0.997 * this.heat[n] + 0.05 * this.nr.normal();
       if (this.r.chance(1 / this.launchEverySec)) events.push(this.launch());
+      if (this.wr.chance(1 / this.newsEverySec)) events.push(this.newsbreak());
       for (const tok of this.tokens.values()) events.push(...this.step(tok));
     }
     return events;
@@ -248,6 +322,11 @@ export class SimFeed {
       // memes feel the wider market's risk mood and their narrative's heat
       const heat = Math.max(-1.5, Math.min(1.5, this.heat[h.narrative] ?? 0));
       ret += 0.0015 * this.macro.riskTilt() + 0.002 * heat;
+      if (h.news) {
+        ret += 0.004 * h.news; // a newsbreak about this coin moves it for a while
+        h.news *= 0.985;
+        if (Math.abs(h.news) < 0.02) h.news = 0;
+      }
     }
     if (!tok.rugged && r.chance(h.dumpP)) ret += Math.log(r.range(0.6, 0.88)); // a holder dumps
     const prev = tok.priceUsd;

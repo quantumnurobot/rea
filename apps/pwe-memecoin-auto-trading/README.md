@@ -133,6 +133,55 @@ chart, traded or not. In live mode it also asks DexScreener.
   - Quantum Node panel visible
   - "Reset positions"; everything is remembered in your browser
 
+## LT · JEV Select (all-signals selection)
+
+The **LT · JEV Select** tab is JEV's own way to choose a memecoin.
+
+- **Readings:** every live coin gets five scores from 0 to 100, and the weighted total is
+  its **LT score**:
+  - **Sentiment (15%):** the meme market's fear/greed, blended with the coin's buy/sell
+    pressure.
+  - **Narrative (25%):** the narrative's PAKWONE rank and door.
+  - **News (20%):** newsbreaks in the last 5 minutes about the coin or its narrative.
+  - **Flow (20%):** 1-minute momentum, volume, smart-wallet buys and holders.
+  - **Safety (20%):** the Meme Scout grade.
+- **Newsbreaks:** in simulation a **sim newswire** posts bullish or bearish headlines that
+  really move the narrative or coin. They are invented by the simulator, not real news.
+  Live mode has no news source connected yet.
+- **JEV's LT pick:** shown as score bars with the reasons, plus a top-15 ranking with
+  Buy / Chart / Watch.
+- **LT Selector strategy:** buys a top-3 coin with LT ≥ 66, risk LOW/MED and no bad news.
+  **LT mode** makes it the only strategy JEV trades. LT trades and P&L appear on the tab
+  and in the Auto Signals P&L table.
+- **LT launch plan:** picks the narrative to launch into (strength, news, room to stand
+  out) and a timing call from the mood. It also gives free symbol ideas and a starting
+  design. **Use this plan in Developer →** fills in the Developer tab's form.
+
+## Sim Lab · Active Coin Detector · 2 / 5 / 8 hour simulations
+
+- **Active Coin Detector** (new JEV strategy): it finds coins that just became active.
+  - **Entry:** trading in the last 20 s bursts to 2.5x+ the coin's normal pace (12+
+    trades), with 62%+ buyers. The price must be up 3%+ but no more than 45% in a minute.
+  - **Coin filters:** liquidity $1.5K+, risk LOW/MED, and the coin is under 15 minutes old
+    or migrated within 5 minutes.
+  - **Exit:** Trade ERP.
+- **Sim Lab tab:** **Run 2 h / 5 h / 8 h** builds a fresh simulated market (optional
+  seed), turns JEV on and records a database. A 2-hour run takes about 20 s and 8 hours
+  about 1.5 minutes. Your paper accounts are not touched.
+  - Every paper trade by every strategy, plus an equity curve every 5 minutes and the max
+    drawdown.
+  - Shadow trades for 8 Active Coin Detector variants, all with the same exits (TP +35%, SL
+    −15%, trail, 240 s max, 2.5% costs), so the variants are compared fairly.
+  - The best variant is chosen on the first 60% of the run and checked on the last 40% it
+    never saw. The result is marked **held up** or **did not hold up**.
+- **Database:** runs are saved in your browser (View / Delete). Download any run as JSON
+  or CSV. **Apply variant X to my paper account** sets the detector, and **Trade only the
+  Active Coin Detector** makes it JEV's only strategy.
+- **From the terminal:** `npm run sim:2h`, `sim:5h` or `sim:8h`. Add `--seed N` to repeat
+  a run. Each run writes `data/sim-runs/<time>-<h>h-seed<N>.json` and `.csv`.
+- **Caveat:** different seeds pick different winners, so run several before trusting one.
+  Results describe this simulator only and are not a forecast of real trading.
+
 ## Auto trading signals · paper P&L
 
 On the Terminal and Paper Accounts tabs, this table shows what every auto-trading signal

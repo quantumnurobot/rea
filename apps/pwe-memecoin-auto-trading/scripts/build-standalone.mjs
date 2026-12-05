@@ -18,11 +18,14 @@ const MODULES = [
   "src/engine/strategyFolder.mjs",
   "src/engine/pakwoneCode.mjs",
   "src/engine/sentiment.mjs",
+  "src/engine/ltSelect.mjs",
   "src/engine/autoLab.mjs",
   "src/market/simFeed.mjs",
   "src/engine/memeSkill.mjs",
+  "src/engine/activeDetector.mjs",
   "src/engine/jev.mjs",
   "src/desk.mjs",
+  "src/sim/simLab.mjs",
 ];
 
 let engine = "";
@@ -57,6 +60,9 @@ const actions = {
   watch: (a) => desk.toggleWatch(a.tokenId),
   skill: (a) => desk.jev.toggleSkill(a.rule),
   lab: (a) => desk.labAction(a),
+  ltMode: (a) => desk.setLtMode(a.on),
+  activeMode: (a) => desk.setActiveMode(a.on),
+  activeApply: (a) => desk.applyActive(a.params),
   devCheck: (a) => desk.devCheck(a),
   launch: (a) => desk.launchCoin(a),
   devSell: (a) => desk.devSell(a.tokenId, a.fraction ?? 1),
@@ -72,6 +78,8 @@ const push = () => {
   if (pa) pa.textContent = paused ? 'Resume' : 'Pause';
 };
 window.PWE_LOCAL = {
+  SimRun,
+  simCsv,
   act: (a) => { const r = actions[a.type]?.(a); push(); return r; },
   subscribe: (fn) => { drawFn = fn; push(); },
   tape: (id) => desk.chartData(id),

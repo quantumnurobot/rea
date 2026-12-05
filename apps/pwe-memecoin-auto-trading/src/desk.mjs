@@ -1,4 +1,10 @@
 // The desk wires the feed, Meme Scout, the paper broker, Trade ERP, JEV and Eugenius.
+import {
+  ltRank,
+  ltLaunchPlan,
+  LT_WEIGHTS,
+  LT_ENTRY,
+} from "./engine/ltSelect.mjs";
 import { DEFAULTS, BRAND } from "./config.mjs";
 import { PaperBroker } from "./broker/paperBroker.mjs";
 import { TradeErp } from "./engine/tradeErp.mjs";
@@ -54,6 +60,8 @@ export class Desk {
       parts: [],
     };
     this.devCoins = []; // coins you launched (Developer tab)
+    this.news = []; // newsbreaks (sim newswire; live feeds have none yet)
+    this.lt = []; // LT ranking, refreshed every engine pass
     this.fx = []; // trade events for sounds, toasts and the Quantum Node view
     this.fxSeq = 0;
     this.say(
@@ -115,6 +123,14 @@ export class Desk {
     for (const l of this.lab.log.slice(before))
       this.say(`JEV Lab: ${l.text}`, l.kind === "retire" ? "risk" : "jev");
     this.jev.extraStrategies = this.lab.liveStrategies(() => this.sentiment);
+    this.lt = ltRank({
+      tokens,
+      now,
+      sentiment: this.sentiment,
+      narratives: this.pakwone.narratives,
+      news: this.news,
+      scout: (t) => this.scout(t),
+    });
     this.devMilestones(now);
     const picks = this.jev.decide({
       tokens,
@@ -124,6 +140,7 @@ export class Desk {
       now,
       sessionStartEquity: this.sessionStartEquity,
       selector: this.pakwone.picks,
+      lt: this.lt.slice(0, 10),
       rugsRecent: (this.rugTimes ?? []).filter((t) => t >= now - 120).length,
       // normal rugs per 2 minutes over the last 15 minutes
       rugsBaseline:
@@ -175,6 +192,15 @@ export class Desk {
 
   announceEvent(e) {
     const tok = this.feed.tokens.get(e.tokenId);
+    if (e.type === "news") {
+      this.news.push(e);
+      if (this.news.length > 120) this.news.splice(0, this.news.length - 120);
+      this.say(
+        `📰 ${e.impact > 0 ? "Bullish" : "Bearish"} newsbreak (${e.narrative}): ${e.headline}`,
+        "news",
+      );
+      return;
+    }
     switch (e.type) {
       case "launch": {
         if (!tok) return;
@@ -562,6 +588,107 @@ export class Desk {
       if (tok.priceUsd >= first * 10) hit("x10", "10x since launch");
       if (tok.stage === "dead") hit("dead", "trading has died down");
     }
+  }
+
+  /** Turn LT mode on or off (JEV trades only LT picks while it is on). */
+  setLtMode(on) {
+    return this.jev.setLtMode(on ?? !this.jev.only?.has("lt"));
+  }
+
+  /** Active mode: JEV trades only the Active Coin Detector. */
+  setActiveMode(on) {
+    on ??= !this.jev.only?.has("active");
+    return this.jev.setOnly(on ? ["active"] : null, "Active Coin");
+  }
+
+  /** Use detector settings (e.g. the Sim Lab's best variant) on the paper desk. */
+  applyActive(params = {}) {
+    const allowed = Object.keys(this.jev.activeParams);
+    const next = { ...this.jev.activeParams };
+    for (const k of allowed)
+      if (Number.isFinite(Number(params[k]))) next[k] = Number(params[k]);
+    this.jev.activeParams = next;
+    this.say(
+      `JEV: Active Coin Detector now uses ${params.label ?? "new"} settings (burst ${next.minBurst}x, ${next.minTrades}+ trades, ${Math.round(next.minBuyShare * 100)}% buys, max chase ${next.maxChase}%).`,
+      "jev",
+    );
+    return { ok: true, params: next };
+  }
+
+  /** LT tab: ranking, newsbreaks, LT auto P&L and the launch plan. */
+  ltView() {
+    const now = this.now();
+    const auto = this.broker.closed.filter(
+      (c) => c.managed && c.strategyId === "lt",
+    );
+    const wins = auto.filter((c) => c.pnlSol > 0).length;
+    const taken = new Set([...this.feed.tokens.values()].map((t) => t.symbol));
+    const top = this.lt.slice(0, 15).map((r) => {
+      const tok = this.feed.tokens.get(r.id);
+      return {
+        ...r,
+        ...(tok ? this.jevOdds(tok) : {}),
+        held: this.broker.positions.has(r.id),
+        watched: this.watchlist.has(r.id),
+      };
+    });
+    const recent = this.news.filter((n) => now - n.t <= 300);
+    return {
+      mode: Boolean(this.jev.only?.has("lt")),
+      state: this.jev.blocked.has("lt")
+        ? "BLOCKED"
+        : this.jev.armed.has("lt")
+          ? "ARMED"
+          : "OFF",
+      weights: LT_WEIGHTS,
+      entry: LT_ENTRY,
+      newsLive: this.feed.kind === "sim",
+      mood: { score: this.sentiment.score, label: this.sentiment.label },
+      newsCount: {
+        total: recent.length,
+        bull: recent.filter((n) => n.impact > 0).length,
+      },
+      top,
+      pick:
+        top.find(
+          (r) =>
+            r.score >= LT_ENTRY.minScore &&
+            (r.grade === "LOW" || r.grade === "MED"),
+        ) ?? null,
+      news: this.news.slice(-25).reverse(),
+      open: [...this.broker.positions.values()]
+        .filter((p) => p.managed && p.strategyId === "lt")
+        .map((p) => ({
+          symbol: p.symbol,
+          pnlPct: round(p.pnlPct, 2),
+          valueSol: round(p.valueSol, 4),
+        })),
+      pnl: {
+        trades: auto.length,
+        winRate: auto.length ? round((wins / auto.length) * 100, 1) : 0,
+        pnlSol: round(
+          auto.reduce((a, c) => a + c.pnlSol, 0),
+          4,
+        ),
+        last: auto
+          .slice(-8)
+          .reverse()
+          .map((c) => ({
+            symbol: c.symbol,
+            pnlPct: c.pnlPct,
+            pnlSol: round(c.pnlSol, 4),
+            reason: c.reason,
+          })),
+      },
+      launch: ltLaunchPlan({
+        rows: this.lt,
+        narratives: this.pakwone?.narratives ?? [],
+        news: this.news,
+        sentiment: this.sentiment,
+        now,
+        taken,
+      }),
+    };
   }
 
   /**
@@ -1604,6 +1731,16 @@ export class Desk {
       accounts: this.accountsView(),
       journal: this.broker.journal.slice(-150).reverse(),
       autoPnl: this.autoPnlView(),
+      lt: this.ltView(),
+      active: {
+        params: this.jev.activeParams,
+        mode: Boolean(this.jev.only?.has("active")),
+        state: this.jev.blocked.has("active")
+          ? "BLOCKED"
+          : this.jev.armed.has("active")
+            ? "ARMED"
+            : "OFF",
+      },
       predict: this.predictView(now),
       watch: this.watchView(now),
       fx: this.fx.slice(-20),
