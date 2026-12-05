@@ -156,9 +156,16 @@ export function render(snap, ui, width = 140, height = 45) {
   right.push(
     `${c.bold} TRADE ERP ${c.reset}${c.grey}${fired || "no exits yet"}${c.reset}`,
   );
-  right.push(` ${c.green}win ${snap.erp.win.join(" ")}${c.reset}`);
+  const sig = snap.erp.sig;
   right.push(
-    ` ${c.red}loss ${snap.erp.loss.join(" ")}${c.reset} ${c.grey}(% at ${snap.erp.checkpoints.join("/")}s)${c.reset}`,
+    sig?.peak
+      ? ` ${c.green}win peak ${fmtPct(sig.peak.pct)} @ ${sig.peak.sec}s${c.reset} ${c.red}trough ${fmtPct(sig.trough?.pct ?? 0)}${c.reset} ${c.cyan}Δ ${fmtPct(sig.edge ?? 0)}${c.reset}`
+      : ` ${c.grey}learning the win signature…${c.reset}`,
+  );
+  right.push(
+    ` ${c.grey}rules ${Object.entries(snap.erp.rules)
+      .map(([k, v]) => `${k}:${v ? "on" : "off"}`)
+      .join(" ")}${c.reset}`,
   );
   right.push(`${c.bold} TRACKER ${c.reset}`);
   for (const t of snap.tracker.slice(0, 2))

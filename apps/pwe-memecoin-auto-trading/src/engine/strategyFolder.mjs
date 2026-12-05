@@ -1,0 +1,219 @@
+// The strategy folder: every strategy from the PWE Auto Trading desk's library, with what
+// it does here. "live" ones run in JEV; "built-in" ones are part of the engine; the rest
+// stay on the forex desk, each with the reason.
+export const FOLDER = [
+  {
+    id: "selector",
+    name: "PAKWONE Selector · best memecoin",
+    status: "live",
+    source: "Pak_won_E code in Patterns",
+    rules:
+      "Stacks the coin door (coin vs USD), the narrative door (narrative vs all memes), the market doors (USD, EUR/USD, S&P, Nasdaq, BTC, SOL) and risk; buys a top-3 pick scoring 70+ with a GR coin door. Trade ERP exits.",
+  },
+  {
+    id: "ribbon",
+    name: "Ribbon Pullback · MTF (MTTRPS)",
+    status: "live",
+    source: "PWE Auto Trading · MTTRPS [PhenLabs, MPL-2.0]",
+    rules:
+      "4x-timeframe Supertrend side, stacked EMA ribbon, pullback to fast EMA then strong close; TP1 1R half + break-even, TP2 2.4R.",
+  },
+  {
+    id: "hummingbird",
+    name: "PWE Hummingbird (with MOTB)",
+    status: "live",
+    source: "HUMMINGBIRD strategy",
+    rules:
+      "PAKWONE door GR, MOTB mid-range entry zone to zone, weighted votes from the other strategies, break-even halfway then swing trail.",
+  },
+  {
+    id: "pakwone",
+    name: "PAKWONE Code · door (PAKWONE Only)",
+    status: "live",
+    source: "Pak_won_E code in Patterns",
+    rules:
+      "Coin (front door) against the US dollar (back door): GR = long. Enters on the turn to GR; Trade ERP exits.",
+  },
+  {
+    id: "five",
+    name: "5-Minute Strategy",
+    status: "live",
+    source: "so create a 5 minute strategy",
+    rules:
+      "EMA 34 flip, EMA 34/89/200 trend, door GR; 1:2 and 1:3 targets. Scaled to 5-second bars and a 4.5-minute hold. The AIQV flip is approximated by the EMA 34 cross.",
+  },
+  {
+    id: "orb",
+    name: "Session Boxes · Opening Range Breakout",
+    status: "live",
+    source: "New Engine: lib/opening-range-engine",
+    rules:
+      "Box = first 60 s after launch or migration; buy the break above it within 3 minutes; strongest near the edge; stop mid-box, target 2 box heights.",
+  },
+  {
+    id: "erpstrat",
+    name: "PWE ERP Strategy (ERP Fast Entry)",
+    status: "live",
+    source: "PWE Auto Trading — Team Brief",
+    rules:
+      "Enters once the coin shows 60% of the winner curve's gain at 15 s and 30 s on a GR door; Trade ERP exits.",
+  },
+  {
+    id: "consensus",
+    name: "Consensus",
+    status: "live",
+    source: "Strategy Library",
+    rules:
+      "Buys when 3 or more strategies signal the same coin within 30 s. Trade ERP exits.",
+  },
+  {
+    id: "sniper",
+    name: "Migration Sniper",
+    status: "live",
+    source: "Memecoin terminal",
+    rules: "Buys within 15 s of migration on a MED-or-better coin.",
+  },
+  {
+    id: "stretch",
+    name: "Final Stretch Momentum",
+    status: "live",
+    source: "Memecoin terminal",
+    rules: "Curve 70–97%, buy/sell ratio ≥ 1.4, Fast Entry gain over 30 s.",
+  },
+  {
+    id: "follow",
+    name: "Smart Wallet Follow",
+    status: "live",
+    source: "Memecoin terminal",
+    rules: "2 or more tracked wallets bought within 60 s.",
+  },
+  {
+    id: "surge",
+    name: "Volume Surge",
+    status: "live",
+    source: "Memecoin terminal",
+    rules: "+12% in 30 s with $15K 5-min volume and $12K liquidity.",
+  },
+  {
+    id: "erp",
+    name: "Trade ERP exits",
+    status: "built-in",
+    source: "PWE Auto Trading — Team Brief",
+    rules:
+      "Early Cut, ERP Stop, Peak Exit, Trail, Time Exit and Hard Stop on every JEV trade; switches on the ERP panel.",
+  },
+  {
+    id: "jev",
+    name: "JEV · Optimizer (JEV's Idea)",
+    status: "built-in",
+    source: "PWE Auto Trading — Team Brief",
+    rules:
+      "Arms proven strategies, blocks losers every 20 closes, halts at the session loss limit.",
+  },
+  {
+    id: "provenedge",
+    name: "PWE Proven Edge",
+    status: "built-in",
+    source: "PWE Auto Trading",
+    rules:
+      "Covered by the Optimizer and the ERP Gate: strategies that keep losing are benched and lose their Hummingbird vote.",
+  },
+  {
+    id: "bubble",
+    name: "Bubble Flow",
+    status: "chart",
+    source: "Bubble PWE Flow",
+    rules:
+      "Chart overlay: volume heatmap with 3.5% fade per candle, volume bubbles coloured by close location, price ladder. Toggle it on the chart.",
+  },
+  {
+    id: "superflip",
+    name: "Super Flip",
+    status: "desk-only",
+    source: "Super Flip doc",
+    rules: "Flips a −5 pip trade into the opposite direction.",
+    reason: "Needs shorting; memecoins can only be bought on a DEX.",
+  },
+  {
+    id: "reversemirror",
+    name: "Reverse Mirror",
+    status: "desk-only",
+    source: "Super Flip doc",
+    rules: "Flips whole losing strategies.",
+    reason: "Needs shorting.",
+  },
+  {
+    id: "aio",
+    name: "AIO Toolkit (TradeIQ)",
+    status: "desk-only",
+    source: "AIO",
+    reason:
+      "Third-party script; its full rules are not in the notes. Send the script to port it.",
+  },
+  {
+    id: "amdpo3",
+    name: "AMD Po3",
+    status: "desk-only",
+    source: "Strategy Library",
+    reason:
+      "Built on forex session timing (Asia/London/New York); memecoins trade 24/7 and live minutes.",
+  },
+  {
+    id: "londonbo",
+    name: "London Breakout",
+    status: "desk-only",
+    source: "Strategy Library",
+    reason:
+      "Forex session strategy; the Session Boxes port covers the breakout idea.",
+  },
+  {
+    id: "strengthdiv",
+    name: "Strength Divergence",
+    status: "desk-only",
+    source: "Strategy Library",
+    reason:
+      "Compares currency strengths across pairs; a memecoin has one pair.",
+  },
+  {
+    id: "mtfcolor",
+    name: "MTF Color Confluence",
+    status: "desk-only",
+    source: "Strategy Library",
+    reason: "Rules not in the notes I can read.",
+  },
+  {
+    id: "whipsaw",
+    name: "Whipsaw",
+    status: "desk-only",
+    source: "Strategy Library",
+    reason: "Rules not in the notes I can read.",
+  },
+  {
+    id: "quant",
+    name: "Quant",
+    status: "desk-only",
+    source: "Strategy Library",
+    reason: "Rules not in the notes I can read.",
+  },
+  {
+    id: "bayes",
+    name: "Bayes",
+    status: "desk-only",
+    source: "Strategy Library",
+    reason: "Rules not in the notes I can read.",
+  },
+  {
+    id: "forecast",
+    name: "Forecast",
+    status: "desk-only",
+    source: "Strategy Library",
+    reason: "Rules not in the notes I can read.",
+  },
+  {
+    id: "superflipscalp",
+    name: "Scalping modes",
+    status: "desk-only",
+    source: "Strategy Library",
+    reason: "Rules not in the notes I can read.",
+  },
+];

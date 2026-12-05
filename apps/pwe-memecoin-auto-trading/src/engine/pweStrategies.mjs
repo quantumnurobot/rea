@@ -153,3 +153,108 @@ export function hummingbirdSignal(
     },
   };
 }
+
+// ---- PAKWONE Only -------------------------------------------------------------------
+// The PAKWONE Code door on its own: enter when the door turns GR (it was not GR 5 s ago).
+// Exits are left to Trade ERP.
+export function pakwoneOnlySignal(tok, now) {
+  if (pakwoneDoor(tok, now) !== "GR") return null;
+  if (pakwoneDoor(tok, now - 5) === "GR") return null; // only the turn
+  return { score: 45, why: "PAKWONE door turned GR" };
+}
+
+// ---- 5-Minute Strategy (scaled for memecoins) ---------------------------------------
+// Desk rules: at each 5-minute close, the AIQV flip, the EMA 34/89/200 trend and a clean
+// PAKWONE door must agree; 1:2 and 1:3 targets; max hold 45 minutes.
+// Memecoins move ~10x faster, so it runs on closed 5-second bars with a 4.5-minute hold.
+// The AIQV flip is not in the notes, so the flip here is the close crossing back over EMA 34.
+export function fiveMinuteSignal(tok, now) {
+  const bars = toBars(
+    tok.history.filter((h) => h.t <= now),
+    5,
+  ).slice(0, -1);
+  if (bars.length < 60) return null; // warm-up
+  const c = bars.map((b) => b.c);
+  const e34 = ema(c, 34),
+    e89 = ema(c, 89),
+    e200 = ema(c, 200);
+  const i = bars.length - 1;
+  const flip = c[i - 1] <= e34[i - 1] && c[i] > e34[i];
+  const trend = e34[i] > e89[i] && e89[i] > e200[i];
+  if (!flip || !trend || pakwoneDoor(tok, now) !== "GR") return null;
+  const a = atr(bars, 14)[i];
+  const riskPct = Math.min(15, Math.max(4, ((1.2 * a) / c[i]) * 100));
+  return {
+    score: 58,
+    why: `5-min rules on 5s bars: EMA34 flip, 34>89>200, door GR, 1R = ${riskPct.toFixed(1)}%`,
+    plan: {
+      kind: "R",
+      stopPct: -riskPct,
+      tp1Pct: riskPct * 2,
+      tp2Pct: riskPct * 3,
+      maxHoldSec: 270,
+    },
+  };
+}
+
+// ---- Session Boxes / Opening Range Breakout ---------------------------------------------
+// Desk rules: the opening range box is the high and low of a session's first 15 minutes;
+// a break above the high is long; strongest near the box edge (retest); 3-hour window.
+// A memecoin's "sessions" are its launch and its migration, so the box is the first
+// 60 s of each, and the window is 3 minutes.
+export function sessionBoxSignal(tok, now) {
+  const opens = [tok.createdAt];
+  if (tok.migratedAt != null) opens.push(tok.migratedAt);
+  for (const open of opens.reverse()) {
+    const boxEnd = open + 60;
+    if (now <= boxEnd || now > open + 240) continue;
+    const box = tok.history.filter((h) => h.t >= open && h.t <= boxEnd);
+    if (box.length < 30) continue;
+    const hi = Math.max(...box.map((h) => h.price));
+    const lo = Math.min(...box.map((h) => h.price));
+    const prev =
+      tok.history.filter((h) => h.t < now).at(-1)?.price ?? tok.priceUsd;
+    if (!(prev <= hi && tok.priceUsd > hi)) continue; // fresh break above the box
+    const height = (hi - lo) / hi;
+    if (height <= 0) continue;
+    const ext = (tok.priceUsd / hi - 1) / height; // how far past the edge
+    const strength = Math.max(50, 90 - ext * 100);
+    return {
+      score: strength * 0.7,
+      why: `${open === tok.createdAt ? "launch" : "migration"} box break, strength ${strength.toFixed(0)}%`,
+      plan: {
+        kind: "swing",
+        stopPct: ((lo + hi) / 2 / tok.priceUsd - 1) * 100,
+        targetPct: height * 200,
+        beAtPct: height * 100,
+        trailTf: 5,
+        maxHoldSec: 300,
+      },
+    };
+  }
+  return null;
+}
+
+// ---- PWE ERP Strategy ---------------------------------------------------------------------
+// The ERP entry rule (Fast Entry): fire once the coin already shows 60% of the winner
+// curve's gain, on a GR door. Exits are Trade ERP's.
+export function erpStrategySignal(tok, now, erp) {
+  if (pakwoneDoor(tok, now) !== "GR") return null;
+  const p = (sec) => {
+    let v = tok.history[0]?.price ?? tok.priceUsd;
+    for (const h of tok.history) {
+      if (h.t <= now - sec) v = h.price;
+      else break;
+    }
+    return v;
+  };
+  const g15 = (tok.priceUsd / p(15) - 1) * 100;
+  const g30 = (tok.priceUsd / p(30) - 1) * 100;
+  const need15 = Math.max(2, 0.6 * erp.winnerAt(15));
+  const need30 = Math.max(3, 0.6 * erp.winnerAt(30));
+  if (g15 < need15 || g30 < need30) return null;
+  return {
+    score: 50 + g15,
+    why: `ERP fast entry: +${g15.toFixed(1)}%/15s ≥ 60% of winner curve (${need15.toFixed(1)}%)`,
+  };
+}

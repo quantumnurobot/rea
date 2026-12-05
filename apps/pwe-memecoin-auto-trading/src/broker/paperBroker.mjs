@@ -8,8 +8,13 @@ export class PaperBroker {
     feePct = 1,
     priorityFeeSol = 0.001,
     solUsd = 150,
+    name = "Main",
+    createdAt = 0,
   } = {}) {
     this.mode = "PAPER";
+    this.name = name;
+    this.createdAt = createdAt;
+    this.journal = []; // every paper action, in order
     this.startSol = startSol;
     this.cash = startSol;
     this.feePct = feePct;
@@ -19,6 +24,17 @@ export class PaperBroker {
     this.closed = []; // closed trades
     this.orders = []; // limit + sniper orders
     this.orderSeq = 0;
+  }
+
+  /** Record one paper action in the account's journal. */
+  log(t, type, f) {
+    this.journal.push({
+      n: this.journal.length + 1,
+      t,
+      type,
+      ...f,
+      cashSol: round(this.cash, 6),
+    });
   }
 
   fee(amountSol) {
@@ -35,20 +51,28 @@ export class PaperBroker {
     tp = null,
     sl = null,
   }) {
-    if (!token || token.priceUsd <= 0) return { ok: false, error: "no price" };
-    if (token.rugged) return { ok: false, error: "token is rugged" };
-    if (amountSol <= 0) return { ok: false, error: "amount must be > 0" };
+    const reject = (error) => {
+      this.log(now, "REJECTED", {
+        tokenId: token?.id,
+        symbol: token?.symbol,
+        strategy,
+        reason: error,
+        amountSol,
+      });
+      return { ok: false, error };
+    };
+    if (!token || token.priceUsd <= 0) return reject("no price");
+    if (token.rugged) return reject("token is rugged");
+    if (amountSol <= 0) return reject("amount must be > 0");
     const fee = this.fee(amountSol);
     if (amountSol + fee > this.cash + 1e-9)
-      return { ok: false, error: "insufficient paper SOL" };
+      return reject("insufficient paper SOL");
     const usd = amountSol * this.solUsd;
     const impact = impactPct(usd, token.liquidityUsd);
-    if (impact > slippagePct) {
-      return {
-        ok: false,
-        error: `price impact ${impact.toFixed(1)}% exceeds slippage ${slippagePct}%`,
-      };
-    }
+    if (impact > slippagePct)
+      return reject(
+        `price impact ${impact.toFixed(1)}% exceeds slippage ${slippagePct}%`,
+      );
     const fillPrice = token.priceUsd * (1 + impact / 200);
     const qty = usd / fillPrice;
     this.cash = round(this.cash - amountSol - fee, 9);
@@ -80,6 +104,17 @@ export class PaperBroker {
     }
     if (tp != null) pos.tp = tp;
     if (sl != null) pos.sl = sl;
+    this.log(now, "BUY", {
+      tokenId: token.id,
+      symbol: token.symbol,
+      strategy,
+      reason,
+      amountSol,
+      qty,
+      price: fillPrice,
+      feeSol: fee,
+      impactPct: round(impact, 3),
+    });
     return {
       ok: true,
       side: "buy",
@@ -127,6 +162,18 @@ export class PaperBroker {
       pos.costSol -= basis;
     }
     this.closed.push(trade);
+    this.log(now, f >= 0.9999 ? "SELL" : "SELL PART", {
+      tokenId: pos.tokenId,
+      symbol: pos.symbol,
+      strategy: pos.strategy,
+      reason,
+      amountSol: round(proceedsSol, 6),
+      qty,
+      price: fillPrice,
+      feeSol: fee,
+      pnlSol: trade.pnlSol,
+      pnlPct: trade.pnlPct,
+    });
     return { ok: true, side: "sell", trade, fillPrice, fee, impact };
   }
 
@@ -182,6 +229,12 @@ export class PaperBroker {
       status: "open",
     };
     this.orders.push(o);
+    this.log(this.clock?.() ?? 0, "ORDER", {
+      orderId: o.id,
+      tokenId,
+      reason: `limit ${side} @ ${triggerPrice}`,
+      amountSol,
+    });
     return o;
   }
 
@@ -196,12 +249,25 @@ export class PaperBroker {
       status: "open",
     };
     this.orders.push(o);
+    this.log(this.clock?.() ?? 0, "ORDER", {
+      orderId: o.id,
+      tokenId,
+      reason: `migration sniper ${side}`,
+      amountSol,
+    });
     return o;
   }
 
   cancel(id) {
     const o = this.orders.find((x) => x.id === id && x.status === "open");
-    if (o) o.status = "cancelled";
+    if (o) {
+      o.status = "cancelled";
+      this.log(this.clock?.() ?? 0, "CANCEL", {
+        orderId: o.id,
+        tokenId: o.tokenId,
+        reason: `${o.kind} order cancelled`,
+      });
+    }
     return Boolean(o);
   }
 

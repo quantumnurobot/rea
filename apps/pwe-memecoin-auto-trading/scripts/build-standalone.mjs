@@ -9,12 +9,15 @@ const MODULES = [
   "src/config.mjs",
   "src/util.mjs",
   "src/market/token.mjs",
-  "src/market/simFeed.mjs",
+  "src/market/macro.mjs",
   "src/engine/memeScout.mjs",
   "src/broker/paperBroker.mjs",
   "src/engine/tradeErp.mjs",
   "src/engine/bars.mjs",
   "src/engine/pweStrategies.mjs",
+  "src/engine/strategyFolder.mjs",
+  "src/engine/pakwoneCode.mjs",
+  "src/market/simFeed.mjs",
   "src/engine/jev.mjs",
   "src/desk.mjs",
 ];
@@ -44,6 +47,10 @@ const actions = {
   preset: (a) => desk.setPreset(a.index),
   strategy: (a) => desk.jev.toggle(a.id),
   optimize: () => desk.jev.maybeOptimize(desk.broker.closed.filter((t) => t.managed), true),
+  erpRule: (a) => desk.erpRule(a.rule),
+  armBest: () => desk.armBest(),
+  newAccount: (a) => desk.newAccount(a),
+  switchAccount: (a) => desk.switchAccount(a.name),
   pause: () => (paused = !paused),
   speed: () => (speed = speed >= 16 ? 1 : speed * 2),
 };
@@ -56,9 +63,11 @@ const push = () => {
   if (pa) pa.textContent = paused ? 'Resume' : 'Pause';
 };
 window.PWE_LOCAL = {
-  act: (a) => { actions[a.type]?.(a); push(); },
+  act: (a) => { const r = actions[a.type]?.(a); push(); return r; },
   subscribe: (fn) => { drawFn = fn; push(); },
-  tape: (id) => desk.tapeGet(id),
+  tape: (id) => desk.chartData(id),
+  search: (q) => desk.search(q),
+  csv: () => desk.journalCsv(),
 };
 document.addEventListener('DOMContentLoaded', () => {
   const opt = document.getElementById('opt');

@@ -2,7 +2,14 @@
 // and enforces the desk's risk caps. All orders it makes go to the paper broker.
 import { gradeRank } from "../config.mjs";
 import { changePct } from "../util.mjs";
-import { ribbonSignal, hummingbirdSignal } from "./pweStrategies.mjs";
+import {
+  ribbonSignal,
+  hummingbirdSignal,
+  pakwoneOnlySignal,
+  fiveMinuteSignal,
+  sessionBoxSignal,
+  erpStrategySignal,
+} from "./pweStrategies.mjs";
 
 export const STRATEGIES = [
   {
@@ -65,9 +72,46 @@ export const STRATEGIES = [
   },
 ];
 
+STRATEGIES.push(
+  {
+    id: "selector",
+    name: "PAKWONE Selector",
+    signal(tok, ctx) {
+      const p = ctx.selector.get(tok.id);
+      if (!p || p.rank > 3 || p.score < 70 || p.coinDoor !== "GR") return null;
+      return {
+        score: 40 + p.score / 2,
+        why: `PAKWONE pick #${p.rank} (${p.score}): ${p.why}`,
+      };
+    },
+  },
+  {
+    id: "pakwone",
+    name: "PAKWONE Only",
+    signal: (tok, ctx) => pakwoneOnlySignal(tok, ctx.now),
+  },
+  {
+    id: "five",
+    name: "5-Minute Strategy",
+    signal: (tok, ctx) => fiveMinuteSignal(tok, ctx.now),
+  },
+  {
+    id: "orb",
+    name: "Session Boxes · ORB",
+    signal: (tok, ctx) => sessionBoxSignal(tok, ctx.now),
+  },
+  {
+    id: "erpstrat",
+    name: "PWE ERP Strategy",
+    signal: (tok, ctx) => erpStrategySignal(tok, ctx.now, ctx.erp),
+  },
+);
+
 /** PWE HUMMINGBIRD: a confirmation strategy that needs the others to vote. */
 export const HUMMINGBIRD = { id: "hummingbird", name: "PWE Hummingbird" };
-export const ALL_STRATEGIES = [...STRATEGIES, HUMMINGBIRD];
+/** Consensus: 3 or more strategies on the same coin within 30 s. */
+export const CONSENSUS = { id: "consensus", name: "Consensus" };
+export const ALL_STRATEGIES = [...STRATEGIES, HUMMINGBIRD, CONSENSUS];
 
 export class Jev {
   constructor(cfg, { announce = () => {} } = {}) {
@@ -93,7 +137,15 @@ export class Jev {
   }
 
   /** Candidate buys for this tick, best first, already filtered by every cap. */
-  decide({ tokens, broker, scout, erp, now, sessionStartEquity }) {
+  decide({
+    tokens,
+    broker,
+    scout,
+    erp,
+    now,
+    sessionStartEquity,
+    selector = [],
+  }) {
     const a = this.cfg;
     if (!a.enabled) return [];
     if (
@@ -115,6 +167,8 @@ export class Jev {
       now,
       fastEntryMin: erp.fastEntryMinPct(),
       ribbonMode: this.ribbonMode,
+      erp,
+      selector: new Map(selector.map((p) => [p.id, p])),
     };
     const picks = [];
     for (const tok of tokens.values()) {
@@ -130,7 +184,11 @@ export class Jev {
         let rv = this.recentVotes.get(tok.id);
         if (!rv) this.recentVotes.set(tok.id, (rv = new Map()));
         rv.set(s.id, now);
-        if (!this.armed.has(s.id) || this.traded.has(`${s.id}:${tok.id}`))
+        if (
+          !this.armed.has(s.id) ||
+          erp.gateBlocks(s.id) ||
+          this.traded.has(`${s.id}:${tok.id}`)
+        )
           continue;
         picks.push({ token: tok, strategy: s, risk, ...sig });
       }
@@ -140,7 +198,20 @@ export class Jev {
         const w = this.voteWeight(id);
         if (w > 0) votes.push({ id, name: this.strategyName(id), weight: w });
       }
-      if (this.armed.has("hummingbird")) {
+      if (
+        this.armed.has("consensus") &&
+        !erp.gateBlocks("consensus") &&
+        votes.length >= 3 &&
+        !this.traded.has(`consensus:${tok.id}`)
+      )
+        picks.push({
+          token: tok,
+          strategy: CONSENSUS,
+          risk,
+          score: 50 + votes.length * 8,
+          why: `${votes.length} strategies agree: ${votes.map((v) => v.name).join(", ")}`,
+        });
+      if (this.armed.has("hummingbird") && !erp.gateBlocks("hummingbird")) {
         const sig = hummingbirdSignal(tok, now, {
           style: this.hbStyle,
           confirm: this.hbConfirm,

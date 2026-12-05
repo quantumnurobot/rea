@@ -2,6 +2,8 @@
 // rugs, fades and runners, plus a set of "smart" wallets that buy into tokens.
 import { rng, round } from "../util.mjs";
 import { makeToken, recordPrice } from "./token.mjs";
+import { MacroSim } from "./macro.mjs";
+import { narrativeOf, NARRATIVES } from "../engine/pakwoneCode.mjs";
 
 const SUPPLY = 1e9;
 const LAUNCH_MCAP = [4500, 6500];
@@ -75,6 +77,12 @@ export class SimFeed {
     this.tokens = new Map();
     this.hidden = new Map(); // id -> fate params, never shown to strategies
     this.wallets = SMART_WALLETS.slice();
+    // cross-market context and narrative heat, separate random streams
+    this.macro = new MacroSim(seed);
+    this.nr = rng(seed * 13 + 5);
+    this.heat = Object.fromEntries(
+      [...NARRATIVES.map(([n]) => n), "Other"].map((n) => [n, 0]),
+    );
   }
 
   now() {
@@ -132,6 +140,7 @@ export class SimFeed {
       postMu: fate === "mega" ? r.range(0.002, 0.005) : r.range(-0.004, 0.0015),
       smartBias: { rug: 0.15, fade: 0.25, runner: 0.7, mega: 0.9 }[fate],
     };
+    h.narrative = narrativeOf(tok);
     this.hidden.set(id, h);
     return { type: "launch", tokenId: id, symbol, t: this.t };
   }
@@ -141,6 +150,9 @@ export class SimFeed {
     const events = [];
     for (let s = 0; s < dt; s++) {
       this.t += 1;
+      this.macro.step(this.t);
+      for (const n of Object.keys(this.heat))
+        this.heat[n] = 0.997 * this.heat[n] + 0.05 * this.nr.normal();
       if (this.r.chance(1 / this.launchEverySec)) events.push(this.launch());
       for (const tok of this.tokens.values()) events.push(...this.step(tok));
     }
@@ -170,6 +182,11 @@ export class SimFeed {
     else if (age >= h.fadeAt) mu = -0.007;
     else mu = h.mu;
     let ret = mu + h.vol * r.normal();
+    if (!tok.rugged) {
+      // memes feel the wider market's risk mood and their narrative's heat
+      const heat = Math.max(-1.5, Math.min(1.5, this.heat[h.narrative] ?? 0));
+      ret += 0.0015 * this.macro.riskTilt() + 0.002 * heat;
+    }
     if (!tok.rugged && r.chance(h.dumpP)) ret += Math.log(r.range(0.6, 0.88)); // a holder dumps
     const prev = tok.priceUsd;
     tok.priceUsd = Math.max(prev * Math.exp(ret), 1e-12);
@@ -252,6 +269,10 @@ export class SimFeed {
       ev.push({ type: "dead", tokenId: tok.id, symbol: tok.symbol, t: this.t });
     }
     return ev;
+  }
+
+  macroSnapshot() {
+    return this.macro.snapshot();
   }
 
   /** Forget dead tokens the app no longer needs. */

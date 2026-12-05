@@ -353,6 +353,275 @@
         place-items: center;
         color: var(--muted);
       }
+      .search {
+        position: relative;
+        flex: 1 1 260px;
+        max-width: 420px;
+      }
+      .search input {
+        width: 100%;
+        font: inherit;
+        font-size: 16px;
+        color: var(--text);
+        background: #1b2029;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 8px 12px;
+        min-height: 40px;
+      }
+      .search input:focus {
+        outline: 2px solid var(--cyan);
+        outline-offset: 1px;
+      }
+      .qres {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: calc(100% + 6px);
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        max-height: 60vh;
+        overflow: auto;
+        z-index: 5;
+        box-shadow: 0 12px 30px #0009;
+      }
+      .qrow {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 8px;
+        align-items: center;
+        padding: 8px 10px;
+        border-bottom: 1px solid #1a1f27;
+      }
+      #folder {
+        padding: 4px 10px 12px;
+      }
+      .fcards {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+        gap: 8px;
+      }
+      .fcard {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 10px;
+        display: grid;
+        gap: 6px;
+        background: #0f1216;
+      }
+      .fcard.live {
+        border-color: #1e4d63;
+      }
+      .fcard.desk-only {
+        opacity: 0.75;
+      }
+      .fhead,
+      .ffoot {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      .fcard .meta {
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .tabs {
+        display: flex;
+        gap: 4px;
+        padding: 8px 10px 0;
+        overflow-x: auto;
+        border-bottom: 1px solid var(--line);
+      }
+      .tabs a {
+        flex: none;
+        color: var(--muted);
+        text-decoration: none;
+        padding: 9px 14px;
+        border: 1px solid transparent;
+        border-bottom: 0;
+        border-radius: 8px 8px 0 0;
+        min-height: 40px;
+      }
+      .tabs a.on {
+        color: var(--text);
+        background: var(--panel);
+        border-color: var(--line);
+      }
+      .tabs a:focus-visible {
+        outline: 2px solid var(--cyan);
+      }
+      body[data-tab="terminal"] main > section:not([data-tabs~="terminal"]),
+      body[data-tab="live-chart"] main > section:not([data-tabs~="live-chart"]),
+      body[data-tab="pakwone"] main > section:not([data-tabs~="pakwone"]),
+      body[data-tab="erp"] main > section:not([data-tabs~="erp"]),
+      body[data-tab="folder"] main > section:not([data-tabs~="folder"]),
+      body[data-tab="accounts"] main > section:not([data-tabs~="accounts"]) {
+        display: none;
+      }
+      body[data-tab="live-chart"] #c-wrap {
+        height: 66vh;
+        min-height: 380px;
+      }
+      body[data-tab="live-chart"] main > section.wide {
+        grid-column: 1 / -1;
+      }
+      .lbar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        align-items: center;
+        padding: 10px 12px;
+      }
+      .lsym {
+        font-size: 20px;
+      }
+      .lprice {
+        font-size: 24px;
+        font-weight: 700;
+      }
+      .lbtns {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-left: auto;
+      }
+      .pgrid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      }
+      .pgrid > div + div {
+        border-left: 1px solid var(--line);
+      }
+      .agrid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        padding: 10px;
+      }
+      .anew {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        margin-top: 12px;
+      }
+      .anew input {
+        font: inherit;
+        font-size: 16px;
+        color: var(--text);
+        background: #1b2029;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 6px 10px;
+        min-height: 40px;
+        width: 180px;
+      }
+      .anew input[type="number"] {
+        width: 110px;
+      }
+      .sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+      }
+      .tlist.jlist {
+        max-height: 70vh;
+      }
+      #p-timeline {
+        max-height: none;
+      }
+      #p-timeline div {
+        padding: 4px 0;
+        border-bottom: 1px solid #1a1f27;
+      }
+      @media (max-width: 1100px) {
+        .pgrid {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .pgrid > div + div {
+          border-left: 0;
+          border-top: 1px solid var(--line);
+        }
+      }
+      .sw {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        color: var(--text);
+        cursor: pointer;
+        padding: 4px 6px;
+        min-height: 30px;
+      }
+      .sw input {
+        position: absolute;
+        opacity: 0;
+        width: 1px;
+        height: 1px;
+      }
+      .sw span {
+        width: 30px;
+        height: 16px;
+        border-radius: 999px;
+        background: #2a303b;
+        position: relative;
+        flex: none;
+        transition: background 0.15s;
+      }
+      .sw span::after {
+        content: "";
+        position: absolute;
+        top: 2px;
+        left: 2px;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: #c9d0dc;
+        transition: transform 0.15s;
+      }
+      .sw input:checked + span {
+        background: var(--green);
+      }
+      .sw input:checked + span::after {
+        transform: translateX(14px);
+      }
+      .sw input:focus-visible + span {
+        outline: 2px solid var(--cyan);
+        outline-offset: 2px;
+      }
+      .sw.master input:checked + span {
+        background: var(--orange);
+      }
+      .sw.off {
+        opacity: 0.45;
+      }
+      .dtools {
+        gap: 4px;
+      }
+      .dtools button {
+        padding: 3px 8px;
+        min-height: 28px;
+        font-size: 12px;
+      }
+      .dtools input {
+        font: inherit;
+        font-size: 12px;
+        color: var(--text);
+        background: #1b2029;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 4px 6px;
+        width: 90px;
+        min-height: 28px;
+      }
+      #chart {
+        cursor: crosshair;
+        touch-action: none;
+      }
       #c-tip {
         position: absolute;
         pointer-events: none;
@@ -386,7 +655,7 @@
       }
       @media (max-width: 900px) {
         .cgrid {
-          grid-template-columns: 1fr;
+          grid-template-columns: minmax(0, 1fr);
         }
         .cgrid > div + div {
           border-left: 0;
@@ -394,6 +663,82 @@
         }
         .cwrap {
           height: 320px;
+        }
+      }
+      /* wide tables scroll inside their panel instead of widening the page */
+      section,
+      .egrid > div {
+        overflow-x: auto;
+      }
+      /* Trade ERP panel */
+      .egrid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, 1fr);
+      }
+      .egrid > div + div {
+        border-left: 1px solid var(--line);
+      }
+      .ewrap {
+        height: 360px;
+      }
+      .twrap {
+        height: 170px;
+      }
+      .elegend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px;
+        padding: 6px 10px 10px;
+        font-size: 12px;
+      }
+      .esub {
+        padding: 8px 10px 4px;
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        color: var(--muted);
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        align-items: center;
+      }
+      #e-race {
+        max-height: 120px;
+      }
+      #e-strats tr {
+        cursor: pointer;
+      }
+      #e-strats tr.probe {
+        background: #241d33;
+      }
+      .tlist {
+        max-height: 190px;
+        overflow: auto;
+      }
+      .rule {
+        border-radius: 6px;
+      }
+      .rule.on {
+        border-color: var(--green);
+        color: var(--green);
+      }
+      .rule.lock {
+        border-color: var(--red);
+        color: var(--red);
+        cursor: default;
+      }
+      .tag {
+        font-size: 11px;
+        padding: 1px 6px;
+        border-radius: 4px;
+        border: 1px solid var(--line);
+      }
+      @media (max-width: 1100px) {
+        .egrid {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .egrid > div + div {
+          border-left: 0;
+          border-top: 1px solid var(--line);
         }
       }
       @media (max-width: 600px) {
@@ -406,7 +751,7 @@
       }
       @media (max-width: 900px) {
         main {
-          grid-template-columns: 1fr;
+          grid-template-columns: minmax(0, 1fr);
         }
         .wide {
           grid-column: span 1;
@@ -424,6 +769,16 @@
           PWE MEMECOIN AUTO TRADING <small>Pak Won E</small>
         </div>
       </div>
+      <div class="search">
+        <input
+          id="q"
+          type="search"
+          placeholder="Search meme coins: name, symbol or address"
+          aria-label="Search meme coins"
+          autocomplete="off"
+        />
+        <div id="q-res" class="qres" hidden></div>
+      </div>
       <span class="pill paper">PAPER</span>
       <span class="pill">feed <b id="feed">—</b></span>
       <span class="pill">equity <b id="equity">—</b></span>
@@ -434,20 +789,158 @@
       <button id="pause" type="button">Pause</button>
       <button id="opt" type="button">Run Optimizer</button>
     </header>
+    <nav class="tabs" id="tabs" aria-label="Views"></nav>
     <main>
-      <section>
+      <section data-tabs="terminal">
         <h2><span>NEW PAIRS</span><span id="n-new"></span></h2>
         <div class="rows" id="newPairs"></div>
       </section>
-      <section>
+      <section data-tabs="terminal">
         <h2><span>FINAL STRETCH</span><span id="n-final"></span></h2>
         <div class="rows" id="finalStretch"></div>
       </section>
-      <section>
+      <section data-tabs="terminal">
         <h2><span>MIGRATED</span><span id="n-mig"></span></h2>
         <div class="rows" id="migrated"></div>
       </section>
-      <section class="full">
+      <section class="full" data-tabs="live-chart" id="live-bar">
+        <div class="lbar">
+          <div>
+            <div class="lsym">
+              <b id="l-sym">—</b> <span id="l-grade"></span>
+            </div>
+            <div class="meta" id="l-meta"></div>
+          </div>
+          <div class="lprice" id="l-price">—</div>
+          <div id="l-pos" class="meta"></div>
+          <div class="lbtns">
+            <button type="button" data-live="buy0" class="buy">Buy P1</button>
+            <button type="button" data-live="buy1" class="buy">Buy P2</button>
+            <button type="button" data-live="buy2" class="buy">Buy P3</button>
+            <button type="button" data-live="sell" class="sell">Sell</button>
+            <button type="button" data-live="half" class="sell">Sell ½</button>
+            <button type="button" data-live="snipe">Snipe migration</button>
+            <button type="button" data-live="top">Chart PAKWONE #1</button>
+          </div>
+        </div>
+      </section>
+      <section class="full" data-tabs="pakwone" id="pakwone-sec">
+        <h2>
+          <span>PAKWONE CODE · WHERE MEMECOINS STAND</span
+          ><span id="p-regime"></span>
+        </h2>
+        <div class="pgrid">
+          <div>
+            <div class="esub">
+              MARKET DOORS · FRONT VS BACK, G = STRONG, R = WEAK
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th>Market</th>
+                  <th>Price</th>
+                  <th>1m</th>
+                  <th>5m</th>
+                  <th>Door</th>
+                  <th>Memes vs it (5m)</th>
+                </tr>
+              </thead>
+              <tbody id="p-markets"></tbody>
+            </table>
+            <div class="esub">NARRATIVES · IMPORTANCE IN THE MEME MARKET</div>
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Narrative</th>
+                  <th>Coins</th>
+                  <th>Vol share</th>
+                  <th>5m</th>
+                  <th>Door</th>
+                  <th>Leader</th>
+                </tr>
+              </thead>
+              <tbody id="p-narr"></tbody>
+            </table>
+          </div>
+          <div>
+            <div class="esub">BEST MEMECOINS NOW · PAKWONE SELECTOR</div>
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Coin</th>
+                  <th>Doors</th>
+                  <th>Risk</th>
+                  <th>Score</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="p-picks"></tbody>
+            </table>
+            <div class="esub">
+              PREDICTIVE TIMELINE · WHEN TO BUY, WHEN TO CASH OUT
+            </div>
+            <div id="p-timeline" class="log"></div>
+          </div>
+        </div>
+      </section>
+      <section class="full" data-tabs="accounts" id="acct-sec">
+        <h2><span>PAPER ACCOUNTS</span><span id="a-active"></span></h2>
+        <div class="agrid">
+          <div>
+            <div id="a-list" class="fcards"></div>
+            <form id="a-new" class="anew">
+              <label for="a-name">New paper account</label>
+              <input
+                id="a-name"
+                placeholder="Account name"
+                maxlength="32"
+                required
+              />
+              <label for="a-sol" class="sr">Starting SOL</label>
+              <input
+                id="a-sol"
+                type="number"
+                min="0.1"
+                max="100000"
+                step="0.1"
+                value="10"
+              />
+              <span class="meta">SOL</span>
+              <button type="submit" class="on">Create account</button>
+              <span id="a-msg" class="meta"></span>
+            </form>
+          </div>
+        </div>
+        <div class="esub">
+          JOURNAL · EVERY PAPER ACTION IN THIS ACCOUNT
+          <span
+            ><button type="button" id="a-copy">Copy CSV</button>
+            <a id="a-dl" href="/api/journal.csv">Download CSV</a></span
+          >
+        </div>
+        <div class="tlist jlist">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Time</th>
+                <th>Type</th>
+                <th>Coin</th>
+                <th>Strategy · reason</th>
+                <th>SOL</th>
+                <th>Price</th>
+                <th>Fee</th>
+                <th>PnL</th>
+                <th>Cash after</th>
+              </tr>
+            </thead>
+            <tbody id="a-journal"></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="full" id="chart-sec" data-tabs="terminal live-chart">
         <h2>
           <span>EXECUTION CHART · <b id="c-sym">—</b></span
           ><span id="c-meta"></span>
@@ -461,6 +954,8 @@
           <label for="c-pick" style="color: var(--muted)">Recording</label>
           <select id="c-pick"></select>
         </div>
+        <div class="cbar dtools" id="d-tools"></div>
+        <div class="cbar dtools" id="d-ind"></div>
         <div class="cwrap" id="c-wrap">
           <canvas id="chart"></canvas>
           <div class="mark" aria-hidden="true"></div>
@@ -500,7 +995,75 @@
           </div>
         </div>
       </section>
-      <section class="wide">
+      <section class="full" id="erp-sec" data-tabs="erp">
+        <h2>
+          <span
+            >TRADE ERP · WIN SIGNATURE
+            <b
+              id="e-sum"
+              style="color: var(--text); font-weight: 500"
+            ></b></span
+          ><span id="e-fired"></span>
+        </h2>
+        <div class="cbar" id="e-rules"></div>
+        <div class="egrid">
+          <div>
+            <div class="cwrap ewrap" id="e-wrap">
+              <canvas id="e-chart"></canvas>
+              <div class="empty" id="e-empty">
+                Learning: the signature appears after the first few closed auto
+                trades.
+              </div>
+            </div>
+            <div class="elegend">
+              <span class="pos">— winners</span><span class="neg">— losers</span
+              ><span style="color: var(--yellow)">— all trades</span
+              ><span style="color: var(--cyan)">··· live trades</span
+              ><span style="color: var(--violet)">— probed strategy</span>
+            </div>
+          </div>
+          <div>
+            <div class="esub">LIVE RACE · WHICH OPEN TRADE DOMINATES</div>
+            <div id="e-race" class="log"></div>
+            <div class="esub">
+              STRATEGY SIGNATURES · CLICK TO PROBE
+              <span id="e-best"></span>
+            </div>
+            <table>
+              <tbody id="e-strats"></tbody>
+            </table>
+          </div>
+          <div>
+            <div class="esub">AUTO STRATEGY FIRING · TIMELINE</div>
+            <div class="cwrap twrap" id="t-wrap">
+              <canvas id="t-chart"></canvas>
+            </div>
+            <div class="tlist">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Fired</th>
+                    <th>Trade · strategy</th>
+                    <th>Closed</th>
+                    <th>Held</th>
+                    <th>Result</th>
+                  </tr>
+                </thead>
+                <tbody id="t-rows"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section class="full" data-tabs="folder">
+        <h2>
+          <span
+            >STRATEGY FOLDER · PWE AUTO TRADING STRATEGIES ON MEMECOINS</span
+          >
+        </h2>
+        <div id="folder"></div>
+      </section>
+      <section class="wide" data-tabs="terminal live-chart">
         <h2><span>POSITIONS</span><span id="n-pos"></span></h2>
         <table>
           <thead>
@@ -522,7 +1085,7 @@
           <tbody id="orders"></tbody>
         </table>
       </section>
-      <section>
+      <section data-tabs="terminal">
         <h2><span>JEV · STRATEGIES</span></h2>
         <table>
           <thead>
@@ -536,16 +1099,14 @@
           </thead>
           <tbody id="strategies"></tbody>
         </table>
-        <h2><span>TRADE ERP</span></h2>
-        <div class="log" id="erp"></div>
         <h2><span>WALLET TRACKER</span></h2>
         <div class="log" id="tracker"></div>
       </section>
-      <section class="wide">
+      <section class="wide" data-tabs="terminal">
         <h2><span>EUGENIUS</span></h2>
         <div class="log" id="log"></div>
       </section>
-      <section>
+      <section data-tabs="terminal">
         <h2><span>RECENT CLOSES</span></h2>
         <table>
           <tbody id="closed"></tbody>
@@ -589,11 +1150,12 @@
       const local = window.PWE_LOCAL;
       async function act(body) {
         if (local) return local.act(body);
-        await fetch("/api/action", {
+        const r = await fetch("/api/action", {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify(body),
         });
+        return (await r.json()).result;
       }
       // Panels redraw every second, so act on pointerdown (a redraw between press and
       // release would swallow a click); keyboard presses still arrive as clicks.
@@ -602,7 +1164,9 @@
         if (!b) return;
         if (e.type === "pointerdown" && e.button !== 0) return;
         if (e.type === "click" && e.detail !== 0) return;
-        act(JSON.parse(b.dataset.a));
+        const a = JSON.parse(b.dataset.a);
+        if (a.type === "chart") return openChart(a.tokenId);
+        act(a);
       };
       document.addEventListener("pointerdown", onAction);
       document.addEventListener("click", onAction);
@@ -615,7 +1179,7 @@
         return `<div class="tok"><div><span class="sym">${esc(t.symbol)}</span> ${t.held ? '<span class="held">● held</span>' : ""} <span class="grade ${t.grade}">${t.grade}</span> ${t.smart ? `<span class="k-tracker">★${t.smart}</span>` : ""}
   <div class="meta">${age(t.ageSec)} · mcap ${usd(t.mcapUsd)} · liq ${usd(t.liquidityUsd)} · vol ${usd(t.volume5mUsd)} · ${t.buys5m}/${t.sells5m} · ${pct(t.change1m)} 1m${migrated ? "" : ` · curve ${t.curvePct.toFixed(0)}%`}</div>
   ${t.flags.length ? `<div class="meta">${esc(t.flags.join(" · "))}</div>` : ""}</div>
-  <div>${btn("Buy", { type: "buy", tokenId: t.id }, "buy")} ${migrated ? "" : btn("Snipe", { type: "sniper", tokenId: t.id })}</div></div>`;
+  <div>${btn("Buy", { type: "buy", tokenId: t.id }, "buy")} ${migrated ? "" : btn("Snipe", { type: "sniper", tokenId: t.id })} ${btn("Chart", { type: "chart", tokenId: t.id })}</div></div>`;
       }
       // ---- execution chart: candles from recorded 1-second ticks + every fill ----
       const TFS = [
@@ -706,14 +1270,22 @@
       async function chartUpdate(s) {
         lastSnap = s;
         const list = s.tape || [];
-        if (cs.follow || !cs.sel || !list.some((r) => r.tokenId === cs.sel))
+        if (
+          cs.follow ||
+          !cs.sel ||
+          (!list.some((r) => r.tokenId === cs.sel) && cs.sel !== cs.pinned)
+        )
           cs.sel = list[0]?.tokenId ?? null;
-        const pickHtml = list
-          .map(
-            (r) =>
-              `<option value="${esc(r.tokenId)}"${r.tokenId === cs.sel ? " selected" : ""}>${esc(r.symbol)} · ${esc(r.strategy)}${r.open ? " · open" : ""}</option>`,
-          )
-          .join("");
+        const pickHtml =
+          list
+            .map(
+              (r) =>
+                `<option value="${esc(r.tokenId)}"${r.tokenId === cs.sel ? " selected" : ""}>${esc(r.symbol)} · ${esc(r.strategy)}${r.open ? " · open" : ""}</option>`,
+            )
+            .join("") +
+          (cs.sel && !list.some((r) => r.tokenId === cs.sel)
+            ? `<option value="${esc(cs.sel)}" selected>${esc(cs.rec?.symbol ?? cs.sel)} · watching</option>`
+            : "");
         setHtml($("c-pick"), pickHtml, true);
         const listHtml =
           list
@@ -731,7 +1303,7 @@
         $("c-sym").textContent = rec ? rec.symbol : "—";
         $("c-empty").style.display = rec ? "none" : "grid";
         $("c-meta").textContent = rec
-          ? `${rec.ticks.length} s recorded · ${clock(rec.ticks[0]?.t ?? 0)}–${clock(rec.ticks.at(-1)?.t ?? 0)} session time`
+          ? `${rec.watchOnly ? "watching, no trades yet · " : ""}${rec.ticks.length} s recorded · ${clock(rec.ticks[0]?.t ?? 0)}–${clock(rec.ticks.at(-1)?.t ?? 0)} session time`
           : "";
         $("c-fills").innerHTML = rec
           ? rec.fills
@@ -765,8 +1337,9 @@
           plotW = W - padR - 8;
         const volH = Math.round((H - padB - top) * 0.16);
         const priceH = H - padB - top - volH - 8;
-        const cw = Math.max(3, Math.min(16, plotW / Math.max(all.length, 1)));
-        const n = Math.max(1, Math.floor(plotW / cw));
+        const candW = indOn("projection") ? plotW * 0.72 : plotW;
+        const cw = Math.max(3, Math.min(16, candW / Math.max(all.length, 1)));
+        const n = Math.max(1, Math.floor(candW / cw));
         // keep the latest fill in view
         const lastFill = rec.fills.at(-1)?.t ?? all.at(-1).t;
         let end = all.length;
@@ -782,6 +1355,18 @@
             lo = Math.min(lo, f.price);
             hi = Math.max(hi, f.price);
           }
+        cs.proj = indOn("projection")
+          ? projectionFor(rec, cds.at(-1).t, cds.at(-1).c)
+          : null;
+        if (cs.proj) {
+          const ps = [
+            cs.proj.cashOut.p,
+            cs.proj.stop,
+            ...(cs.proj.buy ? [cs.proj.buy.p] : []),
+          ];
+          lo = Math.min(lo, ...ps);
+          hi = Math.max(hi, ...ps);
+        }
         const span = hi - lo || hi * 0.01 || 1e-9;
         lo = Math.max(0, lo - span * 0.08);
         hi += span * 0.12;
@@ -840,11 +1425,21 @@
           g.stroke();
           g.setLineDash([]);
         }
+        cs.L = { t0: cds[0].t, tf: cs.tf, cw, top, priceH, lo, hi, plotW };
+        if (indOn("bubble")) paintBubbleFlow(g, cds);
+        if (indOn("liq")) paintLiq(g, cds);
+        if (indOn("boxes")) paintBoxes(g);
         // volume + candles
         const vmax = Math.max(...cds.map((c) => c.v), 1);
-        cds.forEach((c, i) => {
-          const up = c.c >= c.o;
-          const col = up ? "#2fd27a" : "#ff5a5f";
+        const shade = indOn("shades") || indOn("heikin") ? shades(cds) : null;
+        const drawn = indOn("heikin") ? heikin(cds) : cds;
+        drawn.forEach((c, i) => {
+          const up = shade ? shade[i].up : c.c >= c.o;
+          const col = shade
+            ? (up ? GREENS : REDS)[shade[i].level - 1]
+            : up
+              ? "#2fd27a"
+              : "#ff5a5f";
           const vh = (c.v / vmax) * volH;
           g.fillStyle = up ? "rgba(47,210,122,0.35)" : "rgba(255,90,95,0.35)";
           g.fillRect(
@@ -863,6 +1458,12 @@
           g.fillStyle = col;
           g.fillRect(x(i) - cw * 0.35, by, Math.max(1, cw * 0.7), bh);
         });
+        if (indOn("ribbon")) paintRibbon(g, cds);
+        if (indOn("frontier")) paintFrontier(g, cds);
+        if (indOn("signals")) paintSignals(g, cds);
+        if (indOn("pakwone")) paintDoor(g, cds);
+        if (indOn("projection")) paintProjection(g, cds);
+        paintDrawings(g);
         // fill markers
         g.textBaseline = "middle";
         for (const f of rec.fills) {
@@ -936,6 +1537,872 @@
           }
         }
       }
+      // ---- drawing tools + overlays (Bubble Flow, Ribbon EMAs) -------------------
+      // Drawings are stored per coin in time/price terms, so they stay put when the
+      // timeframe changes, and are remembered in this browser.
+      const TOOLS = [
+        ["cursor", "Cursor"],
+        ["trend", "Trend line"],
+        ["ray", "Ray"],
+        ["hline", "Horizontal"],
+        ["vline", "Vertical"],
+        ["rect", "Rectangle"],
+        ["fib", "Fib retracement"],
+        ["measure", "Measure"],
+        ["long", "Long position"],
+        ["text", "Text"],
+        ["eraser", "Eraser"],
+      ];
+      const FIBS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
+      const dr = {
+        tool: "cursor",
+        draft: null,
+        bubble: false,
+        ribbon: false,
+        signals: true,
+        store: {},
+      };
+      try {
+        dr.store = JSON.parse(
+          localStorage.getItem("pwe-meme-drawings") || "{}",
+        );
+      } catch {
+        dr.store = {};
+      }
+      const saveDrawings = () => {
+        try {
+          localStorage.setItem("pwe-meme-drawings", JSON.stringify(dr.store));
+        } catch {}
+      };
+      const drawingsFor = (id) => (dr.store[id] ??= []);
+      function toolbar() {
+        $("d-tools").innerHTML =
+          TOOLS.map(
+            ([k, l]) =>
+              `<button type="button" data-tool="${k}" class="${dr.tool === k ? "on" : ""}" title="${l}">${l}</button>`,
+          ).join(" ") +
+          ` <input id="d-text" aria-label="Text for the text tool" value="note" maxlength="40">` +
+          ` <button type="button" id="d-clear">Clear drawings</button>`;
+      }
+      $("d-tools").addEventListener("click", (e) => {
+        const t = e.target.closest("button");
+        if (!t) return;
+        if (t.dataset.tool) dr.tool = t.dataset.tool;
+        else if (t.id === "d-clear" && cs.sel) {
+          dr.store[cs.sel] = [];
+          saveDrawings();
+        }
+        const keep = $("d-text")?.value;
+        toolbar();
+        if (keep != null) $("d-text").value = keep;
+        cv.style.cursor =
+          dr.tool === "cursor"
+            ? "crosshair"
+            : dr.tool === "eraser"
+              ? "not-allowed"
+              : "copy";
+        paintChart();
+      });
+      toolbar();
+      const ptOf = (e) => {
+        const r = cv.getBoundingClientRect();
+        return { x: e.clientX - r.left, y: e.clientY - r.top };
+      };
+      const toData = (pt) => {
+        const L = cs.L;
+        return {
+          t: L.t0 + ((pt.x - 4 - L.cw / 2) / L.cw) * L.tf,
+          p: L.lo + (1 - (pt.y - L.top) / L.priceH) * (L.hi - L.lo),
+        };
+      };
+      const X = (t) => 4 + ((t - cs.L.t0) / cs.L.tf) * cs.L.cw + cs.L.cw / 2;
+      const Y = (p) =>
+        cs.L.top + (1 - (p - cs.L.lo) / (cs.L.hi - cs.L.lo)) * cs.L.priceH;
+      function segDist(px, py, x1, y1, x2, y2) {
+        const dx = x2 - x1,
+          dy = y2 - y1;
+        const l2 = dx * dx + dy * dy || 1;
+        const u = Math.max(
+          0,
+          Math.min(1, ((px - x1) * dx + (py - y1) * dy) / l2),
+        );
+        return Math.hypot(px - (x1 + u * dx), py - (y1 + u * dy));
+      }
+      function hit(d, pt) {
+        const ax = X(d.a.t),
+          ay = Y(d.a.p),
+          bx = d.b ? X(d.b.t) : ax,
+          by = d.b ? Y(d.b.p) : ay;
+        if (d.type === "hline") return Math.abs(pt.y - ay) < 7;
+        if (d.type === "vline") return Math.abs(pt.x - ax) < 7;
+        if (d.type === "text")
+          return Math.abs(pt.x - ax - 30) < 40 && Math.abs(pt.y - ay) < 10;
+        if (d.type === "trend") return segDist(pt.x, pt.y, ax, ay, bx, by) < 7;
+        if (d.type === "ray")
+          return (
+            segDist(
+              pt.x,
+              pt.y,
+              ax,
+              ay,
+              ax + (bx - ax) * 50,
+              ay + (by - ay) * 50,
+            ) < 7
+          );
+        const x0 = Math.min(ax, bx),
+          x1 = d.type === "fib" ? cs.L.plotW : Math.max(ax, bx);
+        const y0 = Math.min(ay, by),
+          y1 = Math.max(ay, by);
+        return (
+          pt.x >= x0 - 5 && pt.x <= x1 + 5 && pt.y >= y0 - 5 && pt.y <= y1 + 5
+        );
+      }
+      cv.addEventListener("pointerdown", (e) => {
+        if (!cs.L || !cs.sel || dr.tool === "cursor") return;
+        e.preventDefault();
+        const pt = ptOf(e);
+        const list = drawingsFor(cs.sel);
+        if (dr.tool === "eraser") {
+          for (let i = list.length - 1; i >= 0; i--)
+            if (hit(list[i], pt)) {
+              list.splice(i, 1);
+              break;
+            }
+          saveDrawings();
+          return paintChart();
+        }
+        const a = toData(pt);
+        if (["hline", "vline", "text"].includes(dr.tool)) {
+          list.push({
+            type: dr.tool,
+            a,
+            text: dr.tool === "text" ? $("d-text").value || "note" : undefined,
+          });
+          saveDrawings();
+          return paintChart();
+        }
+        dr.draft = { type: dr.tool, a, b: a };
+        cv.setPointerCapture(e.pointerId);
+      });
+      cv.addEventListener("pointermove", (e) => {
+        if (!dr.draft) return;
+        dr.draft.b = toData(ptOf(e));
+        paintChart();
+      });
+      cv.addEventListener("pointerup", () => {
+        if (!dr.draft) return;
+        const d = dr.draft;
+        dr.draft = null;
+        if (Math.abs(X(d.a.t) - X(d.b.t)) + Math.abs(Y(d.a.p) - Y(d.b.p)) > 6) {
+          drawingsFor(cs.sel).push(d);
+          saveDrawings();
+        }
+        paintChart();
+      });
+      function heatColor(v) {
+        // dark blue → orange → near white
+        if (v < 0.5) {
+          const k = v / 0.5;
+          return `rgba(${Math.round(20 + 235 * k)},${Math.round(40 + 100 * k)},${Math.round(120 - 80 * k)},${0.15 + 0.45 * k})`;
+        }
+        const k = (v - 0.5) / 0.5;
+        return `rgba(255,${Math.round(140 + 110 * k)},${Math.round(40 + 200 * k)},${0.6 + 0.3 * k})`;
+      }
+      /** Bubble Flow: volume heatmap (fades 3.5% per candle), bubbles and price ladder. */
+      function paintBubbleFlow(g, cds) {
+        const L = cs.L;
+        const ROWS = 72;
+        const rowP = (L.hi - L.lo) / ROWS;
+        const heat = new Array(ROWS).fill(0);
+        const cols = [];
+        for (const c of cds) {
+          for (let r = 0; r < ROWS; r++) heat[r] *= 0.965;
+          const r0 = Math.max(0, Math.floor((c.l - L.lo) / rowP));
+          const r1 = Math.min(ROWS - 1, Math.floor((c.h - L.lo) / rowP));
+          const span = Math.max(c.h - c.l, rowP);
+          let wsum = 0;
+          const ws = [];
+          for (let r = r0; r <= r1; r++) {
+            const mid = L.lo + (r + 0.5) * rowP;
+            const w = 1 + 2 * Math.exp(-(((mid - c.c) / (span * 0.35)) ** 2));
+            ws.push(w);
+            wsum += w;
+          }
+          for (let r = r0; r <= r1; r++)
+            heat[r] += ((c.v || 1) * ws[r - r0]) / (wsum || 1);
+          cols.push(heat.slice());
+        }
+        const max = Math.max(...cols.flat(), 1e-9);
+        const rh = L.priceH / ROWS;
+        cols.forEach((col, i) => {
+          const x0 = 4 + i * L.cw;
+          for (let r = 0; r < ROWS; r++) {
+            const v = col[r] / max;
+            if (v < 0.04) continue;
+            g.fillStyle = heatColor(v);
+            g.fillRect(x0, L.top + (ROWS - 1 - r) * rh, L.cw + 0.5, rh + 0.5);
+          }
+        });
+        // bubbles on the heavier candles
+        const vmax = Math.max(...cds.map((c) => c.v), 1);
+        const vavg = cds.reduce((a, c) => a + c.v, 0) / cds.length;
+        cds.forEach((c, i) => {
+          if (c.v < vavg * 1.5) return;
+          const loc = c.h > c.l ? (c.c - c.l) / (c.h - c.l) : 0.5;
+          g.fillStyle =
+            loc >= 0.5 ? "rgba(47,210,122,0.45)" : "rgba(255,90,95,0.45)";
+          g.beginPath();
+          g.arc(
+            4 + i * L.cw + L.cw / 2,
+            Y(c.c),
+            3 + Math.sqrt(c.v / vmax) * 14,
+            0,
+            7,
+          );
+          g.fill();
+        });
+        // price ladder: the latest column, red above price, green below, 0–99
+        const last = cols.at(-1);
+        const lmax = Math.max(...last, 1e-9);
+        const px = cds.at(-1).c;
+        g.font = "9px ui-monospace, Menlo, monospace";
+        g.textBaseline = "middle";
+        for (let r = 0; r < ROWS; r += 2) {
+          const v = (last[r] + (last[r + 1] ?? 0)) / 2 / lmax;
+          if (v < 0.05) continue;
+          const yy = L.top + (ROWS - 1 - r) * rh;
+          const mid = L.lo + (r + 1) * rowP;
+          const w = v * 46;
+          g.fillStyle =
+            mid > px ? "rgba(255,90,95,0.7)" : "rgba(47,210,122,0.7)";
+          g.fillRect(L.plotW - w, yy - rh, w, rh * 2 - 1);
+          if (v > 0.35) {
+            g.fillStyle = "#e6e9ef";
+            g.fillText(String(Math.round(v * 99)), L.plotW - w - 16, yy);
+          }
+        }
+        g.font = "11px ui-monospace, Menlo, monospace";
+      }
+      function emaLine(vals, n) {
+        const k = 2 / (n + 1);
+        let e = null;
+        return vals.map((v) => (e = e == null ? v : v * k + e * (1 - k)));
+      }
+      function paintRibbon(g, cds) {
+        const closes = cds.map((c) => c.c);
+        [
+          [9, "#45c8ff"],
+          [21, "#ffd34d"],
+          [34, "#b48cff"],
+        ].forEach(([n, col]) => {
+          const e = emaLine(closes, n);
+          g.strokeStyle = col;
+          g.lineWidth = 1.5;
+          g.beginPath();
+          e.forEach((v, i) =>
+            i
+              ? g.lineTo(4 + i * cs.L.cw + cs.L.cw / 2, Y(v))
+              : g.moveTo(4 + cs.L.cw / 2, Y(v)),
+          );
+          g.stroke();
+        });
+        g.lineWidth = 1;
+        g.fillStyle = "#8a93a3";
+        g.textBaseline = "top";
+        g.fillText("EMA 9 / 21 / 34", 8, cs.L.top + 2);
+      }
+      function label(g, text, x, y, col, bg = "rgba(11,13,16,0.85)") {
+        g.font = "11px ui-monospace, Menlo, monospace";
+        const tw = g.measureText(text).width;
+        g.fillStyle = bg;
+        g.fillRect(x - 3, y - 8, tw + 6, 16);
+        g.fillStyle = col;
+        g.textBaseline = "middle";
+        g.fillText(text, x, y);
+      }
+      function paintDrawing(g, d) {
+        const L = cs.L;
+        const ax = X(d.a.t),
+          ay = Y(d.a.p);
+        const bx = d.b ? X(d.b.t) : ax,
+          by = d.b ? Y(d.b.p) : ay;
+        const col = "#45c8ff";
+        g.strokeStyle = col;
+        g.lineWidth = 1.5;
+        g.setLineDash([]);
+        if (d.type === "trend" || d.type === "ray") {
+          let ex = bx,
+            ey = by;
+          if (d.type === "ray" && bx !== ax) {
+            ex = bx > ax ? L.plotW : 4;
+            ey = ay + ((by - ay) * (ex - ax)) / (bx - ax);
+          }
+          g.beginPath();
+          g.moveTo(ax, ay);
+          g.lineTo(ex, ey);
+          g.stroke();
+          for (const [hx, hy] of [
+            [ax, ay],
+            [bx, by],
+          ]) {
+            g.fillStyle = col;
+            g.fillRect(hx - 2.5, hy - 2.5, 5, 5);
+          }
+        } else if (d.type === "hline") {
+          g.beginPath();
+          g.moveTo(4, ay);
+          g.lineTo(L.plotW, ay);
+          g.stroke();
+          label(g, pfmt(d.a.p), L.plotW - 70, ay - 10, col);
+        } else if (d.type === "vline") {
+          g.beginPath();
+          g.moveTo(ax, L.top);
+          g.lineTo(ax, L.top + L.priceH);
+          g.stroke();
+          label(g, clock(Math.round(d.a.t)), ax + 4, L.top + 10, col);
+        } else if (d.type === "rect") {
+          g.fillStyle = "rgba(69,200,255,0.1)";
+          g.fillRect(
+            Math.min(ax, bx),
+            Math.min(ay, by),
+            Math.abs(bx - ax),
+            Math.abs(by - ay),
+          );
+          g.strokeRect(
+            Math.min(ax, bx),
+            Math.min(ay, by),
+            Math.abs(bx - ax),
+            Math.abs(by - ay),
+          );
+        } else if (d.type === "fib") {
+          const x0 = Math.min(ax, bx);
+          FIBS.forEach((f) => {
+            const p = d.a.p + (d.b.p - d.a.p) * f;
+            const yy = Y(p);
+            g.strokeStyle =
+              f === 0.618 || f === 0.5 ? "#ffd34d" : "rgba(255,211,77,0.55)";
+            g.beginPath();
+            g.moveTo(x0, yy);
+            g.lineTo(L.plotW, yy);
+            g.stroke();
+            label(g, `${f} (${pfmt(p)})`, x0 + 4, yy - 9, "#ffd34d");
+          });
+        } else if (d.type === "measure") {
+          const up = d.b.p >= d.a.p;
+          g.fillStyle = up ? "rgba(47,210,122,0.12)" : "rgba(255,90,95,0.12)";
+          g.fillRect(
+            Math.min(ax, bx),
+            Math.min(ay, by),
+            Math.abs(bx - ax),
+            Math.abs(by - ay),
+          );
+          const chg = (d.b.p / d.a.p - 1) * 100;
+          const secs = Math.round(Math.abs(d.b.t - d.a.t));
+          label(
+            g,
+            `${chg >= 0 ? "+" : ""}${chg.toFixed(2)}% · ${secs}s · ${Math.round(secs / L.tf)} bars`,
+            Math.min(ax, bx) + 4,
+            Math.min(ay, by) - 12,
+            up ? "#2fd27a" : "#ff5a5f",
+          );
+        } else if (d.type === "long") {
+          // entry at a, stop at b; target at 2R
+          const entry = d.a.p,
+            stop = Math.min(d.b.p, entry * 0.9999);
+          const target = entry + 2 * (entry - stop);
+          const x0 = Math.min(ax, bx),
+            w = Math.max(30, Math.abs(bx - ax));
+          g.fillStyle = "rgba(47,210,122,0.16)";
+          g.fillRect(x0, Y(target), w, Y(entry) - Y(target));
+          g.fillStyle = "rgba(255,90,95,0.16)";
+          g.fillRect(x0, Y(entry), w, Y(stop) - Y(entry));
+          g.strokeStyle = "#e6e9ef";
+          g.beginPath();
+          g.moveTo(x0, Y(entry));
+          g.lineTo(x0 + w, Y(entry));
+          g.stroke();
+          label(
+            g,
+            `Target ${pfmt(target)} (+${((target / entry - 1) * 100).toFixed(1)}%)`,
+            x0 + 4,
+            Y(target) + 10,
+            "#2fd27a",
+          );
+          label(
+            g,
+            `Stop ${pfmt(stop)} (${((stop / entry - 1) * 100).toFixed(1)}%) · R:R 2`,
+            x0 + 4,
+            Y(stop) - 10,
+            "#ff5a5f",
+          );
+        } else if (d.type === "text") {
+          label(g, d.text, ax, ay, "#e6e9ef", "rgba(69,200,255,0.25)");
+        }
+        g.lineWidth = 1;
+      }
+      /** Buy/sell signals: EMA 9/21 cross on closed candles, graded by body and volume. */
+      function paintSignals(g, cds) {
+        if (cds.length < 23) return;
+        const closes = cds.map((c) => c.c);
+        const f = emaLine(closes, 9),
+          sl = emaLine(closes, 21);
+        const vavg = cds.reduce((a, c) => a + c.v, 0) / cds.length || 1;
+        for (let i = 22; i < cds.length - 1; i++) {
+          const up = f[i - 1] <= sl[i - 1] && f[i] > sl[i];
+          const dn = f[i - 1] >= sl[i - 1] && f[i] < sl[i];
+          if (!up && !dn) continue;
+          const c = cds[i];
+          const body = Math.abs(c.c - c.o) / Math.max(c.h - c.l, 1e-12);
+          const heavy = c.v > vavg * 1.5;
+          const withCandle = up ? c.c > c.o : c.c < c.o;
+          const grade =
+            withCandle && body > 0.6 && heavy
+              ? "Strong"
+              : withCandle
+                ? up
+                  ? "B"
+                  : "S"
+                : up
+                  ? "b"
+                  : "s";
+          const x = 4 + i * cs.L.cw + cs.L.cw / 2;
+          const col = up ? "#2fd27a" : "#ff5a5f";
+          const yy = up ? Y(c.l) + 10 : Y(c.h) - 10;
+          g.fillStyle = col;
+          g.beginPath();
+          if (up) {
+            g.moveTo(x, yy - 6);
+            g.lineTo(x - 5, yy + 2);
+            g.lineTo(x + 5, yy + 2);
+          } else {
+            g.moveTo(x, yy + 6);
+            g.lineTo(x - 5, yy - 2);
+            g.lineTo(x + 5, yy - 2);
+          }
+          g.fill();
+          const text =
+            grade === "Strong" ? `Strong ${up ? "BUY" : "SELL"}` : grade;
+          label(
+            g,
+            text,
+            x - g.measureText(text).width / 2,
+            up ? yy + 13 : yy - 13,
+            col,
+          );
+        }
+      }
+      // ---- indicators from the PWE Auto Trading desk, each with an on/off switch ----
+      const INDICATORS = [
+        ["shades", "Momentum shades (7)", true],
+        ["heikin", "Heikin Ashi candles", false],
+        ["pakwone", "PAKWONE door", true],
+        ["signals", "Buy/Sell signals", true],
+        ["ribbon", "MTTRPS ribbon", false],
+        ["frontier", "Supertrend frontier", false],
+        ["liq", "Liquidity walls", false],
+        ["bubble", "Bubble Flow", false],
+        ["boxes", "Session boxes", true],
+        ["projection", "Predictive timeline", true],
+      ];
+      const ind = Object.fromEntries(INDICATORS.map(([k, , on]) => [k, on]));
+      let indHidden = false;
+      try {
+        Object.assign(
+          ind,
+          JSON.parse(localStorage.getItem("pwe-meme-ind") || "{}"),
+        );
+        indHidden = localStorage.getItem("pwe-meme-ind-hidden") === "1";
+      } catch {}
+      const indOn = (k) => !indHidden && ind[k];
+      function indBar() {
+        $("d-ind").innerHTML =
+          `<label class="sw master"><input type="checkbox" data-master ${indHidden ? "checked" : ""}><span></span>Hide all indicators</label>` +
+          INDICATORS.map(
+            ([k, l]) =>
+              `<label class="sw${indHidden ? " off" : ""}"><input type="checkbox" data-ind="${k}" ${ind[k] ? "checked" : ""} ${indHidden ? "disabled" : ""}><span></span>${l}</label>`,
+          ).join("");
+      }
+      $("d-ind").addEventListener("change", (e) => {
+        const el = e.target;
+        if (el.dataset.master != null) indHidden = el.checked;
+        else if (el.dataset.ind) ind[el.dataset.ind] = el.checked;
+        try {
+          localStorage.setItem("pwe-meme-ind", JSON.stringify(ind));
+          localStorage.setItem("pwe-meme-ind-hidden", indHidden ? "1" : "0");
+        } catch {}
+        indBar();
+        paintChart();
+      });
+      indBar();
+      /** PAKWONE door strip: coin (front) vs US dollar (back), G/R per candle. */
+      function paintDoor(g, cds) {
+        const L = cs.L;
+        const y0 = L.top + L.priceH + 2;
+        const back = (i, sec) =>
+          cds[Math.max(0, i - Math.max(1, Math.round(sec / L.tf)))].c;
+        cds.forEach((c, i) => {
+          const s = c.c > back(i, 30),
+            l = c.c > back(i, 120);
+          g.fillStyle = s && l ? "#2fd27a" : !s && !l ? "#ff5a5f" : "#5b6475";
+          g.fillRect(4 + i * L.cw, y0, Math.max(1, L.cw - 0.5), 5);
+        });
+        const last = cds.length - 1;
+        const s = cds[last].c > back(last, 30),
+          l = cds[last].c > back(last, 120);
+        const door = s && l ? "GR" : !s && !l ? "RG" : s ? "GG" : "RR";
+        label(
+          g,
+          `PAKWONE door ${door}${door === "GR" ? " · long" : door === "RG" ? " · no long" : " · no trade"}`,
+          8,
+          L.top + L.priceH - 10,
+          door === "GR" ? "#2fd27a" : door === "RG" ? "#ff5a5f" : "#8a93a3",
+        );
+      }
+      /** Supertrend "frontier" on a 4x higher timeframe (MTTRPS side). */
+      function paintFrontier(g, cds) {
+        if (cds.length < 12) return;
+        const L = cs.L;
+        const k = 4;
+        const htf = [];
+        for (let i = 0; i < cds.length; i += k) {
+          const grp = cds.slice(i, i + k);
+          htf.push({
+            o: grp[0].o,
+            h: Math.max(...grp.map((x) => x.h)),
+            l: Math.min(...grp.map((x) => x.l)),
+            c: grp.at(-1).c,
+            i0: i,
+          });
+        }
+        let up = null,
+          dn = null,
+          dir = 1,
+          atr = null;
+        const pts = [];
+        htf.forEach((b, j) => {
+          const tr = j
+            ? Math.max(
+                b.h - b.l,
+                Math.abs(b.h - htf[j - 1].c),
+                Math.abs(b.l - htf[j - 1].c),
+              )
+            : b.h - b.l;
+          atr = atr == null ? tr : (atr * 5 + tr) / 6;
+          const mid = (b.h + b.l) / 2;
+          const bu = mid + 2.5 * atr,
+            bl = mid - 2.5 * atr;
+          up = up == null || bu < up || (j && htf[j - 1].c > up) ? bu : up;
+          dn = dn == null || bl > dn || (j && htf[j - 1].c < dn) ? bl : dn;
+          if (dir === 1 && b.c < dn) dir = -1;
+          else if (dir === -1 && b.c > up) dir = 1;
+          pts.push({
+            x: 4 + (b.i0 + k) * L.cw,
+            y: Y(dir === 1 ? dn : up),
+            dir,
+          });
+        });
+        g.lineWidth = 2;
+        for (let j = 1; j < pts.length; j++) {
+          g.strokeStyle =
+            pts[j].dir === 1 ? "rgba(47,210,122,0.85)" : "rgba(255,90,95,0.85)";
+          g.beginPath();
+          g.moveTo(pts[j - 1].x, pts[j - 1].y);
+          g.lineTo(pts[j].x, pts[j].y);
+          g.stroke();
+        }
+        g.lineWidth = 1;
+      }
+      /** Liquidity walls: the three heaviest traded price levels in view. */
+      function paintLiq(g, cds) {
+        const L = cs.L;
+        const ROWS = 48;
+        const rowP = (L.hi - L.lo) / ROWS;
+        const vol = new Array(ROWS).fill(0);
+        for (const c of cds) {
+          const r0 = Math.max(0, Math.floor((c.l - L.lo) / rowP)),
+            r1 = Math.min(ROWS - 1, Math.floor((c.h - L.lo) / rowP));
+          for (let r = r0; r <= r1; r++) vol[r] += (c.v || 1) / (r1 - r0 + 1);
+        }
+        const top = vol
+          .map((v, r) => [v, r])
+          .sort((a, b) => b[0] - a[0])
+          .slice(0, 3);
+        const px = cds.at(-1).c;
+        for (const [v, r] of top) {
+          const p = L.lo + (r + 0.5) * rowP;
+          const yy = Y(p);
+          g.fillStyle =
+            p > px ? "rgba(255,90,95,0.18)" : "rgba(47,210,122,0.18)";
+          g.fillRect(4, yy - 3, L.plotW - 4, 6);
+          label(
+            g,
+            `${p > px ? "Sell wall" : "Buy wall"} ${pfmt(p)}`,
+            L.plotW - 150,
+            yy - 10,
+            p > px ? "#ff5a5f" : "#2fd27a",
+          );
+        }
+      }
+      /** Session boxes: the coin's first 60 s after launch and after migration. */
+      function paintBoxes(g) {
+        const rec = cs.rec;
+        if (!rec) return;
+        const opens = [
+          [rec.createdAt, "Launch box"],
+          [rec.migratedAt, "Migration box"],
+        ].filter(([t]) => t != null);
+        for (const [t0, name] of opens) {
+          const ticks = rec.ticks.filter((k) => k.t >= t0 && k.t <= t0 + 60);
+          if (ticks.length < 5) continue;
+          const hi = Math.max(...ticks.map((k) => k.p)),
+            lo = Math.min(...ticks.map((k) => k.p));
+          const x0 = X(t0),
+            x1 = X(t0 + 240);
+          g.fillStyle = "rgba(180,140,255,0.08)";
+          g.fillRect(x0, Y(hi), x1 - x0, Y(lo) - Y(hi));
+          g.strokeStyle = "rgba(180,140,255,0.7)";
+          g.setLineDash([4, 3]);
+          g.strokeRect(x0, Y(hi), X(t0 + 60) - x0, Y(lo) - Y(hi));
+          g.setLineDash([]);
+          label(
+            g,
+            `${name} · break above ${pfmt(hi)}`,
+            x0 + 4,
+            Y(hi) - 10,
+            "#b48cff",
+          );
+        }
+      }
+      // ---- 7-shade momentum candles (Heikin Ashi style) --------------------------
+      const GREENS = [
+        "#1c4a33",
+        "#1f6b45",
+        "#228c57",
+        "#25ad69",
+        "#2fd27a",
+        "#6fe8a4",
+        "#b9ffd6",
+      ];
+      const REDS = [
+        "#4d1f22",
+        "#702629",
+        "#952d31",
+        "#ba3439",
+        "#ff5a5f",
+        "#ff8e91",
+        "#ffc4c6",
+      ];
+      function heikin(cds) {
+        const out = [];
+        cds.forEach((c, i) => {
+          const hc = (c.o + c.h + c.l + c.c) / 4;
+          const ho = i ? (out[i - 1].o + out[i - 1].c) / 2 : (c.o + c.c) / 2;
+          out.push({
+            t: c.t,
+            o: ho,
+            c: hc,
+            h: Math.max(c.h, ho, hc),
+            l: Math.min(c.l, ho, hc),
+            v: c.v,
+          });
+        });
+        return out;
+      }
+      /** Momentum level 1..7 per candle: Heikin Ashi streak plus body size vs recent bodies. */
+      function shades(cds) {
+        const ha = heikin(cds);
+        let streak = 0;
+        const avg = [];
+        let a = null;
+        return ha.map((h, i) => {
+          const up = h.c >= h.o;
+          const prevUp = i ? ha[i - 1].c >= ha[i - 1].o : up;
+          streak = i && up === prevUp ? streak + 1 : 1;
+          const body = Math.abs(h.c - h.o);
+          a = a == null ? body : a * 0.9 + body * 0.1;
+          avg.push(a);
+          const s =
+            (0.5 * Math.min(streak, 5)) / 5 +
+            (0.5 * Math.min(body / (a || 1e-12), 2)) / 2;
+          return { up, level: Math.max(1, Math.min(7, Math.round(s * 7))) };
+        });
+      }
+      // ---- predictive timeline drawn on the chart -----------------------------
+      /** Projection prices for the coin on the chart, from the learned ERP curves. */
+      function projectionFor(rec, lastT, lastP) {
+        const pr = lastSnap?.predict;
+        if (!pr || !rec) return null;
+        const at = (arr, sec) => {
+          if (pr.curveStep) {
+            const k = sec / pr.curveStep;
+            const i = Math.min(arr.length - 1, Math.floor(k));
+            const j = Math.min(arr.length - 1, i + 1);
+            return arr[i] + (arr[j] - arr[i]) * (k - i);
+          }
+          const cps = pr.checkpoints;
+          if (sec <= cps[0]) return (arr[0] * sec) / cps[0];
+          for (let i = 1; i < cps.length; i++)
+            if (sec <= cps[i])
+              return (
+                arr[i - 1] +
+                ((sec - cps[i - 1]) / (cps[i] - cps[i - 1])) *
+                  (arr[i] - arr[i - 1])
+              );
+          return arr.at(-1);
+        };
+        const maxSec = pr.curveStep
+          ? (Math.max(pr.win.length, pr.loss.length) - 1) * pr.curveStep
+          : pr.checkpoints.at(-1);
+        const pos = pr.positions.find((p) => p.tokenId === rec.tokenId);
+        let entryT,
+          entryP,
+          w,
+          mode,
+          buy = null;
+        if (pos) {
+          mode = "hold";
+          entryT = pos.entryT;
+          entryP = pos.entryPrice;
+          w = pos.winWeight;
+        } else {
+          mode = "entry";
+          entryT = lastT + 15;
+          entryP = lastP * (1 + pr.need15 / 100);
+          w = 0.5;
+          buy = { t: lastT + 15, p: entryP };
+        }
+        const path = (fn) => {
+          const pts = [];
+          for (let sec = Math.max(0, lastT - entryT); sec <= maxSec; sec += 5)
+            pts.push({ t: entryT + sec, p: entryP * (1 + fn(sec) / 100) });
+          return pts;
+        };
+        return {
+          mode,
+          pos,
+          buy,
+          win: path((x) => at(pr.win, x)),
+          loss: path((x) => at(pr.loss, x)),
+          exp: path((x) => w * at(pr.win, x) + (1 - w) * at(pr.loss, x)),
+          cashOut: {
+            t: entryT + Math.max(pr.peak.sec, lastT - entryT),
+            p: entryP * (1 + pr.peak.pct / 100),
+          },
+          stop: entryP * (1 + pr.erpStopPct / 100),
+          timeExit: entryT + pr.maxHoldSec,
+          learning: pr.learning,
+        };
+      }
+      function paintProjection(g, cds) {
+        const L = cs.L;
+        const pj = cs.proj;
+        if (!pj) return;
+        const nowX = X(cds.at(-1).t + L.tf);
+        g.fillStyle = "rgba(69,200,255,0.05)";
+        g.fillRect(nowX, L.top, L.plotW - nowX, L.priceH);
+        g.strokeStyle = "#ffd34d";
+        g.setLineDash([2, 4]);
+        g.beginPath();
+        g.moveTo(nowX, L.top);
+        g.lineTo(nowX, L.top + L.priceH);
+        g.stroke();
+        label(g, "NOW", nowX + 4, L.top + 10, "#ffd34d");
+        const line = (pts, col, dash) => {
+          if (pts.length < 2) return;
+          g.strokeStyle = col;
+          g.lineWidth = 2;
+          g.setLineDash(dash);
+          g.beginPath();
+          pts.forEach((q, i) =>
+            i ? g.lineTo(X(q.t), Y(q.p)) : g.moveTo(X(q.t), Y(q.p)),
+          );
+          g.stroke();
+          g.setLineDash([]);
+          g.lineWidth = 1;
+        };
+        line(pj.win, "rgba(47,210,122,0.9)", [6, 4]);
+        line(pj.loss, "rgba(255,90,95,0.9)", [6, 4]);
+        line(pj.exp, "#ffd34d", []);
+        // stop line
+        g.strokeStyle = "rgba(255,90,95,0.7)";
+        g.setLineDash([3, 3]);
+        g.beginPath();
+        g.moveTo(nowX, Y(pj.stop));
+        g.lineTo(L.plotW, Y(pj.stop));
+        g.stroke();
+        g.setLineDash([]);
+        label(
+          g,
+          `STOP ${pfmt(pj.stop)}`,
+          L.plotW - 120,
+          Y(pj.stop) + 10,
+          "#ff5a5f",
+        );
+        // time exit
+        const tx = X(pj.timeExit);
+        if (tx < L.plotW) {
+          g.strokeStyle = "#5b6475";
+          g.beginPath();
+          g.moveTo(tx, L.top);
+          g.lineTo(tx, L.top + L.priceH);
+          g.stroke();
+          label(
+            g,
+            `TIME EXIT ${clock(pj.timeExit)}`,
+            Math.min(tx + 4, L.plotW - 140),
+            L.top + L.priceH - 24,
+            "#8a93a3",
+          );
+        }
+        if (pj.buy) {
+          const bx = X(pj.buy.t),
+            by = Y(pj.buy.p);
+          g.fillStyle = "#45c8ff";
+          g.beginPath();
+          g.arc(bx, by, 5, 0, 7);
+          g.fill();
+          label(
+            g,
+            `BUY if ≥ ${pfmt(pj.buy.p)} by ${clock(pj.buy.t)}`,
+            Math.min(bx + 8, L.plotW - 230),
+            Math.max(L.top + 22, by - 14),
+            "#45c8ff",
+          );
+        }
+        const cx = X(pj.cashOut.t),
+          cy = Y(pj.cashOut.p);
+        g.fillStyle = "#2fd27a";
+        g.beginPath();
+        g.arc(cx, cy, 5, 0, 7);
+        g.fill();
+        const gain = lastSnap.predict.peak.pct;
+        label(
+          g,
+          pj.pos && pj.pos.pastPeak
+            ? "CASH OUT NOW: past the win peak"
+            : `CASH OUT ~${clock(pj.cashOut.t)} @ ${pfmt(pj.cashOut.p)} (+${gain.toFixed(1)}%)`,
+          Math.min(cx + 8, L.plotW - 260),
+          Math.max(L.top + 22, cy - 14),
+          "#2fd27a",
+        );
+        label(
+          g,
+          `projection from ${pj.learning ? "starting" : "learned"} ERP curves, not a guarantee`,
+          nowX + 4,
+          L.top + L.priceH - 12,
+          "#8a93a3",
+        );
+      }
+      function paintDrawings(g) {
+        if (!cs.sel) return;
+        g.save();
+        g.beginPath();
+        g.rect(0, cs.L.top, cs.L.plotW + 4, cs.L.priceH);
+        g.clip();
+        for (const d of drawingsFor(cs.sel)) paintDrawing(g, d);
+        if (dr.draft) paintDrawing(g, dr.draft);
+        g.restore();
+      }
       cv.addEventListener("mousemove", (e) => {
         const r = cv.getBoundingClientRect();
         cs.hover = { x: e.clientX - r.left, y: e.clientY - r.top };
@@ -948,8 +2415,613 @@
       });
       const chartRo = new ResizeObserver(() => paintChart());
       chartRo.observe($("c-wrap"));
+      // ---- Trade ERP · win signature panel --------------------------------------
+      const ERP_RULES = [
+        ["peakExit", "Peak Exit"],
+        ["earlyCut", "Early Cut"],
+        ["erpStop", "ERP Stop"],
+        ["trail", "Trail"],
+        ["timeExit", "Time Exit"],
+        ["fastEntry", "Fast Entry"],
+        ["gate", "ERP Gate"],
+      ];
+      const es = { probe: null, view: null };
+      $("e-strats").addEventListener("pointerdown", (e) => {
+        if (e.target.closest("button")) return;
+        const r = e.target.closest("tr[data-id]");
+        if (!r) return;
+        es.probe = es.probe === r.dataset.id ? null : r.dataset.id;
+        if (lastSnap) erpUpdate(lastSnap);
+      });
+      function erpUpdate(s) {
+        const e = s.erp;
+        es.view = e;
+        const sig = e.sig;
+        const c = e.cfg;
+        setHtml(
+          $("e-rules"),
+          ERP_RULES.map(
+            ([k, l]) =>
+              `<button type="button" class="rule${e.rules[k] ? " on" : ""}" data-a='${esc(JSON.stringify({ type: "erpRule", rule: k }))}'>${l}: ${e.rules[k] ? "ON" : "OFF"}</button>`,
+          ).join(" ") +
+            ` <button type="button" class="rule lock" title="Always on: rug or ${c.hardStopPct}%">Hard Stop: ON</button>` +
+            ` <span class="k-scout">Peak Exit +${c.peakExitPct}% · Early Cut ${c.earlyCutPct}% (loser-like, 30–60s) · ERP Stop ${c.erpStopPct}% after 60s · Time Exit ${Math.round(c.maxHoldSec / 6) / 10}m</span>`,
+        );
+        $("e-fired").textContent =
+          Object.entries(e.fired)
+            .map(([k, v]) => `${k} ${v}`)
+            .join(" · ") || "no ERP exits yet";
+        $("e-sum").textContent = sig
+          ? `· ${sig.traced} traced trades · ${sig.wins}W / ${sig.losses}L${sig.peak ? ` · winner peak ${pct(sig.peak.pct)} at ${sig.peak.sec}s = best exit` : ""}`
+          : "";
+        $("e-empty").style.display =
+          sig && sig.win.length > 1 ? "none" : "grid";
+        // live race
+        setHtml(
+          $("e-race"),
+          e.race
+            .map((r, i) => {
+              const lead = r.pnlPct - r.winAt;
+              return `<div>${i === 0 ? '<span class="tag" style="color:var(--cyan)">LEADS</span> ' : ""}<b>${esc(r.symbol)}</b> <span class="k-scout">${esc(r.strategy)} · ${r.sec}s</span> <span class="${r.pnlPct >= 0 ? "pos" : "neg"}">${pct(r.pnlPct)}</span> <span class="k-scout">vs winner ${pct(r.winAt)} (${lead >= 0 ? "+" : ""}${lead.toFixed(1)})</span> <span class="${r.erp === "WINNER-LIKE" ? "pos" : r.erp === "LOSER-LIKE" ? "neg" : "k-scout"}">${r.erp}</span></div>`;
+            })
+            .join("") || '<div class="k-scout">No open auto trades.</div>',
+        );
+        // strategy signatures
+        const strats = sig?.strategies ?? [];
+        $("e-best").innerHTML = sig?.best
+          ? `<span class="tag" style="color:var(--cyan)">JEV BEST PICK: ${esc(sig.best.name)}</span> ${btn("★ Arm best", { type: "armBest" })}`
+          : "";
+        setHtml(
+          $("e-strats"),
+          strats
+            .map(
+              (x) =>
+                `<tr data-id="${esc(x.id)}" class="${es.probe === x.id ? "probe" : ""}"><td>${x.id === "hummingbird" ? '<span class="bird sm"><i class="body"></i><i class="wings"></i></span>' : ""}${esc(x.name)}</td><td class="${x.r >= 0 ? "pos" : "neg"}">r ${x.r.toFixed(2)}</td><td>${x.winRate}%</td><td>${x.trades}t</td><td class="${x.state === "PROVEN" ? "pos" : x.state === "FADING" ? "neg" : "k-scout"}">${x.gated ? "GATED" : x.state}</td></tr>`,
+            )
+            .join("") ||
+            '<tr><td class="k-scout">No auto trades closed yet.</td></tr>',
+        );
+        // timeline rows
+        setHtml(
+          $("t-rows"),
+          e.timeline
+            .slice()
+            .sort((a, b) => b.entryT - a.entryT)
+            .slice(0, 40)
+            .map(
+              (t) =>
+                `<tr><td>${clock(t.entryT)}</td><td><b>${esc(t.symbol)}</b><br><span class="k-scout">${esc(t.strategy)}</span></td><td>${t.exitT == null ? '<span class="k-buy">open</span>' : clock(t.exitT)}</td><td>${Math.floor(t.holdSec / 60)}m${String(t.holdSec % 60).padStart(2, "0")}s</td><td class="${t.pnlPct >= 0 ? "pos" : "neg"}">${pct(t.pnlPct)}</td></tr>`,
+            )
+            .join(""),
+        );
+        paintErp();
+        paintTimeline(s.now);
+      }
+      function sizeCanvas(cv) {
+        const W = cv.clientWidth,
+          H = cv.clientHeight,
+          dpr = window.devicePixelRatio || 1;
+        if (!W || !H) return null;
+        cv.width = W * dpr;
+        cv.height = H * dpr;
+        const g = cv.getContext("2d");
+        g.setTransform(dpr, 0, 0, dpr, 0, 0);
+        g.clearRect(0, 0, W, H);
+        g.font = "11px ui-monospace, Menlo, monospace";
+        return { g, W, H };
+      }
+      function paintErp() {
+        const cvs = $("e-chart");
+        const z = sizeCanvas(cvs);
+        const e = es.view;
+        if (!z || !e?.sig) return;
+        const { g, W, H } = z;
+        const sig = e.sig;
+        const step = sig.step;
+        const probe = sig.strategies.find((x) => x.id === es.probe);
+        const series = [
+          sig.win,
+          sig.loss,
+          sig.all,
+          probe?.path ?? [],
+          ...e.race.map((r) => r.path),
+        ];
+        const n = Math.max(6, ...series.map((a) => a.length));
+        const vals = series.flat().concat([0, e.cfg.erpStopPct]);
+        let lo = Math.min(...vals),
+          hi = Math.max(...vals);
+        const pad = (hi - lo) * 0.1 || 1;
+        lo -= pad;
+        hi += pad;
+        const L = 40,
+          R = 12,
+          T = 14,
+          B = 24;
+        const x = (i) => L + (i / (n - 1)) * (W - L - R);
+        const y = (v) => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+        // analysis window + grid
+        g.fillStyle = "rgba(69,200,255,0.04)";
+        g.fillRect(L, T, W - L - R, H - T - B);
+        g.textBaseline = "middle";
+        for (let k = 0; k <= 4; k++) {
+          const v = lo + ((hi - lo) * k) / 4;
+          g.strokeStyle = "#1c2129";
+          g.beginPath();
+          g.moveTo(L, y(v));
+          g.lineTo(W - R, y(v));
+          g.stroke();
+          g.fillStyle = "#8a93a3";
+          g.fillText(`${v >= 0 ? "+" : ""}${v.toFixed(0)}%`, 2, y(v));
+        }
+        g.textBaseline = "top";
+        const every = Math.max(1, Math.ceil(n / 8));
+        for (let i = 0; i < n; i += every)
+          g.fillText(`${i * step}s`, x(i) - 8, H - B + 6);
+        // zero + rule lines
+        g.strokeStyle = "#3a4250";
+        g.beginPath();
+        g.moveTo(L, y(0));
+        g.lineTo(W - R, y(0));
+        g.stroke();
+        g.setLineDash([3, 5]);
+        for (const [v, col] of [
+          [e.cfg.erpStopPct, "rgba(255,90,95,0.45)"],
+          [e.cfg.earlyCutPct, "rgba(255,159,67,0.4)"],
+        ]) {
+          if (v < lo) continue;
+          g.strokeStyle = col;
+          g.beginPath();
+          g.moveTo(L, y(v));
+          g.lineTo(W - R, y(v));
+          g.stroke();
+        }
+        g.setLineDash([]);
+        // entry line
+        g.strokeStyle = "#45c8ff";
+        g.lineWidth = 2;
+        g.beginPath();
+        g.moveTo(x(0), T);
+        g.lineTo(x(0), H - B);
+        g.stroke();
+        g.lineWidth = 1;
+        g.fillStyle = "#e6e9ef";
+        g.fillText("entry", x(0) + 4, H - B - 16);
+        const line = (arr, col, w = 2, dash = []) => {
+          if (arr.length < 2) return;
+          g.strokeStyle = col;
+          g.lineWidth = w;
+          g.setLineDash(dash);
+          g.beginPath();
+          arr.forEach((v, i) =>
+            i ? g.lineTo(x(i), y(v)) : g.moveTo(x(i), y(v)),
+          );
+          g.stroke();
+          g.setLineDash([]);
+          g.lineWidth = 1;
+        };
+        // shaded band between winners and losers
+        const m = Math.min(sig.win.length, sig.loss.length);
+        if (m > 1) {
+          g.fillStyle = "rgba(47,210,122,0.06)";
+          g.beginPath();
+          for (let i = 0; i < m; i++)
+            i ? g.lineTo(x(i), y(sig.win[i])) : g.moveTo(x(i), y(sig.win[i]));
+          for (let i = m - 1; i >= 0; i--) g.lineTo(x(i), y(sig.loss[i]));
+          g.fill();
+        }
+        for (const r of e.race)
+          line(r.path, "rgba(69,200,255,0.8)", 1.5, [2, 3]);
+        line(sig.all, "#ffd34d", 2);
+        line(sig.loss, "#ff5a5f", 2.5);
+        line(sig.win, "#2fd27a", 2.5);
+        if (probe) line(probe.path, "#b48cff", 2);
+        const tag = (px, py, text, col) => {
+          g.font = "bold 11px ui-monospace, Menlo, monospace";
+          const tw = g.measureText(text).width;
+          const lx = Math.min(Math.max(L + 2, px - tw / 2), W - R - tw - 6);
+          g.fillStyle = "rgba(11,13,16,0.85)";
+          g.fillRect(lx - 4, py - 8, tw + 8, 16);
+          g.fillStyle = col;
+          g.textBaseline = "middle";
+          g.fillText(text, lx, py);
+          g.font = "11px ui-monospace, Menlo, monospace";
+        };
+        if (sig.peak) {
+          const i = sig.peak.sec / step;
+          g.fillStyle = "#2fd27a";
+          g.beginPath();
+          g.arc(x(i), y(sig.peak.pct), 4, 0, 7);
+          g.fill();
+          if (sig.edge != null && sig.loss[i] != null) {
+            g.strokeStyle = "#45c8ff";
+            g.beginPath();
+            g.moveTo(x(i), y(sig.peak.pct));
+            g.lineTo(x(i), y(sig.loss[i]));
+            g.stroke();
+            tag(
+              x(i),
+              (y(sig.peak.pct) + y(sig.loss[i])) / 2,
+              `Δ ${pct(sig.edge)}`,
+              "#45c8ff",
+            );
+          }
+          tag(
+            x(i),
+            y(sig.peak.pct) - 14,
+            `WIN PEAK ${pct(sig.peak.pct)} @ ${sig.peak.sec}s`,
+            "#2fd27a",
+          );
+        }
+        if (sig.trough) {
+          const i = sig.trough.sec / step;
+          g.fillStyle = "#ff5a5f";
+          g.beginPath();
+          g.arc(x(i), y(sig.trough.pct), 4, 0, 7);
+          g.fill();
+          tag(
+            x(i),
+            y(sig.trough.pct) + 14,
+            `LOSS TROUGH ${pct(sig.trough.pct)} @ ${sig.trough.sec}s`,
+            "#ff5a5f",
+          );
+        }
+      }
+      function paintTimeline(now) {
+        const z = sizeCanvas($("t-chart"));
+        const e = es.view;
+        if (!z || !e) return;
+        const { g, W, H } = z;
+        const span = 600;
+        const t0 = now - span;
+        const L = 8,
+          R = 8,
+          T = 8,
+          B = 20;
+        const x = (t) => L + ((t - t0) / span) * (W - L - R);
+        const ids = [...new Set(e.timeline.map((t) => t.strategyId))];
+        const rowH = Math.max(
+          10,
+          Math.min(22, (H - T - B) / Math.max(1, ids.length)),
+        );
+        g.textBaseline = "top";
+        g.fillStyle = "#8a93a3";
+        for (let t = Math.ceil(t0 / 120) * 120; t <= now; t += 120) {
+          g.strokeStyle = "#1c2129";
+          g.beginPath();
+          g.moveTo(x(t), T);
+          g.lineTo(x(t), H - B);
+          g.stroke();
+          g.fillText(clock(t), x(t) - 14, H - B + 5);
+        }
+        for (const t of e.timeline) {
+          const end = t.exitT ?? now;
+          if (end < t0) continue;
+          const row = ids.indexOf(t.strategyId);
+          const yy = T + row * rowH;
+          const x0 = Math.max(L, x(t.entryT));
+          const x1 = Math.max(x0 + 3, x(end));
+          g.fillStyle =
+            t.exitT == null
+              ? "rgba(69,200,255,0.5)"
+              : t.pnlPct >= 0
+                ? "rgba(47,210,122,0.55)"
+                : "rgba(255,90,95,0.55)";
+          g.fillRect(x0, yy + 2, x1 - x0, rowH - 4);
+          if (x1 - x0 > 40 && rowH >= 14) {
+            g.fillStyle = "#e6e9ef";
+            g.fillText(t.symbol.slice(0, 8), x0 + 3, yy + rowH / 2 - 6);
+          }
+        }
+        // strategy row labels
+        ids.forEach((id, row) => {
+          const name =
+            e.timeline.find((t) => t.strategyId === id)?.strategy ?? id;
+          const yy = T + row * rowH;
+          if (rowH < 12) return;
+          const tw = g.measureText(name).width;
+          g.fillStyle = "rgba(11,13,16,0.75)";
+          g.fillRect(L, yy + 2, tw + 8, rowH - 4);
+          g.fillStyle = "#c9d0dc";
+          g.textBaseline = "middle";
+          g.fillText(name, L + 4, yy + rowH / 2);
+          g.textBaseline = "top";
+        });
+        g.strokeStyle = "#ffd34d";
+        g.beginPath();
+        g.moveTo(x(now), T);
+        g.lineTo(x(now), H - B);
+        g.stroke();
+        g.fillStyle = "#ffd34d";
+        g.fillText("NOW", x(now) - 30, T);
+      }
+      const erpRo = new ResizeObserver(() => {
+        paintErp();
+        if (lastSnap) paintTimeline(lastSnap.now);
+      });
+      erpRo.observe($("e-wrap"));
+      erpRo.observe($("t-wrap"));
+      // ---- coin search + open any coin on the chart -----------------------------
+      function openChart(id) {
+        cs.pinned = id;
+        cs.sel = id;
+        cs.follow = false;
+        $("c-follow").className = "";
+        if (lastSnap) chartUpdate(lastSnap);
+        if (document.body.dataset.tab === "terminal")
+          $("chart-sec").scrollIntoView({ behavior: "smooth", block: "start" });
+        else if (document.body.dataset.tab !== "live-chart")
+          location.hash = "#live-chart";
+      }
+      let searchSeq = 0;
+      async function runSearch() {
+        const q = $("q").value.trim();
+        const box = $("q-res");
+        if (!q) {
+          box.hidden = true;
+          box.innerHTML = "";
+          return;
+        }
+        const my = ++searchSeq;
+        const rows = local
+          ? await local.search(q)
+          : await (
+              await fetch(`/api/search?q=${encodeURIComponent(q)}`)
+            ).json();
+        if (my !== searchSeq) return;
+        box.hidden = false;
+        box.innerHTML = rows.length
+          ? rows
+              .map(
+                (t) =>
+                  `<div class="qrow"><div><b>${esc(t.symbol)}</b> <span class="grade ${t.grade}">${t.grade}</span> ${t.held ? '<span class="held">● held</span>' : ""}<div class="meta">${esc(t.stage)} · ${age(t.ageSec)} · mcap ${usd(t.mcapUsd)} · liq ${usd(t.liquidityUsd)} · ${pct(t.change1m)} 1m</div></div><div>${btn("Chart", { type: "chart", tokenId: t.id })} ${btn("Buy", { type: "buy", tokenId: t.id }, "buy")}</div></div>`,
+              )
+              .join("")
+          : `<div class="qrow meta">No coins match "${esc(q)}".</div>`;
+      }
+      let searchTimer = null;
+      $("q").addEventListener("input", () => {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(runSearch, 200);
+      });
+      $("q").addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          $("q").value = "";
+          runSearch();
+        }
+      });
+      document.addEventListener("pointerdown", (e) => {
+        if (!e.target.closest(".search")) $("q-res").hidden = true;
+      });
+      $("q").addEventListener("focus", () => {
+        if ($("q").value.trim()) runSearch();
+      });
+
+      // ---- strategy folder ---------------------------------------------------------
+      const FOLDER_GROUPS = [
+        ["live", "Running in JEV"],
+        ["built-in", "Built into the engine"],
+        ["chart", "On the chart"],
+        ["desk-only", "Stays on the forex desk"],
+      ];
+      function folderUpdate(s) {
+        const f = s.folder || [];
+        setHtml(
+          $("folder"),
+          FOLDER_GROUPS.map(([k, title]) => {
+            const items = f.filter((x) => x.status === k);
+            if (!items.length) return "";
+            return `<div class="fgroup"><div class="esub">${title} · ${items.length}</div><div class="fcards">${items
+              .map((x) => {
+                const stateCls =
+                  x.state === "LOCKED"
+                    ? "pos"
+                    : x.state === "BLOCKED"
+                      ? "neg"
+                      : x.state === "ARMED"
+                        ? "k-buy"
+                        : "k-scout";
+                const ctl =
+                  x.status === "live"
+                    ? btn(
+                        x.state === "ARMED" || x.state === "LOCKED"
+                          ? "Turn off"
+                          : "Turn on",
+                        { type: "strategy", id: x.id },
+                      )
+                    : "";
+                return `<div class="fcard ${x.status}"><div class="fhead"><b>${x.id === "hummingbird" ? '<span class="bird sm"><i class="body"></i><i class="wings"></i></span>' : ""}${esc(x.name)}</b><span class="${stateCls}">${esc(x.state)}</span></div><div class="meta">${esc(x.rules ?? "")}</div>${x.reason ? `<div class="meta k-reject">${esc(x.reason)}</div>` : ""}<div class="ffoot"><span class="k-scout">from: ${esc(x.source)}</span>${x.status === "live" ? `<span>${x.trades} trades · ${x.winRate}% · <span class="${x.pnlSol >= 0 ? "pos" : "neg"}">${x.pnlSol >= 0 ? "+" : ""}${x.pnlSol.toFixed(3)} SOL</span></span>` : ""}${ctl}</div></div>`;
+              })
+              .join("")}</div></div>`;
+          }).join(""),
+        );
+      }
+      // ---- tabs ---------------------------------------------------------------------
+      const TABS = [
+        ["terminal", "Terminal"],
+        ["live-chart", "Live Chart"],
+        ["pakwone", "PAKWONE Code"],
+        ["erp", "Trade ERP"],
+        ["folder", "Strategy Folder"],
+        ["accounts", "Paper Accounts"],
+      ];
+      function showTab() {
+        const h = location.hash.slice(1);
+        const tab = TABS.some(([k]) => k === h) ? h : "terminal";
+        document.body.dataset.tab = tab;
+        $("tabs").innerHTML = TABS.map(
+          ([k, l]) =>
+            `<a href="#${k}" class="${k === tab ? "on" : ""}" ${k === tab ? 'aria-current="page"' : ""}>${l}</a>`,
+        ).join("");
+        if (tab === "live-chart" && cs.tf > 5) {
+          cs.tf = 1;
+          for (const x of $("c-tfs").children)
+            x.className = Number(x.dataset.tf) === cs.tf ? "on" : "";
+        }
+        requestAnimationFrame(() => {
+          paintChart();
+          paintErp();
+        });
+      }
+      window.addEventListener("hashchange", showTab);
+      showTab();
+
+      // ---- Live Chart tab trade bar -------------------------------------------------
+      function liveUpdate(s) {
+        const id = cs.sel;
+        const rec = cs.rec;
+        const all = [
+          ...s.pulse.newPairs,
+          ...s.pulse.finalStretch,
+          ...s.pulse.migrated,
+        ];
+        const row = all.find((r) => r.id === id);
+        const pos = s.positions.find((p) => p.tokenId === id);
+        $("l-sym").textContent = rec?.symbol ?? "—";
+        $("l-grade").innerHTML = row
+          ? `<span class="grade ${row.grade}">${row.grade}</span>`
+          : "";
+        const last = rec?.ticks.at(-1)?.p;
+        $("l-price").textContent = last ? pfmt(last) : "—";
+        $("l-meta").textContent = row
+          ? `${age(row.ageSec)} old · mcap ${usd(row.mcapUsd)} · liq ${usd(row.liquidityUsd)} · ${pct(row.change1m)} 1m · ${cs.tf}s candles, live`
+          : rec
+            ? "not in Pulse right now"
+            : "pick a coin: search, a Pulse row's Chart button, or the PAKWONE list";
+        $("l-pos").innerHTML = pos
+          ? `Position: <b class="${pos.pnlPct >= 0 ? "pos" : "neg"}">${pct(pos.pnlPct)}</b> · ${pos.valueSol.toFixed(3)} SOL · ${esc(pos.strategy)} · ${pos.erp}`
+          : "No position in this coin";
+      }
+      $("live-bar").addEventListener("pointerdown", (e) => {
+        const b = e.target.closest("button[data-live]");
+        if (!b || e.button !== 0) return;
+        const k = b.dataset.live;
+        if (k === "top") {
+          const p = lastSnap?.pakwone?.picks?.[0];
+          if (p) openChart(p.id);
+          return;
+        }
+        if (!cs.sel) return;
+        if (k.startsWith("buy"))
+          act({ type: "buy", tokenId: cs.sel, preset: Number(k.slice(3)) });
+        else if (k === "sell") act({ type: "sell", tokenId: cs.sel });
+        else if (k === "half")
+          act({ type: "sell", tokenId: cs.sel, fraction: 0.5 });
+        else if (k === "snipe") act({ type: "sniper", tokenId: cs.sel });
+      });
+
+      // ---- PAKWONE panel --------------------------------------------------------------
+      const doorCls = (d) =>
+        d === "G" || d === "g" || d === "GR"
+          ? "pos"
+          : d === "R" || d === "r" || d === "RG"
+            ? "neg"
+            : "k-scout";
+      const p2 = (x) =>
+        x == null ? "—" : `${x >= 0 ? "+" : ""}${x.toFixed(2)}%`;
+      function pakwoneUpdate(s) {
+        const pk = s.pakwone;
+        if (!pk) return;
+        $("p-regime").innerHTML =
+          `<span class="tag ${pk.regime === "RISK-ON" ? "pos" : pk.regime === "RISK-OFF" ? "neg" : "k-scout"}">${pk.regime}</span> memes vs USD door <b class="${doorCls(pk.memeVsUsd.slice(0, 2))}">${esc(pk.memeVsUsd)}</b> · meme index ${p2(pk.meme.ch60)} 1m, ${p2(pk.meme.ch300)} 5m${s.feed === "sim" ? ' · <span class="k-scout">simulated markets</span>' : ""}`;
+        setHtml(
+          $("p-markets"),
+          pk.markets
+            .map(
+              (m) =>
+                `<tr><td>${esc(m.name)} <span class="k-scout">${m.kind}</span></td><td>${m.price == null ? "not connected" : m.price >= 100 ? m.price.toFixed(1) : m.price.toFixed(4)}</td><td class="${(m.ch60 ?? 0) >= 0 ? "pos" : "neg"}">${p2(m.ch60)}</td><td class="${(m.ch300 ?? 0) >= 0 ? "pos" : "neg"}">${p2(m.ch300)}</td><td class="${doorCls(m.door)}"><b>${m.door.toUpperCase()}</b></td><td class="${(m.memeVs ?? 0) >= 0 ? "pos" : "neg"}">${p2(m.memeVs)}</td></tr>`,
+            )
+            .join(""),
+        );
+        setHtml(
+          $("p-narr"),
+          pk.narratives
+            .map(
+              (n, i) =>
+                `<tr><td>${i + 1}</td><td><b>${esc(n.name)}</b></td><td>${n.coins}</td><td>${n.share}%</td><td class="${n.ch300 >= 0 ? "pos" : "neg"}">${p2(n.ch300)}</td><td class="${doorCls(n.door)}"><b>${n.door}</b></td><td>${esc(n.top ?? "")}</td></tr>`,
+            )
+            .join(""),
+        );
+        setHtml(
+          $("p-picks"),
+          pk.picks
+            .map(
+              (p) =>
+                `<tr><td>${p.rank}</td><td><b>${esc(p.symbol)}</b><br><span class="k-scout">${esc(p.narrative)} · ${esc(p.stage)} · ${pct(p.change1m)} 1m</span></td><td><span class="${doorCls(p.coinDoor)}">coin ${p.coinDoor}</span><br><span class="${doorCls(p.narrativeDoor)}">narr ${p.narrativeDoor}</span></td><td><span class="grade ${p.grade}">${p.grade}</span></td><td><b>${p.score}</b></td><td>${btn("Chart", { type: "chart", tokenId: p.id })} ${btn("Buy", { type: "buy", tokenId: p.id }, "buy")}</td></tr>`,
+            )
+            .join("") ||
+            '<tr><td colspan="6" class="k-scout">No coins yet.</td></tr>',
+        );
+        const pr = s.predict;
+        const rows = [
+          ...pr.positions.map(
+            (p) =>
+              `<div><b>${esc(p.symbol)}</b> <span class="k-buy">held ${p.held}s</span> · ${p.pastPeak ? '<b class="pos">cash out now: past the win peak</b>' : `<span class="pos">cash out ~${clock(p.cashOutT)} (in ${p.cashOutT - s.now}s) near ${pfmt(p.cashOutPrice)}</span>`} · <span class="neg">stop ${pfmt(p.stopPrice)}</span> · time exit ${clock(p.timeExitT)}</div>`,
+          ),
+          ...pr.picks.map(
+            (p) =>
+              `<div><b>${esc(p.symbol)}</b> <span class="k-scout">#${p.rank} pick${p.doorsAligned ? ", doors aligned" : ""}</span> · <span class="k-buy">buy if ≥ ${pfmt(p.buyAt)} by ${clock(p.buyBy)} (+${p.needPct}%)</span> → <span class="pos">cash out ~${clock(p.cashOutT)} near ${pfmt(p.cashOutPrice)}</span> · <span class="neg">stop ${pfmt(p.stopPrice)}</span></div>`,
+          ),
+        ];
+        setHtml(
+          $("p-timeline"),
+          (rows.join("") || '<div class="k-scout">Nothing to time yet.</div>') +
+            `<div class="k-scout">Projected from the ${pr.learning ? "starting" : "learned"} ERP curves: winners peak near +${pr.peak.pct.toFixed(1)}% at ${pr.peak.sec}s. A projection, not a guarantee.</div>`,
+        );
+      }
+
+      // ---- paper accounts panel -------------------------------------------------------
+      function accountsUpdate(s) {
+        $("a-active").textContent = `active: ${s.account}`;
+        setHtml(
+          $("a-list"),
+          s.accounts
+            .map(
+              (a) =>
+                `<div class="fcard ${a.active ? "live" : ""}"><div class="fhead"><b>${esc(a.name)}</b>${a.active ? '<span class="pos">ACTIVE</span>' : btn("Switch to", { type: "switchAccount", name: a.name })}</div><div>equity <b>${a.equitySol.toFixed(3)} SOL</b> <span class="${a.pnlSol >= 0 ? "pos" : "neg"}">(${a.pnlSol >= 0 ? "+" : ""}${a.pnlSol.toFixed(3)})</span> from ${a.startSol} SOL</div><div class="meta">${a.trades} closes · ${a.winRate}% win · ${a.open} open · ${a.entries} journal entries · opened ${clock(a.createdAt)}</div></div>`,
+            )
+            .join(""),
+        );
+        setHtml(
+          $("a-journal"),
+          s.journal
+            .map(
+              (r) =>
+                `<tr><td>${r.n}</td><td>${clock(r.t)}</td><td class="${r.type === "BUY" ? "k-buy" : r.type.startsWith("SELL") ? ((r.pnlSol ?? 0) >= 0 ? "pos" : "neg") : r.type === "REJECTED" ? "k-reject" : "k-scout"}"><b>${esc(r.type)}</b></td><td>${esc(r.symbol ?? "")}</td><td>${esc([r.strategy, r.reason].filter(Boolean).join(" · "))}</td><td>${r.amountSol != null ? Number(r.amountSol).toFixed(4) : ""}</td><td>${r.price != null ? pfmt(r.price) : ""}</td><td>${r.feeSol != null ? r.feeSol.toFixed(4) : ""}</td><td class="${(r.pnlSol ?? 0) >= 0 ? "pos" : "neg"}">${r.pnlSol != null ? `${r.pnlSol >= 0 ? "+" : ""}${r.pnlSol.toFixed(4)}` : ""}</td><td>${r.cashSol.toFixed(4)}</td></tr>`,
+            )
+            .join(""),
+        );
+      }
+      $("a-new").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const r = await act({
+          type: "newAccount",
+          name: $("a-name").value,
+          startSol: Number($("a-sol").value),
+        });
+        $("a-msg").textContent =
+          r && r.ok === false ? r.error : "Account created and active.";
+        if (!r || r.ok !== false) $("a-name").value = "";
+      });
+      $("a-copy").addEventListener("click", async () => {
+        try {
+          const csv = local
+            ? local.csv()
+            : await (await fetch("/api/journal.csv")).text();
+          await navigator.clipboard.writeText(csv);
+          $("a-copy").textContent = "Copied";
+        } catch {
+          $("a-copy").textContent = "Copy failed";
+        }
+        setTimeout(() => ($("a-copy").textContent = "Copy CSV"), 1500);
+      });
+      if (local) $("a-dl").hidden = true;
       function draw(s) {
         chartUpdate(s);
+        liveUpdate(s);
+        pakwoneUpdate(s);
+        accountsUpdate(s);
+        erpUpdate(s);
+        folderUpdate(s);
         $("feed").textContent =
           s.feed.toUpperCase() + (s.paused ? " · paused" : "");
         $("equity").innerHTML =
@@ -1000,11 +3072,6 @@
               `<tr><td>${x.id === "hummingbird" ? '<span class="bird sm"><i class="body"></i><i class="wings"></i></span>' : ""}${esc(x.name)}</td><td class="${x.state === "BLOCKED" ? "neg" : x.state === "LOCKED" ? "pos" : ""}">${btn(x.state, { type: "strategy", id: x.id })}</td><td>${x.n}</td><td>${x.winRate.toFixed(0)}%</td><td class="${x.pnlSol >= 0 ? "pos" : "neg"}">${x.pnlSol >= 0 ? "+" : ""}${x.pnlSol.toFixed(3)}</td></tr>`,
           )
           .join("");
-        $("erp").innerHTML = `<div>${
-          Object.entries(s.erp.fired)
-            .map(([k, v]) => `${esc(k)} ${v}`)
-            .join(" · ") || "No ERP exits yet"
-        }</div><div class="pos">winner curve ${s.erp.win.join(" / ")}</div><div class="neg">loser curve ${s.erp.loss.join(" / ")}</div><div class="k-scout">% at ${s.erp.checkpoints.join(" / ")} s</div>`;
         $("tracker").innerHTML =
           s.tracker
             .map(

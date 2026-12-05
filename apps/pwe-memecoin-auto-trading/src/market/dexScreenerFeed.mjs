@@ -110,6 +110,23 @@ export class DexScreenerFeed {
     return events;
   }
 
+  /** Search DexScreener for coins on this chain and add them to the feed. */
+  async search(q) {
+    const now = this.now();
+    try {
+      const data = await this.getJson(
+        `/latest/dex/search?q=${encodeURIComponent(q)}`,
+      );
+      for (const pair of (data.pairs ?? [])
+        .filter((p) => p.chainId === this.chain)
+        .slice(0, 15)) {
+        this.upsert(pairToFields(pair, now), now);
+      }
+    } catch (err) {
+      this.lastError = String(err.message ?? err);
+    }
+  }
+
   upsert(f, now) {
     const ev = [];
     const tok = this.tokens.get(f.id);

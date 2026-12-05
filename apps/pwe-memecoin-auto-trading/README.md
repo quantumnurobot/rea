@@ -43,6 +43,82 @@ browser terminal with the engine built in (simulator only), which opens without 
 | `o`         | Run the Optimizer now                                         |
 | `p`         | Pause · `+` / `-` speed (sim) · `q` quit                      |
 
+## Views (tabs)
+
+| Tab                 | What it holds                                                                                            |
+| ------------------- | -------------------------------------------------------------------------------------------------------- |
+| **Terminal**        | Pulse columns, execution chart, positions, JEV, Eugenius, recent closes                                  |
+| **Live Chart**      | One coin, full height, updating every second, with Buy P1–P3, Sell, Sell ½, Snipe and "Chart PAKWONE #1" |
+| **PAKWONE Code**    | Market doors, narratives, the best-memecoin ranking and the predictive timeline                          |
+| **Trade ERP**       | Win signature, rule switches, live race, strategy signatures, firing timeline                            |
+| **Strategy Folder** | Every PWE Auto Trading strategy and what it does here                                                    |
+| **Paper Accounts**  | Create and switch paper accounts; the journal of every paper action, as CSV                              |
+
+Search (top of the page) finds any coin by name, symbol or address and opens it on the
+chart, traded or not. In live mode it also asks DexScreener.
+
+## Chart tools and indicators
+
+- **Drawing tools:** trend line, ray, horizontal, vertical, rectangle, Fibonacci
+  retracement, measure, long position (2R target), text and eraser. Drawings are kept per
+  coin in time and price, so they stay put across timeframes, and are remembered in the
+  browser.
+- **Indicators, each with an on/off switch, plus "Hide all indicators":**
+  - Momentum shades: 7 greens and 7 reds from a Heikin Ashi streak and body size.
+  - Heikin Ashi candles.
+  - PAKWONE door strip: G/R per candle, with the current door.
+  - Buy/Sell signals: EMA 9/21 cross, graded b/B/Strong by candle body and volume.
+  - MTTRPS ribbon (EMA 9/21/34) and the Supertrend frontier.
+  - Liquidity walls and Bubble Flow (volume heatmap, bubbles and price ladder).
+  - Session boxes: launch and migration opening ranges.
+  - Predictive timeline (below).
+
+## PAKWONE Code selector
+
+Every market is read as a front door against a back door, G (strong) or R (weak).
+GR is long.
+
+- **Coin door:** the coin against the US dollar.
+- **Narrative door:** the coin's narrative against all memes. There are 10 narratives
+  (Dogs, Cats, Frogs, AI & Quant, Space, Kings & Chads, Hummingbird & Birds, Solana-native,
+  Apes, Luck & Speed), ranked by share of meme volume and 5-minute move.
+- **Market doors:**
+  - US Dollar Index, EUR/USD, S&P 500, Nasdaq 100, Bitcoin and Solana.
+  - Together they give RISK-ON, MIXED or RISK-OFF, and show how memes moved against each.
+- **Ranking:** the doors plus Meme Scout risk and liquidity score each coin.
+- **PAKWONE Selector strategy:** buys a top-3 pick that scores 70 or more with a GR coin
+  door.
+
+In the simulator the dollar, forex, indices and crypto majors are simulated. They share a
+hidden risk-on/off factor with the memes, and each narrative has its own "heat". In live
+mode those markets show "not connected": there is no free feed for them wired in yet.
+
+## Predictive timeline
+
+The timeline is projected from the learned ERP curves.
+
+- **Open position:** the projected cash-out is the winner curve's peak (the best exit on
+  past trades). The ERP Stop and Time Exit are the deadlines. If the trade is already past
+  the peak, it says "cash out now".
+- **Coin not held:** the buy trigger is the Fast Entry price within 15 s, followed by the
+  same projection from that entry.
+
+The chart draws the winner, loser and expected paths to the right of NOW. This is a
+projection, not a forecast guarantee.
+
+## Paper accounts and the journal
+
+- **Accounts:** create as many paper accounts as you like (name plus starting SOL) and
+  switch between them. Every account keeps its own orders and exits running, even while
+  another is active. JEV auto-trades the active one.
+- **The journal records every paper action:**
+  - account opened, BUY, SELL, SELL PART, REJECTED (with the reason), ORDER and CANCEL
+  - for each: time, coin, strategy, reason, SOL, quantity, price, fee, impact, PnL and the
+    cash after
+- **Export:** Copy CSV, or `GET /api/journal.csv` when running `pwe-meme web`.
+- **Not saved between sessions:** accounts live for the session, and the simulated market
+  restarts on reload.
+
 ## How it works
 
 | Part               | What it does                                                                                                                                                                                                                                                                                                                                            |

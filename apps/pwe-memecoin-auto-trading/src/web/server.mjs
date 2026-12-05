@@ -41,6 +41,10 @@ export function startWeb(
         desk.broker.closed.filter((t) => t.managed),
         true,
       ),
+    erpRule: (a) => desk.erpRule(a.rule),
+    armBest: () => desk.armBest(),
+    newAccount: (a) => desk.newAccount(a),
+    switchAccount: (a) => desk.switchAccount(a.name),
     pause: () => (paused = !paused),
   };
 
@@ -57,9 +61,19 @@ export function startWeb(
         res.end(JSON.stringify({ ...desk.snapshot(), paused }));
       } else if (req.method === "GET" && req.url.startsWith("/api/tape")) {
         const id = new URL(req.url, "http://x").searchParams.get("id");
-        const rec = id ? desk.tapeGet(id) : null;
+        const rec = id ? desk.chartData(id) : null;
         res.writeHead(rec ? 200 : 404, { "content-type": "application/json" });
         res.end(JSON.stringify(rec));
+      } else if (req.method === "GET" && req.url.startsWith("/api/search")) {
+        const q = new URL(req.url, "http://x").searchParams.get("q") ?? "";
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(JSON.stringify(await desk.search(q.slice(0, 60))));
+      } else if (req.method === "GET" && req.url === "/api/journal.csv") {
+        res.writeHead(200, {
+          "content-type": "text/csv; charset=utf-8",
+          "content-disposition": `attachment; filename="pwe-paper-journal.csv"`,
+        });
+        res.end(desk.journalCsv());
       } else if (req.method === "GET" && req.url === "/api/report") {
         res.writeHead(200, { "content-type": "application/json" });
         res.end(JSON.stringify(desk.report()));

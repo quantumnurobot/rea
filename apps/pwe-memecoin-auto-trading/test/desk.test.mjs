@@ -332,6 +332,93 @@ test("12. Ribbon and Hummingbird strategies trade with their own plans", () => {
       if (c.reason.startsWith("Ribbon")) seen.add("ribbon-plan-exit");
     }
   }
-  assert.ok(seen.has("ribbon") && seen.has("ribbon-plan-exit"), [...seen].join(","));
+  assert.ok(
+    seen.has("ribbon") && seen.has("ribbon-plan-exit"),
+    [...seen].join(","),
+  );
   assert.ok(seen.has("hummingbird"), [...seen].join(","));
+});
+
+test("13. ERP win signature, rule switches and ERP Gate", () => {
+  const d = new Desk({ feed: new SimFeed({ seed: 42 }) });
+  d.simTick(2400);
+  const e = d.snapshot().erp;
+  assert.ok(e.sig.traced > 20 && e.sig.win.length > 2 && e.sig.loss.length > 2);
+  assert.ok(e.sig.peak.pct > 0 && e.sig.trough.pct < 0);
+  for (const s of e.sig.strategies) assert.ok(s.r >= -1 && s.r <= 1);
+  // switching a rule off stops it firing
+  const erp = new TradeErp(DEFAULTS.erp);
+  erp.toggle("peakExit");
+  const pos = { entryT: 0, pnlPct: 45, peakPct: 45, path: [] };
+  assert.notEqual(erp.exitFor(pos, tok(), 100), "Peak Exit");
+  erp.toggle("trail");
+  erp.toggle("timeExit");
+  assert.equal(
+    erp.exitFor({ entryT: 0, pnlPct: 45, peakPct: 45, path: [] }, tok(), 400),
+    null,
+  );
+  // Hard Stop cannot be switched off
+  assert.equal(
+    erp.exitFor({ entryT: 0, pnlPct: -30, peakPct: 0, path: [] }, tok(), 10),
+    "Hard Stop",
+  );
+  // ERP Gate blocks a strategy proven to trade like the losers
+  erp.sig = { strategies: [{ id: "surge", trades: 12, r: -0.4 }] };
+  assert.equal(erp.gateBlocks("surge"), false, "gate off by default");
+  erp.toggle("gate");
+  assert.equal(erp.gateBlocks("surge"), true);
+});
+
+test("14. paper accounts: new account, switching, and a journal of every action", () => {
+  const d = new Desk({ feed: new SimFeed({ seed: 9 }) });
+  d.simTick(600);
+  assert.equal(
+    d.newAccount({ name: "Main", startSol: 5 }).ok,
+    false,
+    "duplicate name",
+  );
+  assert.equal(
+    d.newAccount({ name: "Bad", startSol: -1 }).ok,
+    false,
+    "bad balance",
+  );
+  assert.ok(d.newAccount({ name: "Sandbox", startSol: 3 }).ok);
+  assert.equal(d.broker.name, "Sandbox");
+  assert.equal(d.broker.cash, 3);
+  const id = d.pulse().migrated[0]?.id ?? d.pulse().newPairs[0].id;
+  d.quickBuy(id, 0);
+  d.simTick(400);
+  const j = d.broker.journal;
+  assert.equal(j[0].type, "OPEN ACCOUNT");
+  const buys = j.filter((r) => r.type === "BUY").length;
+  const sells = j.filter((r) => r.type.startsWith("SELL")).length;
+  assert.ok(buys > 0, "buys journaled");
+  assert.equal(sells, d.broker.closed.length, "every close journaled");
+  // cash after the last entry matches the account
+  const lastCash = j.at(-1).cashSol;
+  assert.ok(
+    Math.abs(lastCash - d.broker.cash) < 1e-6 || d.broker.positions.size > 0,
+  );
+  assert.match(d.journalCsv(), /^n,t,type,symbol/);
+  // the other account keeps its own record
+  assert.ok(d.switchAccount("Main").ok);
+  assert.equal(d.broker.name, "Main");
+  assert.ok(d.accountsView().length === 2);
+});
+
+test("15. PAKWONE analysis and predictive timeline", () => {
+  const d = new Desk({ feed: new SimFeed({ seed: 3 }) });
+  d.simTick(1200);
+  const s = d.snapshot();
+  assert.ok(["RISK-ON", "RISK-OFF", "MIXED"].includes(s.pakwone.regime));
+  assert.equal(s.pakwone.markets.length, 6);
+  assert.ok(s.pakwone.narratives.length > 1);
+  for (let i = 1; i < s.pakwone.picks.length; i++)
+    assert.ok(s.pakwone.picks[i - 1].score >= s.pakwone.picks[i].score);
+  const pr = s.predict;
+  assert.ok(pr.peak.sec >= 0);
+  for (const p of pr.picks)
+    assert.ok(p.buyAt > 0 && p.cashOutPrice > p.buyAt && p.stopPrice < p.buyAt);
+  for (const p of pr.positions)
+    assert.ok(p.timeExitT > p.entryT && p.stopPrice < p.entryPrice);
 });

@@ -4,6 +4,8 @@ import { PaperBroker } from "./broker/paperBroker.mjs";
 import { TradeErp } from "./engine/tradeErp.mjs";
 import { Jev, ALL_STRATEGIES } from "./engine/jev.mjs";
 import { toBars } from "./engine/bars.mjs";
+import { FOLDER } from "./engine/strategyFolder.mjs";
+import { analyze } from "./engine/pakwoneCode.mjs";
 import { scoreToken } from "./engine/memeScout.mjs";
 import { fmtUsd, round, changePct } from "./util.mjs";
 
@@ -26,7 +28,10 @@ export class Desk {
     this.broker = new PaperBroker({
       ...this.cfg.paper,
       solUsd: this.cfg.solUsd,
+      name: "Main",
     });
+    this.broker.clock = () => this.now();
+    this.accounts = [this.broker]; // paper accounts; this.broker is the active one
     this.erp = new TradeErp(this.cfg.erp);
     this.log = [];
     this.announced = new Set();
@@ -74,55 +79,16 @@ export class Desk {
     const now = this.now();
     const tokens = this.feed.tokens;
     for (const e of events) this.announceEvent(e);
-    this.broker.mark(tokens, now);
     this.recordTicks(now);
-
-    const before = this.broker.closed.length;
-    for (const r of this.broker.processOrders(tokens, events, now))
-      this.announceFill(r.result, r.order);
-
-    for (const pos of [...this.broker.positions.values()]) {
-      const tok = tokens.get(pos.tokenId);
-      if (!tok) continue;
-      // Hard Stop always applies; a strategy with its own plan manages the rest.
-      const hard = this.erp.exitFor(pos, tok, now, pos.managed && !pos.plan);
-      let exit = hard
-        ? { reason: hard.startsWith("ERP") ? hard : `ERP ${hard}`, fraction: 1 }
-        : pos.plan
-          ? this.planExit(pos, tok, now)
-          : null;
-      if (!exit) continue;
-      const voters = pos.voters;
-      const res = this.broker.sell({
-        token: tok,
-        now,
-        fraction: exit.fraction,
-        reason: exit.reason,
-      });
-      this.announceFill(res);
-      if (
-        res.ok &&
-        pos.strategyId === "hummingbird" &&
-        !this.broker.positions.has(pos.tokenId)
-      ) {
-        const all = this.broker.closed.filter(
-          (c) =>
-            c.tokenId === pos.tokenId &&
-            c.strategyId === "hummingbird" &&
-            c.entryT === pos.entryT,
-        );
-        this.jev.noteHummingbirdClose(
-          voters,
-          all.reduce((a, c) => a + c.pnlSol, 0) > 0,
-        );
-      }
+    // every paper account keeps running its orders and exits, active or not
+    const active = this.broker;
+    for (const acct of this.accounts) {
+      this.broker = acct;
+      this.manageAccount(tokens, events, now);
     }
-
-    if (this.broker.closed.length > before) {
-      this.erp.learn(this.broker.closed);
-      this.jev.maybeOptimize(this.broker.closed.filter((c) => c.managed));
-    }
-
+    this.broker = active;
+    this.afterCloses();
+    this.pakwone = analyze(tokens, now, this.feed.macroSnapshot?.() ?? null);
     const picks = this.jev.decide({
       tokens,
       broker: this.broker,
@@ -130,6 +96,7 @@ export class Desk {
       erp: this.erp,
       now,
       sessionStartEquity: this.sessionStartEquity,
+      selector: this.pakwone.picks,
     });
     for (const p of picks) {
       const res = this.broker.buy({
@@ -157,9 +124,12 @@ export class Desk {
     }
 
     const keep = (id) =>
-      this.broker.positions.has(id) ||
       this.isRecording(id, now) ||
-      this.broker.orders.some((o) => o.status === "open" && o.tokenId === id);
+      this.accounts.some(
+        (a) =>
+          a.positions.has(id) ||
+          a.orders.some((o) => o.status === "open" && o.tokenId === id),
+      );
     this.feed.prune(keep);
   }
 
@@ -201,6 +171,365 @@ export class Desk {
         break;
       default:
     }
+  }
+
+  /** The strategy folder with each live strategy's current state and record. */
+  folderView() {
+    const stats = Object.fromEntries(
+      this.jev
+        .stats(this.broker.closed.filter((c) => c.managed))
+        .map((x) => [x.id, x]),
+    );
+    return FOLDER.map((f) => ({
+      ...f,
+      state:
+        f.status === "live"
+          ? (stats[f.id]?.state ?? "OFF")
+          : f.status.toUpperCase(),
+      trades: stats[f.id]?.n ?? 0,
+      winRate: stats[f.id] ? Math.round(stats[f.id].winRate) : 0,
+      pnlSol: stats[f.id] ? round(stats[f.id].pnlSol, 4) : 0,
+    }));
+  }
+
+  /** Mark, fire orders and run exits for the account in this.broker. */
+  manageAccount(tokens, events, now) {
+    this.broker.mark(tokens, now);
+    for (const r of this.broker.processOrders(tokens, events, now))
+      this.announceFill(r.result, r.order);
+
+    for (const pos of [...this.broker.positions.values()]) {
+      const tok = tokens.get(pos.tokenId);
+      if (!tok) continue;
+      // Hard Stop always applies; a strategy with its own plan manages the rest.
+      const hard = this.erp.exitFor(pos, tok, now, pos.managed && !pos.plan);
+      let exit = hard
+        ? { reason: hard.startsWith("ERP") ? hard : `ERP ${hard}`, fraction: 1 }
+        : pos.plan
+          ? this.planExit(pos, tok, now)
+          : null;
+      if (!exit) continue;
+      const voters = pos.voters;
+      const res = this.broker.sell({
+        token: tok,
+        now,
+        fraction: exit.fraction,
+        reason: exit.reason,
+      });
+      this.announceFill(res);
+      if (
+        res.ok &&
+        pos.strategyId === "hummingbird" &&
+        !this.broker.positions.has(pos.tokenId)
+      ) {
+        const all = this.broker.closed.filter(
+          (c) =>
+            c.tokenId === pos.tokenId &&
+            c.strategyId === "hummingbird" &&
+            c.entryT === pos.entryT,
+        );
+        this.jev.noteHummingbirdClose(
+          voters,
+          all.reduce((a, c) => a + c.pnlSol, 0) > 0,
+        );
+      }
+    }
+  }
+
+  afterCloses() {
+    const n = this.broker.closed.length;
+    if (n === this.lastCloseCount) return;
+    this.lastCloseCount = n;
+    this.erp.learn(this.broker.closed, this.strategyNames());
+    this.jev.maybeOptimize(this.broker.closed.filter((c) => c.managed));
+  }
+
+  // ---- predictive timeline -------------------------------------------------------
+
+  /**
+   * When to buy and when to cash out, projected from the learned ERP curves:
+   * - open positions: the winner curve's peak is the expected best exit; the ERP Stop,
+   *   Hard Stop and Time Exit are the deadlines.
+   * - top PAKWONE picks not held: the Fast Entry trigger price, then the same projection
+   *   from that entry.
+   * A projection, not a forecast guarantee.
+   */
+  predictView(now) {
+    const sig = this.erp.sig;
+    const c = this.cfg.erp;
+    const step = sig?.step ?? 5;
+    const peak = sig?.peak ?? {
+      sec: c.checkpoints[2],
+      pct: this.erp.winnerAt(c.checkpoints[2]),
+    };
+    const curve = (arr, fn) =>
+      arr && arr.length > 1 ? arr : c.checkpoints.map((x) => fn(x));
+    const win = sig?.win?.length > 1 ? sig.win : null;
+    const loss = sig?.loss?.length > 1 ? sig.loss : null;
+    const positions = [...this.broker.positions.values()].map((p) => {
+      const held = now - p.entryT;
+      const w =
+        p.erp === "WINNER-LIKE" ? 0.7 : p.erp === "LOSER-LIKE" ? 0.3 : 0.5;
+      return {
+        tokenId: p.tokenId,
+        symbol: p.symbol,
+        strategy: p.strategy,
+        entryT: p.entryT,
+        entryPrice: p.entryPrice,
+        held,
+        erp: p.erp,
+        winWeight: w,
+        cashOutT: p.entryT + Math.max(peak.sec, held),
+        cashOutPrice: p.entryPrice * (1 + peak.pct / 100),
+        pastPeak: held > peak.sec,
+        stopPrice: p.entryPrice * (1 + c.erpStop.pnlPct / 100),
+        hardStopPrice: p.entryPrice * (1 + c.hardStopPct / 100),
+        timeExitT: p.entryT + c.peakExit.maxHoldSec,
+        plan: p.plan
+          ? {
+              stop: p.plan.stop,
+              target: p.plan.target ?? p.plan.tp2,
+              tp1: p.plan.tp1,
+            }
+          : null,
+      };
+    });
+    const need15 = this.erp.fastEntryMinPct();
+    const picks = (this.pakwone?.picks ?? [])
+      .filter((p) => !this.broker.positions.has(p.id))
+      .slice(0, 5)
+      .map((p) => {
+        const tok = this.feed.tokens.get(p.id);
+        const buyAt = (tok?.priceUsd ?? 0) * (1 + need15 / 100);
+        return {
+          tokenId: p.id,
+          symbol: p.symbol,
+          rank: p.rank,
+          score: p.score,
+          doorsAligned: p.coinDoor === "GR" && p.narrativeDoor === "G",
+          buyAt,
+          buyBy: now + 15,
+          needPct: Math.round(need15 * 10) / 10,
+          cashOutT: now + 15 + peak.sec,
+          cashOutPrice: buyAt * (1 + peak.pct / 100),
+          stopPrice: buyAt * (1 + c.erpStop.pnlPct / 100),
+        };
+      });
+    return {
+      step,
+      peak,
+      learning: !sig || !win,
+      win: win ?? curve(null, (x) => this.erp.winnerAt(x)),
+      loss: loss ?? curve(null, (x) => this.erp.loserAt(x)),
+      curveStep: win ? step : null,
+      checkpoints: c.checkpoints,
+      erpStopPct: c.erpStop.pnlPct,
+      maxHoldSec: c.peakExit.maxHoldSec,
+      need15: Math.round(need15 * 10) / 10,
+      positions,
+      picks,
+    };
+  }
+
+  // ---- paper accounts ---------------------------------------------------------
+
+  /** Open a new paper account and make it the active one. */
+  newAccount({ name, startSol } = {}) {
+    const clean =
+      String(name ?? "")
+        .trim()
+        .slice(0, 32) || `Paper ${this.accounts.length + 1}`;
+    if (this.accounts.some((a) => a.name === clean))
+      return { ok: false, error: `an account named "${clean}" already exists` };
+    const sol = Number(startSol);
+    if (!(sol > 0 && sol <= 100000))
+      return {
+        ok: false,
+        error: "starting balance must be between 0 and 100,000 SOL",
+      };
+    const b = new PaperBroker({
+      ...this.cfg.paper,
+      startSol: sol,
+      solUsd: this.cfg.solUsd,
+      name: clean,
+      createdAt: this.now(),
+    });
+    b.clock = () => this.now();
+    b.log(this.now(), "OPEN ACCOUNT", {
+      reason: `new paper account with ${sol} SOL`,
+      amountSol: sol,
+    });
+    this.accounts.push(b);
+    this.switchAccount(clean);
+    return { ok: true, name: clean };
+  }
+
+  switchAccount(name) {
+    const b = this.accounts.find((a) => a.name === name);
+    if (!b) return { ok: false, error: "no such account" };
+    this.broker = b;
+    this.sessionStartEquity = b.equity();
+    this.jev.halted = false;
+    this.lastCloseCount = -1;
+    this.afterCloses();
+    this.say(
+      `Paper account "${name}" active: ${b.equity().toFixed(3)} SOL.`,
+      "eugenius",
+    );
+    return { ok: true, name };
+  }
+
+  accountsView() {
+    return this.accounts.map((a) => ({
+      name: a.name,
+      active: a === this.broker,
+      startSol: a.startSol,
+      equitySol: round(a.equity(), 4),
+      pnlSol: round(a.equity() - a.startSol, 4),
+      trades: a.closed.length,
+      winRate: a.closed.length
+        ? Math.round(
+            (a.closed.filter((c) => c.pnlSol > 0).length / a.closed.length) *
+              100,
+          )
+        : 0,
+      open: a.positions.size,
+      entries: a.journal.length,
+      createdAt: a.createdAt,
+    }));
+  }
+
+  /** The active account's journal as CSV (every paper action, oldest first). */
+  journalCsv(name = this.broker.name) {
+    const b = this.accounts.find((a) => a.name === name) ?? this.broker;
+    const cols = [
+      "n",
+      "t",
+      "type",
+      "symbol",
+      "tokenId",
+      "strategy",
+      "reason",
+      "amountSol",
+      "qty",
+      "price",
+      "feeSol",
+      "impactPct",
+      "pnlSol",
+      "pnlPct",
+      "orderId",
+      "cashSol",
+    ];
+    const cell = (v) => {
+      if (v == null) return "";
+      const x = String(v);
+      return /[",\n]/.test(x) ? `"${x.replace(/"/g, '""')}"` : x;
+    };
+    return [
+      cols.join(","),
+      ...b.journal.map((r) => cols.map((c) => cell(r[c])).join(",")),
+    ].join("\n");
+  }
+
+  // ---- Trade ERP panel ------------------------------------------------------
+
+  strategyNames() {
+    return Object.fromEntries(ALL_STRATEGIES.map((s) => [s.id, s.name]));
+  }
+
+  erpRule(rule) {
+    const on = this.erp.toggle(rule);
+    this.say(`Trade ERP: ${rule} ${on ? "ON" : "OFF"}.`, "jev");
+    return on;
+  }
+
+  /** Arm the strategy whose path looks most like the winners (JEV best pick). */
+  armBest() {
+    const best = this.erp.sig?.best;
+    if (!best) return null;
+    this.jev.blocked.delete(best.id);
+    this.jev.armed.add(best.id);
+    this.say(
+      `JEV armed its best pick: ${best.name} (r ${best.r}, ${best.winRate}% win, ${best.trades} trades).`,
+      "jev",
+    );
+    return best.id;
+  }
+
+  erpView(now) {
+    const sig = this.erp.sig;
+    const step = sig?.step ?? 5;
+    const race = [...this.broker.positions.values()]
+      .filter((p) => p.path.length)
+      .map((p) => {
+        const sec = now - p.entryT;
+        const pts = [];
+        for (let t = 0; t <= sec; t += step) {
+          let v = 0;
+          for (const q of p.path) {
+            if (q.sec <= t) v = q.pnlPct;
+            else break;
+          }
+          pts.push(v);
+        }
+        return {
+          tokenId: p.tokenId,
+          symbol: p.symbol,
+          strategy: p.strategy,
+          sec,
+          pnlPct: round(p.pnlPct, 2),
+          erp: p.erp,
+          winAt: round(this.erp.winnerAt(sec), 2),
+          lossAt: round(this.erp.loserAt(sec), 2),
+          path: pts,
+        };
+      })
+      .sort((a, b) => b.pnlPct - b.winAt - (a.pnlPct - a.winAt));
+    const closedAuto = this.broker.closed.filter((c) => c.managed);
+    return {
+      fired: this.erp.fired,
+      rules: this.erp.rules,
+      sig: sig && {
+        ...sig,
+        strategies: sig.strategies.map((x) => ({
+          ...x,
+          armed: this.jev.armed.has(x.id),
+          gated: this.erp.gateBlocks(x.id),
+        })),
+      },
+      race,
+      timeline: [
+        ...closedAuto.slice(-60).map((c) => ({
+          symbol: c.symbol,
+          strategy: c.strategy,
+          strategyId: c.strategyId,
+          entryT: c.entryT,
+          exitT: c.exitT,
+          holdSec: c.holdSec,
+          pnlPct: c.pnlPct,
+          reason: c.reason,
+        })),
+        ...[...this.broker.positions.values()]
+          .filter((p) => p.managed)
+          .map((p) => ({
+            symbol: p.symbol,
+            strategy: p.strategy,
+            strategyId: p.strategyId,
+            entryT: p.entryT,
+            exitT: null,
+            holdSec: now - p.entryT,
+            pnlPct: round(p.pnlPct, 2),
+            reason: "open",
+          })),
+      ],
+      cfg: {
+        peakExitPct: this.cfg.erp.peakExit.pnlPct,
+        erpStopPct: this.cfg.erp.erpStop.pnlPct,
+        earlyCutPct: this.cfg.erp.earlyCut.pnlPct,
+        hardStopPct: this.cfg.erp.hardStopPct,
+        maxHoldSec: this.cfg.erp.peakExit.maxHoldSec,
+      },
+    };
   }
 
   // ---- strategy trade plans (Ribbon R-multiples, Hummingbird swing stops) -----
@@ -386,10 +715,79 @@ export class Desk {
       .sort((a, b) => b.lastT - a.lastT);
   }
 
+  /** Chart data for any coin: its recording if it was traded, else its price history. */
+  chartData(tokenId) {
+    const rec = this.tapeGet(tokenId);
+    if (rec) return rec;
+    const tok = this.feed.tokens.get(tokenId);
+    if (!tok) return null;
+    const vol = new Map((tok.flow ?? []).map((f) => [f.t, f.vol]));
+    return {
+      tokenId,
+      symbol: tok.symbol,
+      startT: tok.history[0]?.t ?? tok.createdAt,
+      until: null,
+      watchOnly: true,
+      createdAt: tok.createdAt,
+      migratedAt: tok.migratedAt,
+      ticks: tok.history.map((h) => ({
+        t: h.t,
+        p: h.price,
+        v: vol.get(h.t) ?? 0,
+      })),
+      fills: [],
+    };
+  }
+
+  /** Search coins by symbol, name or address (live feed also asks DexScreener). */
+  async search(q) {
+    const query = String(q ?? "")
+      .trim()
+      .toLowerCase();
+    if (!query) return [];
+    if (this.feed.search) await this.feed.search(query);
+    const now = this.now();
+    return [...this.feed.tokens.values()]
+      .filter(
+        (t) =>
+          t.symbol.toLowerCase().includes(query) ||
+          String(t.name ?? "")
+            .toLowerCase()
+            .includes(query) ||
+          String(t.id).toLowerCase() === query,
+      )
+      .sort((a, b) => b.createdAt - a.createdAt)
+      .slice(0, 20)
+      .map((t) => {
+        const r = this.scout(t);
+        return {
+          id: t.id,
+          symbol: t.symbol,
+          name: t.name,
+          stage: t.stage,
+          ageSec: now - t.createdAt,
+          mcapUsd: t.mcapUsd,
+          liquidityUsd: t.liquidityUsd,
+          change1m: round(changePct(t, now, 60), 1),
+          grade: r.grade,
+          held: this.broker.positions.has(t.id),
+        };
+      });
+  }
+
   /** One recording with all its ticks and fills. */
   tapeGet(tokenId) {
     const r = this.tape.get(tokenId);
-    return r ? { ...r, ticks: r.ticks.slice(), fills: r.fills.slice() } : null;
+    const tok = this.feed.tokens.get(tokenId);
+    return r
+      ? {
+          ...r,
+          ticks: r.ticks.slice(),
+          fills: r.fills.slice(),
+          createdAt: tok?.createdAt ?? null,
+          migratedAt: tok?.migratedAt ?? null,
+        }
+      : null;
   }
 
   announceFill(res, order = null, prefix = null) {
@@ -454,7 +852,7 @@ export class Desk {
     });
     this.announceFill(res);
     if (res.ok) {
-      this.erp.learn(this.broker.closed);
+      this.erp.learn(this.broker.closed, this.strategyNames());
     }
     return res;
   }
@@ -622,12 +1020,15 @@ export class Desk {
       closed: closed.slice(-12).reverse(),
       strategies: this.jev.stats(closed.filter((c) => c.managed)),
       strategyIds: ALL_STRATEGIES.map((s) => s.id),
-      erp: {
-        fired: this.erp.fired,
-        win: this.erp.win.map((x) => round(x, 1)),
-        loss: this.erp.loss.map((x) => round(x, 1)),
-        checkpoints: this.cfg.erp.checkpoints,
-      },
+      erp: this.erpView(now),
+      folder: this.folderView(),
+      account: this.broker.name,
+      accounts: this.accountsView(),
+      journal: this.broker.journal.slice(-150).reverse(),
+      predict: this.predictView(now),
+      pakwone:
+        this.pakwone ??
+        analyze(this.feed.tokens, now, this.feed.macroSnapshot?.() ?? null),
       tracker: tracker.slice(0, 10),
       log: this.log.slice(-40).reverse(),
       tape: this.tapeList(),
