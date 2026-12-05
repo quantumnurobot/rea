@@ -25,6 +25,9 @@ npm test                           # acceptance tests
 
 `npm link` inside this folder installs the `pwe-meme` command.
 
+`node scripts/build-standalone.mjs` writes `dist/pwe-memecoin-auto-trading.html`: the
+browser terminal with the engine built in (simulator only), which opens without a server.
+
 ### Terminal keys
 
 | Key         | Action                                                        |

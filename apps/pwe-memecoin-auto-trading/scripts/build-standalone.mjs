@@ -1,0 +1,84 @@
+// Builds one self-contained HTML page that runs the whole desk (simulator mode) in the
+// browser, with no server. Output: dist/pwe-memecoin-auto-trading.html
+import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+const MODULES = [
+  "src/config.mjs",
+  "src/util.mjs",
+  "src/market/token.mjs",
+  "src/market/simFeed.mjs",
+  "src/engine/memeScout.mjs",
+  "src/broker/paperBroker.mjs",
+  "src/engine/tradeErp.mjs",
+  "src/engine/jev.mjs",
+  "src/desk.mjs",
+];
+
+let engine = "";
+for (const m of MODULES) {
+  const src = await readFile(path.join(root, m), "utf8");
+  engine += `// ---- ${m}\n${src
+    .replace(/^import[\s\S]*?from\s+['"][^'"]+['"];?\s*$/gm, "")
+    .replace(/^export\s+/gm, "")}\n`;
+}
+
+const page = await readFile(path.join(root, "src/web/index.html"), "utf8");
+const local = `
+const desk = new Desk({ feed: new SimFeed({ seed: Math.floor(Math.random() * 1e6) }) });
+let paused = false;
+let speed = 2;
+let drawFn = null;
+desk.simTick(900); // open mid-session, all three Pulse columns filled
+const actions = {
+  buy: (a) => desk.quickBuy(a.tokenId, a.preset),
+  sell: (a) => desk.sell(a.tokenId, a.fraction ?? 1),
+  limit: (a) => desk.limitBuy(a.tokenId, a),
+  sniper: (a) => desk.sniper(a.tokenId, a.side ?? 'buy'),
+  cancel: (a) => desk.broker.cancel(a.orderId),
+  auto: () => desk.toggleAuto(),
+  preset: (a) => desk.setPreset(a.index),
+  strategy: (a) => desk.jev.toggle(a.id),
+  optimize: () => desk.jev.maybeOptimize(desk.broker.closed.filter((t) => t.managed), true),
+  pause: () => (paused = !paused),
+  speed: () => (speed = speed >= 16 ? 1 : speed * 2),
+};
+const push = () => {
+  if (!drawFn) return;
+  drawFn({ ...desk.snapshot(), paused });
+  const sp = document.getElementById('spd');
+  if (sp) sp.textContent = 'Speed ' + speed + 'x';
+  const pa = document.getElementById('pause');
+  if (pa) pa.textContent = paused ? 'Resume' : 'Pause';
+};
+window.PWE_LOCAL = {
+  act: (a) => { actions[a.type]?.(a); push(); },
+  subscribe: (fn) => { drawFn = fn; push(); },
+};
+document.addEventListener('DOMContentLoaded', () => {
+  const opt = document.getElementById('opt');
+  const sp = document.createElement('button');
+  sp.type = 'button';
+  sp.id = 'spd';
+  sp.onclick = () => window.PWE_LOCAL.act({ type: 'speed' });
+  opt.after(sp);
+  const f = document.querySelector('footer');
+  f.textContent = 'Paper trading only, on a simulated market: every coin, wallet and trade here is simulated, and nothing places a real order. Results are not evidence of live performance. Not financial advice.';
+  push();
+});
+setInterval(() => { if (!paused) desk.simTick(speed); push(); }, 1000);
+`;
+
+const html = page.replace(
+  "<script>",
+  `<script>\n{\n${engine}\n${local}\n}\n</script>\n<script>`,
+);
+for (const must of ["PWE_LOCAL", "class Desk", "local.subscribe(draw)"]) {
+  if (!html.includes(must)) throw new Error(`build step missing: ${must}`);
+}
+await mkdir(path.join(root, "dist"), { recursive: true });
+const out = path.join(root, "dist/pwe-memecoin-auto-trading.html");
+await writeFile(out, html);
+console.log(out);

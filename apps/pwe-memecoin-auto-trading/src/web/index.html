@@ -337,7 +337,10 @@
             ? `${Math.floor(s / 60)}m`
             : `${Math.floor(s / 3600)}h`;
       const pct = (x) => `${x >= 0 ? "+" : ""}${x.toFixed(1)}%`;
+      // window.PWE_LOCAL is set by the standalone build (engine in the page, no server).
+      const local = window.PWE_LOCAL;
       async function act(body) {
+        if (local) return local.act(body);
         await fetch("/api/action", {
           method: "POST",
           headers: { "content-type": "application/json" },
@@ -434,8 +437,11 @@
           )
           .join("");
       }
-      const es = new EventSource("/events");
-      es.onmessage = (m) => draw(JSON.parse(m.data));
+      if (local) local.subscribe(draw);
+      else {
+        const es = new EventSource("/events");
+        es.onmessage = (m) => draw(JSON.parse(m.data));
+      }
     </script>
   </body>
 </html>
