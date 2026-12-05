@@ -581,6 +581,147 @@
         height: 36px;
         display: block;
       }
+      .qt {
+        position: absolute;
+        left: 12px;
+        top: 10px;
+        z-index: 2;
+        background: rgba(15, 18, 22, 0.92);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 6px 8px;
+        font-size: 12px;
+        box-shadow: 0 8px 20px #0008;
+        max-width: calc(100% - 100px);
+      }
+      .qthead {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .qthead button {
+        min-height: 26px;
+        padding: 0 8px;
+      }
+      .qtbtns {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        align-items: center;
+        margin-top: 6px;
+      }
+      .qtbtns button {
+        min-height: 30px;
+        padding: 3px 9px;
+        font-size: 12px;
+      }
+      .qt.min .qtbody {
+        display: none;
+      }
+      .cwrap .mark {
+        left: auto;
+        right: 80px;
+      }
+      .qnwrap {
+        position: relative;
+        height: 300px;
+      }
+      #qn-canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      .toasts {
+        position: fixed;
+        right: 16px;
+        bottom: 16px;
+        display: grid;
+        gap: 8px;
+        z-index: 20;
+        width: min(380px, calc(100vw - 32px));
+      }
+      .toast {
+        display: grid;
+        grid-template-columns: 28px minmax(0, 1fr);
+        gap: 10px;
+        align-items: center;
+        padding: 10px 12px;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        background: rgba(18, 21, 26, 0.96);
+        box-shadow: 0 10px 24px #000a;
+        animation: tin 0.25s ease-out;
+        transition:
+          opacity 0.4s,
+          transform 0.4s;
+      }
+      .toast.out {
+        opacity: 0;
+        transform: translateX(20px);
+      }
+      .toast.buy {
+        border-color: #1e4d63;
+      }
+      .toast.win {
+        border-color: #1d5c3c;
+      }
+      .toast.loss {
+        border-color: #5a2428;
+      }
+      .toast.info {
+        border-color: #6b5a1d;
+      }
+      .qnode {
+        width: 28px;
+        height: 28px;
+      }
+      @keyframes tin {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .toast {
+          animation: none;
+          transition: none;
+        }
+      }
+      .cepanel {
+        border-bottom: 1px solid var(--line);
+        padding: 10px;
+        display: grid;
+        gap: 10px;
+        background: #0f1216;
+      }
+      .cegrid,
+      .cesel {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 18px;
+        align-items: center;
+        font-size: 12px;
+      }
+      .cepanel label {
+        display: inline-flex;
+        gap: 6px;
+        align-items: center;
+      }
+      .cepanel select,
+      .cepanel input:not([type="checkbox"]) {
+        font: inherit;
+        color: var(--text);
+        background: #1b2029;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        min-height: 30px;
+      }
+      .cepanel input[type="color"] {
+        width: 40px;
+        padding: 2px;
+      }
       .sw {
         display: inline-flex;
         align-items: center;
@@ -821,6 +962,7 @@
       <button id="auto" type="button">AUTO</button>
       <span id="presets"></span>
       <button id="pause" type="button">Pause</button>
+      <button id="snd" type="button">🔇 Sound off</button>
       <button id="opt" type="button">Run Optimizer</button>
     </header>
     <nav class="tabs" id="tabs" aria-label="Views"></nav>
@@ -1010,9 +1152,47 @@
         </div>
         <div class="cbar dtools" id="d-tools"></div>
         <div class="cbar dtools" id="d-ind"></div>
+        <div class="cepanel" id="ce-panel" hidden></div>
         <div class="cwrap" id="c-wrap">
           <canvas id="chart"></canvas>
           <div class="mark" aria-hidden="true"></div>
+          <div class="qt" id="qt" role="group" aria-label="Quick trade">
+            <div class="qthead">
+              <span
+                >⚡ Quick trade · <b id="qt-sym">—</b>
+                <span id="qt-px" class="k-scout"></span
+              ></span>
+              <button
+                type="button"
+                data-qt="toggle"
+                aria-label="Collapse quick trade"
+              >
+                ▾
+              </button>
+            </div>
+            <div class="qtbody">
+              <div class="qtbtns">
+                <button type="button" data-qt="buy0" class="buy">
+                  Buy 0.1
+                </button>
+                <button type="button" data-qt="buy1" class="buy">
+                  Buy 0.25
+                </button>
+                <button type="button" data-qt="buy2" class="buy">
+                  Buy 0.5
+                </button>
+              </div>
+              <div class="qtbtns">
+                <button type="button" data-qt="sell" class="sell">
+                  Sell all
+                </button>
+                <button type="button" data-qt="half" class="sell">
+                  Sell ½
+                </button>
+                <span id="qt-pos" class="meta"></span>
+              </div>
+            </div>
+          </div>
           <div class="empty" id="c-empty">
             Waiting for the first execution. Every token JEV or you trade is
             recorded here.
@@ -1117,6 +1297,25 @@
         </h2>
         <div id="folder"></div>
       </section>
+      <section class="wide" data-tabs="terminal" id="qn-sec">
+        <h2>
+          <span>⚛️ QUANTUM NODE · JEV AND ITS STRATEGIES</span
+          ><span id="qn-meta"></span>
+        </h2>
+        <div class="qnwrap">
+          <canvas
+            id="qn-canvas"
+            aria-label="JEV at the core with a node for each strategy; nodes pulse into the core when they trade"
+            role="img"
+          ></canvas>
+        </div>
+        <div class="elegend">
+          <span style="color: var(--cyan)">● armed</span
+          ><span class="pos">● locked in</span><span class="neg">● blocked</span
+          ><span style="color: var(--cyan)">• buy pulse</span
+          ><span class="pos">• profit</span><span class="neg">• loss</span>
+        </div>
+      </section>
       <section class="wide" data-tabs="terminal live-chart">
         <h2><span>POSITIONS</span><span id="n-pos"></span></h2>
         <table>
@@ -1167,6 +1366,7 @@
         </table>
       </section>
     </main>
+    <div class="toasts" id="toasts" aria-live="polite"></div>
     <footer>
       Paper trading only. Simulated or read-only market data; nothing here
       places a real order. Not financial advice.
@@ -1202,6 +1402,51 @@
       const pct = (x) => `${x >= 0 ? "+" : ""}${x.toFixed(1)}%`;
       // window.PWE_LOCAL is set by the standalone build (engine in the page, no server).
       const local = window.PWE_LOCAL;
+      // ---- chart editor settings (persisted in this browser) ---------------------------
+      const CE_DEFAULTS = {
+        type: "candles",
+        up: "#2fd27a",
+        down: "#ff5a5f",
+        bg: "#12151a",
+        grid: true,
+        volume: true,
+        log: false,
+        markers: true,
+        labels: true,
+        font: 11,
+        body: 0.7,
+      };
+      const ce = { ...CE_DEFAULTS };
+      try {
+        Object.assign(
+          ce,
+          JSON.parse(localStorage.getItem("pwe-meme-chart") || "{}"),
+        );
+      } catch {}
+      const saveCe = () => {
+        try {
+          localStorage.setItem("pwe-meme-chart", JSON.stringify(ce));
+        } catch {}
+      };
+      function mixHex(a, b, t) {
+        const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+        const [x, y] = [p(a), p(b)];
+        return `#${x
+          .map((v, i) =>
+            Math.round(v + (y[i] - v) * t)
+              .toString(16)
+              .padStart(2, "0"),
+          )
+          .join("")}`;
+      }
+      /** 7 momentum shades from dark to light around a base colour. */
+      const shadeSet = (base) =>
+        [0.7, 0.5, 0.28, 0, -0.25, -0.5, -0.72].map((t) =>
+          t >= 0 ? mixHex(base, "#0b0d10", t) : mixHex(base, "#ffffff", -t),
+        );
+      const fnt = (bold = false) =>
+        `${bold ? "bold " : ""}${ce.font}px ui-monospace, Menlo, monospace`;
+
       async function act(body) {
         if (local) return local.act(body);
         const r = await fetch("/api/action", {
@@ -1353,6 +1598,7 @@
         for (const b of $("c-tfs").children)
           b.className = Number(b.dataset.tf) === cs.tf ? "on" : "";
         cs.rec = cs.sel ? await loadTape(cs.sel) : null;
+        quickUpdate(s);
         const rec = cs.rec;
         $("c-sym").textContent = rec ? rec.symbol : "—";
         $("c-empty").style.display = rec ? "none" : "grid";
@@ -1382,6 +1628,10 @@
         const g = cv.getContext("2d");
         g.setTransform(dpr, 0, 0, dpr, 0, 0);
         g.clearRect(0, 0, W, H);
+        if (ce.bg) {
+          g.fillStyle = ce.bg;
+          g.fillRect(0, 0, W, H);
+        }
         const rec = cs.rec;
         if (!rec || !rec.ticks.length) return;
         const all = candles(rec.ticks, cs.tf);
@@ -1389,7 +1639,7 @@
           padB = 22,
           top = 14,
           plotW = W - padR - 8;
-        const volH = Math.round((H - padB - top) * 0.16);
+        const volH = ce.volume ? Math.round((H - padB - top) * 0.16) : 0;
         const priceH = H - padB - top - volH - 8;
         const candW = indOn("projection") ? plotW * 0.72 : plotW;
         const cw = view.auto
@@ -1437,23 +1687,29 @@
           lo = mid - half;
           hi = mid + half;
         }
-        const y = (p) => top + (1 - (p - lo) / (hi - lo)) * priceH;
+        if (ce.log) lo = Math.max(lo, hi * 1e-4);
+        const f = (p) => (ce.log ? Math.log(Math.max(p, 1e-18)) : p);
+        const y = (p) => top + (1 - (f(p) - f(lo)) / (f(hi) - f(lo))) * priceH;
         const x = (i) => 4 + i * cw + cw / 2;
         const xt = (t) => {
           const i = cds.findIndex((c) => t < c.t + cs.tf);
           return i < 0 ? null : x(i);
         };
         // grid + price axis
-        g.font = "11px ui-monospace, Menlo, monospace";
+        g.font = fnt();
         g.textBaseline = "middle";
         for (let k = 0; k <= 5; k++) {
-          const p = lo + ((hi - lo) * k) / 5;
+          const p = ce.log
+            ? Math.exp(f(lo) + ((f(hi) - f(lo)) * k) / 5)
+            : lo + ((hi - lo) * k) / 5;
           const yy = y(p);
           g.strokeStyle = "#1c2129";
-          g.beginPath();
-          g.moveTo(0, yy);
-          g.lineTo(plotW + 4, yy);
-          g.stroke();
+          if (ce.grid) {
+            g.beginPath();
+            g.moveTo(0, yy);
+            g.lineTo(plotW + 4, yy);
+            g.stroke();
+          }
           g.fillStyle = "#8a93a3";
           g.fillText(pfmt(p), plotW + 10, yy);
         }
@@ -1493,6 +1749,7 @@
           g.setLineDash([]);
         }
         cs.L = {
+          log: ce.log,
           t0: cds[0].t,
           tf: cs.tf,
           cw,
@@ -1518,32 +1775,71 @@
         // volume + candles
         const vmax = Math.max(...cds.map((c) => c.v), 1);
         const shade = indOn("shades") || indOn("heikin") ? shades(cds) : null;
+        const upShades = shadeSet(ce.up),
+          downShades = shadeSet(ce.down);
         const drawn = indOn("heikin") ? heikin(cds) : cds;
         drawn.forEach((c, i) => {
           const up = shade ? shade[i].up : c.c >= c.o;
           const col = shade
-            ? (up ? GREENS : REDS)[shade[i].level - 1]
+            ? (up ? upShades : downShades)[shade[i].level - 1]
             : up
-              ? "#2fd27a"
-              : "#ff5a5f";
+              ? ce.up
+              : ce.down;
           const vh = (c.v / vmax) * volH;
-          g.fillStyle = up ? "rgba(47,210,122,0.35)" : "rgba(255,90,95,0.35)";
+          g.globalAlpha = 0.35;
+          g.fillStyle = up ? ce.up : ce.down;
           g.fillRect(
             x(i) - cw * 0.35,
             H - padB - vh,
             Math.max(1, cw * 0.7),
             vh,
           );
+          g.globalAlpha = 1;
+          if (ce.type === "line" || ce.type === "area") return;
           g.strokeStyle = col;
           g.beginPath();
           g.moveTo(x(i), y(c.h));
           g.lineTo(x(i), y(c.l));
           g.stroke();
+          if (ce.type === "bars") {
+            g.beginPath();
+            g.moveTo(x(i) - cw * 0.35, y(c.o));
+            g.lineTo(x(i), y(c.o));
+            g.moveTo(x(i), y(c.c));
+            g.lineTo(x(i) + cw * 0.35, y(c.c));
+            g.stroke();
+            return;
+          }
           const by = Math.min(y(c.o), y(c.c));
           const bh = Math.max(1, Math.abs(y(c.o) - y(c.c)));
           g.fillStyle = col;
-          g.fillRect(x(i) - cw * 0.35, by, Math.max(1, cw * 0.7), bh);
+          g.fillRect(
+            x(i) - (cw * ce.body) / 2,
+            by,
+            Math.max(1, cw * ce.body),
+            bh,
+          );
         });
+        if (ce.type === "line" || ce.type === "area") {
+          const lastUp = drawn.at(-1).c >= drawn[0].o;
+          g.strokeStyle = lastUp ? ce.up : ce.down;
+          g.lineWidth = 2;
+          g.beginPath();
+          drawn.forEach((c, i) =>
+            i ? g.lineTo(x(i), y(c.c)) : g.moveTo(x(i), y(c.c)),
+          );
+          g.stroke();
+          g.lineWidth = 1;
+          if (ce.type === "area") {
+            g.lineTo(x(drawn.length - 1), top + priceH);
+            g.lineTo(x(0), top + priceH);
+            g.closePath();
+            g.globalAlpha = 0.15;
+            g.fillStyle = lastUp ? ce.up : ce.down;
+            g.fill();
+            g.globalAlpha = 1;
+          }
+        }
         if (indOn("ribbon")) paintRibbon(g, cds);
         if (indOn("frontier")) paintFrontier(g, cds);
         if (indOn("signals")) paintSignals(g, cds);
@@ -1552,7 +1848,7 @@
         paintDrawings(g);
         // fill markers
         g.textBaseline = "middle";
-        for (const f of rec.fills) {
+        for (const f of ce.markers ? rec.fills : []) {
           const fx = xt(f.t);
           if (fx == null) continue;
           const fy = y(f.price);
@@ -1574,10 +1870,11 @@
           g.arc(fx, fy, 3, 0, Math.PI * 2);
           g.fillStyle = "#fff";
           g.fill();
+          if (!ce.labels) continue;
           const label = buy
             ? `BUY ${f.strategy}`
             : `SELL ${f.pnlPct >= 0 ? "+" : ""}${f.pnlPct.toFixed(1)}% · ${f.reason}`;
-          g.font = "bold 11px ui-monospace, Menlo, monospace";
+          g.font = fnt(true);
           const tw = g.measureText(label).width;
           const lx = Math.min(Math.max(4, fx - tw / 2), plotW - tw);
           const ly = buy ? fy + 26 : fy - 26;
@@ -1585,7 +1882,7 @@
           g.fillRect(lx - 4, ly - 8, tw + 8, 16);
           g.fillStyle = buy ? "#45c8ff" : f.pnlSol >= 0 ? "#2fd27a" : "#ff5a5f";
           g.fillText(label, lx, ly);
-          g.font = "11px ui-monospace, Menlo, monospace";
+          g.font = fnt();
         }
         // last price tag
         const last = cds.at(-1);
@@ -1669,12 +1966,19 @@
           ).join(" ") +
           ` <input id="d-text" aria-label="Text for the text tool" value="note" maxlength="40">` +
           ` <button type="button" id="d-clear">Clear drawings</button>` +
-          ` <button type="button" id="d-fit" title="Or double-click the chart">Auto-fit</button>`;
+          ` <button type="button" id="d-fit" title="Or double-click the chart">Auto-fit</button>` +
+          ` <button type="button" id="d-edit" class="${$("ce-panel") && !$("ce-panel").hidden ? "on" : ""}">✎ Edit chart</button>`;
       }
       $("d-tools").addEventListener("click", (e) => {
         const t = e.target.closest("button");
         if (!t) return;
         if (t.id === "d-fit") return autoFit();
+        if (t.id === "d-edit") {
+          $("ce-panel").hidden = !$("ce-panel").hidden;
+          t.classList.toggle("on", !$("ce-panel").hidden);
+          cePanel();
+          return;
+        }
         if (t.dataset.tool) dr.tool = t.dataset.tool;
         else if (t.id === "d-clear" && cs.sel) {
           dr.store[cs.sel] = [];
@@ -1700,12 +2004,19 @@
         const L = cs.L;
         return {
           t: L.t0 + ((pt.x - 4 - L.cw / 2) / L.cw) * L.tf,
-          p: L.lo + (1 - (pt.y - L.top) / L.priceH) * (L.hi - L.lo),
+          p: (() => {
+            const u = 1 - (pt.y - L.top) / L.priceH;
+            return L.log
+              ? Math.exp(Math.log(L.lo) + u * (Math.log(L.hi) - Math.log(L.lo)))
+              : L.lo + u * (L.hi - L.lo);
+          })(),
         };
       };
       const X = (t) => 4 + ((t - cs.L.t0) / cs.L.tf) * cs.L.cw + cs.L.cw / 2;
+      const fL = (p) => (cs.L.log ? Math.log(Math.max(p, 1e-18)) : p);
       const Y = (p) =>
-        cs.L.top + (1 - (p - cs.L.lo) / (cs.L.hi - cs.L.lo)) * cs.L.priceH;
+        cs.L.top +
+        (1 - (fL(p) - fL(cs.L.lo)) / (fL(cs.L.hi) - fL(cs.L.lo))) * cs.L.priceH;
       function segDist(px, py, x1, y1, x2, y2) {
         const dx = x2 - x1,
           dy = y2 - y1;
@@ -1745,6 +2056,73 @@
           pt.x >= x0 - 5 && pt.x <= x1 + 5 && pt.y >= y0 - 5 && pt.y <= y1 + 5
         );
       }
+      // Cursor tool: click a drawing to select it, drag to move it
+      cv.addEventListener("pointerdown", (e) => {
+        dr.moving = null;
+        if (!cs.L || !cs.sel || dr.tool !== "cursor" || e.button !== 0) return;
+        const pt = ptOf(e);
+        const list = drawingsFor(cs.sel);
+        for (let i = list.length - 1; i >= 0; i--) {
+          if (!hit(list[i], pt)) continue;
+          dr.selected = i;
+          dr.selectedRef = list[i];
+          const at = toData(pt);
+          dr.moving = {
+            d: list[i],
+            at,
+            a: { ...list[i].a },
+            b: list[i].b ? { ...list[i].b } : null,
+          };
+          cv.setPointerCapture(e.pointerId);
+          $("ce-panel").hidden = false;
+          $("d-edit")?.classList.add("on");
+          cePanel();
+          paintChart();
+          return;
+        }
+        // a miss keeps the selection (the chart keeps moving under the pointer);
+        // use "Done" or Escape to deselect
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && dr.selected != null) {
+          dr.selected = null;
+          dr.selectedRef = null;
+          cePanel();
+          paintChart();
+        } else if (
+          (e.key === "Delete" || e.key === "Backspace") &&
+          dr.selected != null &&
+          !/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName ?? "")
+        ) {
+          drawingsFor(cs.sel).splice(dr.selected, 1);
+          dr.selected = null;
+          dr.selectedRef = null;
+          saveDrawings();
+          cePanel();
+          paintChart();
+        }
+      });
+      cv.addEventListener("pointermove", (e) => {
+        const mv = dr.moving;
+        if (!mv) return;
+        const now = toData(ptOf(e));
+        const dt = now.t - mv.at.t;
+        const ratio = cs.L.log ? now.p / mv.at.p : null;
+        const dp = now.p - mv.at.p;
+        const shift = (q) => ({
+          t: q.t + dt,
+          p: ratio ? q.p * ratio : q.p + dp,
+        });
+        mv.d.a = shift(mv.a);
+        if (mv.b) mv.d.b = shift(mv.b);
+        paintChart();
+      });
+      cv.addEventListener("pointerup", () => {
+        if (dr.moving) {
+          dr.moving = null;
+          saveDrawings();
+        }
+      });
       cv.addEventListener("pointerdown", (e) => {
         if (!cs.L || !cs.sel || dr.tool === "cursor") return;
         e.preventDefault();
@@ -1869,7 +2247,7 @@
             g.fillText(String(Math.round(v * 99)), L.plotW - w - 16, yy);
           }
         }
-        g.font = "11px ui-monospace, Menlo, monospace";
+        g.font = fnt();
       }
       function emaLine(vals, n) {
         const k = 2 / (n + 1);
@@ -1900,7 +2278,7 @@
         g.fillText("EMA 9 / 21 / 34", 8, cs.L.top + 2);
       }
       function label(g, text, x, y, col, bg = "rgba(11,13,16,0.85)") {
-        g.font = "11px ui-monospace, Menlo, monospace";
+        g.font = fnt();
         const tw = g.measureText(text).width;
         g.fillStyle = bg;
         g.fillRect(x - 3, y - 8, tw + 6, 16);
@@ -1914,9 +2292,13 @@
           ay = Y(d.a.p);
         const bx = d.b ? X(d.b.t) : ax,
           by = d.b ? Y(d.b.p) : ay;
-        const col = "#45c8ff";
+        const col = d.color || "#45c8ff";
         g.strokeStyle = col;
-        g.lineWidth = 1.5;
+        g.lineWidth = d.width || 1.5;
+        if (d === dr.selectedRef) {
+          g.shadowColor = "#ffd34d";
+          g.shadowBlur = 8;
+        }
         g.setLineDash([]);
         if (d.type === "trend" || d.type === "ray") {
           let ex = bx,
@@ -2024,9 +2406,17 @@
             "#ff5a5f",
           );
         } else if (d.type === "text") {
-          label(g, d.text, ax, ay, "#e6e9ef", "rgba(69,200,255,0.25)");
+          label(
+            g,
+            d.text,
+            ax,
+            ay,
+            d.color || "#e6e9ef",
+            "rgba(69,200,255,0.25)",
+          );
         }
         g.lineWidth = 1;
+        g.shadowBlur = 0;
       }
       /** Buy/sell signals: EMA 9/21 cross on closed candles, graded by body and volume. */
       function paintSignals(g, cds) {
@@ -2539,6 +2929,7 @@
         const pt = ptOf(e);
         const where = zone(pt);
         if (where === "plot" && dr.tool !== "cursor") return; // drawing tools own the plot
+        if (dr.moving) return; // a drawing is being moved
         takeManual();
         axisDrag = {
           where,
@@ -2695,7 +3086,7 @@
         const g = cv.getContext("2d");
         g.setTransform(dpr, 0, 0, dpr, 0, 0);
         g.clearRect(0, 0, W, H);
-        g.font = "11px ui-monospace, Menlo, monospace";
+        g.font = fnt();
         return { g, W, H };
       }
       function paintErp() {
@@ -2804,7 +3195,7 @@
         line(sig.win, "#2fd27a", 2.5);
         if (probe) line(probe.path, "#b48cff", 2);
         const tag = (px, py, text, col) => {
-          g.font = "bold 11px ui-monospace, Menlo, monospace";
+          g.font = fnt(true);
           const tw = g.measureText(text).width;
           const lx = Math.min(Math.max(L + 2, px - tw / 2), W - R - tw - 6);
           g.fillStyle = "rgba(11,13,16,0.85)";
@@ -2812,7 +3203,7 @@
           g.fillStyle = col;
           g.textBaseline = "middle";
           g.fillText(text, lx, py);
-          g.font = "11px ui-monospace, Menlo, monospace";
+          g.font = fnt();
         };
         if (sig.peak) {
           const i = sig.peak.sec / step;
@@ -3258,7 +3649,435 @@
             .join(""),
         );
       }
+      // ---- sound, toasts and the Quantum Node view ----------------------------------
+      const NODE_SVG = `<svg class="qnode" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="#45c8ff"/><circle cx="12" cy="12" r="7" fill="none" stroke="#45c8ff" stroke-opacity=".55"/><circle cx="12" cy="12" r="10.5" fill="none" stroke="#b48cff" stroke-opacity=".35"/><circle cx="19" cy="7" r="1.6" fill="#2fd27a"/><circle cx="5" cy="16" r="1.6" fill="#ffd34d"/><path d="M12 12 19 7M12 12 5 16" stroke="#8a93a3" stroke-width=".8"/></svg>`;
+      const audio = { on: false, ctx: null };
+      try {
+        audio.wanted = localStorage.getItem("pwe-meme-sound") === "1";
+      } catch {}
+      function tone(
+        freqs,
+        { type = "sine", dur = 0.12, gap = 0.09, vol = 0.12 } = {},
+      ) {
+        if (!audio.on || !audio.ctx) return;
+        try {
+          const t0 = audio.ctx.currentTime + 0.01;
+          freqs.forEach((f, i) => {
+            const o = audio.ctx.createOscillator();
+            const g = audio.ctx.createGain();
+            o.type = type;
+            o.frequency.setValueAtTime(f, t0 + i * gap);
+            g.gain.setValueAtTime(0.0001, t0 + i * gap);
+            g.gain.exponentialRampToValueAtTime(vol, t0 + i * gap + 0.015);
+            g.gain.exponentialRampToValueAtTime(0.0001, t0 + i * gap + dur);
+            o.connect(g).connect(audio.ctx.destination);
+            o.start(t0 + i * gap);
+            o.stop(t0 + i * gap + dur + 0.02);
+          });
+        } catch {}
+      }
+      function sweep(from, to, dur = 0.35) {
+        if (!audio.on || !audio.ctx) return;
+        try {
+          const t0 = audio.ctx.currentTime + 0.01;
+          const o = audio.ctx.createOscillator();
+          const g = audio.ctx.createGain();
+          o.type = "triangle";
+          o.frequency.setValueAtTime(from, t0);
+          o.frequency.exponentialRampToValueAtTime(to, t0 + dur);
+          g.gain.setValueAtTime(0.0001, t0);
+          g.gain.exponentialRampToValueAtTime(0.1, t0 + 0.03);
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+          o.connect(g).connect(audio.ctx.destination);
+          o.start(t0);
+          o.stop(t0 + dur + 0.02);
+        } catch {}
+      }
+      const SOUNDS = {
+        buy: () => tone([523, 784], { dur: 0.12 }), // C5 → G5
+        win: () => tone([523, 659, 784, 1047], { dur: 0.14, gap: 0.08 }), // C major arpeggio
+        loss: () =>
+          tone([392, 311], { type: "triangle", dur: 0.18, gap: 0.12 }),
+        stop: () =>
+          tone([196, 147], { type: "square", dur: 0.14, gap: 0.1, vol: 0.06 }),
+        autoOn: () => sweep(220, 880),
+        autoOff: () => sweep(880, 220),
+      };
+      function soundBtn() {
+        $("snd").textContent = audio.on ? "🔊 Sound on" : "🔇 Sound off";
+        $("snd").className = audio.on ? "on" : "";
+      }
+      $("snd").addEventListener("click", async () => {
+        try {
+          if (!audio.ctx)
+            audio.ctx = new (
+              window.AudioContext || window.webkitAudioContext
+            )();
+          if (audio.ctx.state === "suspended") await audio.ctx.resume();
+          audio.on = !audio.on;
+          try {
+            localStorage.setItem("pwe-meme-sound", audio.on ? "1" : "0");
+          } catch {}
+          soundBtn();
+          if (audio.on) SOUNDS.autoOn();
+        } catch {
+          $("snd").textContent = "Sound unavailable";
+        }
+      });
+      soundBtn();
+      if (audio.wanted)
+        $("snd").textContent = "🔇 Sound off (click to turn on)";
+
+      function toast(html, cls) {
+        const box = $("toasts");
+        const el = document.createElement("div");
+        el.className = `toast ${cls}`;
+        el.innerHTML = `${NODE_SVG}<div>${html}</div>`;
+        box.prepend(el);
+        while (box.children.length > 3) box.lastChild.remove();
+        setTimeout(() => el.classList.add("out"), 3800);
+        setTimeout(() => el.remove(), 4300);
+      }
+      const stratEmoji = (name) =>
+        /Hummingbird/.test(name)
+          ? "🐦"
+          : /Sniper/.test(name)
+            ? "🎯"
+            : /PAKWONE|Selector/.test(name)
+              ? "🚪"
+              : /Ribbon/.test(name)
+                ? "🎗️"
+                : /ERP/.test(name)
+                  ? "🧬"
+                  : /Consensus/.test(name)
+                    ? "🤝"
+                    : /Manual/.test(name)
+                      ? "🖐️"
+                      : "🧠";
+      let lastFx = null;
+      function fxUpdate(s) {
+        const list = s.fx || [];
+        if (lastFx == null) {
+          lastFx = list.at(-1)?.id ?? 0; // don't replay history on load
+          return;
+        }
+        const fresh = list.filter((e) => e.id > lastFx);
+        if (!fresh.length) return;
+        lastFx = fresh.at(-1).id;
+        let played = false;
+        for (const e of fresh.slice(-3)) {
+          qn.pulse(e);
+          if (e.kind === "auto") {
+            toast(
+              e.on
+                ? "⚡ <b>Auto-trading ON</b> · JEV is live (paper)"
+                : "💤 <b>Auto-trading OFF</b>",
+              "info",
+            );
+            if (!played) SOUNDS[e.on ? "autoOn" : "autoOff"]();
+          } else if (e.kind === "buy") {
+            toast(
+              `🚀 <b>BUY ${esc(e.symbol)}</b> · ${stratEmoji(e.strategy)} ${esc(e.strategy)}${e.auto ? " · JEV" : ""}`,
+              "buy",
+            );
+            if (!played) SOUNDS.buy();
+          } else {
+            const win = e.pnlSol > 0;
+            const stop = /Stop|Hard/.test(e.reason ?? "");
+            toast(
+              `${win ? "💰" : stop ? "🛑" : "📉"} <b>SELL ${esc(e.symbol)} ${e.pnlPct >= 0 ? "+" : ""}${e.pnlPct.toFixed(1)}%</b> · ${esc(e.reason ?? "")}`,
+              win ? "win" : "loss",
+            );
+            if (!played)
+              (win ? SOUNDS.win : stop ? SOUNDS.stop : SOUNDS.loss)();
+          }
+          played = true;
+        }
+      }
+
+      // Quantum Node: JEV at the core, each strategy a node; fills pulse along the links.
+      const qn = (() => {
+        const c = $("qn-canvas");
+        const reduce = window.matchMedia(
+          "(prefers-reduced-motion: reduce)",
+        ).matches;
+        let strats = [];
+        const pulses = [];
+        let flash = null;
+        const layout = () => {
+          const W = c.clientWidth,
+            H = c.clientHeight;
+          const cx = W / 2,
+            cy = H / 2,
+            R = Math.min(W, H) * 0.38;
+          return {
+            W,
+            H,
+            cx,
+            cy,
+            pos: strats.map((s, i) => {
+              const a = (i / strats.length) * Math.PI * 2 - Math.PI / 2;
+              return {
+                x: cx + Math.cos(a) * R * 1.9,
+                y: cy + Math.sin(a) * R,
+                ca: Math.cos(a),
+                sa: Math.sin(a),
+              };
+            }),
+          };
+        };
+        function frame(time) {
+          const W = c.clientWidth,
+            H = c.clientHeight;
+          if (W && H) {
+            const dpr = window.devicePixelRatio || 1;
+            if (c.width !== W * dpr) {
+              c.width = W * dpr;
+              c.height = H * dpr;
+            }
+            const g = c.getContext("2d");
+            g.setTransform(dpr, 0, 0, dpr, 0, 0);
+            g.clearRect(0, 0, W, H);
+            const L = layout();
+            const tt = reduce ? 0 : time / 1000;
+            // links
+            L.pos.forEach((p, i) => {
+              const st = strats[i];
+              g.strokeStyle =
+                st.state === "BLOCKED"
+                  ? "rgba(255,90,95,0.18)"
+                  : "rgba(69,200,255,0.22)";
+              g.lineWidth = 1;
+              g.beginPath();
+              g.moveTo(L.cx, L.cy);
+              g.lineTo(p.x, p.y);
+              g.stroke();
+            });
+            // pulses travelling node → core
+            for (let k = pulses.length - 1; k >= 0; k--) {
+              const pu = pulses[k];
+              const age = (time - pu.t0) / 900;
+              if (age > 1) {
+                pulses.splice(k, 1);
+                continue;
+              }
+              const p = L.pos[pu.i];
+              if (!p) continue;
+              const x = p.x + (L.cx - p.x) * age,
+                y = p.y + (L.cy - p.y) * age;
+              g.fillStyle = pu.col;
+              g.beginPath();
+              g.arc(x, y, 4, 0, 7);
+              g.fill();
+            }
+            // core
+            const glow =
+              flash && time - flash.t0 < 700 ? 1 - (time - flash.t0) / 700 : 0;
+            const r0 = 22 + Math.sin(tt * 2) * 1.5;
+            const grad = g.createRadialGradient(
+              L.cx,
+              L.cy,
+              2,
+              L.cx,
+              L.cy,
+              r0 * 2.4,
+            );
+            grad.addColorStop(0, glow ? flash.col : "rgba(69,200,255,0.9)");
+            grad.addColorStop(0.4, "rgba(69,200,255,0.25)");
+            grad.addColorStop(1, "rgba(69,200,255,0)");
+            g.fillStyle = grad;
+            g.beginPath();
+            g.arc(L.cx, L.cy, r0 * 2.4, 0, 7);
+            g.fill();
+            for (const [rr, col, sp] of [
+              [r0 + 10, "rgba(180,140,255,0.5)", 0.6],
+              [r0 + 20, "rgba(69,200,255,0.3)", -0.4],
+            ]) {
+              g.strokeStyle = col;
+              g.beginPath();
+              g.ellipse(L.cx, L.cy, rr * 1.6, rr * 0.55, tt * sp, 0, 7);
+              g.stroke();
+            }
+            g.fillStyle = "#0b0d10";
+            g.beginPath();
+            g.arc(L.cx, L.cy, 15, 0, 7);
+            g.fill();
+            g.fillStyle = "#e6e9ef";
+            g.font = "bold 12px ui-monospace, Menlo, monospace";
+            g.textAlign = "center";
+            g.textBaseline = "middle";
+            g.fillText("JEV", L.cx, L.cy);
+            // strategy nodes
+            L.pos.forEach((p, i) => {
+              const st = strats[i];
+              const col =
+                st.state === "LOCKED"
+                  ? "#2fd27a"
+                  : st.state === "ARMED"
+                    ? "#45c8ff"
+                    : st.state === "BLOCKED"
+                      ? "#ff5a5f"
+                      : "#5b6475";
+              const hot = pulses.some((pu) => pu.i === i);
+              g.fillStyle = col;
+              g.globalAlpha =
+                st.state === "BLOCKED" || st.state === "OFF" ? 0.45 : 1;
+              g.beginPath();
+              g.arc(p.x, p.y, hot ? 8 : 6 + Math.sin(tt * 3 + i) * 0.8, 0, 7);
+              g.fill();
+              g.strokeStyle = col;
+              g.beginPath();
+              g.arc(p.x, p.y, 11, 0, 7);
+              g.stroke();
+              g.globalAlpha = 1;
+              g.fillStyle = "#c9d0dc";
+              g.font = fnt();
+              const name = st.name.replace(/ · .*/, "");
+              g.textAlign =
+                p.ca > 0.25 ? "left" : p.ca < -0.25 ? "right" : "center";
+              g.fillText(
+                name,
+                p.x + p.ca * 16,
+                p.y + p.sa * 16 + (Math.abs(p.ca) <= 0.25 ? p.sa * 6 : 0),
+              );
+            });
+            g.textAlign = "start";
+          }
+          if (!reduce || pulses.length || flash) requestAnimationFrame(frame);
+          else setTimeout(() => requestAnimationFrame(frame), 1000);
+        }
+        requestAnimationFrame(frame);
+        return {
+          set(list) {
+            strats = list;
+          },
+          pulse(e) {
+            const now = performance.now();
+            const col =
+              e.kind === "buy"
+                ? "#45c8ff"
+                : e.kind === "auto"
+                  ? "#ffd34d"
+                  : e.pnlSol > 0
+                    ? "#2fd27a"
+                    : "#ff5a5f";
+            const i = strats.findIndex((x) => x.id === e.strategyId);
+            if (i >= 0) pulses.push({ i, t0: now, col });
+            flash = { t0: now + (i >= 0 ? 800 : 0), col };
+          },
+        };
+      })();
+      function quantumUpdate(s) {
+        qn.set(s.strategies);
+        const armed = s.strategies.filter(
+          (x) => x.state === "ARMED" || x.state === "LOCKED",
+        ).length;
+        $("qn-meta").textContent =
+          `${armed} of ${s.strategies.length} strategies armed · ${s.auto ? (s.halted ? "halted" : "auto on") : "auto off"}`;
+      }
+
+      // ---- quick trade on the chart --------------------------------------------------
+      function quickUpdate(s) {
+        const id = cs.sel;
+        const pos = s.positions.find((p) => p.tokenId === id);
+        $("qt-sym").textContent = cs.rec?.symbol ?? "—";
+        $("qt-px").textContent = cs.rec?.ticks.at(-1)
+          ? pfmt(cs.rec.ticks.at(-1).p)
+          : "";
+        $("qt-pos").innerHTML = pos
+          ? `<span class="${pos.pnlPct >= 0 ? "pos" : "neg"}">${pct(pos.pnlPct)}</span> · ${pos.valueSol.toFixed(3)} SOL`
+          : '<span class="k-scout">flat</span>';
+      }
+      $("qt").addEventListener("pointerdown", (e) => {
+        const b = e.target.closest("button[data-qt]");
+        if (!b || e.button !== 0) return;
+        e.stopPropagation();
+        const k = b.dataset.qt;
+        if (k === "toggle") {
+          $("qt").classList.toggle("min");
+          return;
+        }
+        if (!cs.sel) return;
+        if (k.startsWith("buy"))
+          act({ type: "buy", tokenId: cs.sel, preset: Number(k.slice(3)) });
+        else if (k === "sell") act({ type: "sell", tokenId: cs.sel });
+        else if (k === "half")
+          act({ type: "sell", tokenId: cs.sel, fraction: 0.5 });
+      });
+      // ---- chart editor panel ----------------------------------------------------------
+      function cePanel() {
+        const d =
+          dr.selected != null && cs.sel
+            ? drawingsFor(cs.sel)[dr.selected]
+            : null;
+        $("ce-panel").innerHTML = `
+          <div class="cegrid">
+            <label>Chart type <select data-ce="type">${["candles", "bars", "line", "area"].map((t) => `<option value="${t}" ${ce.type === t ? "selected" : ""}>${{ candles: "Candles", bars: "OHLC bars", line: "Line", area: "Area" }[t]}</option>`).join("")}</select></label>
+            <label>Up colour <input type="color" data-ce="up" value="${ce.up}"></label>
+            <label>Down colour <input type="color" data-ce="down" value="${ce.down}"></label>
+            <label>Background <input type="color" data-ce="bg" value="${ce.bg}"></label>
+            <label>Candle width <input type="range" min="0.2" max="1" step="0.05" data-ce="body" value="${ce.body}"></label>
+            <label>Font size <input type="range" min="9" max="16" step="1" data-ce="font" value="${ce.font}"></label>
+            <label class="sw"><input type="checkbox" data-ce="grid" ${ce.grid ? "checked" : ""}><span></span>Grid</label>
+            <label class="sw"><input type="checkbox" data-ce="volume" ${ce.volume ? "checked" : ""}><span></span>Volume</label>
+            <label class="sw"><input type="checkbox" data-ce="log" ${ce.log ? "checked" : ""}><span></span>Log price scale</label>
+            <label class="sw"><input type="checkbox" data-ce="markers" ${ce.markers ? "checked" : ""}><span></span>Trade markers</label>
+            <label class="sw"><input type="checkbox" data-ce="labels" ${ce.labels ? "checked" : ""}><span></span>Marker labels</label>
+            <button type="button" data-ce-act="reset">Reset chart style</button>
+          </div>
+          <div class="cesel">${
+            d
+              ? `<b>Selected drawing:</b> ${esc(d.type)}
+                 <label>Colour <input type="color" data-dw="color" value="${d.color || "#45c8ff"}"></label>
+                 <label>Width <select data-dw="width">${[1, 1.5, 2, 3, 4].map((w) => `<option ${Number(d.width || 1.5) === w ? "selected" : ""}>${w}</option>`).join("")}</select></label>
+                 ${d.type === "text" ? `<label>Text <input data-dw="text" value="${esc(d.text || "")}" maxlength="40"></label>` : ""}
+                 <button type="button" data-ce-act="del" class="sell">Delete drawing</button>
+                 <button type="button" data-ce-act="desel">Done</button>`
+              : `<span class="k-scout">With the Cursor tool, click a drawing to edit its colour, width or text, or drag it to move it. Delete removes it, Escape deselects.</span>`
+          }</div>`;
+      }
+      $("ce-panel").addEventListener("input", (e) => {
+        const el = e.target;
+        if (el.dataset.ce) {
+          const k = el.dataset.ce;
+          ce[k] =
+            el.type === "checkbox"
+              ? el.checked
+              : el.type === "range"
+                ? Number(el.value)
+                : el.value;
+          saveCe();
+        } else if (el.dataset.dw && dr.selected != null) {
+          const d = drawingsFor(cs.sel)[dr.selected];
+          if (d)
+            d[el.dataset.dw] =
+              el.dataset.dw === "width" ? Number(el.value) : el.value;
+          saveDrawings();
+        }
+        paintChart();
+      });
+      $("ce-panel").addEventListener("click", (e) => {
+        const b = e.target.closest("button[data-ce-act]");
+        if (!b) return;
+        const a = b.dataset.ceAct;
+        if (a === "reset") {
+          Object.assign(ce, CE_DEFAULTS);
+          saveCe();
+        } else if (a === "del" && dr.selected != null) {
+          drawingsFor(cs.sel).splice(dr.selected, 1);
+          dr.selected = null;
+          dr.selectedRef = null;
+          saveDrawings();
+        } else if (a === "desel") {
+          dr.selected = null;
+          dr.selectedRef = null;
+        }
+        cePanel();
+        paintChart();
+      });
       function draw(s) {
+        fxUpdate(s);
+        quantumUpdate(s);
         watchUpdate(s);
         skillUpdate(s);
         chartUpdate(s);

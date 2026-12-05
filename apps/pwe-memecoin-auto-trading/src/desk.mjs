@@ -42,6 +42,8 @@ export class Desk {
     this.sessionStartEquity = this.broker.equity();
     this.tape = new Map(); // tokenId -> recorded 1-second ticks and every fill
     this.watchlist = new Set(); // coins the user starred
+    this.fx = []; // trade events for sounds, toasts and the Quantum Node view
+    this.fxSeq = 0;
     this.say(
       `${BRAND.product} online. Paper mode, ${this.broker.cash} SOL. Feed: ${feed.kind}.`,
       "eugenius",
@@ -906,9 +908,38 @@ export class Desk {
       : null;
   }
 
+  /** Push one event for the page's sounds, toasts and Quantum Node pulses. */
+  pushFx(e) {
+    this.fx.push({ id: ++this.fxSeq, t: this.now(), ...e });
+    if (this.fx.length > 40) this.fx.shift();
+  }
+
   announceFill(res, order = null, prefix = null) {
     if (!res) return;
-    if (res.ok) this.recordFill(res);
+    if (res.ok) {
+      this.recordFill(res);
+      if (res.side === "buy")
+        this.pushFx({
+          kind: "buy",
+          symbol: res.position.symbol,
+          strategy: res.position.managed ? res.position.strategy : "Manual",
+          strategyId: res.position.strategyId ?? null,
+          auto: Boolean(res.position.managed) || /^JEV/.test(prefix ?? ""),
+          account: this.broker.name,
+        });
+      else
+        this.pushFx({
+          kind: "sell",
+          symbol: res.trade.symbol,
+          strategy: res.trade.strategy,
+          strategyId: res.trade.strategyId,
+          auto: res.trade.managed,
+          pnlPct: res.trade.pnlPct,
+          pnlSol: res.trade.pnlSol,
+          reason: res.trade.reason,
+          account: this.broker.name,
+        });
+    }
     if (!res.ok) {
       this.say(
         `${prefix ? `${prefix} — ` : ""}order rejected: ${res.error}`,
@@ -1022,6 +1053,7 @@ export class Desk {
       this.sessionStartEquity = this.broker.equity();
     }
     this.say(`Auto-trading ${this.cfg.auto.enabled ? "ON" : "OFF"}.`, "jev");
+    this.pushFx({ kind: "auto", on: this.cfg.auto.enabled });
     return this.cfg.auto.enabled;
   }
 
@@ -1143,6 +1175,7 @@ export class Desk {
       journal: this.broker.journal.slice(-150).reverse(),
       predict: this.predictView(now),
       watch: this.watchView(now),
+      fx: this.fx.slice(-20),
       skill: {
         rules: this.jev.skillView(),
         lastVeto: this.jev.lastVeto ?? null,

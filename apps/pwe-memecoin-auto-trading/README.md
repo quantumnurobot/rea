@@ -59,6 +59,17 @@ chart, traded or not. In live mode it also asks DexScreener.
 
 ## Chart tools and indicators
 
+- **✎ Edit chart** (button in the drawing toolbar) opens the chart editor:
+  - Chart type (Candles, OHLC bars, Line, Area); up, down and background colours (the 7
+    momentum shades follow your colours); candle width; font size.
+  - Switches for grid, volume, log price scale, trade markers and marker labels;
+    "Reset chart style".
+  - **Edit drawings:** with the Cursor tool, click a drawing to select it, then change
+    its colour, line width or text, or drag it to move it. Delete removes it; Escape or
+    Done deselects.
+  - Settings and drawings are remembered in this browser.
+- **⚡ Quick trade** box on the chart: Buy 0.1 / 0.25 / 0.5 SOL, Sell all, Sell ½, with
+  the position's PnL. Collapse it with ▾.
 - **Scalable axes:**
   - Mouse wheel over the chart zooms time; Shift+wheel, or the wheel over the price axis,
     zooms price.
@@ -80,6 +91,22 @@ chart, traded or not. In live mode it also asks DexScreener.
   - Liquidity walls and Bubble Flow (volume heatmap, bubbles and price ladder).
   - Session boxes: launch and migration opening ranges.
   - Predictive timeline (below).
+
+## Sound, alerts and the Quantum Node
+
+- **🔊 Sound** (header button, off by default): short synthesized chimes, with no audio
+  files.
+  - A rising two-note chime on a buy, an arpeggio on a winning sell, a falling tone on a
+    loss, a low buzz on a stop.
+  - A sweep up when auto-trading switches on, and down when it switches off.
+  - Browsers only allow sound after a click, so the button turns it on.
+- **Toasts:** each fill pops a short card with an emoji: 🚀 buy, 💰 profit, 🛑 stop,
+  📉 loss, ⚡ auto on, 💤 auto off. The strategy has its own mark: 🐦 Hummingbird,
+  🎯 Sniper, 🚪 PAKWONE, 🎗️ Ribbon, 🧬 ERP, 🤝 Consensus, 🧠 the rest.
+- **⚛️ Quantum Node** (Terminal tab): JEV at the core with a node for every strategy,
+  coloured armed, locked in or blocked. Each fill sends a pulse from its strategy into the
+  core, which flashes blue for a buy, green for profit and red for a loss. Motion stops if
+  your device asks for reduced motion.
 
 ## JEV Memecoin Skill
 
