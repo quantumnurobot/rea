@@ -585,4 +585,9 @@ def run_poller(engine, provider: Provider, stop, on_error: Callable[[str], None]
             on_error(str(e))
             if status is not None:
                 status.update(last_error=str(e))
+        except Exception as e:  # keep polling; never let one bad reply stop the feed
+            msg = f"unexpected {type(e).__name__} reading {provider.name}: {e}"
+            on_error(msg)
+            if status is not None:
+                status.update(last_error=msg)
         stop.wait(provider.interval_s)

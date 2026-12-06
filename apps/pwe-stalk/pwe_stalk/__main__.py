@@ -40,7 +40,15 @@ def main(argv=None) -> int:
 
     engine = StalkEngine(args.data_dir, whale_min_sol=args.whale_min_sol)
     status: dict = {"last_ok_ms": None, "last_error": "", "last_new": 0}
-    server = StalkServer((args.host, args.port), engine, provider, status)
+    try:
+        server = StalkServer((args.host, args.port), engine, provider, status)
+    except OSError as e:
+        print(
+            f"pwe_stalk: can't open port {args.port} ({e.strerror or e}). PWE Stalk may already be "
+            f"running in another window: use that one, or close it, or start with --port {args.port + 2}.",
+            file=sys.stderr,
+        )
+        return 3
     stop = threading.Event()
     poller = threading.Thread(
         target=run_poller,

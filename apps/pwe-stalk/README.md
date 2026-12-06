@@ -11,6 +11,10 @@ Built clean-room with the Pakwone REA feature-teardown process. See
 
 ## Run
 
+**Windows, easiest:** double-click `start-windows.cmd` in this folder. It asks for
+your StalkChain key (or Enter for demo data), opens http://127.0.0.1:8788 and keeps
+the window open, showing any error. Closing that window stops PWE Stalk.
+
 Python 3.10+; no dependencies.
 
 ```sh
