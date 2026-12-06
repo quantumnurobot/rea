@@ -688,3 +688,54 @@ test("Active Coin Detector needs a buying burst, and Sim Lab records a comparabl
     1 + res.trades.length + res.shadowTrades.length,
   );
 });
+
+test("trench checks: dev history, hide and blacklist, revenge-trade guard", async () => {
+  const { trenchChecks } = await import("../src/engine/memeScout.mjs");
+  const d = new Desk({ feed: new SimFeed({ seed: 31 }) });
+  d.simTick(600);
+  const toks = [...d.feed.tokens.values()];
+  assert.ok(
+    toks.every((t) => t.dev?.wallet && t.launchpad && t.feesPaidSol != null),
+  );
+  // scam devs' history fires the dev checks and pushes the grade up
+  const scam = toks.find(
+    (t) => d.feed.hidden.get(t.id)?.dev?.type === "scammer",
+  );
+  assert.ok(scam, "the sim has scam-dev coins");
+  const fired = trenchChecks(scam, d.now())
+    .filter((c) => c.flag)
+    .map((c) => c.id);
+  assert.ok(fired.includes("devSerial") || fired.includes("devRugs"));
+  assert.notEqual(d.scout(scam).grade, "LOW");
+  // blacklisting a dev hides its coins from Pulse and from JEV
+  d.blacklistDev({ wallet: scam.dev.wallet });
+  const p = d.pulse();
+  const ids = [...p.newPairs, ...p.finalStretch, ...p.migrated].map(
+    (r) => r.id,
+  );
+  assert.ok(!ids.includes(scam.id));
+  assert.ok(!d.tradeable(d.feed.tokens).has(scam.id));
+  d.hideCoin({ tokenId: toks[0].id });
+  assert.ok(!d.checksView().coins.some((c) => c.id === toks[0].id));
+  // three auto losses in a row trip the guard: no new entries until it ends
+  const now = d.now();
+  for (let i = 0; i < 3; i++)
+    d.broker.closed.push({
+      managed: true,
+      pnlSol: -0.01,
+      exitT: now,
+      strategyId: "x",
+    });
+  d.guardCheck(now);
+  d.broker.closed.splice(-3); // the fake losses were only to trip the guard
+  d.lastCloseCount = d.broker.closed.length;
+  assert.ok(d.guard.until > now && d.guard.sizeLeft === 5);
+  const before = d.broker.closed.length + d.broker.positions.size;
+  d.simTick(60);
+  const opened = [...d.broker.positions.values()].filter(
+    (x) => x.entryT > now,
+  ).length;
+  assert.equal(opened, 0, "no new auto entries while the guard pauses");
+  assert.ok(before >= 3);
+  assert.ok(d.checksView().guard.trips >= 1);
+});

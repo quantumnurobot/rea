@@ -158,6 +158,35 @@ The **LT · JEV Select** tab is JEV's own way to choose a memecoin.
   out) and a timing call from the mood. It also gives free symbol ideas and a starting
   design. **Use this plan in Developer →** fills in the Developer tab's form.
 
+## Trench Checks (tab)
+
+New checks added to Meme Scout, from common memecoin trader advice. Each one that fires
+adds to the coin's risk grade, so JEV and every strategy avoid those coins:
+
+| Check                | Fires when                                                | Risk |
+| -------------------- | --------------------------------------------------------- | ---- |
+| Serial dev           | the dev launched 20+ coins and under 1% migrated          | +30  |
+| Dev rugged before    | the dev's coins rugged 2+ times                           | +25  |
+| Same funder          | 25%+ of holders were funded by one wallet                 | +15  |
+| Low fees             | fees paid under 0.25% of market cap (a fake-volume chart) | +20  |
+| Single holder        | one wallet holds more than 5%                             | +10  |
+| Early buyers dumping | the first buyers sold 50%+                                | +10  |
+| Copycat              | 3+ earlier coins with the same name                       | +5   |
+| Dead from high       | 90%+ below its high with almost no volume                 | +20  |
+
+- **The tab:** every live coin with its launchpad, dev wallet, dev record (launches,
+  migrated %, rugs), funder, and each check (red = fired).
+- **Dev boards:** the worst and best devs seen, and how many devs share one funder.
+- **Hide and blacklist:** **Hide** a coin, or **Blacklist dev** so every coin that dev
+  launches is hidden and never auto-traded. Both have undo lists.
+- **Revenge-trade guard** (on by default): after 3 auto losses in a row within 10 minutes,
+  JEV makes no new trades for 3 minutes, then trades half size for 5 trades. Exits keep
+  running. Manual buys during a pause carry a "consider a short break" note.
+- **Simulation only:** dev wallets, funders, launchpads, fees and early selling are
+  simulated, and scam devs launch most of the rugs, so the checks have real meaning
+  there. X account history, fake replies, domain age and bubble maps need live data and
+  are shown as "not connected".
+
 ## Sim Lab · Active Coin Detector · 2 / 5 / 8 hour simulations
 
 - **Active Coin Detector** (new JEV strategy): it finds coins that just became active.

@@ -16,7 +16,11 @@ import { memeSentiment } from "./engine/sentiment.mjs";
 import { AutoLab } from "./engine/autoLab.mjs";
 import { rng } from "./util.mjs";
 import { NARRATIVES } from "./engine/pakwoneCode.mjs";
-import { scoreToken } from "./engine/memeScout.mjs";
+import {
+  scoreToken,
+  trenchChecks,
+  FEE_RATIO_MIN,
+} from "./engine/memeScout.mjs";
 import { fmtUsd, round, changePct } from "./util.mjs";
 
 function deepMerge(base, over) {
@@ -52,6 +56,20 @@ export class Desk {
     this.sessionStartEquity = this.broker.equity();
     this.tape = new Map(); // tokenId -> recorded 1-second ticks and every fill
     this.watchlist = new Set(); // coins the user starred
+    this.hiddenCoins = new Map(); // id -> symbol, hidden from Pulse and never auto-traded
+    this.devBlacklist = new Map(); // dev wallet -> note
+    this.devSeen = new Map(); // dev wallet -> what this session saw of it
+    // revenge-trade guard: 3 auto losses in a row -> pause new entries, then trade smaller
+    this.guard = {
+      on: true,
+      until: 0,
+      sizeLeft: 0,
+      trips: 0,
+      lastTrip: -1,
+      losses: 3,
+      pauseSec: 180,
+      halfTrades: 5,
+    };
     this.lab = new AutoLab(rng((this.cfg.seed ?? 42) * 31 + 7).next);
     this.sentiment = {
       score: 50,
@@ -132,31 +150,43 @@ export class Desk {
       scout: (t) => this.scout(t),
     });
     this.devMilestones(now);
-    const picks = this.jev.decide({
-      tokens,
-      broker: this.broker,
-      scout: (t) => this.scout(t),
-      erp: this.erp,
-      now,
-      sessionStartEquity: this.sessionStartEquity,
-      selector: this.pakwone.picks,
-      lt: this.lt.slice(0, 10),
-      rugsRecent: (this.rugTimes ?? []).filter((t) => t >= now - 120).length,
-      // normal rugs per 2 minutes over the last 15 minutes
-      rugsBaseline:
-        ((this.rugTimes ?? []).filter((t) => t >= now - 900).length /
-          Math.min(900, Math.max(120, now))) *
-        120,
-      narrativeRank: (tok) =>
-        (this.pakwone?.narratives ?? []).findIndex(
-          (n) => n.name === narrativeOf(tok),
-        ) + 1,
-    });
+    this.guardCheck(now);
+    const paused = this.guard.on && now < this.guard.until;
+    const picks = paused
+      ? []
+      : this.jev.decide({
+          tokens: this.tradeable(tokens),
+          broker: this.broker,
+          scout: (t) => this.scout(t),
+          erp: this.erp,
+          now,
+          sessionStartEquity: this.sessionStartEquity,
+          selector: this.pakwone.picks,
+          lt: this.lt.slice(0, 10),
+          rugsRecent: (this.rugTimes ?? []).filter((t) => t >= now - 120)
+            .length,
+          // normal rugs per 2 minutes over the last 15 minutes
+          rugsBaseline:
+            ((this.rugTimes ?? []).filter((t) => t >= now - 900).length /
+              Math.min(900, Math.max(120, now))) *
+            120,
+          narrativeRank: (tok) =>
+            (this.pakwone?.narratives ?? []).findIndex(
+              (n) => n.name === narrativeOf(tok),
+            ) + 1,
+        });
     for (const p of picks) {
+      const half = this.guard.on && this.guard.sizeLeft > 0;
+      if (half) this.guard.sizeLeft--;
       const res = this.broker.buy({
         token: p.token,
         amountSol:
-          Math.round(this.cfg.auto.tradeSol * (p.sizeMult ?? 1) * 1000) / 1000,
+          Math.round(
+            this.cfg.auto.tradeSol *
+              (p.sizeMult ?? 1) *
+              (half ? 0.5 : 1) *
+              1000,
+          ) / 1000,
         slippagePct: this.cfg.auto.slippagePct,
         now,
         strategy: p.strategy.name,
@@ -192,6 +222,22 @@ export class Desk {
 
   announceEvent(e) {
     const tok = this.feed.tokens.get(e.tokenId);
+    if (e.type === "launch" && tok?.dev && tok.dev.wallet !== "you") {
+      const d = this.devSeen.get(tok.dev.wallet) ?? {
+        wallet: tok.dev.wallet,
+        funder: tok.dev.funder,
+        history: tok.dev.history,
+        coins: [],
+      };
+      d.coins.push(tok.symbol);
+      if (d.coins.length > 6) d.coins.shift();
+      this.devSeen.set(tok.dev.wallet, d);
+      if (this.devBlacklist.has(tok.dev.wallet))
+        this.say(
+          `🚫 Blacklisted dev ${tok.dev.wallet} launched ${tok.symbol}; hidden and never auto-traded.`,
+          "risk",
+        );
+    }
     if (e.type === "news") {
       this.news.push(e);
       if (this.news.length > 120) this.news.splice(0, this.news.length - 120);
@@ -588,6 +634,166 @@ export class Desk {
       if (tok.priceUsd >= first * 10) hit("x10", "10x since launch");
       if (tok.stage === "dead") hit("dead", "trading has died down");
     }
+  }
+
+  // ---- trench checks: hide, blacklist, revenge-trade guard --------------------------
+
+  isBlocked(tok) {
+    return (
+      this.hiddenCoins.has(tok.id) ||
+      (tok.dev && this.devBlacklist.has(tok.dev.wallet))
+    );
+  }
+
+  /** Tokens JEV may trade: everything except hidden coins and blacklisted devs. */
+  tradeable(tokens) {
+    if (!this.hiddenCoins.size && !this.devBlacklist.size) return tokens;
+    return new Map([...tokens].filter(([, t]) => !this.isBlocked(t)));
+  }
+
+  hideCoin({ tokenId, on = true }) {
+    const tok = this.feed.tokens.get(tokenId);
+    if (on) this.hiddenCoins.set(tokenId, tok?.symbol ?? tokenId);
+    else this.hiddenCoins.delete(tokenId);
+    return { ok: true, hidden: on };
+  }
+
+  blacklistDev({ wallet, on = true, symbol }) {
+    if (!wallet || wallet === "you")
+      return { ok: false, error: "No dev wallet to blacklist." };
+    if (on) {
+      this.devBlacklist.set(
+        wallet,
+        symbol ? `blacklisted from ${symbol}` : "blacklisted",
+      );
+      this.say(
+        `🚫 Dev ${wallet} blacklisted: every coin it launches is hidden and never auto-traded.`,
+        "risk",
+      );
+    } else this.devBlacklist.delete(wallet);
+    return { ok: true, blacklisted: on };
+  }
+
+  setGuard({ on }) {
+    this.guard.on = Boolean(on);
+    if (!on) {
+      this.guard.until = 0;
+      this.guard.sizeLeft = 0;
+    }
+    return { ok: true, on: this.guard.on };
+  }
+
+  /** Three auto losses in a row (within 10 minutes) trip the revenge-trade guard. */
+  guardCheck(now) {
+    const g = this.guard;
+    if (!g.on) return;
+    const auto = this.broker.closed.filter((c) => c.managed);
+    const last = auto.slice(-g.losses);
+    if (last.length < g.losses || auto.length - 1 <= g.lastTrip) return;
+    if (last.every((c) => c.pnlSol < 0) && last[0].exitT >= now - 600) {
+      g.lastTrip = auto.length - 1;
+      g.until = now + g.pauseSec;
+      g.sizeLeft = g.halfTrades;
+      g.trips++;
+      this.say(
+        `🧯 Revenge-trade guard: ${g.losses} losses in a row. JEV pauses new trades for ${g.pauseSec / 60} minutes, then trades half size for ${g.halfTrades} trades. Exits keep running.`,
+        "risk",
+      );
+    }
+  }
+
+  /** Trench Checks tab. */
+  checksView() {
+    const now = this.now();
+    const live = [...this.feed.tokens.values()]
+      .filter((t) => !t.rugged && t.stage !== "dead" && !this.isBlocked(t))
+      .sort((a, b) => b.createdAt - a.createdAt)
+      .slice(0, 40)
+      .map((t) => {
+        const risk = this.scout(t);
+        const h = t.dev?.history;
+        return {
+          id: t.id,
+          symbol: t.symbol,
+          stage: t.stage,
+          ageSec: now - t.createdAt,
+          launchpad: t.launchpad ?? "—",
+          dev: t.dev?.wallet ?? null,
+          funder: t.dev?.funder ?? null,
+          devLaunches: h?.launches ?? null,
+          devMigratedPct: h?.launches
+            ? round((100 * h.migrated) / h.launches, 1)
+            : null,
+          devRugs: h?.rugged ?? null,
+          sameFunderPct: t.sameFunderPct ?? null,
+          topHolderPct: t.topHolderPct ?? null,
+          feesPaidSol: t.feesPaidSol ?? null,
+          feeRatioPct:
+            t.feesPaidSol != null && t.mcapUsd
+              ? round((t.feesPaidSol * 150 * 100) / t.mcapUsd, 2)
+              : null,
+          priorDeploys: t.priorDeploys ?? null,
+          fromHighPct: t.athUsd
+            ? round((t.priceUsd / t.athUsd - 1) * 100, 1)
+            : null,
+          earlySoldPct: t.earlySoldPct ?? null,
+          mcapUsd: t.mcapUsd,
+          grade: risk.grade,
+          checks: trenchChecks(t, now).filter((c) => c.flag),
+          held: this.broker.positions.has(t.id),
+        };
+      });
+    const funders = {};
+    for (const d of this.devSeen.values())
+      (funders[d.funder] ??= new Set()).add(d.wallet);
+    const devs = [...this.devSeen.values()].map((d) => ({
+      wallet: d.wallet,
+      funder: d.funder,
+      launches: d.history.launches,
+      migrated: d.history.migrated,
+      rugged: d.history.rugged,
+      migratedPct: d.history.launches
+        ? round((100 * d.history.migrated) / d.history.launches, 1)
+        : 0,
+      coins: d.coins.slice().reverse(),
+      sharedFunder: funders[d.funder].size,
+      blacklisted: this.devBlacklist.has(d.wallet),
+    }));
+    const g = this.guard;
+    const auto = this.broker.closed.filter((c) => c.managed);
+    let streak = 0;
+    for (let i = auto.length - 1; i >= 0 && auto[i].pnlSol < 0; i--) streak++;
+    return {
+      rules: { feeRatioMinPct: FEE_RATIO_MIN * 100 },
+      coins: live,
+      worstDevs: devs
+        .slice()
+        .sort((a, b) => b.rugged - a.rugged || a.migratedPct - b.migratedPct)
+        .slice(0, 8),
+      bestDevs: devs
+        .filter((d) => d.launches >= 3)
+        .sort((a, b) => b.migratedPct - a.migratedPct)
+        .slice(0, 8),
+      hidden: [...this.hiddenCoins].map(([id, symbol]) => ({ id, symbol })),
+      blacklist: [...this.devBlacklist].map(([wallet, note]) => ({
+        wallet,
+        note,
+      })),
+      guard: {
+        on: g.on,
+        pausedFor: g.on ? Math.max(0, g.until - now) : 0,
+        halfSizeLeft: g.on ? g.sizeLeft : 0,
+        trips: g.trips,
+        lossStreak: streak,
+        rule: `${g.losses} auto losses in a row → pause ${g.pauseSec / 60} min, then half size for ${g.halfTrades} trades`,
+      },
+      external: [
+        "X account history (bio and name changes)",
+        "fake replies and bot engagement",
+        "website domain age",
+        "holder bubble map",
+      ],
+    };
   }
 
   /** Turn LT mode on or off (JEV trades only LT picks while it is on). */
@@ -1537,7 +1743,7 @@ export class Desk {
       res,
       null,
       tok
-        ? `Quick buy ${tok.symbol} ${pr.name} (${pr.amountSol} SOL) · risk ${r.grade}`
+        ? `Quick buy ${tok.symbol} ${pr.name} (${pr.amountSol} SOL) · risk ${r.grade}${this.guard.on && this.now() < this.guard.until ? " · 🧯 JEV's guard is on after 3 losses in a row; consider a short break" : ""}`
         : "Quick buy",
     );
     return res;
@@ -1648,7 +1854,9 @@ export class Desk {
           ...this.jevOdds(t),
         };
       });
-    const all = [...this.feed.tokens.values()];
+    const all = [...this.feed.tokens.values()].filter(
+      (t) => !this.isBlocked(t),
+    );
     return {
       newPairs: rows(
         all
@@ -1732,6 +1940,7 @@ export class Desk {
       journal: this.broker.journal.slice(-150).reverse(),
       autoPnl: this.autoPnlView(),
       lt: this.ltView(),
+      checks: this.checksView(),
       active: {
         params: this.jev.activeParams,
         mode: Boolean(this.jev.only?.has("active")),

@@ -84,6 +84,10 @@ export class SimFeed {
     this.nr = rng(seed * 13 + 5);
     this.wr = rng(seed * 19 + 3); // simulated newswire, its own random stream
     this.newsEverySec = 35;
+    // trench checks: dev wallets with a history, funders, launchpads (own random stream)
+    this.cr = rng(seed * 23 + 7);
+    this.devs = makeDevPool(this.cr);
+    this.symCount = {};
     this.heat = Object.fromEntries(
       [...NARRATIVES.map(([n]) => n), "Other"].map((n) => [n, 0]),
     );
@@ -145,8 +149,61 @@ export class SimFeed {
       smartBias: { rug: 0.15, fade: 0.25, runner: 0.7, mega: 0.9 }[fate],
     };
     h.narrative = narrativeOf(tok);
+    this.addChecks(tok, fate, h);
     this.hidden.set(id, h);
     return { type: "launch", tokenId: id, symbol, t: this.t };
+  }
+
+  /**
+   * Trench-check data for a sim coin: its dev wallet (with that dev's real launch
+   * history in this simulation), the dev's funder, the launchpad, earlier coins with the
+   * same name, and how concentrated the holders are. Scam devs launch more of the rugs,
+   * so a dev's history means something, as it does in a real market.
+   */
+  addChecks(tok, fate, h) {
+    const c = this.cr;
+    const w = {
+      rug: { scammer: 0.7, flipper: 0.25, builder: 0.05 },
+      fade: { scammer: 0.15, flipper: 0.6, builder: 0.25 },
+      runner: { scammer: 0.05, flipper: 0.35, builder: 0.6 },
+      mega: { scammer: 0.03, flipper: 0.27, builder: 0.7 },
+    }[fate];
+    const x = c.next();
+    const type =
+      x < w.scammer
+        ? "scammer"
+        : x < w.scammer + w.flipper
+          ? "flipper"
+          : "builder";
+    const dev = c.pick(this.devs.filter((d) => d.type === type));
+    dev.hist.launches++;
+    h.dev = dev;
+    tok.dev = { wallet: dev.wallet, funder: dev.funder, history: dev.hist };
+    const pads = [
+      ["pump.fun", 0.8],
+      ["LaunchLab", 0.08],
+      ["Meteora", 0.07],
+      ["Raydium", 0.05],
+    ];
+    let y = c.next();
+    tok.launchpad = pads.find(([, p]) => (y -= p) < 0)?.[0] ?? "pump.fun";
+    tok.priorDeploys = this.symCount[tok.symbol] ?? 0;
+    this.symCount[tok.symbol] = tok.priorDeploys + 1;
+    const bad = fate === "rug";
+    tok.sameFunderPct = round(
+      bad ? c.range(15, 45) : fate === "fade" ? c.range(3, 20) : c.range(0, 10),
+      1,
+    );
+    tok.topHolderPct = round(
+      Math.max(tok.devPct ?? 0, c.range(1.5, 4) + (bad ? c.range(2, 8) : 0)),
+      1,
+    );
+    tok.feesPaidSol = 0;
+    tok.earlySoldPct = 0;
+    h.earlyRate =
+      { rug: 0.9, fade: 0.45, runner: 0.08, mega: 0.04 }[fate] *
+      c.range(0.5, 1.5);
+    h.feeShare = bad ? c.range(0.2, 0.4) : 1; // fake charts: volume without real fees
   }
 
   /**
@@ -204,6 +261,18 @@ export class SimFeed {
       narrative: narrative ?? narrativeOf(tok),
     };
     this.hidden.set(id, h);
+    tok.dev = {
+      wallet: "you",
+      funder: "you",
+      history: { launches: 1, migrated: 0, rugged: 0 },
+    };
+    tok.launchpad = "pump.fun";
+    tok.priorDeploys = this.symCount[symbol] ?? 0;
+    this.symCount[symbol] = tok.priorDeploys + 1;
+    tok.sameFunderPct = 0;
+    tok.topHolderPct = tok.devPct ?? 0;
+    tok.feesPaidSol = 0;
+    tok.earlySoldPct = 0;
     const ev = { type: "launch", tokenId: id, symbol, t: this.t, dev: true };
     this.pending.push(ev);
     return tok;
@@ -309,6 +378,7 @@ export class SimFeed {
       tok.priceUsd *= r.range(0.04, 0.15);
       tok.liquidityUsd *= 0.05;
       tok.devPct = 0;
+      if (h.dev) h.dev.hist.rugged++;
       ev.push({ type: "rug", tokenId: tok.id, symbol: tok.symbol, t: this.t });
     }
 
@@ -346,6 +416,7 @@ export class SimFeed {
       if (tok.curvePct >= 100 && !tok.rugged) {
         tok.stage = "migrated";
         tok.migratedAt = this.t;
+        if (h.dev) h.dev.hist.migrated++;
         tok.liquidityUsd = tok.mcapUsd * 0.3;
         ev.push({
           type: "migrate",
@@ -373,6 +444,19 @@ export class SimFeed {
     );
     const vol = (buys + sells) * r.range(15, 60);
     tok.flow.push({ t: this.t, buys, sells, vol });
+    if (tok.feesPaidSol != null)
+      tok.feesPaidSol = round(
+        tok.feesPaidSol + (vol * 0.01 * (h.feeShare ?? 1)) / 150,
+        4,
+      );
+    if (tok.earlySoldPct != null && age > 15)
+      tok.earlySoldPct = round(
+        Math.min(
+          100,
+          tok.earlySoldPct + (h.earlyRate ?? 0.1) * (ret < 0 ? 1.6 : 0.6),
+        ),
+        1,
+      );
     while (tok.flow.length && tok.flow[0].t <= this.t - 300) tok.flow.shift();
     tok.buys5m = tok.flow.reduce((a, f) => a + f.buys, 0);
     tok.sells5m = tok.flow.reduce((a, f) => a + f.sells, 0);
@@ -425,4 +509,53 @@ export class SimFeed {
       }
     }
   }
+}
+
+/** The sim's dev wallets: builders, flippers and scammers, each with a past record. */
+function makeDevPool(c) {
+  const addr = () => {
+    const a = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+    let s = "";
+    for (let i = 0; i < 6; i++) s += a[Math.floor(c.next() * a.length)];
+    return `${s.slice(0, 4)}…${s.slice(4)}`;
+  };
+  const scamFunders = [addr(), addr(), addr(), addr()];
+  const devs = [];
+  const add = (type, n, make) => {
+    for (let i = 0; i < n; i++) devs.push({ type, wallet: addr(), ...make() });
+  };
+  add("builder", 25, () => {
+    const launches = c.int(2, 40);
+    return {
+      funder: addr(),
+      hist: {
+        launches,
+        migrated: Math.round(launches * c.range(0.15, 0.4)),
+        rugged: c.int(0, 1),
+      },
+    };
+  });
+  add("flipper", 35, () => {
+    const launches = c.int(20, 400);
+    return {
+      funder: addr(),
+      hist: {
+        launches,
+        migrated: Math.round(launches * c.range(0.005, 0.05)),
+        rugged: c.int(0, 3),
+      },
+    };
+  });
+  add("scammer", 20, () => {
+    const launches = c.int(50, 3500);
+    return {
+      funder: c.pick(scamFunders),
+      hist: {
+        launches,
+        migrated: Math.round(launches * c.range(0, 0.003)),
+        rugged: c.int(3, 60),
+      },
+    };
+  });
+  return devs;
 }

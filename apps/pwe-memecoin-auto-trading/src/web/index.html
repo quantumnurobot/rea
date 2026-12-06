@@ -461,6 +461,7 @@
       body[data-tab="lab"] main > section:not([data-tabs~="lab"]),
       body[data-tab="lt"] main > section:not([data-tabs~="lt"]),
       body[data-tab="simlab"] main > section:not([data-tabs~="simlab"]),
+      body[data-tab="checks"] main > section:not([data-tabs~="checks"]),
       body[data-tab="dev"] main > section:not([data-tabs~="dev"]),
       body[data-tab="folder"] main > section:not([data-tabs~="folder"]),
       body[data-tab="accounts"] main > section:not([data-tabs~="accounts"]) {
@@ -672,6 +673,28 @@
       .tpz-on {
         outline: 1px dashed #eab308;
         outline-offset: -1px;
+      }
+      .chk-tbl {
+        max-height: 520px;
+        padding: 0 10px;
+      }
+      .chk-tbl td:last-child {
+        white-space: normal;
+        min-width: 260px;
+      }
+      .chk-tbl td:first-child .wrow {
+        margin-top: 4px;
+      }
+      .chk-dev {
+        overflow-x: auto;
+      }
+      .chk-dev td:nth-child(6) {
+        white-space: normal;
+        min-width: 140px;
+      }
+      .mono {
+        font-family: ui-monospace, monospace;
+        font-size: 11px;
       }
       .simctl {
         display: flex;
@@ -1876,6 +1899,95 @@
             </div>
           </div>
         </div>
+      </section>
+      <section class="full" data-tabs="checks" id="chk-sec">
+        <h2>
+          <span
+            >TRENCH CHECKS · DEV HISTORY · FUNDERS · FEES · COPYCATS · HIGHS ·
+            EARLY SELLERS</span
+          >
+          <span id="chk-guardctl"></span>
+        </h2>
+        <div id="chk-guard" class="lt-strip"></div>
+        <div class="esub">
+          LIVE COINS · EVERY CHECK · RED = CHECK FIRED (ADDS TO MEME SCOUT RISK)
+        </div>
+        <div class="apnl-scroll chk-tbl">
+          <table class="apnl">
+            <thead>
+              <tr>
+                <th>Coin</th>
+                <th>Pad</th>
+                <th>Dev wallet</th>
+                <th>Dev record</th>
+                <th>Funder</th>
+                <th>Same funder</th>
+                <th>Top holder</th>
+                <th>Fees / MC</th>
+                <th>Copies</th>
+                <th>From high</th>
+                <th>Early sold</th>
+                <th>Risk</th>
+                <th>Checks fired</th>
+              </tr>
+            </thead>
+            <tbody id="chk-rows"></tbody>
+          </table>
+        </div>
+        <div class="pgrid">
+          <div>
+            <div class="esub">WORST DEVS SEEN THIS SESSION</div>
+            <div class="sim-pad chk-dev">
+              <table class="apnl">
+                <thead>
+                  <tr>
+                    <th>Dev</th>
+                    <th>Launches</th>
+                    <th>Migrated</th>
+                    <th>Rugs</th>
+                    <th>Funder shared by</th>
+                    <th>Recent coins</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="chk-worst"></tbody>
+              </table>
+            </div>
+          </div>
+          <div>
+            <div class="esub">BEST DEVS SEEN THIS SESSION</div>
+            <div class="sim-pad chk-dev">
+              <table class="apnl">
+                <thead>
+                  <tr>
+                    <th>Dev</th>
+                    <th>Launches</th>
+                    <th>Migrated</th>
+                    <th>Rugs</th>
+                    <th>Funder shared by</th>
+                    <th>Recent coins</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="chk-best"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div class="pgrid">
+          <div>
+            <div class="esub">
+              BLACKLISTED DEVS · THEIR COINS ARE HIDDEN AND NEVER AUTO-TRADED
+            </div>
+            <div id="chk-bl" class="sim-pad"></div>
+          </div>
+          <div>
+            <div class="esub">HIDDEN COINS</div>
+            <div id="chk-hidden" class="sim-pad"></div>
+          </div>
+        </div>
+        <div class="esub">NEEDS LIVE DATA · NOT CONNECTED YET</div>
+        <div id="chk-ext" class="sim-pad k-scout"></div>
       </section>
       <section class="full" data-tabs="simlab" id="sim-sec">
         <h2>
@@ -4432,6 +4544,7 @@
         ["terminal", "Terminal"],
         ["live-chart", "Live Chart"],
         ["lt", "LT · JEV Select"],
+        ["checks", "Trench Checks"],
         ["simlab", "Sim Lab"],
         ["pakwone", "PAKWONE Code"],
         ["watch", "Narrative Watch"],
@@ -5739,6 +5852,89 @@
         location.hash = "#dev";
         devCheck();
       });
+      // ---- Trench Checks ---------------------------------------------------------------
+      function chkUpdate(c) {
+        if (!c) return;
+        const g = c.guard;
+        setHtml(
+          $("chk-guardctl"),
+          btn(
+            g.on ? "🧯 Revenge-trade guard ON" : "Revenge-trade guard OFF",
+            { type: "guard", on: !g.on },
+            g.on ? "on" : "",
+          ),
+        );
+        $("chk-guard").innerHTML = [
+          [
+            "Guard",
+            g.on
+              ? g.pausedFor
+                ? `<b class="neg">paused ${g.pausedFor}s</b>`
+                : g.halfSizeLeft
+                  ? `<b>half size · ${g.halfSizeLeft} trades left</b>`
+                  : "<b class=pos>ready</b>"
+              : "off",
+          ],
+          ["Auto loss streak", `<b>${g.lossStreak}</b>`],
+          ["Guard trips", `<b>${g.trips}</b>`],
+          ["Rule", esc(g.rule)],
+          [
+            "Low fees means",
+            `fees under ${c.rules.feeRatioMinPct}% of market cap`,
+          ],
+        ]
+          .map(([k, v]) => `<div><small>${k}</small><span>${v}</span></div>`)
+          .join("");
+        const fired = (r, ...ids) => r.checks.some((x) => ids.includes(x.id));
+        const td = (r, ids, v) =>
+          `<td class="${fired(r, ...ids) ? "neg" : ""}">${v}</td>`;
+        const n = (v, d = 1, u = "") =>
+          v == null ? "—" : `${Number(v).toFixed(d)}${u}`;
+        setHtml(
+          $("chk-rows"),
+          c.coins
+            .map(
+              (r) =>
+                `<tr><td><b>${esc(r.symbol)}</b>${r.held ? ' <span class="held">●</span>' : ""}<div class="k-scout">${esc(r.stage)} · ${age(r.ageSec)} · ${usd(r.mcapUsd)}</div><div class="wrow">${btn("Hide", { type: "hideCoin", tokenId: r.id })} ${r.dev ? btn("Blacklist dev", { type: "blacklistDev", wallet: r.dev, symbol: r.symbol }, "sell") : ""}</div></td><td>${esc(r.launchpad)}</td><td class="mono">${esc(r.dev ?? "—")}</td>${td(r, ["devSerial", "devRugs"], r.devLaunches == null ? "—" : `${r.devLaunches} launches · ${n(r.devMigratedPct)}% migrated · ${r.devRugs} rugs`)}<td class="mono">${esc(r.funder ?? "—")}</td>${td(r, ["sameFunder"], n(r.sameFunderPct, 1, "%"))}${td(r, ["topHolder"], n(r.topHolderPct, 1, "%"))}${td(r, ["lowFees"], r.feesPaidSol == null ? "—" : `${r.feesPaidSol.toFixed(2)} SOL · ${n(r.feeRatioPct, 2, "%")}`)}${td(r, ["copycat"], r.priorDeploys ?? "—")}${td(r, ["deadFromHigh"], n(r.fromHighPct, 0, "%"))}${td(r, ["earlySelling"], n(r.earlySoldPct, 0, "%"))}<td><span class="grade ${r.grade}">${r.grade}</span></td><td class="k-scout">${r.checks.map((x) => esc(x.flag)).join(" · ") || '<span class="pos">clean</span>'}</td></tr>`,
+            )
+            .join("") ||
+            '<tr><td colspan="13" class="k-scout">Waiting for coins</td></tr>',
+        );
+        const devRow = (d) =>
+          `<tr><td class="mono">${esc(d.wallet)}</td><td>${d.launches}</td><td>${d.migrated} (${d.migratedPct}%)</td><td class="${d.rugged >= 2 ? "neg" : ""}">${d.rugged}</td><td class="${d.sharedFunder > 2 ? "neg" : ""}">${d.sharedFunder} dev${d.sharedFunder > 1 ? "s" : ""}</td><td class="k-scout">${d.coins.map(esc).join(", ")}</td><td>${d.blacklisted ? '<span class="neg">blacklisted</span>' : btn("Blacklist", { type: "blacklistDev", wallet: d.wallet }, "sell")}</td></tr>`;
+        setHtml(
+          $("chk-worst"),
+          c.worstDevs.map(devRow).join("") ||
+            '<tr><td colspan="7" class="k-scout">None yet</td></tr>',
+        );
+        setHtml(
+          $("chk-best"),
+          c.bestDevs.map(devRow).join("") ||
+            '<tr><td colspan="7" class="k-scout">None yet</td></tr>',
+        );
+        setHtml(
+          $("chk-bl"),
+          c.blacklist
+            .map(
+              (b) =>
+                `<div><span class="mono">${esc(b.wallet)}</span> <span class="k-scout">${esc(b.note)}</span> ${btn("Remove", { type: "blacklistDev", wallet: b.wallet, on: false })}</div>`,
+            )
+            .join("") || '<span class="k-scout">No devs blacklisted.</span>',
+        );
+        setHtml(
+          $("chk-hidden"),
+          c.hidden
+            .map(
+              (h) =>
+                `<span class="chip">${esc(h.symbol)} ${btn("Unhide", { type: "hideCoin", tokenId: h.id, on: false })}</span>`,
+            )
+            .join(" ") || '<span class="k-scout">No coins hidden.</span>',
+        );
+        setHtml(
+          $("chk-ext"),
+          `These checks need real outside data, so they are not run yet: ${c.external.map(esc).join(" · ")}. They will switch on when a live data source is connected.`,
+        );
+      }
       // ---- Sim Lab ---------------------------------------------------------------------
       const SIMDB_KEY = "pwe-meme-simdb";
       let simDb = [];
@@ -6144,6 +6340,7 @@
         apnlUpdate(s.autoPnl);
         ltUpdate(s.lt, s.auto);
         simActiveUpdate(s.active);
+        chkUpdate(s.checks);
         $("closed").innerHTML = s.closed
           .map(
             (c) =>
