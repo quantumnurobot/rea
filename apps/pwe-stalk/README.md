@@ -15,7 +15,7 @@ Python 3.10+; no dependencies.
 
 ```sh
 cd apps/pwe-stalk
-python -m pwe_stalk                      # demo data, http://127.0.0.1:8787
+python -m pwe_stalk                      # demo data, http://127.0.0.1:8788
 python -m pwe_stalk --provider solana    # your tracked wallets, from Solana RPC
 STALKCHAIN_API_KEY=sc_... python -m pwe_stalk --provider stalkchain --check   # test your key first
 STALKCHAIN_API_KEY=sc_... python -m pwe_stalk --provider stalkchain           # StalkChain Data
@@ -25,7 +25,7 @@ STALKAPI_KEY=... python -m pwe_stalk --provider stalkapi   # older StalkAPI plan
 | Option | Default | |
 | --- | --- | --- |
 | `--provider` | `sample` | `sample`, `solana`, `stalkchain` or `stalkapi` |
-| `--port` / `--host` | `8787` / `127.0.0.1` | |
+| `--port` / `--host` | `8788` / `127.0.0.1` | 8788 so it runs beside the meme platform (8787) |
 | `--data-dir` | `~/.pwe-stalk` | tracked wallets, follow rules, paper positions, LT list |
 | `--whale-min-sol` | `100` | untracked trades this big are shown as whales |
 | `SOLANA_RPC_URL` env | public mainnet | use your own RPC for anything beyond light use |
@@ -60,6 +60,14 @@ Claude plugin (github.com/StalkC/stalkchain-plugin).
 
 Any other StalkChain tool is one call away for the desk agents:
 `StalkChainDataProvider().call_tool("stalkchain_token_clusters", {...})`.
+
+## Use it inside PWE Memecoin Auto Trading
+
+The meme platform (`apps/pwe-memecoin-auto-trading`, branch
+`feat/pwe-memecoin-auto-trading`) has a **Stalk** tab and reads this server's
+feed. Keep this server running, then start the platform with
+`node src/cli.mjs web --live --stalk on`. The key stays here; the platform only
+reads `/api/feed`.
 
 ## For the desk agents
 

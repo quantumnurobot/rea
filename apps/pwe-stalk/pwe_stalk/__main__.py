@@ -17,7 +17,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="pwe_stalk", description="PWE Stalk: live wallet feed (paper trading only).")
     ap.add_argument("--provider", default="sample", help="sample (default), solana, or stalkapi")
     ap.add_argument("--host", default="127.0.0.1")
-    ap.add_argument("--port", type=int, default=8787)
+    ap.add_argument("--port", type=int, default=8788)
     ap.add_argument("--data-dir", default=str(Path.home() / ".pwe-stalk"))
     ap.add_argument("--whale-min-sol", type=float, default=100.0)
     ap.add_argument("--interval", type=float, default=None, help="seconds between polls (stalkchain default 60; each poll costs credits)")
