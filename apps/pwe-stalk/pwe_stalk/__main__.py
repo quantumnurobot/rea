@@ -1,0 +1,53 @@
+"""Run PWE Stalk:  python -m pwe_stalk [--provider sample|solana|stalkapi]."""
+
+from __future__ import annotations
+
+import argparse
+import sys
+import threading
+from pathlib import Path
+
+from .engine import StalkEngine
+from .providers import ProviderError, make_provider, run_poller
+from .server import StalkServer
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(prog="pwe_stalk", description="PWE Stalk: live wallet feed (paper trading only).")
+    ap.add_argument("--provider", default="sample", help="sample (default), solana, or stalkapi")
+    ap.add_argument("--host", default="127.0.0.1")
+    ap.add_argument("--port", type=int, default=8787)
+    ap.add_argument("--data-dir", default=str(Path.home() / ".pwe-stalk"))
+    ap.add_argument("--whale-min-sol", type=float, default=100.0)
+    args = ap.parse_args(argv)
+
+    try:
+        provider = make_provider(args.provider)
+    except (ProviderError, ValueError) as e:
+        print(f"pwe_stalk: {e}", file=sys.stderr)
+        return 2
+
+    engine = StalkEngine(args.data_dir, whale_min_sol=args.whale_min_sol)
+    status: dict = {"last_ok_ms": None, "last_error": "", "last_new": 0}
+    server = StalkServer((args.host, args.port), engine, provider, status)
+    stop = threading.Event()
+    poller = threading.Thread(
+        target=run_poller,
+        args=(engine, provider, stop, lambda m: print(f"pwe_stalk: {m}", file=sys.stderr), status),
+        daemon=True,
+    )
+    poller.start()
+    print(f"PWE Stalk on http://{args.host}:{args.port}  (provider: {provider.name}; paper trading only)")
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        stop.set()
+        server.stopping.set()
+        server.server_close()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

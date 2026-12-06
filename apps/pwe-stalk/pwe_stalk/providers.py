@@ -1,0 +1,347 @@
+"""Data providers. Each turns its source's raw shape into normalised Trades.
+
+- SampleProvider: fixed, labelled demo data; no network.
+- SolanaRpcProvider: Pakwone's own path; reads tracked wallets from an RPC node.
+- StalkApiProvider: optional interop with the user's own paid StalkAPI key,
+  written from the published StalkAPI docs.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import random
+import time
+import urllib.error
+import urllib.request
+from typing import Any, Callable, Optional
+
+from .models import PRIVATE, Trade
+
+WSOL_MINT = "So11111111111111111111111111111111111111112"
+LAMPORTS = 1_000_000_000
+USER_AGENT = "pwe-stalk/0.1"
+
+
+class ProviderError(RuntimeError):
+    """A provider could not fetch; the message never contains secrets."""
+
+
+def _http_json(
+    url: str,
+    *,
+    method: str = "GET",
+    headers: Optional[dict] = None,
+    body: Optional[dict] = None,
+    timeout: float = 15.0,
+) -> Any:
+    data = json.dumps(body).encode() if body is not None else None
+    req = urllib.request.Request(url, data=data, method=method)
+    req.add_header("User-Agent", USER_AGENT)
+    req.add_header("Accept", "application/json")
+    if data is not None:
+        req.add_header("Content-Type", "application/json")
+    for k, v in (headers or {}).items():
+        req.add_header(k, v)
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        raise ProviderError(f"{url.split('?')[0]} answered HTTP {e.code}") from None
+    except (urllib.error.URLError, TimeoutError, OSError) as e:
+        raise ProviderError(f"could not reach {url.split('?')[0]}: {getattr(e, 'reason', e)}") from None
+    except json.JSONDecodeError:
+        raise ProviderError(f"{url.split('?')[0]} did not return JSON") from None
+
+
+class Provider:
+    name = "base"
+    interval_s = 5.0
+
+    def fetch(self, wallets: list[str]) -> list[Trade]:  # pragma: no cover - interface
+        raise NotImplementedError
+
+    def smart_money(self, timeframe: str = "24h") -> Optional[list[dict]]:
+        return None
+
+    def describe(self) -> dict:
+        return {"name": self.name, "interval_s": self.interval_s}
+
+
+# --------------------------------------------------------------------- sample
+_B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
+
+
+def _fake_address(rng: random.Random) -> str:
+    return "".join(rng.choice(_B58) for _ in range(44))
+
+
+class SampleProvider(Provider):
+    """Clearly labelled demo data. Every trade has source "sample"."""
+
+    name = "sample"
+    interval_s = 3.0
+
+    WALLETS = [
+        ("Demo Alpha", "kol"),
+        ("Demo Whale A", "whale"),
+        ("Demo Dev-linked", "insider"),
+        ("Demo Sniper 22", "smart"),
+        ("Demo Bravo", "kol"),
+        ("Demo Whale B", "whale"),
+        ("Demo Fresh wallet", "insider"),
+        ("Demo Sniper 07", "smart"),
+    ]
+    TOKENS = ["$DEMOCAT", "$DEMODOG", "$DEMOPEPE", "$DEMOBONK", "$DEMONEW"]
+
+    def __init__(self, seed: int = 7, live: bool = True, clock: Callable[[], int] = lambda: int(time.time() * 1000)) -> None:
+        self.rng = random.Random(seed)
+        self.live = live
+        self.clock = clock
+        self.wallets = [(_fake_address(self.rng), label, cat) for label, cat in self.WALLETS]
+        self.mints = {sym: _fake_address(self.rng) for sym in self.TOKENS}
+        self.prices = {sym: self.rng.uniform(1e-6, 5e-5) for sym in self.TOKENS}
+        self._seeded = False
+        self._n = 0
+
+    def _make(self, time_ms: int) -> Trade:
+        addr, label, cat = self.rng.choice(self.wallets)
+        sym = self.rng.choice(self.TOKENS)
+        self.prices[sym] *= self.rng.uniform(0.9, 1.12)
+        size = round(self.rng.choice([2, 5, 8, 12, 25, 40, 60, 120, 180, 310]) * self.rng.uniform(0.8, 1.2), 2)
+        side = "buy" if self.rng.random() < 0.62 else "sell"
+        self._n += 1
+        return Trade(
+            time_ms=time_ms,
+            wallet=addr,
+            side=side,
+            token_symbol=sym,
+            token_mint=self.mints[sym],
+            size_sol=size,
+            token_amount=size / self.prices[sym],
+            label=label,
+            category=cat,
+            mc_usd=round(self.prices[sym] * 1e9 * 140, -3),
+            signature=f"demo{self._n:06d}{_fake_address(self.rng)[:40]}",
+            source="sample",
+        )
+
+    def fetch(self, wallets: list[str]) -> list[Trade]:
+        now = self.clock()
+        if not self._seeded:
+            self._seeded = True
+            return [self._make(now - i * 23_000) for i in range(40, 0, -1)]
+        if not self.live:
+            return []
+        return [self._make(now)]
+
+    def smart_money(self, timeframe: str = "24h") -> Optional[list[dict]]:
+        return None
+
+
+# ----------------------------------------------------------------- solana rpc
+def parse_wallet_swap(tx: dict, wallet: str, signature: str = "") -> Optional[Trade]:
+    """Turn one jsonParsed getTransaction result into a buy/sell for `wallet`.
+
+    Buy: the wallet's SOL (incl. wrapped SOL) goes down and a token goes up.
+    Sell: the reverse. Anything else (transfers, failed txs) returns None.
+    """
+    if not tx or not isinstance(tx, dict):
+        return None
+    meta = tx.get("meta") or {}
+    if meta.get("err") is not None:
+        return None
+    msg = (tx.get("transaction") or {}).get("message") or {}
+    keys = [k.get("pubkey") if isinstance(k, dict) else k for k in msg.get("accountKeys", [])]
+    if wallet not in keys:
+        return None
+    idx = keys.index(wallet)
+    pre, post = meta.get("preBalances") or [], meta.get("postBalances") or []
+    if idx >= len(pre) or idx >= len(post):
+        return None
+    sol_delta = (post[idx] - pre[idx]) / LAMPORTS
+    if idx == 0:  # fee payer: add the network fee back so size reflects the swap
+        sol_delta += (meta.get("fee") or 0) / LAMPORTS
+
+    def amounts(rows):
+        out: dict[str, float] = {}
+        for r in rows or []:
+            if r.get("owner") != wallet:
+                continue
+            ui = r.get("uiTokenAmount") or {}
+            amt = ui.get("uiAmount")
+            if amt is None:
+                try:
+                    amt = int(ui.get("amount", "0")) / (10 ** int(ui.get("decimals", 0)))
+                except (TypeError, ValueError):
+                    amt = 0.0
+            out[r.get("mint")] = out.get(r.get("mint"), 0.0) + float(amt)
+        return out
+
+    before, after = amounts(meta.get("preTokenBalances")), amounts(meta.get("postTokenBalances"))
+    deltas = {m: after.get(m, 0.0) - before.get(m, 0.0) for m in set(before) | set(after)}
+    sol_delta += deltas.pop(WSOL_MINT, 0.0)
+    deltas = {m: d for m, d in deltas.items() if abs(d) > 0}
+    if not deltas or abs(sol_delta) < 1e-6:
+        return None
+    mint, tok_delta = max(deltas.items(), key=lambda kv: abs(kv[1]))
+    if tok_delta > 0 and sol_delta < 0:
+        side = "buy"
+    elif tok_delta < 0 and sol_delta > 0:
+        side = "sell"
+    else:
+        return None
+    sig = signature or ((tx.get("transaction") or {}).get("signatures") or [""])[0]
+    return Trade(
+        time_ms=int((tx.get("blockTime") or time.time()) * 1000),
+        wallet=wallet,
+        side=side,
+        token_symbol=f"{mint[:4]}…{mint[-3:]}",
+        token_mint=mint,
+        size_sol=round(abs(sol_delta), 6),
+        token_amount=abs(tok_delta),
+        signature=sig,
+        source="solana-rpc",
+    )
+
+
+class SolanaRpcProvider(Provider):
+    name = "solana-rpc"
+    interval_s = 5.0
+
+    def __init__(self, rpc_url: Optional[str] = None, per_wallet: int = 15, http=_http_json) -> None:
+        self.rpc_url = rpc_url or os.environ.get("SOLANA_RPC_URL") or "https://api.mainnet-beta.solana.com"
+        self.per_wallet = per_wallet
+        self.http = http
+        self._seen: dict[str, set] = {}
+        self._id = 0
+
+    def _rpc(self, method: str, params: list) -> Any:
+        self._id += 1
+        res = self.http(self.rpc_url, method="POST", body={"jsonrpc": "2.0", "id": self._id, "method": method, "params": params})
+        if isinstance(res, dict) and res.get("error"):
+            raise ProviderError(f"RPC {method} error: {res['error'].get('message', 'unknown')}")
+        return (res or {}).get("result")
+
+    def fetch(self, wallets: list[str]) -> list[Trade]:
+        out: list[Trade] = []
+        for w in wallets:
+            sigs = self._rpc("getSignaturesForAddress", [w, {"limit": self.per_wallet}]) or []
+            seen = self._seen.setdefault(w, set())
+            for s in reversed(sigs):
+                sig = s.get("signature")
+                if not sig or sig in seen:
+                    continue
+                seen.add(sig)
+                if s.get("err") is not None:
+                    continue
+                tx = self._rpc("getTransaction", [sig, {"encoding": "jsonParsed", "maxSupportedTransactionVersion": 0}])
+                t = parse_wallet_swap(tx, w, sig)
+                if t:
+                    out.append(t)
+        return out
+
+    def describe(self) -> dict:
+        d = super().describe()
+        d["rpc_host"] = self.rpc_url.split("/")[2] if "//" in self.rpc_url else self.rpc_url
+        return d
+
+
+# ------------------------------------------------------------------- stalkapi
+def _is_sol(leg: dict) -> bool:
+    return (leg or {}).get("mint") == WSOL_MINT or str((leg or {}).get("symbol", "")).upper() in ("SOL", "WSOL")
+
+
+def map_stalkapi_kol_item(item: dict) -> Optional[Trade]:
+    """Map one documented kol-feed / kol-feed history item to a Trade."""
+    side = str(item.get("type", "")).lower()
+    if side not in ("buy", "sell"):
+        return None
+    tin, tout = item.get("token_in") or {}, item.get("token_out") or {}
+    token, quote = (tout, tin) if side == "buy" else (tin, tout)
+    size_sol = float(quote.get("amount") or 0) if _is_sol(quote) else 0.0
+    usd = token.get("amount_usd")
+    wallet = item.get("wallet") or PRIVATE
+    sym = str(token.get("symbol") or "?")
+    return Trade(
+        time_ms=int(item.get("timestamp") or 0),
+        wallet=wallet,
+        side=side,
+        token_symbol=sym if sym.startswith("$") else f"${sym}",
+        token_mint=str(token.get("mint") or ""),
+        size_sol=size_sol,
+        token_amount=float(token.get("amount") or 0),
+        label=str(item.get("kol_label") or ""),
+        category="kol",
+        amount_usd=float(usd) if usd is not None else None,
+        signature=str(item.get("signature") or PRIVATE),
+        source="stalkapi",
+    )
+
+
+class StalkApiProvider(Provider):
+    name = "stalkapi"
+    interval_s = 5.0
+    BASE = "https://data.stalkapi.com"
+
+    def __init__(self, api_key: Optional[str] = None, http=_http_json) -> None:
+        key = api_key or os.environ.get("STALKAPI_KEY", "")
+        if not key:
+            raise ProviderError("Set STALKAPI_KEY to use the StalkAPI provider.")
+        self._key = key
+        self.http = http
+
+    def __repr__(self) -> str:  # never show the key
+        return "StalkApiProvider(key=***)"
+
+    def _get(self, path: str) -> Any:
+        res = self.http(self.BASE + path, headers={"X-API-Key": self._key})
+        if isinstance(res, dict) and res.get("success") is False:
+            raise ProviderError(f"StalkAPI: {res.get('message', 'request refused')}")
+        return res
+
+    def fetch(self, wallets: list[str]) -> list[Trade]:
+        res = self._get("/api/v1/kol-feed/history?limit=100&offset=0") or {}
+        trades = [map_stalkapi_kol_item(i) for i in res.get("data") or []]
+        return [t for t in trades if t]
+
+    def smart_money(self, timeframe: str = "24h") -> Optional[list[dict]]:
+        if timeframe not in ("24h", "3d", "7d"):
+            raise ProviderError("timeframe must be 24h, 3d or 7d")
+        res = self._get(f"/api/v1/smart-money/top-tokens/{timeframe}") or {}
+        return [
+            {
+                "rank": r.get("rank"),
+                "token_mint": r.get("token_address"),
+                "token_symbol": r.get("symbol"),
+                "buy_volume": r.get("buy_volume"),
+                "sell_volume": r.get("sell_volume"),
+                "net_volume": r.get("net_volume"),
+            }
+            for r in res.get("data") or []
+        ]
+
+
+def make_provider(name: str, **kw) -> Provider:
+    name = (name or "sample").lower()
+    if name == "sample":
+        return SampleProvider(**kw)
+    if name in ("solana", "solana-rpc", "rpc"):
+        return SolanaRpcProvider(**kw)
+    if name == "stalkapi":
+        return StalkApiProvider(**kw)
+    raise ValueError("provider must be sample, solana or stalkapi")
+
+
+def run_poller(engine, provider: Provider, stop, on_error: Callable[[str], None] = lambda m: None, status: Optional[dict] = None) -> None:
+    """Pull the provider until `stop` (a threading.Event) is set."""
+    while not stop.is_set():
+        try:
+            new = engine.ingest(provider.fetch(engine.tracked_addresses()))
+            if status is not None:
+                status.update(last_ok_ms=int(time.time() * 1000), last_error="", last_new=len(new))
+        except ProviderError as e:
+            on_error(str(e))
+            if status is not None:
+                status.update(last_error=str(e))
+        stop.wait(provider.interval_s)
