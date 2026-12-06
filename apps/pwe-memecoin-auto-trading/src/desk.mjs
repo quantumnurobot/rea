@@ -6,6 +6,7 @@ import {
   LT_ENTRY,
 } from "./engine/ltSelect.mjs";
 import { DEFAULTS, BRAND } from "./config.mjs";
+import { StalkHub } from "./engine/stalk.mjs";
 import { PaperBroker } from "./broker/paperBroker.mjs";
 import { TradeErp } from "./engine/tradeErp.mjs";
 import { Jev, ALL_STRATEGIES } from "./engine/jev.mjs";
@@ -82,6 +83,12 @@ export class Desk {
     this.lt = []; // LT ranking, refreshed every engine pass
     this.fx = []; // trade events for sounds, toasts and the Quantum Node view
     this.fxSeq = 0;
+    // PWE Stalk: KOL / whale / insider / smart-money trades (sim traders, or the PWE Stalk server)
+    this.stalk = new StalkHub({
+      simulated: feed.kind === "sim",
+      solUsd: this.cfg.solUsd,
+      rand: rng((this.cfg.seed ?? 42) * 17 + 3).next,
+    });
     this.say(
       `${BRAND.product} online. Paper mode, ${this.broker.cash} SOL. Feed: ${feed.kind}.`,
       "eugenius",
@@ -120,6 +127,7 @@ export class Desk {
     const now = this.now();
     const tokens = this.feed.tokens;
     for (const e of events) this.announceEvent(e);
+    if (this.feed.kind === "sim") this.onStalk(this.stalk.simStep(tokens, now));
     this.recordTicks(now);
     // every paper account keeps running its orders and exits, active or not
     const active = this.broker;
@@ -900,6 +908,20 @@ export class Desk {
             reason: c.reason,
           })),
       },
+      fromStalk: [...this.stalk.ltPins.entries()]
+        .map(([id, p]) => {
+          const i = this.lt.findIndex((r) => r.id === id);
+          return {
+            id,
+            symbol: p.symbol,
+            why: p.why,
+            ageSec: now - p.t,
+            rank: i >= 0 ? i + 1 : null,
+            score: i >= 0 ? this.lt[i].score : null,
+            live: this.feed.tokens.has(id),
+          };
+        })
+        .reverse(),
       launch: ltLaunchPlan({
         rows: this.lt,
         narratives: this.pakwone?.narratives ?? [],
@@ -1702,8 +1724,14 @@ export class Desk {
     };
   }
 
-  /** Chart data for any coin: its recording if it was traded, else its price history. */
+  /** Chart data for any coin, plus the Stalk trades on it (chart markers). */
   chartData(tokenId) {
+    const base = this.chartBase(tokenId);
+    return base ? { ...base, stalk: this.stalk.markers(tokenId) } : null;
+  }
+
+  /** Chart data for any coin: its recording if it was traded, else its price history. */
+  chartBase(tokenId) {
     const rec = this.tapeGet(tokenId);
     if (rec) return rec;
     const tok = this.feed.tokens.get(tokenId);
@@ -1837,6 +1865,95 @@ export class Desk {
   }
 
   // ---- user actions ---------------------------------------------------------
+
+  // ---- PWE Stalk -------------------------------------------------------------------
+  /** Trades from the PWE Stalk server (live). */
+  stalkIngest(list) {
+    const fresh = this.stalk.ingest(list, this.feed.tokens, this.now());
+    this.stalk.source = {
+      ...this.stalk.source,
+      ok: true,
+      error: "",
+      lastT: this.now(),
+    };
+    this.onStalk(fresh);
+    return fresh.length;
+  }
+
+  stalkError(message) {
+    this.stalk.source = { ...this.stalk.source, ok: false, error: message };
+    this.say(`Stalk: ${message}`, "risk", `stalkErr:${message}`);
+  }
+
+  /** Eugenius call-outs and paper copy trading for new Stalk trades. */
+  onStalk(fresh) {
+    for (const x of fresh) {
+      const name = x.label || x.who;
+      const tok = x.tokenId ? this.feed.tokens.get(x.tokenId) : null;
+      if (
+        tok &&
+        x.side === "buy" &&
+        (x.category === "kol" || x.category === "whale")
+      )
+        this.say(
+          `Stalk: ${name} (${x.category.toUpperCase()}) bought ${tok.symbol}${x.sizeSol ? ` for ${x.sizeSol} SOL` : x.usd ? ` for ${fmtUsd(x.usd)}` : ""}.`,
+          "tracker",
+        );
+      const f = this.stalk.follows.get(x.who);
+      if (!f || !tok) continue;
+      const pos = this.broker.positions.get(tok.id);
+      if (x.side === "buy" && !pos) {
+        const pr = this.cfg.presets[f.presetIdx ?? this.presetIdx];
+        const res = this.broker.buy({
+          token: tok,
+          amountSol: pr.amountSol,
+          slippagePct: pr.slippagePct,
+          now: this.now(),
+          strategy: "Stalk Copy",
+          reason: `copied ${name}`,
+        });
+        if (res.ok) res.position.managed = false;
+        this.announceFill(
+          res,
+          null,
+          `Stalk Copy: ${name} bought ${tok.symbol} · paper ${pr.amountSol} SOL`,
+        );
+      } else if (x.side === "sell" && pos?.strategy === "Stalk Copy") {
+        const res = this.broker.sell({
+          token: tok,
+          fraction: 1,
+          now: this.now(),
+          reason: `${name} sold`,
+        });
+        this.announceFill(res, null, `Stalk Copy: ${name} sold ${tok.symbol}`);
+      }
+    }
+  }
+
+  stalkFollow({ who, label = "", on = true, presetIdx = null }) {
+    const now = this.now();
+    const r = this.stalk.follow({ who, label, on, presetIdx, now });
+    this.say(
+      on
+        ? `Stalk Copy on: the paper account copies ${label || who}'s next buys and sells.`
+        : `Stalk Copy off for ${label || who}.`,
+      "eugenius",
+    );
+    return r;
+  }
+
+  /** Send a coin from Stalk to LT · JEV Select. */
+  stalkLt({ tokenId, why = "" }) {
+    const tok = this.feed.tokens.get(tokenId);
+    if (!tok) throw new Error("That coin is not on the desk.");
+    this.stalk.ltPins.set(tokenId, {
+      t: this.now(),
+      symbol: tok.symbol,
+      why: String(why).slice(0, 120),
+    });
+    this.say(`Stalk → LT: ${tok.symbol}${why ? ` (${why})` : ""}.`, "eugenius");
+    return true;
+  }
 
   quickBuy(tokenId, presetIdx = this.presetIdx) {
     const tok = this.feed.tokens.get(tokenId);
@@ -2052,6 +2169,7 @@ export class Desk {
       journal: this.broker.journal.slice(-150).reverse(),
       autoPnl: this.autoPnlView(),
       lt: this.ltView(),
+      stalk: this.stalk.view(now, { held: new Set(b.positions.keys()) }),
       checks: this.checksView(),
       focus: Boolean(this.jev.only?.has("npfast")),
       active: {

@@ -158,6 +158,48 @@ The **LT · JEV Select** tab is JEV's own way to choose a memecoin.
   out) and a timing call from the mood. It also gives free symbol ideas and a starting
   design. **Use this plan in Developer →** fills in the Developer tab's form.
 
+## Stalk (tab) · KOL, whale, insider and smart-money trades
+
+PWE Stalk is connected to the platform. The **Stalk** tab shows tracked traders' buys
+and sells as they happen, with filters (KOLs, Whales, Insiders, Smart money), the coins
+they bought most in the last hour, and per trade:
+
+- **Chart:** opens the coin on the execution chart.
+- **→ LT:** sends the coin to **LT · JEV Select** ("Sent from Stalk", with its LT rank).
+- **Copy:** Stalk Copy. The paper account buys with your active preset when that trader
+  buys a coin on the desk, and sells when they sell. Paper only; copying a trader does
+  not guarantee their results.
+
+Every Stalk buy of a coin on the desk also counts as a **smart-wallet buy**, so JEV's
+Smart Wallet Follow, New Pairs Fast Consensus, LT flow, Meme Skill sizing, sentiment and
+Narrative Watch all use it. Eugenius announces KOL and whale buys.
+
+On the chart, **🕵 Stalk** shows each Stalk trade on the coin as a diamond (purple buy,
+orange sell) with the trader's name and size, and the follow menu has
+**🕵 Latest KOL / whale buy (Stalk)**.
+
+**Where the trades come from**
+
+- **Simulator (default):** simulated traders (`@sim_alpha`, `sim-whale-1`, …) trade the
+  simulator's coins. They are invented, not real wallets, and the tab says so.
+- **Real StalkChain data:** run the PWE Stalk server (`apps/pwe-stalk`) with your key,
+  then start this app with `--stalk on`:
+
+  ```bash
+  # window 1: PWE Stalk holds the StalkChain key (environment only)
+  cd apps/pwe-stalk
+  STALKCHAIN_API_KEY=sc_... python -m pwe_stalk --provider stalkchain --interval 300
+  # window 2: the meme platform reads PWE Stalk every 10 s
+  cd apps/pwe-memecoin-auto-trading
+  node src/cli.mjs web --live --stalk on
+  ```
+
+  PWE Stalk listens on http://127.0.0.1:8788 and this app on http://127.0.0.1:8787.
+  The key never reaches this app or the browser. Real trades are matched to desk coins
+  by mint address, so they land on the chart and in JEV with `--live`; on the
+  simulator they show in the tab only. The published standalone page has no server, so
+  it always uses the simulated traders.
+
 ## Chart switches (Execution chart · Terminal and Live Chart tabs)
 
 - **⏸ Live / ▶ Play:** freezes the chart so you can study it; Play goes live again.

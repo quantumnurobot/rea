@@ -1597,6 +1597,27 @@
         padding: 6px 10px 10px;
         font-size: 12px;
       }
+      .stk-cats {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        padding: 8px 10px;
+      }
+      .stk-src {
+        font-size: 11px;
+        color: var(--muted);
+      }
+      .stk-src.ok b {
+        color: var(--green, #2fd27a);
+      }
+      .stk-src.bad b {
+        color: var(--red, #ff5a5f);
+      }
+      .stk-note {
+        padding: 6px 10px 10px;
+        font-size: 11px;
+        color: var(--muted);
+      }
       .esub {
         padding: 8px 10px 4px;
         font-size: 11px;
@@ -1864,6 +1885,55 @@
           </table>
         </div>
       </section>
+      <section class="full" data-tabs="stalk" id="stalk-sec">
+        <h2>
+          <span>STALK · LIVE KOL, WHALE, INSIDER AND SMART-MONEY TRADES</span
+          ><span id="stk-src" class="stk-src"></span>
+        </h2>
+        <div class="pgrid">
+          <div>
+            <div
+              class="stk-cats"
+              id="stk-cats"
+              role="group"
+              aria-label="Trader type"
+            ></div>
+            <div class="apnl-scroll">
+              <table class="apnl">
+                <thead>
+                  <tr>
+                    <th>Time</th>
+                    <th>Trader</th>
+                    <th>Action</th>
+                    <th>Coin</th>
+                    <th>Size</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="stk-rows"></tbody>
+              </table>
+            </div>
+          </div>
+          <div>
+            <div class="esub">MOST BOUGHT BY STALKED TRADERS · LAST HOUR</div>
+            <div class="apnl-scroll">
+              <table class="apnl">
+                <tbody id="stk-hot"></tbody>
+              </table>
+            </div>
+            <div class="esub">
+              STALK COPY · PAPER ACCOUNT FOLLOWS THESE TRADERS
+            </div>
+            <div id="stk-follows" class="stk-note"></div>
+            <div class="stk-note">
+              Stalk buys count as smart-wallet buys everywhere: JEV's Smart
+              Wallet Follow, New Pairs Fast Consensus, LT flow, Meme Skill
+              sizing and Narrative Watch. Copy, Chart and LT are paper only.
+              Copying a trader does not guarantee their results.
+            </div>
+          </div>
+        </div>
+      </section>
       <section class="full" data-tabs="watch" id="watch-sec">
         <h2>
           <span>NARRATIVE WATCH · NEW COINS IN THE STRONGEST NARRATIVES</span
@@ -2075,6 +2145,8 @@
           <div>
             <div class="esub">JEV'S LT PICK</div>
             <div id="lt-pick" class="lt-pick"></div>
+            <div class="esub">SENT FROM STALK</div>
+            <div id="lt-stalk" class="stk-note"></div>
             <div class="esub">LT RANKING · TOP 15 · SCORES 0-100</div>
             <div class="apnl-scroll lt-tbl">
               <table class="apnl">
@@ -2240,7 +2312,16 @@
               <option value="atrmax">ATR Max Long trades</option>
               <option value="jev">JEV trades only</option>
               <option value="mine">My manual trades</option>
+              <option value="stalk">🕵 Latest KOL / whale buy (Stalk)</option>
             </select>
+            <button
+              id="c-stk"
+              type="button"
+              class="on"
+              title="Show KOL, whale, insider and smart-money trades from Stalk on the chart"
+            >
+              🕵 Stalk
+            </button>
             <button
               id="c-fit"
               type="button"
@@ -2753,6 +2834,7 @@
         mode: "latest",
         fit: true,
         levels: true,
+        stalk: true,
       };
       try {
         Object.assign(
@@ -2776,7 +2858,14 @@
         $("c-fmode").value = cops.mode;
         $("c-fit").className = cops.fit ? "on" : "";
         $("c-lv").className = cops.levels ? "on" : "";
+        $("c-stk").className = cops.stalk ? "on" : "";
       }
+      $("c-stk").onclick = () => {
+        cops.stalk = !cops.stalk;
+        saveCops();
+        copsRender();
+        paintChart();
+      };
       $("c-play").onclick = () => {
         cops.live = !cops.live;
         saveCops();
@@ -2841,6 +2930,7 @@
           );
         if (cops.mode === "mine")
           return list.find((r) => r.strategy === "Manual")?.tokenId ?? null;
+        if (cops.mode === "stalk") return s.stalk?.latestBuy?.tokenId ?? null;
         return list[0]?.tokenId ?? null;
       }
       $("c-focus").onclick = () => {
@@ -3283,6 +3373,54 @@
           g.fillStyle = buy ? "#45c8ff" : f.pnlSol >= 0 ? "#2fd27a" : "#ff5a5f";
           g.fillText(label, lx, ly);
           g.font = fnt();
+        }
+        // Stalk markers: KOL / whale / insider / smart-money trades on this coin
+        if (cops.stalk && rec.stalk?.length) {
+          const pAt = (t) => {
+            let lo2 = 0,
+              hi2 = rec.ticks.length - 1;
+            while (lo2 < hi2) {
+              const m = (lo2 + hi2 + 1) >> 1;
+              if (rec.ticks[m].t <= t) lo2 = m;
+              else hi2 = m - 1;
+            }
+            return rec.ticks[lo2]?.p;
+          };
+          const CAT = {
+            kol: "KOL",
+            whale: "WHALE",
+            insider: "INSIDER",
+            smart: "SMART",
+          };
+          for (const m of rec.stalk) {
+            const mx = xt(m.t);
+            const mp = pAt(m.t);
+            if (mx == null || mp == null) continue;
+            const my = y(mp);
+            const buy = m.side === "buy";
+            const oy = buy ? my + 22 : my - 22;
+            g.fillStyle = buy ? "#b48cff" : "#ff9f43";
+            g.beginPath();
+            g.moveTo(mx, oy - 6);
+            g.lineTo(mx + 6, oy);
+            g.lineTo(mx, oy + 6);
+            g.lineTo(mx - 6, oy);
+            g.closePath();
+            g.fill();
+            g.strokeStyle = "#0b0d10";
+            g.stroke();
+            if (!ce.labels) continue;
+            const lab =
+              `${CAT[m.category] ?? ""} ${m.label || m.who} ${buy ? "BUY" : "SELL"}${m.sizeSol ? ` ${m.sizeSol} SOL` : m.usd ? ` $${Math.round(m.usd)}` : ""}`.trim();
+            g.font = fnt();
+            const tw = g.measureText(lab).width;
+            const lx = Math.min(Math.max(4, mx - tw / 2), plotW - tw);
+            const ly = buy ? oy + 14 : oy - 14;
+            g.fillStyle = "rgba(11,13,16,0.85)";
+            g.fillRect(lx - 4, ly - 7, tw + 8, 14);
+            g.fillStyle = buy ? "#b48cff" : "#ff9f43";
+            g.fillText(lab, lx, ly);
+          }
         }
         // last price tag
         const last = cds.at(-1);
@@ -4823,6 +4961,7 @@
       const TABS = [
         ["terminal", "Terminal"],
         ["live-chart", "Live Chart"],
+        ["stalk", "Stalk"],
         ["lt", "LT · JEV Select"],
         ["checks", "Trench Checks"],
         ["simlab", "Sim Lab"],
@@ -6041,6 +6180,17 @@
       let ltPlan = null;
       function ltUpdate(lt, autoOn) {
         if (!lt) return;
+        setHtml(
+          $("lt-stalk"),
+          (lt.fromStalk ?? []).length
+            ? lt.fromStalk
+                .map(
+                  (p) =>
+                    `<div><b>${esc(p.symbol)}</b> ${p.rank ? `LT #${p.rank} · score ${p.score}` : p.live ? "not in LT top yet" : "no longer live"} <span class="k-scout">${esc(p.why)} · ${age(p.ageSec)} ago</span> ${p.live ? btn("Chart", { type: "chart", tokenId: p.id }) : ""}</div>`,
+                )
+                .join("")
+            : "Nothing yet. Press → LT on a trade in the Stalk tab.",
+        );
         const sg = (v, d = 4) =>
           `<span class="${v >= 0 ? "pos" : "neg"}">${v >= 0 ? "+" : ""}${v.toFixed(d)}</span>`;
         setHtml(
@@ -6567,7 +6717,92 @@
             '<tr><td colspan="9" class="k-scout">Turn AUTO on to start trading signals on paper</td></tr>',
         );
       }
+      // ---- Stalk tab -----------------------------------------------------------------
+      const stk = { cat: "" };
+      const STK_CATS = [
+        ["", "All"],
+        ["kol", "KOLs"],
+        ["whale", "Whales"],
+        ["insider", "Insiders"],
+        ["smart", "Smart money"],
+      ];
+      const STK_NAME = {
+        kol: "KOL",
+        whale: "Whale",
+        insider: "Insider",
+        smart: "Smart",
+        "": "Wallet",
+      };
+      $("stk-cats").addEventListener("click", (e) => {
+        const b = e.target.closest("button[data-stkcat]");
+        if (!b) return;
+        stk.cat = b.dataset.stkcat;
+        if (lastSnap) stalkUpdate(lastSnap);
+      });
+      function stalkUpdate(s) {
+        const k = s.stalk;
+        if (!k) return;
+        const src = k.source || {};
+        const srcText =
+          src.kind === "sim"
+            ? "<b>SIMULATED</b> traders on the simulator (not real wallets)"
+            : src.kind === "pwe-stalk"
+              ? src.ok
+                ? `<b>LIVE</b> · PWE Stalk ${esc(src.url || "")}`
+                : `<b>NOT CONNECTED</b> · ${esc(src.error || "waiting for PWE Stalk")}`
+              : "<b>OFF</b> · start with --stalk on to read PWE Stalk";
+        setHtml($("stk-src"), srcText);
+        $("stk-src").className =
+          "stk-src " + (src.kind === "sim" || src.ok ? "ok" : "bad");
+        setHtml(
+          $("stk-cats"),
+          STK_CATS.map(
+            ([v, l]) =>
+              `<button type="button" data-stkcat="${v}" class="${stk.cat === v ? "on" : ""}" aria-pressed="${stk.cat === v}">${l}</button>`,
+          ).join(""),
+        );
+        const rows = k.trades
+          .filter((x) => !stk.cat || x.category === stk.cat)
+          .slice(0, 80);
+        setHtml(
+          $("stk-rows"),
+          rows
+            .map((x) => {
+              const size = x.sizeSol
+                ? `${x.sizeSol} SOL`
+                : x.usd != null
+                  ? usd(x.usd)
+                  : "—";
+              const named = x.who && x.who !== "private";
+              return `<tr><td>${age(x.ageSec)} ago</td><td><span class="k-tracker">${esc(x.label || x.who)}</span> <span class="k-scout">${STK_NAME[x.category] ?? ""}</span></td><td class="${x.side === "buy" ? "pos" : "neg"}"><b>${x.side === "buy" ? "▲ BUY" : "▼ SELL"}</b></td><td><b>${esc(x.symbol)}</b>${x.held ? ' <span class="held">● held</span>' : ""}</td><td>${size}</td><td>${x.tokenId ? btn("Chart", { type: "chart", tokenId: x.tokenId }) + " " + btn(x.pinned ? "In LT" : "→ LT", { type: "stalkLt", tokenId: x.tokenId, why: `${x.side} by ${x.label || x.who}` }, x.pinned ? "on" : "") : '<span class="k-scout">not on desk</span>'} ${named ? btn(x.copied ? "● Copying" : "Copy", { type: "stalkFollow", who: x.who, label: x.label, on: !x.copied }, x.copied ? "on" : "") : ""}</td></tr>`;
+            })
+            .join("") ||
+            '<tr><td colspan="6" class="k-scout">No Stalk trades yet</td></tr>',
+        );
+        setHtml(
+          $("stk-hot"),
+          k.mostBought
+            .map(
+              (r, i) =>
+                `<tr><td>${i + 1}</td><td><b>${esc(r.symbol)}</b></td><td>${r.buyers} buyer${r.buyers === 1 ? "" : "s"}${r.sellers ? ` · ${r.sellers} sold` : ""}</td><td class="${(r.netSol || r.netUsd) >= 0 ? "pos" : "neg"}">${r.netSol ? `${r.netSol >= 0 ? "+" : ""}${r.netSol} SOL` : `${r.netUsd >= 0 ? "+" : "−"}${usd(Math.abs(r.netUsd))}`}</td><td>${r.tokenId ? btn("Chart", { type: "chart", tokenId: r.tokenId }) : ""}</td></tr>`,
+            )
+            .join("") ||
+            '<tr><td class="k-scout">No buys in the last hour</td></tr>',
+        );
+        setHtml(
+          $("stk-follows"),
+          k.follows.length
+            ? k.follows
+                .map(
+                  (f) =>
+                    `<div><span class="k-tracker">${esc(f.label || f.who)}</span> ${btn("Stop", { type: "stalkFollow", who: f.who, on: false })}</div>`,
+                )
+                .join("")
+            : "Not copying anyone. Press Copy on a trader to paper-copy their next buys and sells with your active preset.",
+        );
+      }
       function draw(s) {
+        stalkUpdate(s);
         devUpdate(s);
         labUpdate(s);
         fxUpdate(s);

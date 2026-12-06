@@ -24,6 +24,7 @@ const MODULES = [
   "src/engine/memeSkill.mjs",
   "src/engine/activeDetector.mjs",
   "src/engine/newPairsFast.mjs",
+  "src/engine/stalk.mjs",
   "src/engine/jev.mjs",
   "src/desk.mjs",
   "src/sim/simLab.mjs",
@@ -71,6 +72,8 @@ const actions = {
   devCheck: (a) => desk.devCheck(a),
   launch: (a) => desk.launchCoin(a),
   devSell: (a) => desk.devSell(a.tokenId, a.fraction ?? 1),
+  stalkFollow: (a) => desk.stalkFollow(a),
+  stalkLt: (a) => desk.stalkLt(a),
   pause: () => (paused = !paused),
   speed: () => (speed = speed >= 16 ? 1 : speed * 2),
 };

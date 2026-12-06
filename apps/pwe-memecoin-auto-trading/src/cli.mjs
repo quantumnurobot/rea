@@ -20,6 +20,9 @@ Options:
   --live        read-only DexScreener feed (Solana) instead of the simulator
   --sol-usd X   SOL price in USD for paper sizing (default 150)
   --balance X   starting paper SOL (default 10)
+  --stalk URL   web only: read KOL/whale trades from the PWE Stalk server
+                (apps/pwe-stalk); "on" means http://127.0.0.1:8788. Without it,
+                the simulator uses simulated Stalk traders.
 
 Paper trading only: no wallet keys, no signing, no real orders.`;
 
@@ -36,6 +39,7 @@ const { values, positionals } = parseArgs({
     "no-auto": { type: "boolean", default: false },
     "sol-usd": { type: "string" },
     balance: { type: "string" },
+    stalk: { type: "string" },
     help: { type: "boolean", short: "h", default: false },
   },
 });
@@ -89,7 +93,11 @@ if (cmd === "sim") {
   }
 } else if (cmd === "web") {
   if (live) await desk.livePoll();
+  const stalkUrl =
+    values.stalk === "on" ? "http://127.0.0.1:8788" : (values.stalk ?? null);
+  if (stalkUrl) desk.stalk.simulated = false; // real trades only, no sim traders
   const web = startWeb(desk, {
+    stalkUrl,
     port: Number(values.port),
     host: values.host,
     step,
@@ -98,6 +106,7 @@ if (cmd === "sim") {
   console.log(
     `${BRAND.product} web terminal: http://${values.host}:${values.port}  (paper only · Ctrl+C to stop)`,
   );
+  if (stalkUrl) console.log(`Stalk: reading PWE Stalk at ${stalkUrl}`);
   process.on("SIGINT", async () => {
     await web.close();
     process.exit(0);

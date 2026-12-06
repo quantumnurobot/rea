@@ -2,12 +2,20 @@
 import http from "node:http";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
+import { pollPweStalk } from "../engine/stalk.mjs";
 
 const PAGE = fileURLToPath(new URL("./index.html", import.meta.url));
 
 export function startWeb(
   desk,
-  { port = 8787, host = "127.0.0.1", step, intervalMs = 1000 } = {},
+  {
+    port = 8787,
+    host = "127.0.0.1",
+    step,
+    intervalMs = 1000,
+    stalkUrl = null,
+    stalkEveryMs = 10_000,
+  } = {},
 ) {
   const clients = new Set();
   let paused = false;
@@ -27,7 +35,33 @@ export function startWeb(
     push();
   }, intervalMs);
 
+  // PWE Stalk: read the PWE Stalk server's feed. The StalkChain key stays in that
+  // server; this app and the page never see it.
+  let stalkTimer = null;
+  if (stalkUrl) {
+    desk.stalk.source = {
+      kind: "pwe-stalk",
+      ok: false,
+      error: "",
+      lastT: null,
+      url: stalkUrl,
+    };
+    const pull = async () => {
+      try {
+        desk.stalkIngest(await pollPweStalk(stalkUrl));
+      } catch (e) {
+        desk.stalkError(
+          `can't read PWE Stalk at ${stalkUrl} (${e.message ?? e}). Is it running?`,
+        );
+      }
+    };
+    pull();
+    stalkTimer = setInterval(pull, stalkEveryMs);
+  }
+
   const actions = {
+    stalkFollow: (a) => desk.stalkFollow(a),
+    stalkLt: (a) => desk.stalkLt(a),
     buy: (a) => desk.quickBuy(a.tokenId, a.preset),
     sell: (a) => desk.sell(a.tokenId, a.fraction ?? 1),
     limit: (a) => desk.limitBuy(a.tokenId, a),
@@ -145,6 +179,7 @@ export function startWeb(
     close: () =>
       new Promise((r) => {
         clearInterval(timer);
+        if (stalkTimer) clearInterval(stalkTimer);
         for (const c of clients) c.end();
         server.close(r);
       }),
