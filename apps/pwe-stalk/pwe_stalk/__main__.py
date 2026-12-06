@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 import threading
 from pathlib import Path
 
 from .engine import StalkEngine
-from .providers import ProviderError, make_provider, run_poller
+from .providers import ProviderError, StalkChainDataProvider, make_provider, run_poller, stalkchain_check
 from .server import StalkServer
 
 
@@ -19,10 +20,17 @@ def main(argv=None) -> int:
     ap.add_argument("--port", type=int, default=8787)
     ap.add_argument("--data-dir", default=str(Path.home() / ".pwe-stalk"))
     ap.add_argument("--whale-min-sol", type=float, default=100.0)
+    ap.add_argument("--check", action="store_true", help="stalkchain only: show key balance and the wallet-trades tool schema, then exit")
     args = ap.parse_args(argv)
 
     try:
         provider = make_provider(args.provider)
+        if args.check:
+            if not isinstance(provider, StalkChainDataProvider):
+                print("pwe_stalk: --check works with --provider stalkchain", file=sys.stderr)
+                return 2
+            print(json.dumps(stalkchain_check(provider), indent=2))
+            return 0
     except (ProviderError, ValueError) as e:
         print(f"pwe_stalk: {e}", file=sys.stderr)
         return 2

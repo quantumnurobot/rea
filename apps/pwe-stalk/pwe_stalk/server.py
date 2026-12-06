@@ -109,7 +109,14 @@ class Handler(BaseHTTPRequestHandler):
                     b = self._body()
                     return self._json(201, eng.add_wallet(str(b.get("address", "")), str(b.get("label", "")), str(b.get("category", "smart"))))
                 if method == "GET" and len(rest) == 2:
-                    return self._json(200, eng.wallet_profile(rest[1], _num(qs, "days", 30, int)))
+                    prof = eng.wallet_profile(rest[1], _num(qs, "days", 30, int))
+                    p = self.server.provider
+                    if hasattr(p, "wallet_pnl") and qs.get("provider_pnl", ["0"])[0] == "1":
+                        try:
+                            prof["provider_pnl"] = p.wallet_pnl(rest[1])
+                        except ProviderError as e:
+                            prof["provider_pnl_error"] = str(e)
+                    return self._json(200, prof)
                 if method == "DELETE" and len(rest) == 2:
                     return self._json(200, {"removed": eng.remove_wallet(rest[1])})
             if rest[:1] == ["copy"]:

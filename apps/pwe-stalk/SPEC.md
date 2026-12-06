@@ -39,6 +39,15 @@ source's raw shape.
    the SOL leg's amount. `wallet`/`signature` of `"private"` stay private and
    are never copy-traded. Smart-money rankings from
    `GET /api/v1/smart-money/top-tokens/{24h|3d|7d}`.
+4. **StalkChain Data** (interop, optional) — base
+   `https://data.stalkchain.com/api/v1`, header
+   `Authorization: Bearer <STALKCHAIN_API_KEY>`. `GET /tools` gives each
+   tool's JSON-schema input; `POST /tools/{name}` runs it. The feed calls
+   `stalkchain_wallet_trades` per tracked wallet, passing the wallet in the
+   input property the schema names. Output fields are unpublished: rows are
+   found in any wrapper and mapped from common field spellings; rows without
+   a buy/sell side or a token mint are dropped. Profiles may add
+   `stalkchain_wallet_pnl`; smart money uses `stalkchain_fomo_token_board`.
 
 Keys come only from environment variables and are never written to disk or
 returned by the API.
@@ -96,6 +105,9 @@ HTTP (JSON): `GET /api/feed`, `GET /api/hot`, `GET /api/wallets`,
    persist across restarts.
 7. A follow rule opens a paper position on the followed wallet's buy and
    closes it on its sell; private wallets cannot be followed.
+8a. The StalkChain Data provider sends the key as a Bearer header, uses the
+    wallet parameter named in `/tools`, maps buy and sell rows (seconds or ms
+    timestamps), drops other rows, and raises on an error envelope.
 8. The StalkAPI provider maps a documented `kol-feed/history` item to a trade
    (buy and sell cases), and never exposes the key.
 9. The Solana RPC provider turns a parsed transaction with a SOL decrease and

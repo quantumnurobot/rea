@@ -322,15 +322,194 @@ class StalkApiProvider(Provider):
         ]
 
 
+# ------------------------------------------------------------ stalkchain data
+# StalkChain Data (https://data.stalkchain.com): one key, many named tools.
+# Published contract (llms.txt): base /api/v1, `Authorization: Bearer sc_...`,
+# GET /tools lists tools with JSON-schema inputs, GET|POST /tools/{name} runs
+# one, GET /me shows balance. Tool *output* fields are not published, so the
+# mapping below is tolerant and reads several common spellings.
+
+def _pick(d: dict, *names, default=None):
+    for n in names:
+        if isinstance(d, dict) and d.get(n) not in (None, ""):
+            return d[n]
+    return default
+
+
+def _rows(res: Any) -> list[dict]:
+    """Find the first list of objects in a response, however it is wrapped."""
+    if isinstance(res, list):
+        return [r for r in res if isinstance(r, dict)]
+    if isinstance(res, dict):
+        for k in ("data", "result", "results", "trades", "fills", "swaps", "items", "rows", "content"):
+            if k in res:
+                found = _rows(res[k])
+                if found:
+                    return found
+        for v in res.values():
+            if isinstance(v, (list, dict)):
+                found = _rows(v)
+                if found:
+                    return found
+    return []
+
+
+def _to_ms(v) -> int:
+    try:
+        n = float(v)
+    except (TypeError, ValueError):
+        try:
+            from datetime import datetime
+            return int(datetime.fromisoformat(str(v).replace("Z", "+00:00")).timestamp() * 1000)
+        except ValueError:
+            return int(time.time() * 1000)
+    return int(n if n > 1e12 else n * 1000)
+
+
+def map_stalkchain_fill(item: dict, wallet: str = "") -> Optional[Trade]:
+    """Map one wallet-trade row from StalkChain Data to a Trade, or None."""
+    side = str(_pick(item, "side", "type", "direction", "action", default="")).lower()
+    side = {"b": "buy", "bought": "buy", "s": "sell", "sold": "sell"}.get(side, side)
+    if side not in ("buy", "sell"):
+        return None
+    tok = _pick(item, "token", "base", "token_info", default={})
+    tok = tok if isinstance(tok, dict) else {}
+    mint = _pick(item, "mint", "token_mint", "tokenMint", "token_address", "tokenAddress", "base_mint") or _pick(tok, "mint", "address")
+    if not mint or mint == WSOL_MINT:
+        return None
+    sym = str(_pick(item, "symbol", "token_symbol", "tokenSymbol") or _pick(tok, "symbol", default="") or f"{mint[:4]}…{mint[-3:]}")
+    sol = _pick(item, "sol_amount", "amount_sol", "solAmount", "sol", "quote_amount", "quoteAmount")
+    usd = _pick(item, "usd", "amount_usd", "value_usd", "usd_value", "usdValue", "volume_usd")
+    amt = _pick(item, "token_amount", "tokenAmount", "base_amount", "baseAmount", "amount")
+    mc = _pick(item, "market_cap", "marketCap", "mc", "mcap", "market_cap_usd")
+    try:
+        return Trade(
+            time_ms=_to_ms(_pick(item, "timestamp", "time", "block_time", "blockTime", "ts", "date")),
+            wallet=str(_pick(item, "wallet", "owner", "trader", "address", default=wallet) or PRIVATE),
+            side=side,
+            token_symbol=sym if sym.startswith("$") or "…" in sym else f"${sym}",
+            token_mint=str(mint),
+            size_sol=float(sol or 0),
+            token_amount=float(amt or 0),
+            amount_usd=float(usd) if usd is not None else None,
+            mc_usd=float(mc) if mc is not None else None,
+            signature=str(_pick(item, "signature", "tx", "txHash", "tx_hash", "transaction", default="")),
+            source="stalkchain",
+        )
+    except (TypeError, ValueError):
+        return None
+
+
+class StalkChainDataProvider(Provider):
+    """Interop with StalkChain Data using the user's own `sc_` key."""
+
+    name = "stalkchain"
+    interval_s = 15.0
+    BASE = "https://data.stalkchain.com/api/v1"
+    TRADES_TOOL = "stalkchain_wallet_trades"
+    PNL_TOOL = "stalkchain_wallet_pnl"
+    BOARD_TOOL = "stalkchain_fomo_token_board"
+
+    def __init__(self, api_key: Optional[str] = None, http=_http_json, base: Optional[str] = None) -> None:
+        key = api_key or os.environ.get("STALKCHAIN_API_KEY", "")
+        if not key:
+            raise ProviderError("Set STALKCHAIN_API_KEY (an sc_ key from your StalkChain Data dashboard).")
+        self._key = key
+        self.http = http
+        self.base = (base or os.environ.get("STALKCHAIN_API_BASE") or self.BASE).rstrip("/")
+        self._schemas: Optional[dict[str, dict]] = None
+
+    def __repr__(self) -> str:  # never show the key
+        return "StalkChainDataProvider(key=***)"
+
+    def _auth(self) -> dict:
+        return {"Authorization": f"Bearer {self._key}"}
+
+    def _check(self, res: Any) -> Any:
+        if isinstance(res, dict) and (res.get("ok") is False or res.get("success") is False or (res.get("error") and not res.get("data"))):
+            err = res.get("error")
+            msg = err.get("message") if isinstance(err, dict) else err or res.get("message") or "request refused"
+            raise ProviderError(f"StalkChain: {msg}")
+        return res
+
+    def me(self) -> Any:
+        return self._check(self.http(self.base + "/me", headers=self._auth()))
+
+    def tools(self) -> dict[str, dict]:
+        """Tool name -> JSON-schema input, read once from GET /tools."""
+        if self._schemas is None:
+            res = self._check(self.http(self.base + "/tools", headers=self._auth()))
+            out: dict[str, dict] = {}
+            for t in _rows(res) or (res.get("tools") if isinstance(res, dict) else []) or []:
+                name = t.get("name")
+                if name:
+                    out[name] = t.get("inputSchema") or t.get("input_schema") or t.get("parameters") or t.get("schema") or {}
+            self._schemas = out
+        return self._schemas
+
+    def call_tool(self, name: str, args: Optional[dict] = None) -> Any:
+        if not name.replace("_", "").isalnum():
+            raise ProviderError("bad tool name")
+        return self._check(self.http(f"{self.base}/tools/{name}", method="POST", headers=self._auth(), body=args or {}))
+
+    def _wallet_args(self, tool: str, wallet: str, **extra) -> dict:
+        props = (self.tools().get(tool) or {}).get("properties") or {}
+        key = next((p for p in props if p.lower() in ("wallet", "address", "wallet_address", "walletaddress", "owner")), None)
+        key = key or next((p for p in props if "wallet" in p.lower() or "address" in p.lower()), "wallet")
+        args = {key: wallet}
+        for k, v in extra.items():
+            if not props or k in props:
+                args[k] = v
+        return args
+
+    def fetch(self, wallets: list[str]) -> list[Trade]:
+        out: list[Trade] = []
+        for w in wallets:
+            res = self.call_tool(self.TRADES_TOOL, self._wallet_args(self.TRADES_TOOL, w, limit=25))
+            out.extend(t for t in (map_stalkchain_fill(r, w) for r in _rows(res)) if t)
+        return out
+
+    def wallet_pnl(self, wallet: str) -> Any:
+        return self.call_tool(self.PNL_TOOL, self._wallet_args(self.PNL_TOOL, wallet))
+
+    def smart_money(self, timeframe: str = "24h") -> Optional[list[dict]]:
+        rows = _rows(self.call_tool(self.BOARD_TOOL, {}))
+        return [
+            {
+                "rank": _pick(r, "rank", default=i + 1),
+                "token_mint": _pick(r, "mint", "token_address", "tokenAddress", "address"),
+                "token_symbol": _pick(r, "symbol", "token_symbol", "ticker"),
+                "net_volume": _pick(r, "net_volume", "netVolume", "net_flow", "net"),
+                "buyers": _pick(r, "buyers", "kol_buyers", "holders", "count"),
+            }
+            for i, r in enumerate(rows)
+        ]
+
+
+def stalkchain_check(provider: "StalkChainDataProvider") -> dict:
+    """One-call sanity check for a user's key: balance + the trades tool schema."""
+    tools = provider.tools()
+    return {
+        "me": provider.me(),
+        "tool_count": len(tools),
+        "has_wallet_trades": provider.TRADES_TOOL in tools,
+        "wallet_trades_input": tools.get(provider.TRADES_TOOL),
+        "has_wallet_pnl": provider.PNL_TOOL in tools,
+        "has_token_board": provider.BOARD_TOOL in tools,
+    }
+
+
 def make_provider(name: str, **kw) -> Provider:
     name = (name or "sample").lower()
     if name == "sample":
         return SampleProvider(**kw)
     if name in ("solana", "solana-rpc", "rpc"):
         return SolanaRpcProvider(**kw)
+    if name == "stalkchain":
+        return StalkChainDataProvider(**kw)
     if name == "stalkapi":
         return StalkApiProvider(**kw)
-    raise ValueError("provider must be sample, solana or stalkapi")
+    raise ValueError("provider must be sample, solana, stalkchain or stalkapi")
 
 
 def run_poller(engine, provider: Provider, stop, on_error: Callable[[str], None] = lambda m: None, status: Optional[dict] = None) -> None:
