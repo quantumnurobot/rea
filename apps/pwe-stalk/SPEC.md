@@ -41,6 +41,32 @@ source's raw shape.
    `GET /api/v1/smart-money/top-tokens/{24h|3d|7d}`.
 4. **StalkChain Data** (interop, optional) — base
    `https://data.stalkchain.com/api/v1`, header
+   `Authorization: Bearer <STALKCHAIN_API_KEY>`; `POST /tools/{name}` runs a
+   tool. Feed: `stalkchain_fomo_alerts` `{limit: 100, chain: "solana",
+   since}` every 60 s; keep `alertType` buy/sell, dedupe on `eventId`, the
+   trader handle stands in for the wallet, size = `tradeUsd` (never
+   `usdValue`, which is a position mark or realised PnL). Trending:
+   `stalkchain_fomo_token_board` `{board}`. Wallet PnL:
+   `stalkchain_wallet_pnl` `{wallet, includeHoldings: false}`. Names, inputs
+   and credit costs from StalkChain's MIT-licensed plugin.
+
+All providers return normalised trades; the rest of the app never sees a
+source's raw shape.
+
+1. **Sample** — a fixed, clearly labelled demo set. Default, no network.
+2. **Solana RPC** (Pakwone's own path) — for each tracked wallet, list recent
+   signatures (`getSignaturesForAddress`), read each new transaction
+   (`getTransaction`, `jsonParsed`), and turn the wallet's SOL change and token
+   balance changes into a trade. Ignores transactions with no token change.
+   RPC URL from `SOLANA_RPC_URL` (default the public mainnet endpoint).
+3. **StalkAPI** (interop, optional) — `GET /api/v1/kol-feed/history` with the
+   user's `STALKAPI_KEY` in `X-API-Key`. The side is the item's `type`; the
+   token is `token_out` for a buy and `token_in` for a sell; size in SOL is
+   the SOL leg's amount. `wallet`/`signature` of `"private"` stay private and
+   are never copy-traded. Smart-money rankings from
+   `GET /api/v1/smart-money/top-tokens/{24h|3d|7d}`.
+4. **StalkChain Data** (interop, optional) — base
+   `https://data.stalkchain.com/api/v1`, header
    `Authorization: Bearer <STALKCHAIN_API_KEY>`. `GET /tools` gives each
    tool's JSON-schema input; `POST /tools/{name}` runs it. The feed calls
    `stalkchain_wallet_trades` per tracked wallet, passing the wallet in the
@@ -54,7 +80,7 @@ returned by the API.
 
 ## Behaviour
 
-- **Feed:** newest first, de-duplicated by signature (or by wallet + time +
+- **Feed:** newest first; trades with only a USD size skip the SOL size filter;, de-duplicated by signature (or by wallet + time +
   token when private). Filters: category, minimum size in SOL, side, wallet,
   token. Default limit 100, max 500.
 - **Most bought (window, default 1 h):** per token, the number of distinct
@@ -105,9 +131,10 @@ HTTP (JSON): `GET /api/feed`, `GET /api/hot`, `GET /api/wallets`,
    persist across restarts.
 7. A follow rule opens a paper position on the followed wallet's buy and
    closes it on its sell; private wallets cannot be followed.
-8a. The StalkChain Data provider sends the key as a Bearer header, uses the
-    wallet parameter named in `/tools`, maps buy and sell rows (seconds or ms
-    timestamps), drops other rows, and raises on an error envelope.
+8a. The StalkChain Data provider sends the key as a Bearer header, calls
+    `stalkchain_fomo_alerts` with `since` after the first poll, maps buy and
+    sell alerts using `tradeUsd`, drops other alert types, and raises on an
+    error envelope.
 8. The StalkAPI provider maps a documented `kol-feed/history` item to a trade
    (buy and sell cases), and never exposes the key.
 9. The Solana RPC provider turns a parsed transaction with a SOL decrease and

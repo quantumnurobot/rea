@@ -22,6 +22,7 @@ also sells its data through a paid API (StalkAPI) and an MCP server.
 | StalkAPI documentation | <https://stalkapi.gitbook.io/stalkapi/> | Public docs | Yes: interoperability |
 | StalkAPI data (REST + WebSocket) | `https://data.stalkapi.com` | Paid subscription and its terms of service | Only with the user's own paid key, for interoperability |
 | StalkChain Data (MCP + REST tools) | `https://data.stalkchain.com` (`/mcp`, `/api/v1`, `/llms.txt`) | Paid credits and its terms | Only with the user's own `sc_` key, for interoperability |
+| StalkChain Claude plugin (tool names, inputs, credit costs) | <https://github.com/StalkC/stalkchain-plugin> | MIT | Yes |
 | StalkChain web app code, private endpoints | stalkchain.com | Proprietary | **No** |
 
 ## Basis for analysis
@@ -74,6 +75,7 @@ Rules every spec for this case follows:
 ## Sources
 
 - <https://data.stalkchain.com/llms.txt> (StalkChain Data)
+- <https://github.com/StalkC/stalkchain-plugin> (MIT; tool schemas in `evals/mocks/stalkchain/_tools.json`)
 - <https://stalkapi.gitbook.io/stalkapi/getting-started/quickstart>
 - <https://stalkapi.gitbook.io/stalkapi/websocket-streams/editor.md> (KOL feed)
 - <https://stalkapi.gitbook.io/stalkapi/api-endpoints/websocket/kol-feed-history.md>

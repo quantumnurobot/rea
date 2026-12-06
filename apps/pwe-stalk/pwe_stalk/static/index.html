@@ -202,7 +202,7 @@ function renderFilters() {
 function matches(t) {
   const min = parseFloat($("minsol").value) || 0, side = $("side").value, q = $("search").value.trim().toLowerCase().replace(/^\$/, "");
   if (state.cat && t.category !== state.cat) return false;
-  if (t.size_sol < min) return false;
+  if (min && t.size_sol && t.size_sol < min) return false;
   if (side && t.side !== side) return false;
   if (q && !(t.token_symbol.toLowerCase().replace(/^\$/, "").includes(q) || t.token_mint.toLowerCase() === q || t.wallet.toLowerCase() === q || (t.label || "").toLowerCase().includes(q))) return false;
   return true;
@@ -305,13 +305,13 @@ for (const id of ["minsol", "side"]) $(id).addEventListener("change", () => rend
 $("search").addEventListener("input", () => renderRows());
 
 async function loadStatus() {
-  try { const s = await api("/api/status"); $("srcchip").hidden = !(s.provider && s.provider.name === "sample");
+  try { const s = await api("/api/status"); $("srcchip").hidden = !(s.provider && s.provider.name === "sample"); window.__src = s.provider && s.provider.name !== "sample" ? s.provider.name : "";
     if (s.last_error) { $("live").textContent = "Source error: " + s.last_error; $("dot").style.background = "var(--loss)"; } } catch (e) { /* ignore */ }
 }
 
 function connect() {
   const es = new EventSource("/api/stream");
-  es.onopen = () => { $("live").textContent = "Live · Solana"; $("dot").style.background = "var(--gain)"; };
+  es.onopen = () => { $("live").textContent = "Live · Solana" + (window.__src ? " · " + window.__src : ""); $("dot").style.background = "var(--gain)"; };
   es.addEventListener("trade", (ev) => {
     const t = JSON.parse(ev.data);
     state.trades.unshift(t); state.trades.length = Math.min(state.trades.length, 1000);

@@ -185,8 +185,8 @@ class StalkEngine:
             for t in self._trades:
                 if category and t.category != category:
                     continue
-                if t.size_sol < min_sol:
-                    continue
+                if min_sol and t.size_sol and t.size_sol < min_sol:
+                    continue  # USD-only trades (no SOL size) are not size-filtered
                 if side and t.side != side:
                     continue
                 if wallet and t.wallet != wallet:

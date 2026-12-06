@@ -38,14 +38,25 @@ trades.
 
 ## StalkChain Data (data.stalkchain.com)
 
-The `stalkchain` provider calls StalkChain Data's REST tools with your `sc_`
-key: `stalkchain_wallet_trades` for each tracked wallet (the feed),
-`stalkchain_wallet_pnl` for wallet profiles (`/api/wallets/{address}?provider_pnl=1`)
-and `stalkchain_fomo_token_board` for `/api/smart-money`. It reads each
-tool's input names from `GET /tools`. StalkChain does not publish the tools'
-output fields, so the mapping accepts several common spellings; run
-`--check` once with your key and confirm a real trade maps correctly.
-Each call spends credits; the poller runs every 15 s per tracked wallet.
+The `stalkchain` provider uses your `sc_` key with StalkChain Data's REST
+tools. Tool names, inputs and prices come from StalkChain's own MIT-licensed
+Claude plugin (github.com/StalkC/stalkchain-plugin).
+
+| Use | Tool | Credits |
+| --- | --- | --- |
+| Live feed (all tracked traders' Solana buys/sells) | `stalkchain_fomo_alerts` | 125 per poll |
+| Wallet profile PnL (`/api/wallets/{addr}?provider_pnl=1`) | `stalkchain_wallet_pnl` | 250 |
+| Trending tokens (`/api/smart-money?timeframe=trending`) | `stalkchain_fomo_token_board` | 250 |
+
+- The feed polls every 60 s by default (`--interval` to change): about
+  180,000 credits a day while it runs. Stop the app when you are not using it.
+- Feed trades name the trader (`@handle`), not a wallet, and are sized in USD
+  (`tradeUsd`). They can't be paper-copied; copy trading needs a wallet
+  address from the Solana provider.
+- `STALKCHAIN_POLL_WALLETS=1` also polls `stalkchain_wallet_trades` for each
+  tracked wallet if your key lists that tool (extra credits per wallet).
+- `--check` is free: it shows your balance, which of these tools your key
+  has, and the daily credit estimate.
 
 Any other StalkChain tool is one call away for the desk agents:
 `StalkChainDataProvider().call_tool("stalkchain_token_clusters", {...})`.

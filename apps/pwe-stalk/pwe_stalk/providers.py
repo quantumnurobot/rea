@@ -400,27 +400,82 @@ def map_stalkchain_fill(item: dict, wallet: str = "") -> Optional[Trade]:
         return None
 
 
+def map_stalkchain_alert(item: dict) -> Optional[Trade]:
+    """Map one stalkchain_fomo_alerts item (a tracked trader's buy/sell).
+
+    Alerts name the trader (handle / userId), not a wallet, and size trades in
+    USD. Per StalkChain's docs, `usdValue` on a buy is the position mark and on
+    a sell is realised PnL, so only `tradeUsd` is used as the trade size.
+    """
+    side = str(_pick(item, "alertType", "type", default="")).lower()
+    if side not in ("buy", "sell"):
+        return None
+    tok = item.get("token")
+    sym = tok.get("symbol") if isinstance(tok, dict) else tok
+    mint = _pick(item, "tokenAddress") or (tok.get("address") if isinstance(tok, dict) else None)
+    if not mint:
+        return None
+    trader = str(_pick(item, "trader", "handle", default="") or "")
+    user = str(_pick(item, "userId", default="") or "")
+    who = f"@{trader.lstrip('@')}" if trader else (f"user:{user}" if user else PRIVATE)
+    usd = _pick(item, "tradeUsd")
+    sym = str(sym or f"{str(mint)[:4]}…{str(mint)[-3:]}")
+    try:
+        return Trade(
+            time_ms=_to_ms(_pick(item, "ts", "timestamp", "time")),
+            wallet=who,
+            side=side,
+            token_symbol=sym if sym.startswith("$") or "…" in sym else f"${sym}",
+            token_mint=str(mint),
+            size_sol=0.0,
+            label=trader.lstrip("@"),
+            category="kol",
+            amount_usd=float(usd) if usd is not None else None,
+            signature=str(_pick(item, "eventId", "tradeId", default="")),
+            source="stalkchain",
+        )
+    except (TypeError, ValueError):
+        return None
+
+
 class StalkChainDataProvider(Provider):
-    """Interop with StalkChain Data using the user's own `sc_` key."""
+    """Interop with StalkChain Data using the user's own `sc_` key.
+
+    Tool names, inputs and prices come from StalkChain's MIT-licensed Claude
+    plugin (github.com/StalkC/stalkchain-plugin) and data.stalkchain.com/llms.txt.
+    """
 
     name = "stalkchain"
-    interval_s = 15.0
     BASE = "https://data.stalkchain.com/api/v1"
-    TRADES_TOOL = "stalkchain_wallet_trades"
-    PNL_TOOL = "stalkchain_wallet_pnl"
-    BOARD_TOOL = "stalkchain_fomo_token_board"
+    FEED_TOOL = "stalkchain_fomo_alerts"         # 125 credits / call
+    PNL_TOOL = "stalkchain_wallet_pnl"            # 250 credits without holdings
+    BOARD_TOOL = "stalkchain_fomo_token_board"    # 250 credits
+    TRADES_TOOL = "stalkchain_wallet_trades"      # optional, per tracked wallet
+    CREDITS = {FEED_TOOL: 125, PNL_TOOL: 250, BOARD_TOOL: 250}
 
-    def __init__(self, api_key: Optional[str] = None, http=_http_json, base: Optional[str] = None) -> None:
+    def __init__(self, api_key: Optional[str] = None, http=_http_json, base: Optional[str] = None,
+                 interval_s: Optional[float] = None, chain: str = "solana", poll_wallets: Optional[bool] = None) -> None:
         key = api_key or os.environ.get("STALKCHAIN_API_KEY", "")
         if not key:
             raise ProviderError("Set STALKCHAIN_API_KEY (an sc_ key from your StalkChain Data dashboard).")
         self._key = key
         self.http = http
         self.base = (base or os.environ.get("STALKCHAIN_API_BASE") or self.BASE).rstrip("/")
+        self.interval_s = float(interval_s or os.environ.get("STALKCHAIN_INTERVAL_S") or 60.0)
+        self.chain = chain
+        self.poll_wallets = poll_wallets if poll_wallets is not None else os.environ.get("STALKCHAIN_POLL_WALLETS") == "1"
         self._schemas: Optional[dict[str, dict]] = None
+        self._since: Optional[int] = None
+        self.credits_spent = 0
 
     def __repr__(self) -> str:  # never show the key
         return "StalkChainDataProvider(key=***)"
+
+    def describe(self) -> dict:
+        d = super().describe()
+        d.update(credits_per_poll=self.CREDITS[self.FEED_TOOL], credits_spent_est=self.credits_spent,
+                 polls_per_day=int(86400 / self.interval_s), chain=self.chain)
+        return d
 
     def _auth(self) -> dict:
         return {"Authorization": f"Bearer {self._key}"}
@@ -440,7 +495,7 @@ class StalkChainDataProvider(Provider):
         if self._schemas is None:
             res = self._check(self.http(self.base + "/tools", headers=self._auth()))
             out: dict[str, dict] = {}
-            for t in _rows(res) or (res.get("tools") if isinstance(res, dict) else []) or []:
+            for t in _rows(res):
                 name = t.get("name")
                 if name:
                     out[name] = t.get("inputSchema") or t.get("input_schema") or t.get("parameters") or t.get("schema") or {}
@@ -450,52 +505,59 @@ class StalkChainDataProvider(Provider):
     def call_tool(self, name: str, args: Optional[dict] = None) -> Any:
         if not name.replace("_", "").isalnum():
             raise ProviderError("bad tool name")
-        return self._check(self.http(f"{self.base}/tools/{name}", method="POST", headers=self._auth(), body=args or {}))
-
-    def _wallet_args(self, tool: str, wallet: str, **extra) -> dict:
-        props = (self.tools().get(tool) or {}).get("properties") or {}
-        key = next((p for p in props if p.lower() in ("wallet", "address", "wallet_address", "walletaddress", "owner")), None)
-        key = key or next((p for p in props if "wallet" in p.lower() or "address" in p.lower()), "wallet")
-        args = {key: wallet}
-        for k, v in extra.items():
-            if not props or k in props:
-                args[k] = v
-        return args
+        res = self._check(self.http(f"{self.base}/tools/{name}", method="POST", headers=self._auth(), body=args or {}))
+        self.credits_spent += self.CREDITS.get(name, 0)
+        return res
 
     def fetch(self, wallets: list[str]) -> list[Trade]:
-        out: list[Trade] = []
-        for w in wallets:
-            res = self.call_tool(self.TRADES_TOOL, self._wallet_args(self.TRADES_TOOL, w, limit=25))
-            out.extend(t for t in (map_stalkchain_fill(r, w) for r in _rows(res)) if t)
+        args: dict = {"limit": 100, "chain": self.chain}
+        if self._since:
+            args["since"] = self._since
+        rows = _rows(self.call_tool(self.FEED_TOOL, args))
+        out = [t for t in (map_stalkchain_alert(r) for r in rows) if t]
+        if out:
+            self._since = max(t.time_ms for t in out)
+        if self.poll_wallets and wallets and self.TRADES_TOOL in self.tools():
+            props = (self.tools().get(self.TRADES_TOOL) or {}).get("properties") or {}
+            key = "wallet" if "wallet" in props or not props else next((p for p in props if "wallet" in p.lower() or "address" in p.lower()), "wallet")
+            for w in wallets:
+                res = self.call_tool(self.TRADES_TOOL, {key: w})
+                out.extend(t for t in (map_stalkchain_fill(r, w) for r in _rows(res)) if t)
         return out
 
-    def wallet_pnl(self, wallet: str) -> Any:
-        return self.call_tool(self.PNL_TOOL, self._wallet_args(self.PNL_TOOL, wallet))
+    def wallet_pnl(self, wallet: str) -> dict:
+        r = self.call_tool(self.PNL_TOOL, {"wallet": wallet, "includeHoldings": False})
+        d = r.get("data", r) if isinstance(r, dict) else {}
+        return {k: d.get(k) for k in ("realizedPnlUsd", "unrealizedPnlUsd", "winRatePct", "totalInvestedUsd", "tokensTraded") if isinstance(d, dict)}
 
-    def smart_money(self, timeframe: str = "24h") -> Optional[list[dict]]:
-        rows = _rows(self.call_tool(self.BOARD_TOOL, {}))
-        return [
-            {
+    def smart_money(self, timeframe: str = "trending") -> Optional[list[dict]]:
+        board = timeframe if timeframe in ("trending", "most-held", "graduated") else "trending"
+        rows = _rows(self.call_tool(self.BOARD_TOOL, {"board": board, "limit": 25}))
+        out = []
+        for i, r in enumerate(rows):
+            tok = r.get("token") if isinstance(r.get("token"), dict) else {}
+            out.append({
                 "rank": _pick(r, "rank", default=i + 1),
-                "token_mint": _pick(r, "mint", "token_address", "tokenAddress", "address"),
-                "token_symbol": _pick(r, "symbol", "token_symbol", "ticker"),
-                "net_volume": _pick(r, "net_volume", "netVolume", "net_flow", "net"),
-                "buyers": _pick(r, "buyers", "kol_buyers", "holders", "count"),
-            }
-            for i, r in enumerate(rows)
-        ]
+                "token_mint": _pick(r, "address", "tokenAddress") or tok.get("address"),
+                "token_symbol": _pick(r, "symbol") or tok.get("symbol"),
+                "market_cap_usd": _pick(r, "marketCapUsd"),
+                "change_24h": _pick(r, "change24h"),
+                "volume_24h_usd": _pick(r, "volume24hUsd"),
+                "holders": _pick(r, "holders"),
+                "network": _pick(r, "network", "chain"),
+            })
+        return out
 
 
 def stalkchain_check(provider: "StalkChainDataProvider") -> dict:
-    """One-call sanity check for a user's key: balance + the trades tool schema."""
+    """Free sanity check for a key: balance, and whether the tools PWE Stalk uses exist."""
     tools = provider.tools()
+    used = [provider.FEED_TOOL, provider.PNL_TOOL, provider.BOARD_TOOL, provider.TRADES_TOOL]
     return {
         "me": provider.me(),
         "tool_count": len(tools),
-        "has_wallet_trades": provider.TRADES_TOOL in tools,
-        "wallet_trades_input": tools.get(provider.TRADES_TOOL),
-        "has_wallet_pnl": provider.PNL_TOOL in tools,
-        "has_token_board": provider.BOARD_TOOL in tools,
+        "tools": {n: {"available": n in tools, "input": tools.get(n)} for n in used},
+        "feed_cost": f"{provider.CREDITS[provider.FEED_TOOL]} credits per poll, every {provider.interval_s:g}s = about {int(86400 / provider.interval_s) * provider.CREDITS[provider.FEED_TOOL]:,} credits/day while running",
     }
 
 

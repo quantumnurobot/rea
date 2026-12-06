@@ -20,11 +20,14 @@ def main(argv=None) -> int:
     ap.add_argument("--port", type=int, default=8787)
     ap.add_argument("--data-dir", default=str(Path.home() / ".pwe-stalk"))
     ap.add_argument("--whale-min-sol", type=float, default=100.0)
+    ap.add_argument("--interval", type=float, default=None, help="seconds between polls (stalkchain default 60; each poll costs credits)")
     ap.add_argument("--check", action="store_true", help="stalkchain only: show key balance and the wallet-trades tool schema, then exit")
     args = ap.parse_args(argv)
 
     try:
         provider = make_provider(args.provider)
+        if args.interval:
+            provider.interval_s = max(5.0, args.interval)
         if args.check:
             if not isinstance(provider, StalkChainDataProvider):
                 print("pwe_stalk: --check works with --provider stalkchain", file=sys.stderr)
@@ -46,6 +49,9 @@ def main(argv=None) -> int:
     )
     poller.start()
     print(f"PWE Stalk on http://{args.host}:{args.port}  (provider: {provider.name}; paper trading only)")
+    if isinstance(provider, StalkChainDataProvider):
+        d = provider.describe()
+        print(f"StalkChain: {d['credits_per_poll']} credits per poll every {provider.interval_s:g}s (about {d['credits_per_poll'] * d['polls_per_day']:,} credits/day while running).")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
