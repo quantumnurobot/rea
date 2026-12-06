@@ -325,7 +325,11 @@ test("11. the recorder keeps 1-second ticks and every fill for traded tokens", (
 test("12. Ribbon and Hummingbird strategies trade with their own plans", () => {
   const seen = new Set();
   for (const seed of [1, 42]) {
-    const d = new Desk({ feed: new SimFeed({ seed }) });
+    // more open slots so the newer strategies don't crowd these two out
+    const d = new Desk({
+      feed: new SimFeed({ seed }),
+      config: { auto: { maxOpen: 12 } },
+    });
     d.simTick(3600);
     for (const c of d.broker.closed) {
       seen.add(c.strategyId);
@@ -738,4 +742,101 @@ test("trench checks: dev history, hide and blacklist, revenge-trade guard", asyn
   assert.equal(opened, 0, "no new auto entries while the guard pauses");
   assert.ok(before >= 3);
   assert.ok(d.checksView().guard.trips >= 1);
+});
+
+test("ATR Max Long and New Pairs Fast Consensus: plans, exits, strong-buy notification, focus", async () => {
+  const { atrMaxSignal } = await import("../src/engine/pweStrategies.mjs");
+  const { newPairsFastSignal } = await import("../src/engine/newPairsFast.mjs");
+  const d = new Desk({ feed: new SimFeed({ seed: 41 }) });
+  // ATR plan: break-even at +1 ATR, trail from +2 ATR, target at 3 ATR
+  const pos = { entryPrice: 1, entryT: 0 };
+  pos.plan = d.makePlan(
+    {
+      kind: "A",
+      stopPct: -5,
+      atrPct: 4,
+      targetPct: 12,
+      beAtPct: 4,
+      trailStartPct: 8,
+      trailAtr: 1,
+      maxHoldSec: 300,
+    },
+    1,
+  );
+  const tok = { priceUsd: 1.05 };
+  assert.equal(d.planExit(pos, tok, 10), null);
+  assert.equal(pos.plan.stop, 1, "stop to break-even after +1 ATR");
+  tok.priceUsd = 1.1;
+  assert.equal(d.planExit(pos, tok, 20), null);
+  assert.ok(
+    Math.abs(pos.plan.stop - 1.06) < 1e-9,
+    "trails 1 ATR under the high",
+  );
+  tok.priceUsd = 1.12;
+  assert.match(d.planExit(pos, tok, 30).reason, /3 ATR target/);
+  // New-pairs plan: arms at +20%, never below +8% once armed, then trails
+  const np = { entryPrice: 1, entryT: 0 };
+  np.plan = d.makePlan(
+    {
+      kind: "T",
+      stopPct: -18,
+      trailArmPct: 20,
+      lockPct: 8,
+      trailTightPct: 12,
+      wideAfterPct: 50,
+      trailPct: 18,
+      maxHoldSec: 240,
+    },
+    1,
+  );
+  assert.equal(d.planExit(np, { priceUsd: 0.9 }, 5), null);
+  assert.equal(d.planExit(np, { priceUsd: 1.21 }, 6), null);
+  assert.ok(np.plan.trailing && np.plan.stop >= 1.08);
+  assert.match(d.planExit(np, { priceUsd: 1.07 }, 7).reason, /Trailing stop/);
+  assert.match(
+    d.planExit(
+      {
+        entryPrice: 1,
+        entryT: 0,
+        plan: d.makePlan(
+          {
+            kind: "T",
+            stopPct: -18,
+            trailArmPct: 20,
+            lockPct: 8,
+            trailTightPct: 12,
+            wideAfterPct: 50,
+            trailPct: 18,
+            maxHoldSec: 240,
+          },
+          1,
+        ),
+      },
+      { priceUsd: 0.8 },
+      3,
+    ).reason,
+    /stop -18%/,
+  );
+  // only new pairs, and only clean ones
+  d.simTick(200);
+  const ctx = {
+    now: d.now(),
+    scout: (t) => d.scout(t),
+    lt: new Map(),
+    narrativeRank: () => 1,
+  };
+  for (const t of d.feed.tokens.values())
+    if (t.stage !== "new") assert.equal(newPairsFastSignal(t, ctx), null);
+  assert.equal(atrMaxSignal({ history: [] }, 0), null);
+  // focus mode: only the new-pairs strategy trades, and each of its buys is a strong-buy event
+  d.setFocus(true);
+  d.jev.cfg.minSampleBlock = 1e9;
+  const focusT = d.now();
+  d.simTick(1800);
+  const auto = d.broker.closed.filter((c) => c.managed && c.entryT > focusT);
+  assert.ok(auto.every((c) => c.strategyId === "npfast"));
+  const strong = d.fx.filter((e) => e.kind === "strong");
+  assert.ok(auto.length === 0 || strong.length > 0);
+  for (const e of strong) assert.ok(e.votes.length >= 4);
+  assert.equal(d.snapshot().focus, true);
 });

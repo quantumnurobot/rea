@@ -49,6 +49,7 @@ export function startWeb(
     skill: (a) => desk.jev.toggleSkill(a.rule),
     lab: (a) => desk.labAction(a),
     ltMode: (a) => desk.setLtMode(a.on),
+    focus: (a) => desk.setFocus(a.on),
     hideCoin: (a) => desk.hideCoin(a),
     blacklistDev: (a) => desk.blacklistDev(a),
     guard: (a) => desk.setGuard(a),

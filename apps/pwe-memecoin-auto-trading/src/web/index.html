@@ -696,6 +696,44 @@
         font-family: ui-monospace, monospace;
         font-size: 11px;
       }
+      .toast.strong {
+        border-color: #22c55e;
+        box-shadow:
+          0 0 0 1px #22c55e88,
+          0 0 24px #22c55e55;
+        background: linear-gradient(135deg, #0f2a1a, #12151a 70%);
+      }
+      .toast.strong b {
+        font-size: 15px;
+        color: #4ade80;
+      }
+      .nvotes {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin-top: 4px;
+      }
+      .nvotes span {
+        font-size: 11px;
+        padding: 1px 6px;
+        border-radius: 999px;
+        background: #22c55e22;
+        color: #86efac;
+      }
+      #c-focus.focus {
+        border-color: #22c55e;
+        color: #4ade80;
+      }
+      .cops {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+      }
+      #c-play.paused {
+        border-color: #eab308;
+        color: #eab308;
+      }
       .simctl {
         display: flex;
         flex-wrap: wrap;
@@ -2178,9 +2216,55 @@
         <div class="cbar">
           <span id="c-tfs"></span>
           <span class="sp"></span>
-          <button id="c-follow" type="button" class="on">
-            Follow latest trade
-          </button>
+          <span class="cops" role="group" aria-label="Chart switches">
+            <button
+              id="c-play"
+              type="button"
+              class="on"
+              title="Pause or play the live chart"
+            >
+              ⏸ Live
+            </button>
+            <button
+              id="c-follow"
+              type="button"
+              class="on"
+              title="Follow trades automatically"
+            >
+              🎯 Follow
+            </button>
+            <select id="c-fmode" aria-label="What to follow">
+              <option value="latest">Latest trade</option>
+              <option value="open">Open positions · rotate 10 s</option>
+              <option value="npfast">🚀 Strong buys · new pairs</option>
+              <option value="atrmax">ATR Max Long trades</option>
+              <option value="jev">JEV trades only</option>
+              <option value="mine">My manual trades</option>
+            </select>
+            <button
+              id="c-fit"
+              type="button"
+              class="on"
+              title="Keep the newest candles fitted in view"
+            >
+              ⤢ Auto-fit
+            </button>
+            <button
+              id="c-lv"
+              type="button"
+              class="on"
+              title="Show the trade plan levels: entry, stop, break-even, trail, target"
+            >
+              📏 Levels
+            </button>
+            <button
+              id="c-focus"
+              type="button"
+              title="JEV trades only New Pairs Fast Consensus, and the chart follows its strong buys"
+            >
+              🎯 Focus: new pairs
+            </button>
+          </span>
           <label for="c-pick" style="color: var(--muted)">Recording</label>
           <select id="c-pick"></select>
         </div>
@@ -2662,11 +2746,114 @@
           x.className = Number(x.dataset.tf) === cs.tf ? "on" : "";
         paintChart();
       });
+      // ---- chart switches: live/pause, follow + what to follow, auto-fit, plan levels ----
+      const cops = {
+        live: true,
+        follow: true,
+        mode: "latest",
+        fit: true,
+        levels: true,
+      };
+      try {
+        Object.assign(
+          cops,
+          JSON.parse(localStorage.getItem("pwe-meme-chartops") || "{}"),
+        );
+      } catch {}
+      cs.follow = cops.follow;
+      const saveCops = () => {
+        try {
+          localStorage.setItem(
+            "pwe-meme-chartops",
+            JSON.stringify({ ...cops, follow: cs.follow }),
+          );
+        } catch {}
+      };
+      function copsRender() {
+        $("c-play").className = cops.live ? "on" : "paused";
+        $("c-play").textContent = cops.live ? "⏸ Live" : "▶ Play";
+        $("c-follow").className = cs.follow ? "on" : "";
+        $("c-fmode").value = cops.mode;
+        $("c-fit").className = cops.fit ? "on" : "";
+        $("c-lv").className = cops.levels ? "on" : "";
+      }
+      $("c-play").onclick = () => {
+        cops.live = !cops.live;
+        saveCops();
+        copsRender();
+        if (cops.live && lastSnap) chartUpdate(lastSnap);
+        else
+          $("c-meta").textContent = "⏸ chart paused · press ▶ Play to go live";
+      };
       $("c-follow").onclick = () => {
         cs.follow = !cs.follow;
-        $("c-follow").className = cs.follow ? "on" : "";
+        saveCops();
+        copsRender();
         if (cs.follow && lastSnap) chartUpdate(lastSnap);
       };
+      $("c-fmode").onchange = (e) => {
+        cops.mode = e.target.value;
+        cs.follow = true;
+        saveCops();
+        copsRender();
+        if (lastSnap) chartUpdate(lastSnap);
+      };
+      $("c-fit").onclick = () => {
+        cops.fit = !cops.fit;
+        saveCops();
+        copsRender();
+        if (cops.fit) autoFit();
+      };
+      $("c-lv").onclick = () => {
+        cops.levels = !cops.levels;
+        saveCops();
+        copsRender();
+        paintChart();
+      };
+      /** Which coin the chart follows, by the chosen follow mode. */
+      function followPick(s, list) {
+        const pos = s.positions ?? [];
+        if (cops.mode === "open") {
+          if (!pos.length) return list[0]?.tokenId ?? null;
+          return pos[Math.floor(Date.now() / 10000) % pos.length].tokenId;
+        }
+        if (cops.mode === "npfast") {
+          const p = pos.find((x) => x.strategy === "New Pairs Fast Consensus");
+          return (
+            p?.tokenId ??
+            list.find((r) => r.strategy === "New Pairs Fast Consensus")
+              ?.tokenId ??
+            null
+          );
+        }
+        if (cops.mode === "atrmax") {
+          const p = pos.find((x) => x.strategy === "ATR Max Long");
+          return (
+            p?.tokenId ??
+            list.find((r) => r.strategy === "ATR Max Long")?.tokenId ??
+            null
+          );
+        }
+        if (cops.mode === "jev")
+          return (
+            list.find((r) => r.strategy && r.strategy !== "Manual")?.tokenId ??
+            null
+          );
+        if (cops.mode === "mine")
+          return list.find((r) => r.strategy === "Manual")?.tokenId ?? null;
+        return list[0]?.tokenId ?? null;
+      }
+      $("c-focus").onclick = () => {
+        const on = !lastSnap?.focus;
+        act({ type: "focus", on });
+        if (on) {
+          cops.mode = "npfast";
+          cs.follow = true;
+          saveCops();
+          copsRender();
+        }
+      };
+      copsRender();
       $("c-pick").onchange = (e) => selectRec(e.target.value);
       $("c-list").addEventListener("pointerdown", (e) => {
         const r = e.target.closest("tr[data-id]");
@@ -2675,7 +2862,7 @@
       function selectRec(id) {
         cs.sel = id;
         cs.follow = false;
-        $("c-follow").className = "";
+        copsRender();
         if (lastSnap) chartUpdate(lastSnap);
       }
       async function loadTape(id) {
@@ -2693,9 +2880,16 @@
       let lastSnap = null;
       async function chartUpdate(s) {
         lastSnap = s;
+        $("c-focus").className = s.focus ? "on focus" : "";
+        $("c-focus").textContent = s.focus
+          ? "🎯 Focus ON · new pairs only"
+          : "🎯 Focus: new pairs";
+        if (!cops.live) return; // paused: the chart holds still until ▶ Play
         const list = s.tape || [];
-        if (
-          cs.follow ||
+        const fp = cs.follow ? followPick(s, list) : null;
+        if (fp) cs.sel = fp;
+        else if (
+          (cs.follow && cops.mode === "latest") ||
           !cs.sel ||
           (!list.some((r) => r.tokenId === cs.sel) && cs.sel !== cs.pinned)
         )
@@ -2740,6 +2934,8 @@
               )
               .join("")
           : "";
+        if (cops.fit && !view.auto)
+          Object.assign(view, { auto: true, back: 0, yZoom: 1, yPan: 0 });
         paintChart();
       }
       const cv = $("chart");
@@ -2872,6 +3068,85 @@
           g.lineTo(x1, y(b.price));
           g.stroke();
           g.setLineDash([]);
+        }
+        // trade plan levels (ATR Max Long: entry, stop, +1 ATR break-even, +2 ATR trail, 3 ATR target)
+        const pl = rec.plan;
+        if (cops.levels && pl) {
+          const x0 =
+            (pl.acceptT != null ? xt(pl.acceptT) : null) ??
+            x(Math.max(0, cds.length - 12));
+          const xr = x(cds.length - 1) + cw;
+          const lvl = (price, col, text, dash = [6, 4], w = 1.5) => {
+            if (price == null) return;
+            const py = y(price);
+            if (py < top - 1 || py > top + priceH + 1) return;
+            g.strokeStyle = col;
+            g.lineWidth = w;
+            g.setLineDash(dash);
+            g.beginPath();
+            g.moveTo(x0, py);
+            g.lineTo(xr, py);
+            g.stroke();
+            g.setLineDash([]);
+            g.lineWidth = 1;
+            g.font = fnt(true);
+            const tw = g.measureText(text).width;
+            g.fillStyle = "rgba(11,13,16,0.85)";
+            g.fillRect(xr - tw - 10, py - 9, tw + 8, 16);
+            g.fillStyle = col;
+            g.textBaseline = "middle";
+            g.fillText(text, xr - tw - 6, py);
+          };
+          const A = pl.kind === "A";
+          if (pl.target != null)
+            lvl(
+              pl.target,
+              "#2fd27a",
+              A
+                ? `TARGET 3 ATR ${pfmt(pl.target)}`
+                : `TARGET ${pfmt(pl.target)}`,
+              [8, 4],
+              2,
+            );
+          if (A) lvl(pl.trailStart, "#ffd34d", "+2 ATR · trail starts", [3, 4]);
+          if (pl.kind === "T" && !pl.trailing)
+            lvl(pl.armAt, "#ffd34d", "+20% · trailing stop arms", [3, 4]);
+          lvl(
+            pl.beAt,
+            "#8a93a3",
+            A ? "+1 ATR · stop to break-even" : "break-even trigger",
+            [2, 4],
+          );
+          if (pl.entry != null)
+            lvl(pl.entry, "#45c8ff", `ENTRY ${pfmt(pl.entry)}`, [4, 4]);
+          lvl(
+            pl.stop,
+            pl.trailing ? "#ffd34d" : "#ff5a5f",
+            `${pl.trailing ? "TRAILING STOP" : pl.be ? "BREAK-EVEN STOP" : "STOP"} ${pfmt(pl.stop)}`,
+            [],
+            2,
+          );
+          const mark = (t, text, col, py) => {
+            const mx = t != null ? xt(t) : null;
+            if (mx == null) return;
+            g.font = fnt(true);
+            const tw = g.measureText(text).width;
+            g.fillStyle = col;
+            g.beginPath();
+            g.moveTo(mx + cw / 2, py);
+            g.lineTo(mx + cw / 2 - 5, py + 8);
+            g.lineTo(mx + cw / 2 + 5, py + 8);
+            g.fill();
+            g.fillStyle = "rgba(11,13,16,0.85)";
+            g.fillRect(mx + cw / 2 - tw / 2 - 4, py + 10, tw + 8, 15);
+            g.fillStyle = col;
+            g.textBaseline = "top";
+            g.fillText(text, mx + cw / 2 - tw / 2, py + 12);
+          };
+          if (A) {
+            mark(pl.signalT, "SIGNAL", "#ffd34d", top + priceH - 34);
+            mark(pl.acceptT, "ACCEPTED", "#2fd27a", top + priceH - 34);
+          }
         }
         cs.L = {
           log: ce.log,
@@ -4023,6 +4298,11 @@
         return "plot";
       }
       function takeManual() {
+        if (cops.fit) {
+          cops.fit = false; // you moved the chart yourself: stop auto-fitting
+          saveCops();
+          copsRender();
+        }
         if (view.auto && cs.L) {
           view.auto = false;
           view.cw = cs.L.cw;
@@ -4985,6 +5265,16 @@
               e.milestone === "dead" ? "down" : "up",
             );
             if (!played) SOUNDS.win();
+          } else if (e.kind === "strong") {
+            toast(
+              `🚨 <b>STRONG BUY · ${esc(e.symbol)}</b><div class="nsub">${esc(e.strategy)} · activated (paper)</div><div class="nvotes">${(e.votes ?? []).map((v) => `<span>✓ ${esc(v)}</span>`).join("")}</div>`,
+              "strong",
+              "up",
+            );
+            if (!played) {
+              SOUNDS.buy();
+              setTimeout(() => SOUNDS.win(), 260);
+            }
           } else if (e.kind === "buy") {
             toast(
               `🚀 <b>BUY ${esc(e.symbol)}</b><div class="nsub">${stratEmoji(e.strategy)} ${esc(e.strategy)}${e.auto ? " · JEV" : ""}${e.account && note.dev ? ` · account ${esc(e.account)}` : ""}</div>`,

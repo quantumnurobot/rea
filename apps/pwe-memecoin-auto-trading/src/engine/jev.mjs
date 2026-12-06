@@ -3,6 +3,7 @@
 import { gradeRank } from "../config.mjs";
 import { ltEntryOk } from "./ltSelect.mjs";
 import { activeSignal, ACTIVE_DEFAULTS } from "./activeDetector.mjs";
+import { newPairsFastSignal } from "./newPairsFast.mjs";
 import { changePct } from "../util.mjs";
 import { SKILL_RULES, reviewEntry } from "./memeSkill.mjs";
 import {
@@ -12,6 +13,7 @@ import {
   fiveMinuteSignal,
   sessionBoxSignal,
   erpStrategySignal,
+  atrMaxSignal,
 } from "./pweStrategies.mjs";
 
 export const STRATEGIES = [
@@ -87,6 +89,16 @@ STRATEGIES.push(
         why: `PAKWONE pick #${p.rank} (${p.score}): ${p.why}`,
       };
     },
+  },
+  {
+    id: "npfast",
+    name: "New Pairs Fast Consensus",
+    signal: (tok, ctx) => newPairsFastSignal(tok, ctx),
+  },
+  {
+    id: "atrmax",
+    name: "ATR Max Long",
+    signal: (tok, ctx) => atrMaxSignal(tok, ctx.now),
   },
   {
     id: "active",
@@ -207,6 +219,7 @@ export class Jev {
       lt: new Map(lt.map((r) => [r.id, r])),
       scout,
       activeParams: this.activeParams,
+      narrativeRank,
     };
     const allowed = (id) => !this.only || this.only.has(id);
     const picks = [];

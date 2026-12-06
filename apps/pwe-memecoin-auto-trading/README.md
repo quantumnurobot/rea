@@ -158,6 +158,53 @@ The **LT · JEV Select** tab is JEV's own way to choose a memecoin.
   out) and a timing call from the mood. It also gives free symbol ideas and a starting
   design. **Use this plan in Developer →** fills in the Developer tab's form.
 
+## Chart switches (Execution chart · Terminal and Live Chart tabs)
+
+- **⏸ Live / ▶ Play:** freezes the chart so you can study it; Play goes live again.
+- **🎯 Follow** plus what to follow: latest trade, open positions (rotates every 10 s),
+  🚀 strong buys on new pairs, ATR Max Long trades, JEV trades only, or my manual trades.
+- **⤢ Auto-fit:** keeps the newest candles fitted. Zooming or panning yourself turns it
+  off; double-click fits once.
+- **📏 Levels:** draws the open trade's plan on the chart: entry, stop (yellow once it is
+  trailing), break-even trigger, trail start and target, plus SIGNAL / ACCEPTED markers
+  for ATR Max Long.
+- **🎯 Focus: new pairs:** JEV trades only New Pairs Fast Consensus, and the chart follows
+  its strong buys.
+- Your switch settings are remembered in your browser.
+
+## ATR Max Long (strategy)
+
+1. **Buy signal:** a strong green 5 s bar in an uptrend (EMA9 > EMA21), with a body of at
+   least ½ ATR, closing in the top 30% of its range.
+2. **Acceptance:** within 3 bars, a bar closes above the signal bar's high while holding its
+   midpoint. Only then does it buy.
+3. **Max out the ATR:**
+   - The stop sits under the signal bar (at most 1.5 ATR away).
+   - At +1 ATR the stop moves to break-even.
+   - From +2 ATR it trails 1 ATR under the high.
+   - The target is +3 ATR; 5-minute max hold. Long only.
+
+## New Pairs Fast Consensus (strategy) and Focus mode
+
+- **Which coins:** new pairs only (still on the curve, 15 s to 3 minutes old), and every
+  trench check must be clean with risk LOW/MED.
+- **The fast consensus:** 4 or more of these signals must agree at the same moment:
+  - a burst of 2x+ the coin's normal pace
+  - 65%+ buyers
+  - a smart-wallet buy in the last 30 s
+  - +4% to +40% in 30 s
+  - a top-3 narrative
+  - LT top 10
+- **🚨 STRONG BUY:** when they agree, JEV shows a glowing green notification listing the
+  votes, plays a double chime, and buys on paper.
+- **Exits:** a −18% stop. A trailing stop arms at +20%, then never lets the trade fall
+  below +8%, following 12% under the high (18% after +50%). 4-minute max hold.
+- **Why the exits are wide:** new pairs move 10–20% a second and a round trip costs about
+  7% (fees + price impact). On the paper account, the first tight version (−12% stop,
+  trail at +8%) lost money. On 7 simulated hours the wide version made +3.3 SOL over 288
+  trades (52% wins), but on 3 of those markets it was slightly negative. Stops can also
+  slip past their level on fast candles. Simulated results only.
+
 ## Trench Checks (tab)
 
 New checks added to Meme Scout, from common memecoin trader advice. Each one that fires

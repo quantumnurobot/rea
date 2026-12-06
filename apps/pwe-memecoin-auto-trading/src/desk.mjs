@@ -193,6 +193,14 @@ export class Desk {
         reason: p.why,
       });
       this.jev.markTraded(p.strategy.id, p.token.id);
+      if (res.ok && p.strong)
+        this.pushFx({
+          kind: "strong",
+          symbol: p.token.symbol,
+          tokenId: p.token.id,
+          strategy: p.strategy.name,
+          votes: p.votes ?? [],
+        });
       if (res.ok) {
         const pos = res.position;
         pos.managed = true;
@@ -799,6 +807,12 @@ export class Desk {
   /** Turn LT mode on or off (JEV trades only LT picks while it is on). */
   setLtMode(on) {
     return this.jev.setLtMode(on ?? !this.jev.only?.has("lt"));
+  }
+
+  /** Focus mode: JEV trades only New Pairs Fast Consensus. */
+  setFocus(on) {
+    on ??= !this.jev.only?.has("npfast");
+    return this.jev.setOnly(on ? ["npfast"] : null, "New Pairs focus");
   }
 
   /** Active mode: JEV trades only the Active Coin Detector. */
@@ -1412,6 +1426,28 @@ export class Desk {
 
   makePlan(plan, entry) {
     const at = (pct) => entry * (1 + pct / 100);
+    if (plan.kind === "T")
+      return {
+        ...plan,
+        entry,
+        stop: at(plan.stopPct),
+        armAt: at(plan.trailArmPct),
+        high: entry,
+        trailing: false,
+      };
+    if (plan.kind === "A")
+      return {
+        ...plan,
+        entry,
+        stop: at(plan.stopPct),
+        target: at(plan.targetPct),
+        beAt: at(plan.beAtPct),
+        trailStart: at(plan.trailStartPct),
+        atrAbs: (entry * plan.atrPct) / 100,
+        high: entry,
+        be: false,
+        trailing: false,
+      };
     if (plan.kind === "R")
       return {
         ...plan,
@@ -1433,6 +1469,57 @@ export class Desk {
     const pl = pos.plan;
     const px = tok.priceUsd;
     const hold = now - pos.entryT;
+    if (pl.kind === "T") {
+      pl.high = Math.max(pl.high, px);
+      if (!pl.trailing && px >= pl.armAt) pl.trailing = true;
+      if (pl.trailing) {
+        // lock a small win first, then follow the high: tighter early, looser on a runner
+        const trail =
+          pl.high >= pl.entry * (1 + pl.wideAfterPct / 100)
+            ? pl.trailPct
+            : pl.trailTightPct;
+        pl.stop = Math.max(
+          pl.stop,
+          pl.entry * (1 + pl.lockPct / 100),
+          pl.high * (1 - trail / 100),
+        );
+        pl.trailNow = trail;
+      }
+      if (px <= pl.stop)
+        return {
+          reason: pl.trailing
+            ? `Trailing stop: ${pl.trailNow}% off the high (+${((pl.high / pl.entry - 1) * 100).toFixed(0)}% peak)`
+            : `New-pair stop ${pl.stopPct}%`,
+          fraction: 1,
+        };
+      if (hold >= pl.maxHoldSec)
+        return { reason: "New-pair max hold", fraction: 1 };
+      return null;
+    }
+    if (pl.kind === "A") {
+      pl.high = Math.max(pl.high, px);
+      if (px >= pl.target)
+        return { reason: "ATR max: 3 ATR target hit, win banked", fraction: 1 };
+      if (!pl.be && px >= pl.beAt) {
+        pl.be = true;
+        pl.stop = Math.max(pl.stop, pl.entry);
+      }
+      if (pl.trailing || px >= pl.trailStart) {
+        pl.trailing = true;
+        pl.stop = Math.max(pl.stop, pl.high - pl.trailAtr * pl.atrAbs);
+      }
+      if (px <= pl.stop)
+        return {
+          reason: pl.trailing
+            ? "ATR trail stop: gave back 1 ATR from the high"
+            : pl.be
+              ? "ATR break-even stop"
+              : "ATR stop: acceptance failed",
+          fraction: 1,
+        };
+      if (hold >= pl.maxHoldSec) return { reason: "ATR max hold", fraction: 1 };
+      return null;
+    }
     if (pl.kind === "R") {
       if (px >= pl.tp2) return { reason: "Ribbon TP2 (2.4R)", fraction: 1 };
       if (!pl.tp1Done && px >= pl.tp1) {
@@ -1591,6 +1678,30 @@ export class Desk {
       .sort((a, b) => b.lastT - a.lastT);
   }
 
+  /** Price levels of an open position's plan, for the chart (ATR Max Long and others). */
+  planLevels(tokenId) {
+    const pos = this.broker.positions.get(tokenId);
+    const pl = pos?.plan;
+    if (!pl) return null;
+    return {
+      kind: pl.kind,
+      strategy: pos.strategy,
+      entry: pos.entryPrice,
+      stop: pl.stop,
+      target: pl.target ?? pl.tp2 ?? null,
+      beAt: pl.beAt ?? pl.tp1 ?? null,
+      trailStart: pl.trailStart ?? null,
+      armAt: pl.armAt ?? null,
+      trailPct: pl.trailPct ?? null,
+      high: pl.high ?? null,
+      be: Boolean(pl.be ?? pl.tp1Done),
+      trailing: Boolean(pl.trailing),
+      atrPct: pl.atrPct ?? null,
+      signalT: pl.signalT ?? null,
+      acceptT: pl.acceptT ?? null,
+    };
+  }
+
   /** Chart data for any coin: its recording if it was traded, else its price history. */
   chartData(tokenId) {
     const rec = this.tapeGet(tokenId);
@@ -1662,6 +1773,7 @@ export class Desk {
           fills: r.fills.slice(),
           createdAt: tok?.createdAt ?? null,
           migratedAt: tok?.migratedAt ?? null,
+          plan: this.planLevels(tokenId),
         }
       : null;
   }
@@ -1941,6 +2053,7 @@ export class Desk {
       autoPnl: this.autoPnlView(),
       lt: this.ltView(),
       checks: this.checksView(),
+      focus: Boolean(this.jev.only?.has("npfast")),
       active: {
         params: this.jev.activeParams,
         mode: Boolean(this.jev.only?.has("active")),

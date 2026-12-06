@@ -11,6 +11,22 @@ export const FOLDER = [
       "JEV writes strategies from the top narratives and the market's sentiment, shadow-tests each on paper, promotes winners into the live line-up and retires losers. See the JEV Lab tab.",
   },
   {
+    id: "npfast",
+    name: "New Pairs Fast Consensus · strong buy on new pairs",
+    status: "live",
+    source: "JEV · PWE rules",
+    rules:
+      "New pairs only (on the curve, 15 s to 3 min old). Every trench check must be clean and risk LOW/MED. Then 4+ fast signals must agree at once: burst 2x+ normal pace, 65%+ buyers, a smart-wallet buy in 30 s, +4% to +40% in 30 s, a top-3 narrative, LT top 10. Fires a STRONG BUY notification and buys. Stop −18%; trailing stop arms at +20%, locks at least +8%, follows 12% under the high (18% after +50%); 4-minute max hold. Wide on purpose: new pairs move 10–20% a second and a round trip costs ~7%. Focus mode makes it JEV's only strategy.",
+  },
+  {
+    id: "atrmax",
+    name: "ATR Max Long · buy-signal acceptance, ride to 3 ATR",
+    status: "live",
+    source: "JEV · PWE rules",
+    rules:
+      "Signal: a strong green 5 s bar in an uptrend (EMA9 > EMA21), body ≥ ½ ATR, closing in the top 30% of its range. Acceptance: within 3 bars a bar closes above the signal high while holding the signal midpoint — only then buy. Stop under the signal bar (max 1.5 ATR). Target: entry + 3 ATR. At +1 ATR the stop goes to break-even; from +2 ATR it trails 1 ATR under the high. Long only, 5-minute max hold. Entry, stop, target and trail are drawn on the chart.",
+  },
+  {
     id: "active",
     name: "Active Coin Detector · just-active memecoins",
     status: "live",

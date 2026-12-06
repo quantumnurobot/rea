@@ -268,3 +268,82 @@ export function erpStrategySignal(tok, now, erp) {
     why: `ERP fast entry: +${g15.toFixed(1)}%/15s ≥ 60% of winner curve (${need15.toFixed(1)}%)`,
   };
 }
+
+// ---- ATR Max Long: buy-signal acceptance, ride to 3 ATR --------------------------
+//
+// 1. Buy signal: a strong green 5 s bar in an uptrend (EMA9 above EMA21), body at least
+//    half an ATR, closing in the top 30% of its range.
+// 2. Acceptance: within the next 3 bars, a bar closes ABOVE the signal bar's high and its
+//    low holds the signal bar's midpoint. No acceptance, no trade.
+// 3. Max out the ATR: target entry + 3 ATR. Stop under the signal bar (never wider than
+//    1.5 ATR). At +1 ATR the stop goes to break-even; from +2 ATR it trails 1 ATR under
+//    the highest price, so a run past the target zone is not given back. Long only.
+export const ATR_MAX = {
+  tf: 5,
+  atrN: 14,
+  bodyAtr: 0.5,
+  closeTop: 0.7,
+  acceptWithin: 3,
+  stopBufferAtr: 0.25,
+  maxStopAtr: 1.5,
+  targetAtr: 3,
+  beAtr: 1,
+  trailStartAtr: 2,
+  trailAtr: 1,
+  maxHoldSec: 300,
+  maxRiskPct: 20,
+};
+
+export function atrMaxSignal(tok, now, p = ATR_MAX) {
+  if ((tok.history?.length ?? 0) < 40) return null;
+  const bars = toBars(tok.history, p.tf).slice(0, -1); // closed bars only
+  if (bars.length < 25) return null;
+  const closes = bars.map((b) => b.c);
+  const e9 = ema(closes, 9);
+  const e21 = ema(closes, 21);
+  const a = atr(bars, p.atrN);
+  const i = bars.length - 1; // the bar that may be the acceptance
+  if (!(e9[i] > e21[i])) return null;
+  for (let k = i - 1; k >= Math.max(1, i - p.acceptWithin); k--) {
+    const s = bars[k];
+    const range = s.h - s.l;
+    const isSignal =
+      s.c > s.o &&
+      range > 0 &&
+      s.c - s.o >= p.bodyAtr * a[k] &&
+      (s.c - s.l) / range >= p.closeTop &&
+      e9[k] > e21[k];
+    if (!isSignal) continue;
+    const acc = bars[i];
+    const mid = (s.h + s.l) / 2;
+    const already = bars.slice(k + 1, i).some((b) => b.c > s.h);
+    if (already || !(acc.c > s.h && acc.l >= mid)) return null;
+    const entry = tok.priceUsd;
+    const atrAbs = a[i];
+    if (!(atrAbs > 0) || !(entry > 0)) return null;
+    const stop = Math.max(
+      s.l - p.stopBufferAtr * atrAbs,
+      entry - p.maxStopAtr * atrAbs,
+    );
+    const stopPct = (stop / entry - 1) * 100;
+    if (stopPct >= 0 || -stopPct > p.maxRiskPct) return null;
+    const atrPct = (atrAbs / entry) * 100;
+    return {
+      score: 60 + Math.min(20, ((s.c - s.o) / a[k]) * 5),
+      why: `buy signal accepted: closed above the signal bar's high, ATR ${atrPct.toFixed(1)}%, target +${(p.targetAtr * atrPct).toFixed(1)}% (${p.targetAtr} ATR), stop ${stopPct.toFixed(1)}%`,
+      plan: {
+        kind: "A",
+        stopPct,
+        atrPct,
+        targetPct: p.targetAtr * atrPct,
+        beAtPct: p.beAtr * atrPct,
+        trailStartPct: p.trailStartAtr * atrPct,
+        trailAtr: p.trailAtr,
+        maxHoldSec: p.maxHoldSec,
+        signalT: s.t,
+        acceptT: acc.t,
+      },
+    };
+  }
+  return null;
+}
