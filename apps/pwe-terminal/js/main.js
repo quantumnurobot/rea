@@ -685,6 +685,12 @@ async function loadPortfolio() {
         c.symbol,
       ]),
       ...state.watch.map((w) => [w.token, w.symbol]),
+      ...state.feedPools
+        .filter((x) => x.token)
+        .map((x) => [x.token.address, x.token.symbol]),
+      ...(state.selected
+        ? [[state.selected.token.address, state.selected.token.symbol]]
+        : []),
     ]);
     const rows = [
       {
