@@ -343,6 +343,15 @@
       }
       .cbird .bird {
         --w: 46px;
+        pointer-events: auto;
+        cursor: pointer;
+      }
+      .cbird.fast .bird .wings {
+        animation-duration: 0.07s;
+      }
+      .cbird.still .bird,
+      .cbird.still .bird .wings {
+        animation: none;
       }
       .cbird.flip .bird {
         transform: scaleX(-1);
@@ -359,6 +368,10 @@
         border: 1px solid rgba(47, 210, 122, 0.5);
         border-radius: 6px;
         padding: 2px 6px;
+      }
+      .cbird.tagl .btag {
+        left: auto;
+        right: 50px;
       }
       .cbird[hidden] {
         display: none;
@@ -3480,7 +3493,8 @@
         plan: true,
         name: true, // coin name across the chart
         rail: true, // drawing tools rail
-        bird: true, // hummingbird on buy signals
+        bird: true, // hummingbird on the chart
+        flutter: true, // wings flutter; double-click the bird to switch
       };
       try {
         Object.assign(
@@ -3740,19 +3754,14 @@
           plotW = W - padR - 8;
         const volH = ce.volume ? Math.round((H - padB - top) * 0.16) : 0;
         const priceH = H - padB - top - volH - 8;
-        const candW = indOn("projection") ? plotW * 0.72 : plotW;
+        // latest candle sits at the right edge (a slim strip kept for the projection)
+        const candW = indOn("projection") ? plotW * 0.9 : plotW - 6;
         const cw = view.auto
           ? Math.max(3, Math.min(16, candW / Math.max(all.length, 1)))
           : view.cw;
         const n = Math.max(1, Math.floor(candW / cw));
         let end = all.length;
-        if (view.auto) {
-          // keep the latest fill in view
-          const lastFill = rec.fills.at(-1)?.t ?? all.at(-1).t;
-          const fi = all.findIndex((c) => c.t > lastFill);
-          if (fi > 0 && all.length - fi > n * 0.35)
-            end = Math.min(all.length, fi + Math.floor(n * 0.35));
-        } else {
+        if (!view.auto) {
           view.back = Math.min(view.back, Math.max(0, all.length - 2));
           end = Math.max(1, all.length - Math.round(view.back));
         }
@@ -7662,10 +7671,22 @@
       const bird = { i: -1, x: 0, key: "" };
       function birdStep() {
         const el = $("c-bird");
-        const tg =
-          cops.bird && !c3d.on && document.body.dataset.tab === "live-chart"
-            ? birdTargets()
-            : null;
+        const show =
+          cops.bird && !c3d.on && document.body.dataset.tab === "live-chart";
+        const tg = show
+          ? (birdTargets() ?? {
+              why: "idle",
+              // no signal: hover on the live price beside the trader
+              pts: [
+                {
+                  p: cs.geo?.last,
+                  label: lastSnap?.auto
+                    ? "🐦 trading with JEV · auto ON"
+                    : "🐦 watching · auto OFF",
+                },
+              ].filter((t) => t.p != null),
+            })
+          : null;
         const geo = cs.geo;
         if (!tg || !geo || !tg.pts.length) {
           el.hidden = true;
@@ -7683,11 +7704,20 @@
         const xx = Math.min(geo.plotW - 70, geo.xLast + 10 + bird.i * 46) - 23;
         el.classList.toggle("flip", xx < bird.x - 2);
         bird.x = xx;
+        el.classList.toggle("still", !cops.flutter);
+        el.classList.toggle("tagl", xx > geo.plotW - 260); // label on the left near the edge
+        el.classList.toggle("fast", cops.flutter && tg.why !== "idle");
         el.style.transform = `translate(${xx}px, ${Math.max(0, yy - 30)}px)`;
         $("c-bird-tag").textContent = t.label;
         el.hidden = false;
       }
       setInterval(birdStep, 1500);
+      $("c-bird").addEventListener("dblclick", (e) => {
+        e.stopPropagation();
+        cops.flutter = !cops.flutter;
+        saveCops();
+        birdStep();
+      });
 
       // ---- PWE 3D chart: candles in space, plan planes, quantum nodes, 3D glasses ----
       const c3d = {
