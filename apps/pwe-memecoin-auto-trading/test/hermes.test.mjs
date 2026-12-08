@@ -343,3 +343,14 @@ test("E1. Eyes Open alerts on new-pair BUY ZONE plans; auto-buy only when switch
   assert.ok(v.reasons.length > 0);
   assert.equal(v.source, "sim");
 });
+
+test("Q2. buy % of cash shrinks to fit slippage on a thin pool instead of refusing", () => {
+  const d = new Desk({ feed: new SimFeed({ seed: 3 }) });
+  d.simTick(60);
+  const t = [...d.feed.tokens.values()]
+    .filter((x) => !x.rugged)
+    .sort((a, b) => a.liquidityUsd - b.liquidityUsd)[0];
+  const r = d.buyPct(t.id, 100);
+  assert.ok(r.ok, r.error);
+  assert.ok(r.impact <= d.cfg.presets[d.presetIdx].slippagePct);
+});

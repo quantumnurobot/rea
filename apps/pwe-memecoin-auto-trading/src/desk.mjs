@@ -2315,9 +2315,23 @@ export class Desk {
       throw new Error("Percent must be between 1 and 100.");
     const tok = this.feed.tokens.get(tokenId);
     const pr = this.cfg.presets[this.presetIdx];
-    const amountSol =
+    let amountSol =
       Math.floor(this.broker.cash * (p / 100) * 0.98 * 1000) / 1000;
     if (!(amountSol > 0)) throw new Error("Not enough paper cash.");
+    // thin pool: shrink the order to the largest size inside the slippage limit
+    let sized = "";
+    if (tok && tok.liquidityUsd > 0) {
+      const reserve = Math.max(tok.liquidityUsd / 2, 1);
+      const maxUsd =
+        reserve * (Math.sqrt(1 + (pr.slippagePct * 0.95) / 100) - 1);
+      const maxSol = Math.floor((maxUsd / this.broker.solUsd) * 1000) / 1000;
+      if (maxSol < amountSol) {
+        if (!(maxSol > 0))
+          throw new Error("Pool too thin for any order inside slippage.");
+        sized = ` · cut from ${amountSol} to ${maxSol} SOL to stay inside ${pr.slippagePct}% slippage`;
+        amountSol = maxSol;
+      }
+    }
     const res = this.broker.buy({
       token: tok,
       amountSol,
@@ -2327,11 +2341,12 @@ export class Desk {
       reason: `quick buy ${p}% of cash`,
     });
     if (res.ok) res.position.managed = false;
+    if (sized) res.note = sized.slice(3);
     this.announceFill(
       res,
       null,
       tok
-        ? `Quick buy ${tok.symbol}: ${p}% of cash (${amountSol} SOL)`
+        ? `Quick buy ${tok.symbol}: ${p}% of cash (${amountSol} SOL)${sized}`
         : "Quick buy",
     );
     return res;
