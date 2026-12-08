@@ -2060,6 +2060,49 @@
           </table>
         </div>
       </section>
+      <section class="full" data-tabs="launches folder" id="select-sec">
+        <h2>
+          <span>STRATEGY SELECTION · WHAT JEV IMPLEMENTS</span
+          ><span id="sel-now" class="k-scout"></span>
+        </h2>
+        <div class="stk-note">
+          Tick the strategies JEV may use, then <b>Run only ticked</b>.
+          <b>Run all armed</b> goes back to every strategy that is turned on. A
+          strategy's own on/off switch still applies. Hermes trades only the
+          plays ticked below. Paper trading only.
+        </div>
+        <div class="rs-btns" style="padding: 0 10px 8px" id="sel-btns">
+          <button type="button" data-sel="run">▶ Run only ticked</button>
+          <button type="button" data-sel="all">Run all armed</button>
+          <span class="k-scout" style="align-self: center">Presets:</span>
+          <button type="button" data-sel="p-hermes">Hermes only</button>
+          <button type="button" data-sel="p-research">
+            Hermes + LT + New Pairs
+          </button>
+          <button type="button" data-sel="p-lt">LT only</button>
+          <button type="button" data-sel="p-momentum">
+            Momentum (ATR Max, Active, Surge)
+          </button>
+        </div>
+        <div class="apnl-scroll">
+          <table class="apnl">
+            <thead>
+              <tr>
+                <th>Use</th>
+                <th>Strategy</th>
+                <th>State</th>
+                <th>Trades</th>
+                <th>Win</th>
+                <th>PnL SOL</th>
+                <th>On / off</th>
+              </tr>
+            </thead>
+            <tbody id="sel-rows"></tbody>
+          </table>
+        </div>
+        <div class="esub">HERMES PLAYS TO TRADE</div>
+        <div class="hm-heat" id="sel-plays"></div>
+      </section>
       <section class="full" data-tabs="launches" id="launches-sec">
         <h2>
           <span
@@ -7119,6 +7162,77 @@
             '<tr><td colspan="9" class="k-scout">Turn AUTO on to start trading signals on paper</td></tr>',
         );
       }
+      // ---- Strategy selection --------------------------------------------------------------
+      const sel = { ticks: null, plays: null };
+      const PRESETS = {
+        "p-hermes": ["hermes"],
+        "p-research": ["hermes", "lt", "npfast"],
+        "p-lt": ["lt"],
+        "p-momentum": ["atrmax", "active", "surge"],
+      };
+      $("select-sec").addEventListener("click", async (e) => {
+        const b = e.target.closest("button[data-sel]");
+        if (!b) return;
+        const k = b.dataset.sel;
+        if (k === "all") {
+          sel.ticks = null;
+          await act({ type: "strategySelect", ids: [] });
+        } else if (k === "run") {
+          await act({ type: "strategySelect", ids: [...(sel.ticks ?? [])] });
+        } else if (PRESETS[k]) {
+          sel.ticks = new Set(PRESETS[k]);
+          await act({ type: "strategySelect", ids: PRESETS[k] });
+        }
+        if (lastSnap) selectionUpdate(lastSnap);
+      });
+      $("select-sec").addEventListener("change", async (e) => {
+        const c = e.target;
+        if (c.dataset.tick) {
+          sel.ticks ??= new Set();
+          c.checked
+            ? sel.ticks.add(c.dataset.tick)
+            : sel.ticks.delete(c.dataset.tick);
+        } else if (c.dataset.play) {
+          sel.plays = new Set(lastSnap?.selection?.hermesPlays ?? []);
+          c.checked
+            ? sel.plays.add(c.dataset.play)
+            : sel.plays.delete(c.dataset.play);
+          await act({ type: "hermesPlays", plays: [...sel.plays] });
+        }
+      });
+      function selectionUpdate(s) {
+        const live = (s.folder ?? []).filter((x) => x.status === "live");
+        const only = s.selection?.only;
+        if (sel.ticks == null) sel.ticks = new Set(only ?? []);
+        setHtml(
+          $("sel-now"),
+          only
+            ? `JEV now runs only: <b>${only.map((id) => esc(live.find((x) => x.id === id)?.name.split(" · ")[0] ?? id)).join(", ")}</b>`
+            : "JEV now runs <b>every armed strategy</b>",
+        );
+        setHtml(
+          $("sel-rows"),
+          live
+            .map((x) => {
+              const on = x.state === "ARMED" || x.state === "LOCKED";
+              const inSel = only ? only.includes(x.id) : on;
+              return `<tr class="${inSel ? "" : "k-scout"}"><td><input type="checkbox" data-tick="${esc(x.id)}" aria-label="Use ${esc(x.name)}" ${sel.ticks.has(x.id) ? "checked" : ""}></td><td><b>${esc(x.name.split(" · ")[0])}</b> <span class="k-scout">${esc(x.name.split(" · ")[1] ?? "")}</span>${only && only.includes(x.id) ? ' <span class="pos">● running</span>' : ""}</td><td class="${x.state === "BLOCKED" ? "neg" : on ? "pos" : "k-scout"}">${esc(x.state)}</td><td>${x.trades}</td><td>${x.trades ? `${x.winRate}%` : "—"}</td><td class="${x.pnlSol >= 0 ? "pos" : "neg"}">${x.trades ? `${x.pnlSol >= 0 ? "+" : ""}${x.pnlSol.toFixed(3)}` : "—"}</td><td>${btn(on ? "Turn off" : "Turn on", { type: "strategy", id: x.id })}</td></tr>`;
+            })
+            .join(""),
+        );
+        const plays = s.selection?.hermesPlays ?? [];
+        const P = s.hermes?.plays ?? {};
+        setHtml(
+          $("sel-plays"),
+          ["vamp", "tweet", "tech", "tiktok", "other"]
+            .map(
+              (p) =>
+                `<label class="hm-chip" title="${esc(P[p]?.desc ?? "")}"><input type="checkbox" data-play="${p}" ${plays.includes(p) ? "checked" : ""}> ${esc(P[p]?.label ?? p)}</label>`,
+            )
+            .join(""),
+        );
+      }
+
       // ---- Launches (Hermes) + ERP plan cards ------------------------------------------
       const hm = { sel: null };
       const clockAbs = (sec) =>
@@ -7511,6 +7625,7 @@
         );
       }
       function draw(s) {
+        selectionUpdate(s);
         launchesUpdate(s);
         stalkUpdate(s);
         devUpdate(s);

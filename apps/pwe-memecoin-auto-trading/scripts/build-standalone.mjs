@@ -55,6 +55,8 @@ const actions = {
   auto: () => desk.toggleAuto(),
   preset: (a) => desk.setPreset(a.index),
   strategy: (a) => desk.jev.toggle(a.id),
+  strategySelect: (a) => desk.strategySelect(a),
+  hermesPlays: (a) => desk.hermesPlays(a),
   optimize: () => desk.jev.maybeOptimize(desk.broker.closed.filter((t) => t.managed), true),
   erpRule: (a) => desk.erpRule(a.rule),
   armBest: () => desk.armBest(),

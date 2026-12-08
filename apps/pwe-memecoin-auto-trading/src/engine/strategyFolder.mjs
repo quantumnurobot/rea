@@ -11,6 +11,14 @@ export const FOLDER = [
       "JEV writes strategies from the top narratives and the market's sentiment, shadow-tests each on paper, promotes winners into the live line-up and retires losers. See the JEV Lab tab.",
   },
   {
+    id: "hermes",
+    name: "Hermes Launch Plays · researched new launches",
+    status: "live",
+    source: "Hermes · StalkChain",
+    rules:
+      "Hermes reads each new launch's play (vamp, tweet, tech, TikTok / meme), runs free checks, and deep-checks the best LT-ranked coins (StalkChain via PWE Stalk live; simulated in the simulator; 10 an hour by default). Hermes, JEV, Eugenius and PAKWONE vote; it buys only a BUY ZONE plan (Hermes BUY + 3 buys, no AVOID) while the price is inside the entry zone, and only plays you tick in Strategy selection. Stop from ATR (max −25%), TP1 = 2R sells half and moves the stop to break-even, TP2 = 4R sells the rest, 30-minute max hold. See the Launches tab.",
+  },
+  {
     id: "npfast",
     name: "New Pairs Fast Consensus · strong buy on new pairs",
     status: "live",

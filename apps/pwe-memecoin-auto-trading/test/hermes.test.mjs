@@ -269,3 +269,24 @@ test("H8. Live market data: Coinbase crypto and Alpha Vantage day change, errors
   await noKey.avOnce();
   assert.match(noKey.info().av.error, /no Alpha Vantage key/);
 });
+
+test("H9. Strategy selection: JEV runs only the ticked strategies; Hermes trades only ticked plays", () => {
+  const d = new Desk({ feed: new SimFeed({ seed: 5 }) });
+  const r = d.strategySelect({ ids: ["hermes", "lt", "nope"] });
+  assert.deepEqual(r.only.sort(), ["hermes", "lt"]);
+  assert.deepEqual(d.snapshot().selection.only.sort(), ["hermes", "lt"]);
+  assert.ok(
+    d.snapshot().folder.some((f) => f.id === "hermes" && f.status === "live"),
+  );
+  for (let i = 0; i < 120; i++) d.simTick(30);
+  const strategies = new Set(
+    [...d.broker.closed, ...d.broker.positions.values()]
+      .filter((p) => p.managed)
+      .map((p) => p.strategy),
+  );
+  for (const name of strategies)
+    assert.ok(["Hermes Launch Plays", "JEV LT Selector"].includes(name), name);
+  assert.equal(d.strategySelect({ ids: [] }).only, null);
+  assert.deepEqual(d.hermesPlays({ plays: ["tech", "bogus"] }), ["tech"]);
+  assert.deepEqual(d.snapshot().selection.hermesPlays, ["tech"]);
+});

@@ -166,6 +166,14 @@ http://127.0.0.1:8787. For real StalkChain trades in the Stalk tab, also start P
 (`apps\pwe-stalk\start-windows.cmd`, on the `feat/pwe-stalk` branch) with your key.
 Keep both windows open. Paper trading only.
 
+## Strategy selection (Launches and Strategy Folder tabs)
+
+Choose what JEV implements: tick strategies and press **Run only ticked**, or use a preset
+(**Hermes only**, **Hermes + LT + New Pairs**, **LT only**, **Momentum**). **Run all armed** goes back
+to every strategy that is turned on; each strategy's own **Turn on / off** still applies. The table
+shows each strategy's state, trades, win rate and paper PnL. **Hermes plays to trade** ticks which
+plays (Vamp, Tweet, Tech, TikTok / meme, Other) Hermes Launch Plays may buy; by default all but Other.
+
 ## Launches (tab) · HERMES launch research and ERP plans
 
 **Hermes** is the platform's research agent. For every coin under 30 minutes old it:

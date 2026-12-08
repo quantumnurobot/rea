@@ -126,6 +126,7 @@ STRATEGIES.push(
     signal(tok, ctx) {
       const pl = ctx.hermesPlans?.get(tok.id);
       if (!pl || pl.action !== "BUY ZONE") return null;
+      if (ctx.hermesPlays && !ctx.hermesPlays.has(pl.play)) return null;
       const px = tok.priceUsd;
       if (px < pl.zone[0] || px > pl.zone[1]) return null;
       return {
@@ -220,6 +221,7 @@ export class Jev {
     narrativeRank = () => 0,
     lt = [],
     hermesPlans = new Map(),
+    hermesPlays = null,
   }) {
     const a = this.cfg;
     if (!a.enabled) return [];
@@ -246,6 +248,7 @@ export class Jev {
       selector: new Map(selector.map((p) => [p.id, p])),
       lt: new Map(lt.map((r) => [r.id, r])),
       hermesPlans,
+      hermesPlays,
       scout,
       activeParams: this.activeParams,
       narrativeRank,

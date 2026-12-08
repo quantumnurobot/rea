@@ -93,6 +93,7 @@ export class Desk {
     // HERMES: launch research agent (plays, free checks, budgeted deep checks, ERP plans)
     this.hermes = new Hermes({ simulated: feed.kind === "sim" });
     this.hermesPlans = new Map();
+    this.hermesPlaysOn = new Set(["vamp", "tweet", "tech", "tiktok"]); // plays Hermes may trade
     // PWE Stalk: KOL / whale / insider / smart-money trades (sim traders, or the PWE Stalk server)
     this.stalk = new StalkHub({
       simulated: feed.kind === "sim",
@@ -183,6 +184,7 @@ export class Desk {
           selector: this.pakwone.picks,
           lt: this.lt.slice(0, 10),
           hermesPlans: this.hermesPlans,
+          hermesPlays: this.hermesPlaysOn,
           rugsRecent: (this.rugTimes ?? []).filter((t) => t >= now - 120)
             .length,
           // normal rugs per 2 minutes over the last 15 minutes
@@ -1967,6 +1969,30 @@ export class Desk {
     return true;
   }
 
+  /** Strategy selection: JEV trades only these strategies (empty = every armed one). */
+  strategySelect({ ids = [] } = {}) {
+    const known = new Set(
+      this.folderView()
+        .filter((f) => f.status === "live")
+        .map((f) => f.id),
+    );
+    const pick = (ids ?? []).filter((id) => known.has(id));
+    return this.jev.setOnly(pick, "strategy selection");
+  }
+
+  /** Which Hermes plays may be traded (vamp, tweet, tech, tiktok, other). */
+  hermesPlays({ plays = [] } = {}) {
+    const ok = ["vamp", "tweet", "tech", "tiktok", "other"];
+    this.hermesPlaysOn = new Set((plays ?? []).filter((p) => ok.includes(p)));
+    this.say(
+      this.hermesPlaysOn.size
+        ? `Hermes trades only these plays: ${[...this.hermesPlaysOn].map((p) => PLAYS[p].label).join(", ")}.`
+        : "Hermes trades no plays (it still researches and writes plans).",
+      "eugenius",
+    );
+    return [...this.hermesPlaysOn];
+  }
+
   hermesBudget({ perHour }) {
     const n = Math.round(Number(perHour));
     if (!Number.isFinite(n)) throw new Error("perHour must be a number.");
@@ -2299,6 +2325,10 @@ export class Desk {
       lt: this.ltView(),
       stalk: this.stalk.view(now, { held: new Set(b.positions.keys()) }),
       hermes: this.hermesView(now),
+      selection: {
+        only: this.jev.only ? [...this.jev.only] : null,
+        hermesPlays: [...this.hermesPlaysOn],
+      },
       macroInfo: this.feed.macroInfo?.() ?? null,
       checks: this.checksView(),
       focus: Boolean(this.jev.only?.has("npfast")),
