@@ -3710,9 +3710,9 @@
             ""
           ).toUpperCase();
           if (name && cops.name) {
-            let size = Math.min(H * 0.26, 140);
+            let size = Math.min(H * 0.13, 70); // half the earlier size
             g.font = `bold ${size}px "PWE Ops", Impact, "Arial Black", sans-serif`;
-            const mw = (W - 90) * 0.8;
+            const mw = (W - 90) * 0.4;
             const tw = g.measureText(name).width;
             if (tw > mw) {
               size *= mw / tw;
