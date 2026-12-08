@@ -290,3 +290,26 @@ test("H9. Strategy selection: JEV runs only the ticked strategies; Hermes trades
   assert.deepEqual(d.hermesPlays({ plays: ["tech", "bogus"] }), ["tech"]);
   assert.deepEqual(d.snapshot().selection.hermesPlays, ["tech"]);
 });
+
+test("Q1. Quick buy by percent of cash and sell by percent of the bag", () => {
+  const d = new Desk({
+    feed: new SimFeed({ seed: 3 }),
+    config: { auto: { enabled: false }, paper: { startSol: 1 } },
+  });
+  d.simTick(300);
+  const t = [...d.feed.tokens.values()].find(
+    (x) => !x.rugged && x.liquidityUsd > 2000,
+  );
+  const cash0 = d.broker.cash;
+  const r = d.buyPct(t.id, 25);
+  assert.ok(r.ok, r.error);
+  assert.ok(
+    Math.abs(r.position.costSol ?? cash0 * 0.25) <= cash0 * 0.25 + 1e-9,
+  );
+  const qty = d.broker.positions.get(t.id).qty;
+  d.sell(t.id, 0.25);
+  assert.ok(
+    Math.abs(d.broker.positions.get(t.id).qty - qty * 0.75) < qty * 1e-6,
+  );
+  assert.throws(() => d.buyPct(t.id, 0));
+});

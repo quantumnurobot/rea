@@ -2132,6 +2132,35 @@ export class Desk {
     return res;
   }
 
+  /** Quick buy a percentage of paper cash (fee room kept), with the active preset's slippage. */
+  buyPct(tokenId, pct) {
+    const p = Number(pct);
+    if (!(p > 0 && p <= 100))
+      throw new Error("Percent must be between 1 and 100.");
+    const tok = this.feed.tokens.get(tokenId);
+    const pr = this.cfg.presets[this.presetIdx];
+    const amountSol =
+      Math.floor(this.broker.cash * (p / 100) * 0.98 * 1000) / 1000;
+    if (!(amountSol > 0)) throw new Error("Not enough paper cash.");
+    const res = this.broker.buy({
+      token: tok,
+      amountSol,
+      slippagePct: pr.slippagePct,
+      now: this.now(),
+      strategy: "Manual",
+      reason: `quick buy ${p}% of cash`,
+    });
+    if (res.ok) res.position.managed = false;
+    this.announceFill(
+      res,
+      null,
+      tok
+        ? `Quick buy ${tok.symbol}: ${p}% of cash (${amountSol} SOL)`
+        : "Quick buy",
+    );
+    return res;
+  }
+
   sell(tokenId, fraction = 1) {
     const res = this.broker.sell({
       token: this.feed.tokens.get(tokenId),

@@ -91,6 +91,7 @@ export function startWeb(
     hermesResearch: (a) => desk.hermesResearch(a),
     hermesBudget: (a) => desk.hermesBudget(a),
     buy: (a) => desk.quickBuy(a.tokenId, a.preset),
+    buyPct: (a) => desk.buyPct(a.tokenId, a.pct),
     sell: (a) => desk.sell(a.tokenId, a.fraction ?? 1),
     limit: (a) => desk.limitBuy(a.tokenId, a),
     sniper: (a) => desk.sniper(a.tokenId, a.side ?? "buy"),

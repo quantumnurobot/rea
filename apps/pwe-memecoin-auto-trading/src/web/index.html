@@ -2750,6 +2750,22 @@
                 </button>
                 <span id="qt-pos" class="meta"></span>
               </div>
+              <div class="qtbtns" aria-label="Buy a percentage of paper cash">
+                <span class="k-scout">Buy % cash</span>
+                <button type="button" data-qt="bp10" class="buy">10%</button>
+                <button type="button" data-qt="bp25" class="buy">25%</button>
+                <button type="button" data-qt="bp50" class="buy">50%</button>
+              </div>
+              <div
+                class="qtbtns"
+                aria-label="Sell a percentage of the position"
+              >
+                <span class="k-scout">Sell % bag</span>
+                <button type="button" data-qt="sp25" class="sell">25%</button>
+                <button type="button" data-qt="sp50" class="sell">50%</button>
+                <button type="button" data-qt="sp75" class="sell">75%</button>
+                <button type="button" data-qt="sp100" class="sell">100%</button>
+              </div>
             </div>
           </div>
           <div class="empty" id="c-empty">
@@ -6100,7 +6116,15 @@
           return;
         }
         if (!cs.sel) return;
-        if (k.startsWith("buy"))
+        if (k.startsWith("bp"))
+          act({ type: "buyPct", tokenId: cs.sel, pct: Number(k.slice(2)) });
+        else if (k.startsWith("sp"))
+          act({
+            type: "sell",
+            tokenId: cs.sel,
+            fraction: Number(k.slice(2)) / 100,
+          });
+        else if (k.startsWith("buy"))
           act({ type: "buy", tokenId: cs.sel, preset: Number(k.slice(3)) });
         else if (k === "sell") act({ type: "sell", tokenId: cs.sel });
         else if (k === "half")

@@ -48,6 +48,7 @@ let drawFn = null;
 desk.simTick(900); // open mid-session, all three Pulse columns filled
 const actions = {
   buy: (a) => desk.quickBuy(a.tokenId, a.preset),
+  buyPct: (a) => desk.buyPct(a.tokenId, a.pct),
   sell: (a) => desk.sell(a.tokenId, a.fraction ?? 1),
   limit: (a) => desk.limitBuy(a.tokenId, a),
   sniper: (a) => desk.sniper(a.tokenId, a.side ?? 'buy'),
