@@ -596,6 +596,44 @@
         cursor: grab;
         background: #04060a;
       }
+      #chart3d-b {
+        z-index: 2;
+        background: #04060a;
+        cursor: grab;
+        left: 50% !important;
+        width: 50% !important;
+        border-left: 2px solid rgba(0, 229, 255, 0.35);
+      }
+      #chart3d-b[hidden],
+      .fs3d[hidden] {
+        display: none;
+      }
+      .cwrap.dual #chart3d {
+        width: 50%;
+      }
+      #chart3d:fullscreen,
+      #chart3d-b:fullscreen {
+        width: 100% !important;
+        left: 0 !important;
+      }
+      .fs3d {
+        position: absolute;
+        top: 46px;
+        z-index: 6;
+        background: rgba(11, 13, 16, 0.88);
+        border: 1px solid #2a3340;
+        color: #00e5ff;
+        border-radius: 6px;
+        padding: 2px 8px;
+        font-size: 16px;
+        cursor: pointer;
+      }
+      #fs3d-a {
+        left: calc(50% - 44px);
+      }
+      #fs3d-b {
+        right: 80px;
+      }
       #chart3d:active {
         cursor: grabbing;
       }
@@ -2221,7 +2259,40 @@
       <button id="auto" type="button">AUTO</button>
       <span id="presets"></span>
       <button id="pause" type="button">Pause</button>
-      <button id="snd" type="button">🔇 Sound off</button>
+      <button
+        id="snd"
+        type="button"
+        title="Master audio: every sound and the voice"
+      >
+        🔇 Sound off
+      </button>
+      <button
+        id="snd-voice"
+        type="button"
+        title="A spoken voice reads buys, sells and alerts"
+      >
+        🗣 Voice
+      </button>
+      <button
+        id="snd-bell"
+        type="button"
+        title="A soft bell when a coin card pops up"
+      >
+        🔔 Coin bells
+      </button>
+      <label
+        class="k-scout"
+        style="display: inline-flex; align-items: center; gap: 4px"
+        >vol
+        <input
+          id="snd-vol"
+          type="range"
+          min="0"
+          max="100"
+          value="70"
+          style="width: 70px"
+          aria-label="Volume"
+      /></label>
       <button id="n-pin" type="button">📌 Pin notifications</button>
       <button id="n-dev" type="button">👩‍💻 Developer mode</button>
       <span class="vwrap"
@@ -3070,6 +3141,29 @@
         <div class="cwrap" id="c-wrap">
           <canvas id="chart"></canvas>
           <canvas id="chart3d" hidden aria-label="3D chart"></canvas>
+          <canvas
+            id="chart3d-b"
+            hidden
+            aria-label="Second 3D chart (shift+click a coin)"
+          ></canvas>
+          <button
+            type="button"
+            class="fs3d"
+            id="fs3d-a"
+            hidden
+            title="Left chart full screen"
+          >
+            ⛶
+          </button>
+          <button
+            type="button"
+            class="fs3d"
+            id="fs3d-b"
+            hidden
+            title="Right chart full screen"
+          >
+            ⛶
+          </button>
           <div
             class="drail"
             id="d-rail"
@@ -6310,7 +6404,15 @@
       }
       // ---- sound, toasts and the Quantum Node view ----------------------------------
       const NODE_SVG = `<svg class="qnode" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="#45c8ff"/><circle cx="12" cy="12" r="7" fill="none" stroke="#45c8ff" stroke-opacity=".55"/><circle cx="12" cy="12" r="10.5" fill="none" stroke="#b48cff" stroke-opacity=".35"/><circle cx="19" cy="7" r="1.6" fill="#2fd27a"/><circle cx="5" cy="16" r="1.6" fill="#ffd34d"/><path d="M12 12 19 7M12 12 5 16" stroke="#8a93a3" stroke-width=".8"/></svg>`;
-      const audio = { on: false, ctx: null };
+      const audio = { on: false, ctx: null, voice: true, bell: true, vol: 0.7 };
+      try {
+        const a = JSON.parse(localStorage.getItem("pwe-meme-audio") || "{}");
+        Object.assign(audio, {
+          voice: a.voice ?? true,
+          bell: a.bell ?? true,
+          vol: a.vol ?? 0.7,
+        });
+      } catch {}
       try {
         audio.wanted = localStorage.getItem("pwe-meme-sound") === "1";
       } catch {}
@@ -6319,6 +6421,7 @@
         { type = "sine", dur = 0.12, gap = 0.09, vol = 0.12 } = {},
       ) {
         if (!audio.on || !audio.ctx) return;
+        vol *= audio.vol;
         try {
           const t0 = audio.ctx.currentTime + 0.01;
           freqs.forEach((f, i) => {
@@ -6365,6 +6468,109 @@
       function soundBtn() {
         $("snd").textContent = audio.on ? "🔊 Sound on" : "🔇 Sound off";
         $("snd").className = audio.on ? "on" : "";
+        $("snd-voice").className = audio.on && audio.voice ? "on" : "";
+        $("snd-bell").className = audio.on && audio.bell ? "on" : "";
+        $("snd-vol").value = Math.round(audio.vol * 100);
+        if (!audio.on) window.speechSynthesis?.cancel();
+      }
+      const saveAudio = () => {
+        try {
+          localStorage.setItem(
+            "pwe-meme-audio",
+            JSON.stringify({
+              voice: audio.voice,
+              bell: audio.bell,
+              vol: audio.vol,
+            }),
+          );
+        } catch {}
+      };
+      $("snd-voice").onclick = () => {
+        audio.voice = !audio.voice;
+        saveAudio();
+        soundBtn();
+        if (audio.voice)
+          speak("Voice on. Pak Won E memecoin desk ready.", true);
+      };
+      $("snd-bell").onclick = () => {
+        audio.bell = !audio.bell;
+        saveAudio();
+        soundBtn();
+        if (audio.bell) SOUNDS.coin();
+      };
+      $("snd-vol").oninput = (e) => {
+        audio.vol = Number(e.target.value) / 100;
+        saveAudio();
+      };
+      // a soft, bright bell for coin cards: three sine partials, slow fade
+      function bell(notes = [1047, 1319, 1568]) {
+        if (!audio.on || !audio.ctx || !audio.bell) return;
+        try {
+          const ctx = audio.ctx;
+          notes.forEach((f, i) => {
+            const t0 = ctx.currentTime + 0.01 + i * 0.07;
+            for (const [mul, amp] of [
+              [1, 1],
+              [2.01, 0.35],
+              [3.98, 0.12],
+            ]) {
+              const o = ctx.createOscillator();
+              const g = ctx.createGain();
+              o.type = "sine";
+              o.frequency.value = f * mul;
+              g.gain.setValueAtTime(0.0001, t0);
+              g.gain.exponentialRampToValueAtTime(
+                0.05 * amp * audio.vol + 1e-4,
+                t0 + 0.01,
+              );
+              g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.1);
+              o.connect(g).connect(ctx.destination);
+              o.start(t0);
+              o.stop(t0 + 1.2);
+            }
+          });
+        } catch {}
+      }
+      SOUNDS.coin = () => bell();
+      SOUNDS.coinUp = () => bell([1047, 1319, 1568, 2093]);
+      SOUNDS.coinDown = () => bell([880, 698]);
+      // natural spoken voice (the computer's own voices; Windows has Microsoft Aria / Jenny)
+      let lastSpoken = 0;
+      function pickVoice() {
+        const vs = window.speechSynthesis?.getVoices() ?? [];
+        return (
+          vs.find(
+            (v) => /natural|neural/i.test(v.name) && /^en/i.test(v.lang),
+          ) ??
+          vs.find((v) =>
+            /aria|jenny|guy|samantha|google us english|zira/i.test(v.name),
+          ) ??
+          vs.find((v) => /^en/i.test(v.lang)) ??
+          null
+        );
+      }
+      function speak(text, force = false) {
+        const ss = window.speechSynthesis;
+        if (!ss || !audio.on || !audio.voice) return;
+        const now = Date.now();
+        if (!force && (now - lastSpoken < 2500 || ss.pending)) return; // never pile up
+        lastSpoken = now;
+        const say = String(text)
+          .replace(/PAKWONE|PakWonE|Pakwone/g, "Pak Won E")
+          .replace(/\bPWE\b/g, "P W E")
+          .replace(/\bJEV\b/g, "Jev")
+          .replace(/\$/g, "")
+          .replace(/[^\w\s.,!?%+'-]/g, " ")
+          .replace(/\s+/g, " ")
+          .trim()
+          .slice(0, 140);
+        const u = new SpeechSynthesisUtterance(say);
+        const v = pickVoice();
+        if (v) u.voice = v;
+        u.rate = 1.02;
+        u.pitch = 1;
+        u.volume = Math.min(1, audio.vol + 0.2);
+        ss.speak(u);
       }
       $("snd").addEventListener("click", async () => {
         try {
@@ -6407,6 +6613,16 @@
         el.className = `toast ${cls}`;
         el.setAttribute("role", "status");
         el.innerHTML = `<div class="nfly ${motion}">${BIRD}</div><div class="nbody"><span class="qmini">${NODE_SVG}</span>${html}</div><button type="button" class="nx" aria-label="Dismiss">×</button>`;
+        // coin card sound + voice (master Sound switch rules both)
+        if (motion === "up") SOUNDS.coinUp();
+        else SOUNDS.coinDown();
+        {
+          const tmp = document.createElement("div");
+          tmp.innerHTML = html;
+          const line = (tmp.querySelector("b")?.closest("div") ?? tmp)
+            .textContent;
+          speak(line.split("·").slice(0, 2).join(", "));
+        }
         el.querySelector(".nx").addEventListener("click", () => el.remove());
         box.querySelector(".ndh").after(el);
         while (box.querySelectorAll(".toast").length > (note.pinned ? 6 : 3))
@@ -8080,8 +8296,7 @@
           vmax: Math.max(...cds.map((c) => c.v), 1),
         };
       }
-      function paint3d(now) {
-        const cv3 = $("chart3d");
+      function paint3d(now, cv3 = $("chart3d"), sc = scene3d(), pane = false) {
         const W = cv3.clientWidth,
           H = cv3.clientHeight,
           dpr = window.devicePixelRatio || 1;
@@ -8092,8 +8307,7 @@
         g.setTransform(dpr, 0, 0, dpr, 0, 0);
         g.fillStyle = "#04060a";
         g.fillRect(0, 0, W, H);
-        if (c3d.spin && !c3d.drag && !c3d.hold) c3d.yaw += 0.0016;
-        const sc = scene3d();
+        if (!pane && c3d.spin && !c3d.drag && !c3d.hold) c3d.yaw += 0.0016;
         const mode = c3d.glasses;
         if (mode === 2) {
           // side-by-side: left eye in the left half, right eye in the right half
@@ -8105,24 +8319,30 @@
             g.beginPath();
             g.rect(ox, 0, W / 2, H);
             g.clip();
-            draw3d(g, sc, ox, W / 2, H, eye * 0.9, now, null);
+            draw3d(g, sc, ox, W / 2, H, eye * 0.9, now, null, pane);
             g.restore();
           }
         } else if (mode === 1) {
           // anaglyph: left eye red, right eye cyan, added together
           g.globalCompositeOperation = "lighter";
-          draw3d(g, sc, 0, W, H, -0.9, now, "r");
-          draw3d(g, sc, 0, W, H, 0.9, now, "c");
+          draw3d(g, sc, 0, W, H, -0.9, now, "r", pane);
+          draw3d(g, sc, 0, W, H, 0.9, now, "c", pane);
           g.globalCompositeOperation = "source-over";
-        } else draw3d(g, sc, 0, W, H, 0, now, null);
+        } else draw3d(g, sc, 0, W, H, 0, now, null, pane);
         if (!sc) {
           g.fillStyle = "#8b98a5";
           g.font = fnt();
-          g.fillText("Pick a coin to see it in 3D.", 20, 30);
+          g.fillText(
+            pane
+              ? "Shift+click any coin name to put it here."
+              : "Pick a coin to see it in 3D.",
+            20,
+            80,
+          );
         }
       }
       function draw3d(g, sc, ox, W, H, eye, now, tint, pane = false) {
-        const f = H * 1.25,
+        const f = Math.min(H * 1.25, W * 0.95),
           cx = ox + W / 2,
           cy = H * 0.62;
         const cyw = Math.cos(c3d.yaw),
@@ -8529,9 +8749,17 @@
           }
         }
       }
+      const dual = () => c3d.on && cops.split;
       function loop3d(now) {
         if (!c3d.on) return;
         paint3d(now);
+        if (dual())
+          paint3d(
+            now,
+            $("chart3d-b"),
+            cs.rec2 ? scene3d(cs.rec2, cs.sel2) : null,
+            true,
+          );
         c3d.raf = requestAnimationFrame(loop3d);
       }
       function set3d(on) {
@@ -8540,6 +8768,7 @@
         $("c3d-hud").hidden = !on;
         $("c-3d").classList.toggle("on", on);
         $("c-wrap").classList.toggle("d3", on);
+        dualRender();
         viewRender();
         if (on) {
           $("c-bird").hidden = true;
@@ -8573,6 +8802,7 @@
             split.panes = [];
             splitRender();
             splitRefresh();
+            dualRender();
           }
           paintChart();
         }
@@ -8886,7 +9116,8 @@
           return sidekickRender();
         }
         const r = e.target.closest("[data-sk-id]");
-        if (r) openChart(r.dataset.skId);
+        if (r)
+          e.shiftKey ? openSecond(r.dataset.skId) : openChart(r.dataset.skId);
       });
 
       // ---- click any memecoin name anywhere: it opens on the chart ----
@@ -8930,9 +9161,72 @@
       document.addEventListener("click", (e) => {
         const id = coinAt(e.target);
         if (!id) return;
+        if (e.shiftKey) return openSecond(id);
         openChart(id);
       });
 
+      // ---- DUAL 3D: click = left chart, shift+click = right chart, each can go full screen ----
+      async function openSecond(id) {
+        cs.sel2 = id;
+        cs.rec2 = await loadTape(id);
+        if (!cops.split) {
+          cops.split = true;
+          saveCops();
+          split.on = true;
+          splitRender();
+          splitRefresh();
+        }
+        if (!c3d.on) set3d(true);
+        dualRender();
+        viewRender();
+        if (
+          document.body.dataset.tab !== "live-chart" &&
+          document.body.dataset.tab !== "terminal"
+        )
+          location.hash = "#live-chart";
+      }
+      function dualRender() {
+        const on = dual();
+        $("c-wrap").classList.toggle("dual", on);
+        $("chart3d-b").hidden = !on;
+        $("fs3d-a").hidden = !on;
+        $("fs3d-b").hidden = !on;
+        if (on && !cs.sel2) {
+          // nothing shift+clicked yet: start with the best Sidekick pick
+          const pick = (lastSnap?.sidekick?.top ?? []).find(
+            (r) => r.tokenId !== cs.sel,
+          );
+          if (pick) openSecond(pick.tokenId);
+        }
+      }
+      setInterval(async () => {
+        if (dual() && cs.sel2) cs.rec2 = await loadTape(cs.sel2);
+      }, 1000);
+      const fsToggle = (el) =>
+        document.fullscreenElement
+          ? document.exitFullscreen?.()
+          : el.requestFullscreen?.().catch(() => {});
+      $("fs3d-a").onclick = () => fsToggle($("chart3d"));
+      $("fs3d-b").onclick = () => fsToggle($("chart3d-b"));
+      {
+        // the right chart orbits with the same camera
+        const cb = $("chart3d-b");
+        cb.addEventListener("pointerdown", (e) => {
+          if (c3d.hold) return;
+          c3d.drag = { x: e.clientX, y: e.clientY, moved: 0 };
+          cb.setPointerCapture(e.pointerId);
+        });
+        cb.addEventListener("pointermove", (e) => {
+          if (!c3d.drag) return;
+          c3d.yaw += (e.clientX - c3d.drag.x) * 0.008;
+          c3d.pitch = Math.max(
+            -0.2,
+            Math.min(1.2, c3d.pitch + (e.clientY - c3d.drag.y) * 0.006),
+          );
+          c3d.drag = { ...c3d.drag, x: e.clientX, y: e.clientY };
+        });
+        cb.addEventListener("pointerup", () => (c3d.drag = null));
+      }
       $("an-box").addEventListener("click", (e) => {
         const b = e.target.closest("button[data-an]");
         if (!b) return;
