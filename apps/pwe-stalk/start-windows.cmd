@@ -9,7 +9,14 @@ where python >nul 2>nul || (
 )
 echo PWE Stalk - live KOL and whale feed (paper trading only)
 echo.
+set "KEYDIR=%USERPROFILE%\.pwe"
+if "%STALKCHAIN_API_KEY%"=="" if exist "%KEYDIR%\stalkchain.key" set /p STALKCHAIN_API_KEY=<"%KEYDIR%\stalkchain.key"
 if "%STALKCHAIN_API_KEY%"=="" set /p STALKCHAIN_API_KEY=Paste your StalkChain key (sc_...) and press Enter, or just press Enter for demo data: 
+if not "%STALKCHAIN_API_KEY%"=="" if not exist "%KEYDIR%\stalkchain.key" (
+  mkdir "%KEYDIR%" 2>nul
+  >"%KEYDIR%\stalkchain.key" echo %STALKCHAIN_API_KEY%
+  echo Saved for next time in %KEYDIR%\stalkchain.key ^(delete that file to forget it^).
+)
 echo.
 echo Keep this window open while you use PWE Stalk. Your browser opens in a few seconds.
 start "" cmd /c "timeout /t 4 /nobreak >nul & start http://127.0.0.1:8788"
@@ -20,4 +27,4 @@ if "%STALKCHAIN_API_KEY%"=="" (
 )
 echo.
 echo PWE Stalk has stopped. Read the message above, then press any key to close.
-pause >nul
+pause >nul
