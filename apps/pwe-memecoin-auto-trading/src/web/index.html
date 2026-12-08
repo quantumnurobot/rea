@@ -2966,6 +2966,13 @@
             </button>
             <button
               type="button"
+              data-v="vp"
+              title="Volume profile (dollars bought / sold by price) and daily / weekly high and low"
+            >
+              📊 Profile
+            </button>
+            <button
+              type="button"
               data-v="bird"
               title="Show or hide the hummingbird"
             >
@@ -2974,7 +2981,10 @@
           </div>
           <div class="c3d-hud" id="c3d-hud" hidden>
             <button type="button" data-3d="glasses">👓 Glasses: off</button>
-            <button type="button" data-3d="spin" class="on">🌀 Drift</button>
+            <button type="button" data-3d="spin" class="on">⏹ Stop</button>
+            <button type="button" data-3d="ind" class="on">
+              📈 Indicators
+            </button>
             <button type="button" data-3d="reset">⟲ Reset view</button>
             <span class="k-scout" style="align-self: center"
               >drag = orbit · wheel = zoom</span
@@ -3495,6 +3505,7 @@
         rail: true, // drawing tools rail
         bird: true, // hummingbird on the chart
         flutter: true, // wings flutter; double-click the bird to switch
+        vp: true, // volume profile + daily / weekly high-low on the right
       };
       try {
         Object.assign(
@@ -3968,6 +3979,95 @@
         if (indOn("bubble")) paintBubbleFlow(g, cds);
         if (indOn("liq")) paintLiq(g, cds);
         if (indOn("boxes")) paintBoxes(g);
+        // volume profile (TradingView style): dollars traded at each price, buys green /
+        // sells red (split by candle direction), point of control, daily and weekly high/low
+        if (cops.vp) {
+          const rows = 28,
+            prof = Array.from({ length: rows }, () => ({ b: 0, s: 0 }));
+          const fy = (p) => (f(p) - f(lo)) / (f(hi) - f(lo));
+          for (const c of cds) {
+            const k = Math.floor(fy((c.h + c.l + c.c) / 3) * rows);
+            if (k < 0 || k >= rows || !c.v) continue;
+            if (c.c >= c.o) prof[k].b += c.v;
+            else prof[k].s += c.v;
+          }
+          const pmax = Math.max(...prof.map((r) => r.b + r.s), 1e-9);
+          const maxW = plotW * 0.2,
+            rh = priceH / rows;
+          let poc = 0;
+          prof.forEach((r, k) => {
+            if (r.b + r.s > prof[poc].b + prof[poc].s) poc = k;
+          });
+          prof.forEach((r, k) => {
+            const yb = top + priceH - (k + 1) * rh;
+            const wb = (r.b / pmax) * maxW,
+              ws = (r.s / pmax) * maxW;
+            g.globalAlpha = k === poc ? 0.55 : 0.3;
+            g.fillStyle = "#2fd27a";
+            g.fillRect(plotW - wb - ws, yb + 1, wb, Math.max(1, rh - 2));
+            g.fillStyle = "#ff5a5f";
+            g.fillRect(plotW - ws, yb + 1, ws, Math.max(1, rh - 2));
+          });
+          g.globalAlpha = 1;
+          if (prof[poc].b + prof[poc].s > 0) {
+            const pocY = top + priceH - (poc + 0.5) * rh;
+            g.strokeStyle = "rgba(255,211,77,0.7)";
+            g.setLineDash([2, 3]);
+            g.beginPath();
+            g.moveTo(4, pocY);
+            g.lineTo(plotW, pocY);
+            g.stroke();
+            g.setLineDash([]);
+            g.font = fnt(true);
+            g.fillStyle = "#ffd34d";
+            g.textAlign = "right";
+            g.fillText(
+              `POC ${usd(prof[poc].b + prof[poc].s)} · ${Math.round((prof[poc].b / (prof[poc].b + prof[poc].s)) * 100)}% bought`,
+              plotW - maxW - 6,
+              pocY - 9,
+            );
+            g.textAlign = "left";
+          }
+          // daily and weekly high / low from the recorded ticks
+          const lastT = rec.ticks.at(-1).t;
+          const hl = (sec) => {
+            let h = -Infinity,
+              l = Infinity;
+            for (const k of rec.ticks)
+              if (k.t >= lastT - sec) {
+                if (k.p > h) h = k.p;
+                if (k.p < l) l = k.p;
+              }
+            return [h, l];
+          };
+          const [dH, dL] = hl(86400),
+            [wH, wL] = hl(604800);
+          const mark = (p, label, col) => {
+            const py = y(p);
+            if (!(py >= top && py <= top + priceH)) return;
+            g.strokeStyle = col;
+            g.globalAlpha = 0.75;
+            g.setLineDash([8, 4]);
+            g.beginPath();
+            g.moveTo(4, py);
+            g.lineTo(plotW + 4, py);
+            g.stroke();
+            g.setLineDash([]);
+            g.globalAlpha = 1;
+            g.font = fnt(true);
+            const text = `${label} ${pfmt(p)}`;
+            const tw = g.measureText(text).width;
+            g.fillStyle = col;
+            g.fillRect(plotW - tw - 10, py - 9, tw + 8, 18);
+            g.fillStyle = "#0b0d10";
+            g.textBaseline = "middle";
+            g.fillText(text, plotW - tw - 6, py);
+          };
+          mark(wH, "W HIGH", "#b18cff");
+          mark(wL, "W LOW", "#b18cff");
+          if (dH !== wH) mark(dH, "D HIGH", "#45c8ff");
+          if (dL !== wL) mark(dL, "D LOW", "#45c8ff");
+        }
         // volume + candles
         const vmax = Math.max(...cds.map((c) => c.v), 1);
         const shade = indOn("shades") || indOn("heikin") ? shades(cds) : null;
@@ -4206,8 +4306,9 @@
           const i = Math.floor((cs.hover.x - 4) / cw);
           const c = cds[i];
           if (c) {
-            g.strokeStyle = "#5b6475";
-            g.setLineDash([3, 3]);
+            g.strokeStyle = "#9fb0c3";
+            g.lineWidth = 1.4;
+            g.setLineDash([6, 4]);
             g.beginPath();
             g.moveTo(x(i), top);
             g.lineTo(x(i), H - padB);
@@ -4215,6 +4316,25 @@
             g.lineTo(plotW + 4, cs.hover.y);
             g.stroke();
             g.setLineDash([]);
+            g.lineWidth = 1;
+            // big price and time tags on the axes
+            const hp =
+              f(lo) + (1 - (cs.hover.y - top) / priceH) * (f(hi) - f(lo));
+            const hPrice = ce.log ? Math.exp(hp) : hp;
+            g.font = "bold 14px ui-monospace, Menlo, Consolas, monospace";
+            g.textBaseline = "middle";
+            g.textAlign = "left";
+            g.fillStyle = "#45c8ff";
+            g.fillRect(plotW + 4, cs.hover.y - 12, padR + 4, 24);
+            g.fillStyle = "#0b0d10";
+            g.fillText(pfmt(hPrice), plotW + 8, cs.hover.y);
+            const tl = clock(c.t);
+            const tw = g.measureText(tl).width;
+            g.fillStyle = "#45c8ff";
+            g.fillRect(x(i) - tw / 2 - 6, H - padB, tw + 12, padB);
+            g.fillStyle = "#0b0d10";
+            g.fillText(tl, x(i) - tw / 2, H - padB / 2);
+            g.font = fnt();
             const tip = $("c-tip");
             const fs = rec.fills.filter((f) => f.t >= c.t && f.t < c.t + cs.tf);
             tip.innerHTML =
@@ -7727,6 +7847,7 @@
         dist: 62,
         spin: true,
         glasses: 0, // 0 off · 1 red/cyan anaglyph · 2 side-by-side
+        ind: true, // indicators in 3D
         drag: null,
         nodes: Array.from({ length: 46 }, (_, i) => ({
           x: ((i * 37) % 80) - 40,
@@ -7789,6 +7910,7 @@
         hi += span * 0.05;
         const Y = (p) => ((p - lo) / (hi - lo)) * 22;
         return {
+          rec,
           cds,
           levels,
           Y,
@@ -7975,8 +8097,10 @@
           dnS = shadeSet(ce.down).map(hex);
         cds.forEach((c, i) => {
           const up = c.c >= c.o;
-          const rgb =
-            (up ? upS : dnS)[shade[i].level - 1] ?? hex(up ? ce.up : ce.down);
+          const rgb = indOn("shades")
+            ? ((up ? upS : dnS)[shade[i].level - 1] ??
+              hex(up ? ce.up : ce.down))
+            : hex(up ? ce.up : ce.down);
           const xa = x0 + i + 0.18,
             xb = x0 + i + 0.82;
           let ya = Y(Math.min(c.o, c.c)),
@@ -8025,11 +8149,139 @@
             labelAt: q[1],
           });
         }
+        // indicators in 3D (switch: 📈 Indicators on the 3D bar)
+        if (c3d.ind) {
+          const seg = (a, b, rgb, alpha = 0.95, w = 2) => {
+            const p = P(...a),
+              q = P(...b);
+            if (p && q)
+              polys.push({
+                line: [p, q],
+                d: (p[2] + q[2]) / 2,
+                stroke: col(...rgb, alpha),
+                w,
+              });
+          };
+          // EMA 9 / 21 / 34 ribbon floating along the candles
+          const closes = cds.map((c) => c.c);
+          [
+            [9, [69, 200, 255]],
+            [21, [255, 211, 77]],
+            [34, [180, 140, 255]],
+          ].forEach(([len, rgb], j) => {
+            const e = emaLine(closes, len);
+            for (let i = 1; i < e.length; i++)
+              seg(
+                [x0 + i - 0.5, Y(e[i - 1]), 0.6 + j * 0.3],
+                [x0 + i + 0.5, Y(e[i]), 0.6 + j * 0.3],
+                rgb,
+              );
+          });
+          // buy / sell pins from the trader's fills
+          if (indOn("signals"))
+            for (const fl of sc.rec.fills) {
+              const i = cds.findIndex((c) => fl.t >= c.t && fl.t < c.t + cs.tf);
+              if (i < 0) continue;
+              const buy = fl.side === "buy";
+              const yy = Y(fl.price);
+              const rgb = buy
+                ? [69, 200, 255]
+                : fl.pnlSol >= 0
+                  ? [47, 210, 122]
+                  : [255, 90, 95];
+              seg(
+                [x0 + i + 0.5, yy, 0],
+                [x0 + i + 0.5, yy + (buy ? -2.2 : 2.2), 0],
+                rgb,
+                1,
+                2.5,
+              );
+              box(
+                x0 + i + 0.3,
+                x0 + i + 0.7,
+                yy + (buy ? -2.6 : 2.2),
+                yy + (buy ? -2.2 : 2.6),
+                -0.2,
+                0.2,
+                rgb,
+              );
+            }
+          // volume profile wall on the right: dollars bought (green) and sold (red) by price
+          if (cops.vp) {
+            const rows = 22,
+              prof = Array.from({ length: rows }, () => ({ b: 0, s: 0 }));
+            for (const c of cds) {
+              const k = Math.floor((Y((c.h + c.l + c.c) / 3) / 22) * rows);
+              if (k < 0 || k >= rows) continue;
+              if (c.c >= c.o) prof[k].b += c.v;
+              else prof[k].s += c.v;
+            }
+            const pm = Math.max(...prof.map((r) => r.b + r.s), 1e-9);
+            const xs = x0 + n + 3;
+            prof.forEach((r, k) => {
+              const ya = (k / rows) * 22 + 0.1,
+                yb = ((k + 1) / rows) * 22 - 0.1;
+              const lb = (r.b / pm) * 9,
+                ls = (r.s / pm) * 9;
+              if (lb > 0.05)
+                box(xs, xs + lb, ya, yb, -4.6, -4, [47, 210, 122], 0.75);
+              if (ls > 0.05)
+                box(
+                  xs + lb,
+                  xs + lb + ls,
+                  ya,
+                  yb,
+                  -4.6,
+                  -4,
+                  [255, 90, 95],
+                  0.75,
+                );
+            });
+            // daily / weekly high-low rails
+            const lastT = sc.rec.ticks.at(-1).t;
+            const hl = (sec) => {
+              let h = -Infinity,
+                l = Infinity;
+              for (const k of sc.rec.ticks)
+                if (k.t >= lastT - sec) {
+                  h = Math.max(h, k.p);
+                  l = Math.min(l, k.p);
+                }
+              return [h, l];
+            };
+            const [dH, dL] = hl(86400),
+              [wH, wL] = hl(604800);
+            for (const [p, lab, rgb] of [
+              [wH, "W HIGH", [177, 140, 255]],
+              [wL, "W LOW", [177, 140, 255]],
+              ...(dH !== wH ? [[dH, "D HIGH", [69, 200, 255]]] : []),
+              ...(dL !== wL ? [[dL, "D LOW", [69, 200, 255]]] : []),
+            ]) {
+              const yy = Y(p);
+              if (yy < -1 || yy > 23) continue;
+              seg([x0 - 1, yy, -4.3], [x0 + n + 12, yy, -4.3], rgb, 0.85, 1.5);
+              const lp = P(x0 + n + 12, yy, -4.3);
+              if (lp)
+                polys.push({
+                  text: `${lab} ${pfmt(p)}`,
+                  at: lp,
+                  d: lp[2] - 0.01,
+                  fill: col(...rgb, 1),
+                });
+            }
+          }
+        }
         polys.sort((a, b) => b.d - a.d);
         for (const p of polys) {
+          if (p.text) {
+            g.font = fnt(true);
+            g.fillStyle = p.fill;
+            g.fillText(p.text, p.at[0] + 4, p.at[1]);
+            continue;
+          }
           if (p.line) {
             g.strokeStyle = p.stroke;
-            g.lineWidth = 1.2;
+            g.lineWidth = p.w ?? 1.2;
             g.beginPath();
             g.moveTo(p.line[0][0], p.line[0][1]);
             g.lineTo(p.line[1][0], p.line[1][1]);
@@ -8163,15 +8415,19 @@
           c3d.glasses = (c3d.glasses + 1) % 3;
           b.textContent = `👓 Glasses: ${GLASSES[c3d.glasses]}`;
           b.classList.toggle("on", c3d.glasses > 0);
+        } else if (k === "ind") {
+          c3d.ind = !c3d.ind;
+          b.classList.toggle("on", c3d.ind);
         } else if (k === "spin") {
           c3d.spin = !c3d.spin;
           b.classList.toggle("on", c3d.spin);
+          b.textContent = c3d.spin ? "⏹ Stop" : "🌀 Drift";
         } else Object.assign(c3d, { yaw: -0.55, pitch: 0.28, dist: 62 });
       };
       {
         const cv3 = $("chart3d");
         cv3.addEventListener("pointerdown", (e) => {
-          c3d.drag = { x: e.clientX, y: e.clientY };
+          c3d.drag = { x: e.clientX, y: e.clientY, moved: 0 };
           cv3.setPointerCapture(e.pointerId);
         });
         cv3.addEventListener("pointermove", (e) => {
@@ -8181,9 +8437,23 @@
             -0.2,
             Math.min(1.2, c3d.pitch + (e.clientY - c3d.drag.y) * 0.006),
           );
-          c3d.drag = { x: e.clientX, y: e.clientY };
+          c3d.drag = {
+            x: e.clientX,
+            y: e.clientY,
+            moved:
+              c3d.drag.moved + Math.abs(e.movementX) + Math.abs(e.movementY),
+          };
         });
-        cv3.addEventListener("pointerup", () => (c3d.drag = null));
+        cv3.addEventListener("pointerup", () => {
+          // a click (no drag) on the 3D chart stops the drift so it stays still
+          if (c3d.drag && c3d.drag.moved < 4 && c3d.spin) {
+            c3d.spin = false;
+            const b = $("c3d-hud").querySelector('[data-3d="spin"]');
+            b.classList.remove("on");
+            b.textContent = "🌀 Drift";
+          }
+          c3d.drag = null;
+        });
         cv3.addEventListener(
           "wheel",
           (e) => {
