@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PWE Stalk — live wallet feed</title>
+<style>
+:root{--s1:#0E1117;--s2:#171C26;--ink:#E8ECF3;--muted:#A3ACBD;--brand:#6C9BFF;--on-brand:#0E1117;--gold:#D4A24C;--gain:#3DD68C;--loss:#FF6B6B;--line:rgba(232,236,243,.12);--line2:rgba(232,236,243,.2);
+--sans:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"JetBrains Mono",ui-monospace,SFMono-Regular,monospace}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--s1);color:var(--ink);font:15px/22px var(--sans)}
+a{color:var(--brand)}
+.mono{font-family:var(--mono);font-weight:500}
+.muted{color:var(--muted)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:16px;padding:12px 24px;border-bottom:1px solid var(--line);background:var(--s2)}
+.brand{display:flex;align-items:center;gap:8px}
+nav{display:flex;flex-wrap:wrap;gap:4px}
+nav a{padding:10px 12px;border-radius:8px;color:var(--muted);text-decoration:none;font-size:13px;font-weight:600}
+nav a[aria-current]{color:var(--ink);box-shadow:inset 0 -2px 0 var(--brand)}
+.hdr-right{flex:1 1 200px;display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap}
+input,select{height:40px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--s1);color:var(--ink);font:inherit;font-size:13px}
+.chip{padding:4px 8px;border-radius:4px;border:1px solid var(--line2);font-size:12px;font-weight:600}
+.chip.gold{border-color:var(--gold)}
+main{max-width:1440px;margin:0 auto;padding:24px;display:flex;flex-direction:column;gap:24px}
+h1{margin:0;font-size:28px;line-height:34px;font-weight:600}
+h2{margin:0;font-size:16px;line-height:22px;font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.between{justify-content:space-between;align-items:flex-end;gap:16px}
+.btn{height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line2);background:transparent;color:var(--ink);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.btn[aria-pressed="true"]{background:var(--ink);color:var(--s1);border-color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.tall{height:44px}
+.btn.primary{border:none;background:var(--brand);color:var(--on-brand);font-size:15px}
+.btn:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.cols{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
+.card{background:var(--s2);border:1px solid var(--line);border-radius:16px}
+.feed{flex:999 1 640px;min-width:0;overflow:hidden}
+.scroll{overflow-x:auto}
+table{width:100%;min-width:820px;border-collapse:collapse;font-size:13px}
+th{padding:12px 8px;text-align:left;color:var(--muted);font-size:12px;font-weight:600}
+td{padding:12px 8px;border-top:1px solid rgba(232,236,243,.08)}
+th:first-child,td:first-child{padding-left:16px}th:last-child,td:last-child{padding-right:16px}
+.r{text-align:right}
+tr.sel{background:rgba(108,155,255,.10)}
+tr.fresh{animation:fresh 1.6s ease-out}
+@keyframes fresh{from{background:rgba(108,155,255,.18)}to{background:transparent}}
+@media (prefers-reduced-motion:reduce){tr.fresh{animation:none}}
+.gain{color:var(--gain)}.loss{color:var(--loss)}
+aside{flex:1 1 320px;max-width:100%;display:flex;flex-direction:column;gap:24px}
+.pad{padding:16px;display:flex;flex-direction:column;gap:12px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stat{padding:8px;border-radius:8px;background:var(--s1)}
+.stat .k{font-size:12px;color:var(--muted)}
+.hot{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid rgba(232,236,243,.08);font-size:13px}
+.note{margin:0;font-size:12px;line-height:16px;color:var(--muted)}
+.empty{padding:24px 16px;color:var(--muted);font-size:13px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--s2);border:1px solid var(--line2);border-radius:8px;padding:10px 16px;font-size:13px;display:none}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5l8-3z" fill="none" stroke="#D4A24C" stroke-width="1.5"/></svg>
+    <span style="font-weight:600;font-size:16px">PWE Memecoin</span>
+    <span class="muted" style="font-size:13px">Auto Trading</span>
+  </div>
+  <nav aria-label="Main">
+    <a href="#">Terminal</a><a href="#">LT</a><a href="#" aria-current="page">Stalk</a><a href="#">Portfolio</a>
+  </nav>
+  <div class="hdr-right">
+    <label for="search" class="sr">Search token or wallet</label>
+    <input id="search" type="search" placeholder="Search token or wallet" style="width:280px;max-width:100%">
+    <span class="chip gold">Paper trading</span>
+  </div>
+</header>
+
+<main>
+  <div class="row between">
+    <div>
+      <h1>Live wallet feed</h1>
+      <p class="muted" style="margin:4px 0 0;font-size:13px">Trades from KOLs, whales, insiders and smart-money wallets you track, as they land on-chain.</p>
+    </div>
+    <div class="row muted" style="font-size:13px">
+      <span id="dot" aria-hidden="true" style="width:8px;height:8px;border-radius:50%;background:var(--muted)"></span>
+      <span id="live">Connecting…</span>
+      <span id="srcchip" class="chip" hidden>Sample data</span>
+    </div>
+  </div>
+
+  <div class="row" role="group" aria-label="Wallet type" id="filters"></div>
+  <div class="row">
+    <label for="minsol" class="muted" style="font-size:12px;font-weight:600">Min size</label>
+    <select id="minsol"><option value="0">Any</option><option value="5" selected>5 SOL</option><option value="25">25 SOL</option><option value="100">100 SOL</option></select>
+    <label for="side" class="muted" style="font-size:12px;font-weight:600">Side</label>
+    <select id="side"><option value="">Buys + sells</option><option value="buy">Buys</option><option value="sell">Sells</option></select>
+  </div>
+
+  <div class="cols">
+    <section class="card feed" aria-label="Trade feed">
+      <div class="scroll">
+        <table>
+          <thead><tr>
+            <th scope="col">Time</th><th scope="col">Wallet</th><th scope="col">Action</th><th scope="col">Token</th>
+            <th scope="col" class="r">Size</th><th scope="col" class="r">MC at trade</th><th scope="col" class="r"><span class="sr">Select</span></th>
+          </tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <p id="empty" class="empty" hidden>No trades match these filters yet.</p>
+    </section>
+
+    <aside>
+      <section class="card pad" aria-label="Selected wallet" id="panel">
+        <p class="note" id="panel-empty">Choose "View" on a trade to see the wallet.</p>
+        <div id="panel-body" hidden style="display:flex;flex-direction:column;gap:12px">
+          <div class="row" style="justify-content:space-between;align-items:baseline">
+            <h2 id="p-who" style="font-size:20px;line-height:28px"></h2>
+            <span id="p-cat" class="muted" style="font-size:12px;font-weight:600"></span>
+          </div>
+          <p id="p-trade" class="muted" style="margin:0;font-size:13px"></p>
+          <div class="stats">
+            <div class="stat"><div class="k">30d win</div><div class="mono" id="p-win">—</div></div>
+            <div class="stat"><div class="k">30d PnL</div><div class="mono" id="p-pnl">—</div></div>
+            <div class="stat"><div class="k">Linked</div><div class="mono" id="p-linked">—</div></div>
+          </div>
+          <div class="row">
+            <label for="copysize" class="muted" style="font-size:12px;font-weight:600">Paper size per trade (SOL)</label>
+            <input id="copysize" type="number" min="0.1" max="50" step="0.1" value="1" style="width:96px">
+          </div>
+          <button class="btn primary tall" id="b-copy" type="button">Copy to paper bot</button>
+          <div class="row" style="flex-wrap:nowrap">
+            <button class="btn tall" id="b-track" type="button" style="flex:1">Track wallet</button>
+            <button class="btn tall" id="b-lt" type="button" style="flex:1">Send to LT</button>
+          </div>
+          <p class="note">Paper trades only. Trading involves risk of loss. Following a wallet does not guarantee its results.</p>
+        </div>
+      </section>
+
+      <section class="card pad" aria-label="Most bought by tracked wallets">
+        <h2>Most bought · last hour</h2>
+        <div id="hot"></div>
+      </section>
+
+      <section class="card pad" aria-label="Paper copy trading">
+        <h2>Paper copy trading</h2>
+        <div id="paper" style="font-size:13px"></div>
+      </section>
+
+      <section class="card pad" aria-label="Track a wallet">
+        <h2>Track a wallet</h2>
+        <form id="addform" style="display:flex;flex-direction:column;gap:8px">
+          <label for="addw" class="muted" style="font-size:12px;font-weight:600">Solana address</label>
+          <input id="addw" required placeholder="Paste address" autocomplete="off">
+          <label for="addl" class="muted" style="font-size:12px;font-weight:600">Label</label>
+          <input id="addl" placeholder="Your name for it">
+          <label for="addc" class="muted" style="font-size:12px;font-weight:600">Type</label>
+          <select id="addc"><option value="kol">KOL</option><option value="whale">Whale</option><option value="insider">Insider</option><option value="smart" selected>Smart money</option></select>
+          <button class="btn tall" type="submit">Add</button>
+        </form>
+        <p class="note" id="trackcount"></p>
+      </section>
+    </aside>
+  </div>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const CATS = [["", "All wallets"], ["kol", "KOLs"], ["whale", "Whales"], ["insider", "Insiders"], ["smart", "Smart money"]];
+const CAT_NAME = { kol: "KOL", whale: "Whale", insider: "Insider", smart: "Smart money", "": "Untracked" };
+const state = { cat: "", sel: null, trades: [] };
+
+function el(tag, attrs = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") n.className = v; else if (k === "style") n.style.cssText = v;
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v);
+  }
+  for (const k of kids) n.append(k instanceof Node ? k : document.createTextNode(String(k ?? "")));
+  return n;
+}
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.style.display = "block"; clearTimeout(toast.h); toast.h = setTimeout(() => (t.style.display = "none"), 3200); }
+async function api(path, opts = {}) {
+  const r = await fetch(path, { headers: { "Content-Type": "application/json" }, ...opts });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || "Request failed");
+  return data;
+}
+const fmtTime = (ms) => new Date(ms).toLocaleTimeString([], { hour12: false });
+const fmtSol = (n) => (n >= 100 ? n.toFixed(1) : n.toFixed(2));
+function fmtMc(n) { if (n == null) return "—"; if (n >= 1e6) return "$" + (n / 1e6).toFixed(1) + "M"; if (n >= 1e3) return "$" + Math.round(n / 1e3) + "K"; return "$" + Math.round(n); }
+function signed(n, unit) { if (n == null) return "—"; const s = n > 0 ? "+" : n < 0 ? "−" : ""; return s + Math.abs(n).toLocaleString(undefined, { maximumFractionDigits: 2 }) + " " + unit; }
+
+function renderFilters() {
+  const box = $("filters"); box.replaceChildren();
+  for (const [v, l] of CATS) box.append(el("button", { class: "btn", type: "button", "aria-pressed": String(state.cat === v), onclick: () => { state.cat = v; renderFilters(); loadFeed(); } }, l));
+}
+
+function matches(t) {
+  const min = parseFloat($("minsol").value) || 0, side = $("side").value, q = $("search").value.trim().toLowerCase().replace(/^\$/, "");
+  if (state.cat && t.category !== state.cat) return false;
+  if (min && t.size_sol && t.size_sol < min) return false;
+  if (side && t.side !== side) return false;
+  if (q && !(t.token_symbol.toLowerCase().replace(/^\$/, "").includes(q) || t.token_mint.toLowerCase() === q || t.wallet.toLowerCase() === q || (t.label || "").toLowerCase().includes(q))) return false;
+  return true;
+}
+
+function row(t, fresh) {
+  const isSel = state.sel && state.sel.signature === t.signature;
+  const sideCls = t.side === "buy" ? "gain" : "loss";
+  const who = el("div", { style: "display:flex;flex-direction:column" },
+    el("span", { style: "font-weight:600" }, t.label || t.wallet_short),
+    el("span", { class: "muted", style: "font-size:12px" }, (CAT_NAME[t.category] || "") + " · ", el("span", { class: "mono" }, t.wallet_short)));
+  return el("tr", { class: (isSel ? "sel " : "") + (fresh ? "fresh" : "") },
+    el("td", { class: "mono muted" }, fmtTime(t.time_ms)),
+    el("td", {}, who),
+    el("td", { class: sideCls, style: "font-weight:600" }, t.side === "buy" ? "▲ Buy" : "▼ Sell"),
+    el("td", { class: "mono" }, t.token_symbol),
+    el("td", { class: "mono r" }, t.size_sol ? fmtSol(t.size_sol) + " SOL" : (t.amount_usd != null ? "$" + Math.round(t.amount_usd) : "—")),
+    el("td", { class: "mono r muted" }, fmtMc(t.mc_usd)),
+    el("td", { class: "r" }, el("button", { class: "btn", type: "button", style: "height:36px", "aria-label": "View trade by " + (t.label || t.wallet_short), onclick: () => select(t) }, "View")));
+}
+
+function renderRows(freshSig) {
+  const shown = state.trades.filter(matches).slice(0, 200);
+  $("rows").replaceChildren(...shown.map((t) => row(t, t.signature === freshSig)));
+  $("empty").hidden = shown.length > 0;
+}
+
+async function loadFeed() {
+  try { state.trades = await api("/api/feed?limit=500"); renderRows(); } catch (e) { toast(e.message); }
+}
+
+async function select(t) {
+  state.sel = t; renderRows();
+  $("panel-empty").hidden = true; $("panel-body").hidden = false;
+  $("p-who").textContent = t.label || t.wallet_short;
+  $("p-cat").textContent = CAT_NAME[t.category] || "";
+  const p = $("p-trade"); p.replaceChildren(
+    el("span", { class: t.side === "buy" ? "gain" : "loss", style: "font-weight:600" }, t.side === "buy" ? "▲ Bought " : "▼ Sold "),
+    el("span", { class: "mono", style: "color:var(--ink)" }, t.size_sol ? fmtSol(t.size_sol) + " SOL" : "—"), " of ",
+    el("span", { class: "mono", style: "color:var(--ink)" }, t.token_symbol), " at " + fmtMc(t.mc_usd) + " MC · " + fmtTime(t.time_ms));
+  ["b-copy", "b-track"].forEach((id) => ($(id).disabled = t.private));
+  for (const id of ["p-win", "p-pnl", "p-linked"]) $(id).textContent = "…";
+  if (t.private) { $("p-win").textContent = $("p-pnl").textContent = $("p-linked").textContent = "Private"; return; }
+  try {
+    const pr = await api("/api/wallets/" + encodeURIComponent(t.wallet));
+    $("p-win").textContent = pr.win_rate == null ? "—" : Math.round(pr.win_rate * 100) + "%";
+    const pnl = $("p-pnl"); pnl.textContent = signed(pr.realised_pnl_sol, "SOL"); pnl.className = "mono " + (pr.realised_pnl_sol > 0 ? "gain" : pr.realised_pnl_sol < 0 ? "loss" : "");
+    $("p-linked").textContent = String(pr.linked_wallets.length);
+    $("b-track").textContent = pr.tracked ? "Tracked" : "Track wallet";
+  } catch (e) { toast(e.message); }
+}
+
+$("b-copy").addEventListener("click", async () => {
+  const t = state.sel; if (!t) return;
+  try { await api("/api/copy", { method: "POST", body: JSON.stringify({ wallet: t.wallet, size_sol: parseFloat($("copysize").value) }) }); toast("Paper bot now follows " + (t.label || t.wallet_short)); loadPaper(); } catch (e) { toast(e.message); }
+});
+$("b-track").addEventListener("click", async () => {
+  const t = state.sel; if (!t) return;
+  try { await api("/api/wallets", { method: "POST", body: JSON.stringify({ address: t.wallet, label: t.label, category: t.category || "smart" }) }); toast("Tracking " + (t.label || t.wallet_short)); $("b-track").textContent = "Tracked"; loadWallets(); } catch (e) { toast(e.message); }
+});
+$("b-lt").addEventListener("click", async () => {
+  const t = state.sel; if (!t) return;
+  try { await api("/api/lt", { method: "POST", body: JSON.stringify({ token_mint: t.token_mint, token_symbol: t.token_symbol, reason: "Stalk: " + t.side + " by " + (t.label || t.wallet_short) }) }); toast(t.token_symbol + " sent to LT"); } catch (e) { toast(e.message); }
+});
+
+async function loadHot() {
+  try {
+    const rows = await api("/api/hot?window_s=3600&limit=5");
+    $("hot").replaceChildren(...(rows.length ? rows.map((h) => el("div", { class: "hot" },
+      el("span", { class: "mono muted", style: "width:20px" }, h.rank),
+      el("span", { class: "mono", style: "flex:1" }, h.token_symbol),
+      el("span", { class: "muted" }, h.buyers + " wallets"),
+      el("span", { class: "mono " + (h.net_flow_sol >= 0 ? "gain" : "loss"), style: "width:96px;text-align:right" }, signed(h.net_flow_sol, "SOL")))) : [el("p", { class: "note" }, "No buys in the last hour.")]));
+  } catch (e) { /* keep last list */ }
+}
+
+async function loadPaper() {
+  try {
+    const d = await api("/api/copy");
+    const box = $("paper"); const kids = [];
+    if (!d.rules.length) kids.push(el("p", { class: "note" }, "Not following any wallet. Choose a trade, then Copy to paper bot."));
+    for (const r of d.rules) kids.push(el("div", { class: "row", style: "justify-content:space-between" },
+      el("span", { class: "mono" }, r.wallet.slice(0, 4) + "…" + r.wallet.slice(-3) + " · " + r.size_sol + " SOL"),
+      el("button", { class: "btn", type: "button", style: "height:36px", onclick: async () => { await api("/api/copy/" + encodeURIComponent(r.wallet), { method: "DELETE" }); loadPaper(); } }, "Stop")));
+    const open = d.positions.filter((p) => p.open), closed = d.positions.filter((p) => !p.open);
+    if (d.positions.length) kids.push(el("p", { class: "note" }, open.length + " open · " + closed.length + " closed · realised " + signed(closed.reduce((a, p) => a + (p.realised_pnl_sol || 0), 0), "SOL")));
+    box.replaceChildren(...kids);
+  } catch (e) { /* ignore */ }
+}
+
+async function loadWallets() {
+  try { const w = await api("/api/wallets"); $("trackcount").textContent = "Tracking " + w.length + " wallet" + (w.length === 1 ? "" : "s") + "."; } catch (e) { /* ignore */ }
+}
+
+$("addform").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  try { await api("/api/wallets", { method: "POST", body: JSON.stringify({ address: $("addw").value.trim(), label: $("addl").value.trim(), category: $("addc").value }) }); toast("Wallet added"); $("addw").value = $("addl").value = ""; loadWallets(); } catch (e) { toast(e.message); }
+});
+for (const id of ["minsol", "side"]) $(id).addEventListener("change", () => renderRows());
+$("search").addEventListener("input", () => renderRows());
+
+async function loadStatus() {
+  try { const s = await api("/api/status"); $("srcchip").hidden = !(s.provider && s.provider.name === "sample"); window.__src = s.provider && s.provider.name !== "sample" ? s.provider.name : "";
+    if (s.last_error) { $("live").textContent = "Source error: " + s.last_error; $("dot").style.background = "var(--loss)"; } } catch (e) { /* ignore */ }
+}
+
+function connect() {
+  const es = new EventSource("/api/stream");
+  es.onopen = () => { $("live").textContent = "Live · Solana" + (window.__src ? " · " + window.__src : ""); $("dot").style.background = "var(--gain)"; };
+  es.addEventListener("trade", (ev) => {
+    const t = JSON.parse(ev.data);
+    state.trades.unshift(t); state.trades.length = Math.min(state.trades.length, 1000);
+    renderRows(t.signature);
+  });
+  es.onerror = () => { $("live").textContent = "Reconnecting…"; $("dot").style.background = "var(--muted)"; };
+}
+
+renderFilters(); loadFeed(); loadHot(); loadPaper(); loadWallets(); loadStatus(); connect();
+setInterval(loadHot, 10000); setInterval(loadPaper, 10000); setInterval(loadStatus, 15000);
+</script>
+</body>
+</html>
