@@ -7,6 +7,13 @@ import {
 } from "./engine/ltSelect.mjs";
 import { DEFAULTS, BRAND } from "./config.mjs";
 import { StalkHub } from "./engine/stalk.mjs";
+import {
+  Hermes,
+  buildPlan,
+  playHeat,
+  simDeep as simDeepFor,
+  PLAYS,
+} from "./engine/hermes.mjs";
 import { PaperBroker } from "./broker/paperBroker.mjs";
 import { TradeErp } from "./engine/tradeErp.mjs";
 import { Jev, ALL_STRATEGIES } from "./engine/jev.mjs";
@@ -83,6 +90,9 @@ export class Desk {
     this.lt = []; // LT ranking, refreshed every engine pass
     this.fx = []; // trade events for sounds, toasts and the Quantum Node view
     this.fxSeq = 0;
+    // HERMES: launch research agent (plays, free checks, budgeted deep checks, ERP plans)
+    this.hermes = new Hermes({ simulated: feed.kind === "sim" });
+    this.hermesPlans = new Map();
     // PWE Stalk: KOL / whale / insider / smart-money trades (sim traders, or the PWE Stalk server)
     this.stalk = new StalkHub({
       simulated: feed.kind === "sim",
@@ -157,6 +167,7 @@ export class Desk {
       news: this.news,
       scout: (t) => this.scout(t),
     });
+    this.hermesStep(tokens, now);
     this.devMilestones(now);
     this.guardCheck(now);
     const paused = this.guard.on && now < this.guard.until;
@@ -171,6 +182,7 @@ export class Desk {
           sessionStartEquity: this.sessionStartEquity,
           selector: this.pakwone.picks,
           lt: this.lt.slice(0, 10),
+          hermesPlans: this.hermesPlans,
           rugsRecent: (this.rugTimes ?? []).filter((t) => t >= now - 120)
             .length,
           // normal rugs per 2 minutes over the last 15 minutes
@@ -1543,18 +1555,25 @@ export class Desk {
       return null;
     }
     if (pl.kind === "R") {
-      if (px >= pl.tp2) return { reason: "Ribbon TP2 (2.4R)", fraction: 1 };
+      const lb = pl.label ?? "Ribbon";
+      if (px >= pl.tp2)
+        return {
+          reason: pl.label ? `${lb} TP2` : "Ribbon TP2 (2.4R)",
+          fraction: 1,
+        };
       if (!pl.tp1Done && px >= pl.tp1) {
         pl.tp1Done = true;
         pl.stop = Math.max(pl.stop, pos.entryPrice);
         return {
-          reason: "Ribbon TP1 (1R) · half off, stop to break-even",
+          reason: pl.label
+            ? `${lb} TP1 · half off, stop to break-even`
+            : "Ribbon TP1 (1R) · half off, stop to break-even",
           fraction: 0.5,
         };
       }
       if (px <= pl.stop)
         return {
-          reason: pl.tp1Done ? "Ribbon break-even stop" : "Ribbon stop",
+          reason: pl.tp1Done ? `${lb} break-even stop` : `${lb} stop`,
           fraction: 1,
         };
     } else {
@@ -1583,7 +1602,7 @@ export class Desk {
     }
     if (hold >= pl.maxHoldSec)
       return {
-        reason: `${pl.kind === "R" ? "Ribbon" : "Hummingbird"} max hold`,
+        reason: `${pl.kind === "R" ? (pl.label ?? "Ribbon") : "Hummingbird"} max hold`,
         fraction: 1,
       };
     return null;
@@ -1727,7 +1746,13 @@ export class Desk {
   /** Chart data for any coin, plus the Stalk trades on it (chart markers). */
   chartData(tokenId) {
     const base = this.chartBase(tokenId);
-    return base ? { ...base, stalk: this.stalk.markers(tokenId) } : null;
+    return base
+      ? {
+          ...base,
+          stalk: this.stalk.markers(tokenId),
+          hermesPlan: this.hermesPlans.get(tokenId) ?? null,
+        }
+      : null;
   }
 
   /** Chart data for any coin: its recording if it was traded, else its price history. */
@@ -1865,6 +1890,109 @@ export class Desk {
   }
 
   // ---- user actions ---------------------------------------------------------
+
+  // ---- HERMES ------------------------------------------------------------------------
+  hermesStep(tokens, now) {
+    const before = new Set(
+      [...this.hermes.research]
+        .filter(([, r]) => r.status === "done")
+        .map(([id]) => id),
+    );
+    const ltBy = new Map((this.lt ?? []).map((r) => [r.id, r]));
+    const rows = this.hermes.step(
+      tokens,
+      now,
+      (t) => this.scout(t),
+      (t) => ltBy.get(t.id)?.score ?? 0,
+    );
+    const plans = new Map();
+    for (const { tok, risk, fc } of rows) {
+      plans.set(
+        tok.id,
+        buildPlan(tok, now, {
+          research: this.hermes.research.get(tok.id),
+          play: this.hermes.plays.get(tok.id),
+          risk,
+          fc,
+          ltRow: ltBy.get(tok.id),
+          sentiment: this.sentiment,
+          pakwone: this.pakwone,
+          held: this.broker.positions.has(tok.id),
+        }),
+      );
+    }
+    // keep plans for coins you still hold, even after they age out of "new launches"
+    for (const id of this.broker.positions.keys()) {
+      if (plans.has(id) || !tokens.has(id) || !this.hermesPlans.has(id))
+        continue;
+      plans.set(id, { ...this.hermesPlans.get(id), action: "HOLD" });
+    }
+    this.hermesPlans = plans;
+    for (const [id, r] of this.hermes.research) {
+      if (r.status !== "done" || before.has(id)) continue;
+      const pl = plans.get(id);
+      if (!pl) continue;
+      this.say(
+        `Hermes: ${pl.symbol} (${pl.playLabel} play) researched ${r.score}/100${r.source === "sim" ? " (sim)" : ""} → ${pl.action}.`,
+        pl.action === "BUY ZONE" ? "eugenius" : "scout",
+      );
+    }
+  }
+
+  /** Live: one queued Hermes deep check finished (or failed) in PWE Stalk. */
+  hermesResult(tokenId, data, error = null) {
+    if (error) this.hermes.fail(tokenId, this.now(), error);
+    else this.hermes.complete(tokenId, data, this.now(), "stalkchain");
+  }
+
+  /** Research a coin now (one deep check, outside the hourly budget). */
+  hermesResearch({ tokenId }) {
+    const tok = this.feed.tokens.get(tokenId);
+    if (!tok) throw new Error("That coin is not on the desk.");
+    const now = this.now();
+    if (this.hermes.simulated) {
+      this.hermes.complete(tokenId, simDeepFor(tok, now), now, "sim");
+    } else if (this.hermes.source === "stalkchain") {
+      if (!this.hermes.queue.includes(tokenId))
+        this.hermes.queue.unshift(tokenId);
+      this.hermes.research.set(tokenId, {
+        t: now,
+        status: "pending",
+        source: "stalkchain",
+      });
+    } else
+      throw new Error(
+        "Deep checks need PWE Stalk (start the platform with --stalk on).",
+      );
+    return true;
+  }
+
+  hermesBudget({ perHour }) {
+    const n = Math.round(Number(perHour));
+    if (!Number.isFinite(n)) throw new Error("perHour must be a number.");
+    this.hermes.budgetPerHour = Math.max(0, Math.min(120, n));
+    this.say(
+      `Hermes deep checks: up to ${this.hermes.budgetPerHour} an hour.`,
+      "eugenius",
+    );
+    return this.hermes.budgetPerHour;
+  }
+
+  hermesView(now) {
+    const order = { "BUY ZONE": 0, HOLD: 1, WAIT: 2, AVOID: 3 };
+    return {
+      source: this.hermes.source,
+      simulated: this.hermes.simulated,
+      budgetPerHour: this.hermes.budgetPerHour,
+      budgetLeft: this.hermes.budgetLeft(now),
+      queued: this.hermes.queue.length,
+      heat: playHeat(this.feed.tokens, now, this.hermes.plays),
+      plays: PLAYS,
+      board: [...this.hermesPlans.values()]
+        .sort((a, b) => order[a.action] - order[b.action] || b.score - a.score)
+        .slice(0, 60),
+    };
+  }
 
   // ---- PWE Stalk -------------------------------------------------------------------
   /** Trades from the PWE Stalk server (live). */
@@ -2170,6 +2298,8 @@ export class Desk {
       autoPnl: this.autoPnlView(),
       lt: this.ltView(),
       stalk: this.stalk.view(now, { held: new Set(b.positions.keys()) }),
+      hermes: this.hermesView(now),
+      macroInfo: this.feed.macroInfo?.() ?? null,
       checks: this.checksView(),
       focus: Boolean(this.jev.only?.has("npfast")),
       active: {

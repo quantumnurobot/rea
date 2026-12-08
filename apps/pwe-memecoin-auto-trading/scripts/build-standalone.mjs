@@ -25,6 +25,7 @@ const MODULES = [
   "src/engine/activeDetector.mjs",
   "src/engine/newPairsFast.mjs",
   "src/engine/stalk.mjs",
+  "src/engine/hermes.mjs",
   "src/engine/jev.mjs",
   "src/desk.mjs",
   "src/sim/simLab.mjs",
@@ -74,6 +75,8 @@ const actions = {
   devSell: (a) => desk.devSell(a.tokenId, a.fraction ?? 1),
   stalkFollow: (a) => desk.stalkFollow(a),
   stalkLt: (a) => desk.stalkLt(a),
+  hermesResearch: (a) => desk.hermesResearch(a),
+  hermesBudget: (a) => desk.hermesBudget(a),
   pause: () => (paused = !paused),
   speed: () => (speed = speed >= 16 ? 1 : speed * 2),
 };

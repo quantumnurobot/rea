@@ -119,6 +119,33 @@ STRATEGIES.push(
     },
   },
   {
+    // Buys only an ERP plan marked BUY ZONE (Hermes research + JEV + Eugenius +
+    // PAKWONE agree) while the price sits inside the plan's entry zone.
+    id: "hermes",
+    name: "Hermes Launch Plays",
+    signal(tok, ctx) {
+      const pl = ctx.hermesPlans?.get(tok.id);
+      if (!pl || pl.action !== "BUY ZONE") return null;
+      const px = tok.priceUsd;
+      if (px < pl.zone[0] || px > pl.zone[1]) return null;
+      return {
+        score: 50 + pl.score / 3,
+        why: `${pl.playLabel} play · Hermes ${pl.research?.score ?? "–"}/100 · ${pl.votes
+          .filter((v) => v.vote === "BUY")
+          .map((v) => v.agent)
+          .join(" + ")} say buy`,
+        plan: {
+          kind: "R",
+          label: "Hermes",
+          stopPct: pl.stopPct,
+          tp1Pct: pl.tp1Pct,
+          tp2Pct: pl.tp2Pct,
+          maxHoldSec: 1800,
+        },
+      };
+    },
+  },
+  {
     id: "pakwone",
     name: "PAKWONE Only",
     signal: (tok, ctx) => pakwoneOnlySignal(tok, ctx.now),
@@ -192,6 +219,7 @@ export class Jev {
     rugsBaseline = 0,
     narrativeRank = () => 0,
     lt = [],
+    hermesPlans = new Map(),
   }) {
     const a = this.cfg;
     if (!a.enabled) return [];
@@ -217,6 +245,7 @@ export class Jev {
       erp,
       selector: new Map(selector.map((p) => [p.id, p])),
       lt: new Map(lt.map((r) => [r.id, r])),
+      hermesPlans,
       scout,
       activeParams: this.activeParams,
       narrativeRank,

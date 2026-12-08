@@ -166,6 +166,49 @@ http://127.0.0.1:8787. For real StalkChain trades in the Stalk tab, also start P
 (`apps\pwe-stalk\start-windows.cmd`, on the `feat/pwe-stalk` branch) with your key.
 Keep both windows open. Paper trading only.
 
+## Launches (tab) · HERMES launch research and ERP plans
+
+**Hermes** is the platform's research agent. For every coin under 30 minutes old it:
+
+1. **Reads the play** (hover a play for the reason):
+
+   | Play          | Means                                                                                                                         |
+   | ------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+   | Vamp          | spins off a coin that is already running: same root ticker with a twist (BABY-, -INU, -2, CTO…), launched after a bigger coin |
+   | Tweet         | launched off a viral post: links to an X/Twitter post or is named after a tweet                                               |
+   | Tech          | claims a product: AI, agent, bot, protocol, app, tool                                                                         |
+   | TikTok / meme | viral video, sound, trend or internet-culture meme                                                                            |
+
+   The chips at the top show how each play is doing (coins, how many are up, average 5-minute move).
+
+2. **Free checks** (no credits): age 20 s–30 min, not rugged, risk grade LOW/MED, liquidity ≥ $3K and
+   ≥ 8% of market cap, buyers ≥ sellers, top 10 ≤ 45%, dev ≤ 10%, bundles ≤ 25%.
+3. **Deep check** for coins that pass and score ≥ 55 on JEV's LT ranking, best first, within a budget
+   (default **10 an hour**, − / + on the tab). Live: StalkChain through PWE Stalk (mint and freeze
+   authority, LP burn, concentration, bundles, snipers, organic volume, smart-money holders, KOL
+   selling). Simulator: a simulated check, labelled "(simulated)". **Deep check now** on a plan card
+   runs one outside the budget.
+4. **ERP plan per coin.** Hermes (research score), JEV (LT score, no chasing), Eugenius (meme mood,
+   narrative rank) and PAKWONE (coin door, market regime from forex, indices and crypto) each vote
+   BUY / WAIT / AVOID. **BUY ZONE** = Hermes BUY, 3+ BUY votes and no AVOID. Levels come from the
+   coin's ATR on 5-second bars: entry zone, stop (capped at −25%), TP1 = 2R (sell half, stop to
+   break-even), TP2 = 4R (sell the rest), 30 min max hold.
+
+**Hermes Launch Plays** (JEV strategy) buys only a BUY ZONE plan while the price is inside its entry
+zone; the ERP manages it with the plan's stop and targets. Plan cards also show on the **Trade ERP**
+tab, and the chart's **🧭 Plan** switch draws the buy zone, stop and targets. Hotkeys: **L** opens
+Launches, **P** shows the plan card for the coin on the chart. Paper trading only; not financial advice.
+
+## Live market data for PAKWONE Code
+
+In live mode the PAKWONE market doors use real data (informational, not a forex or index trade signal):
+
+- **BTC, SOL:** Coinbase public prices, every 30 s.
+- **US dollar (UUP ETF), EUR/USD, S&P 500 (SPY), Nasdaq 100 (QQQ):** Alpha Vantage with your own free
+  key in `ALPHAVANTAGE_KEY` (the Windows starter asks once and saves it in `%USERPROFILE%\.pwe`). The
+  free tier allows 25 calls a day, so these refresh every 4 hours (24 calls a day), 13 s apart, and show
+  the day change against the previous close. Limit or key errors show on the PAKWONE tab.
+
 ## Research (tab) and hotkeys
 
 Look up any coin, trader or wallet with StalkChain. Press **?** anywhere for the hotkey card.

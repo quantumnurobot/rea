@@ -15,6 +15,7 @@ export function startWeb(
     intervalMs = 1000,
     stalkUrl = null,
     stalkEveryMs = 10_000,
+    hermesEveryMs = 3_000,
   } = {},
 ) {
   const clients = new Set();
@@ -38,6 +39,7 @@ export function startWeb(
   // PWE Stalk: read the PWE Stalk server's feed. The StalkChain key stays in that
   // server; this app and the page never see it.
   let stalkTimer = null;
+  let hermesTimer = null;
   if (stalkUrl) {
     desk.stalk.source = {
       kind: "pwe-stalk",
@@ -57,11 +59,37 @@ export function startWeb(
     };
     pull();
     stalkTimer = setInterval(pull, stalkEveryMs);
+    // Hermes deep checks: one coin at a time through PWE Stalk's research endpoint
+    if (!desk.hermes.simulated) {
+      desk.hermes.source = "stalkchain";
+      let busy = false;
+      hermesTimer = setInterval(async () => {
+        if (busy) return;
+        const id = desk.hermes.nextLive();
+        if (!id) return;
+        busy = true;
+        try {
+          const r = await fetch(
+            `${String(stalkUrl).replace(/\/$/, "")}/api/research/coin?mint=${encodeURIComponent(id)}`,
+            { signal: AbortSignal.timeout(120_000) },
+          );
+          const data = await r.json().catch(() => ({}));
+          if (r.ok) desk.hermesResult(id, data);
+          else desk.hermesResult(id, null, data.error ?? `HTTP ${r.status}`);
+        } catch (e) {
+          desk.hermesResult(id, null, e.message ?? String(e));
+        } finally {
+          busy = false;
+        }
+      }, hermesEveryMs);
+    }
   }
 
   const actions = {
     stalkFollow: (a) => desk.stalkFollow(a),
     stalkLt: (a) => desk.stalkLt(a),
+    hermesResearch: (a) => desk.hermesResearch(a),
+    hermesBudget: (a) => desk.hermesBudget(a),
     buy: (a) => desk.quickBuy(a.tokenId, a.preset),
     sell: (a) => desk.sell(a.tokenId, a.fraction ?? 1),
     limit: (a) => desk.limitBuy(a.tokenId, a),
@@ -211,6 +239,7 @@ export function startWeb(
       new Promise((r) => {
         clearInterval(timer);
         if (stalkTimer) clearInterval(stalkTimer);
+        if (hermesTimer) clearInterval(hermesTimer);
         for (const c of clients) c.end();
         server.close(r);
       }),

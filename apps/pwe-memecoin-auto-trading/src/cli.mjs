@@ -4,6 +4,7 @@ import { parseArgs } from "node:util";
 import { Desk } from "./desk.mjs";
 import { SimFeed } from "./market/simFeed.mjs";
 import { DexScreenerFeed } from "./market/dexScreenerFeed.mjs";
+import { LiveMacro } from "./market/liveMacro.mjs";
 import { runTui } from "./tui.mjs";
 import { startWeb } from "./web/server.mjs";
 import { BRAND } from "./config.mjs";
@@ -20,6 +21,8 @@ Options:
   --live        read-only DexScreener feed (Solana) instead of the simulator
   --sol-usd X   SOL price in USD for paper sizing (default 150)
   --balance X   starting paper SOL (default 10)
+  ALPHAVANTAGE_KEY (environment): live mode reads the US dollar, EUR/USD, S&P 500 and
+                Nasdaq for the PAKWONE doors from Alpha Vantage (free key; 24 calls a day)
   --stalk URL   web only: read KOL/whale trades from the PWE Stalk server
                 (apps/pwe-stalk); "on" means http://127.0.0.1:8788. Without it,
                 the simulator uses simulated Stalk traders.
@@ -58,6 +61,15 @@ const live = values.live && cmd !== "sim";
 const feed = live
   ? new DexScreenerFeed()
   : new SimFeed({ seed: Number(values.seed) });
+if (live) {
+  // PAKWONE doors: BTC/SOL from Coinbase; dollar, EUR/USD and indices from Alpha Vantage
+  // when ALPHAVANTAGE_KEY is set (the key stays on this computer).
+  const macro = new LiveMacro({
+    avKey: process.env.ALPHAVANTAGE_KEY ?? "",
+  }).start();
+  feed.macroSnapshot = () => macro.snapshot();
+  feed.macroInfo = () => macro.info();
+}
 const desk = new Desk({ feed, config });
 
 let speed = Math.max(1, Number(values.speed));

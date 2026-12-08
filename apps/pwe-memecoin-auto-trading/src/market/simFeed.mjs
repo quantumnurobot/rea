@@ -86,6 +86,8 @@ export class SimFeed {
     this.newsEverySec = 35;
     // trench checks: dev wallets with a history, funders, launchpads (own random stream)
     this.cr = rng(seed * 23 + 7);
+    // Hermes plays (vamp / tweet / tech / TikTok): own random stream, so nothing else changes
+    this.pr = rng(seed * 29 + 13);
     this.devs = makeDevPool(this.cr);
     this.symCount = {};
     this.heat = Object.fromEntries(
@@ -135,6 +137,7 @@ export class SimFeed {
       },
     });
     recordPrice(tok, this.t);
+    tok.origin = this.playOrigin(tok);
     this.tokens.set(id, tok);
     const h = {
       fate,
@@ -494,6 +497,30 @@ export class SimFeed {
       ev.push({ type: "dead", tokenId: tok.id, symbol: tok.symbol, t: this.t });
     }
     return ev;
+  }
+
+  /** Simulated launch "play" for Hermes: vamp, tweet, tech, TikTok / meme or other. */
+  playOrigin(tok) {
+    const r = this.pr;
+    const x = r.next();
+    if (x < 0.25) {
+      const big = [...this.tokens.values()]
+        .filter((t) => !t.rugged && t.stage !== "dead")
+        .sort((a, b) => b.mcapUsd - a.mcapUsd)[0];
+      if (big)
+        return {
+          play: "vamp",
+          why: `simulated vamp of ${big.symbol}`,
+          ref: big.id,
+        };
+    }
+    if (x < 0.45)
+      return { play: "tweet", why: "simulated: launched off a viral post" };
+    if (x < 0.65)
+      return { play: "tech", why: "simulated: claims an AI / tech product" };
+    if (x < 0.9)
+      return { play: "tiktok", why: "simulated: viral video / meme trend" };
+    return { play: "other", why: "simulated: no clear play" };
   }
 
   macroSnapshot() {

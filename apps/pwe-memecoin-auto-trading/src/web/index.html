@@ -463,6 +463,9 @@
       body[data-tab="simlab"] main > section:not([data-tabs~="simlab"]),
       body[data-tab="checks"] main > section:not([data-tabs~="checks"]),
       body[data-tab="dev"] main > section:not([data-tabs~="dev"]),
+      body[data-tab="stalk"] main > section:not([data-tabs~="stalk"]),
+      body[data-tab="research"] main > section:not([data-tabs~="research"]),
+      body[data-tab="launches"] main > section:not([data-tabs~="launches"]),
       body[data-tab="folder"] main > section:not([data-tabs~="folder"]),
       body[data-tab="accounts"] main > section:not([data-tabs~="accounts"]) {
         display: none;
@@ -1597,6 +1600,98 @@
         padding: 6px 10px 10px;
         font-size: 12px;
       }
+      .hm-heat {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 8px 10px;
+      }
+      .hm-chip {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 6px 10px;
+        font-size: 12px;
+      }
+      .hm-chip b {
+        font-size: 13px;
+      }
+      .hm-act {
+        font-weight: 700;
+        padding: 1px 6px;
+        border-radius: 4px;
+        font-size: 11px;
+        white-space: nowrap;
+      }
+      .hm-act.buy {
+        background: rgba(47, 210, 122, 0.18);
+        color: #2fd27a;
+      }
+      .hm-act.hold {
+        background: rgba(69, 200, 255, 0.18);
+        color: #45c8ff;
+      }
+      .hm-act.wait {
+        background: rgba(255, 211, 77, 0.15);
+        color: #ffd34d;
+      }
+      .hm-act.avoid {
+        background: rgba(255, 90, 95, 0.15);
+        color: #ff5a5f;
+      }
+      .hm-v {
+        display: inline-block;
+        min-width: 16px;
+        text-align: center;
+        border-radius: 3px;
+        font-size: 11px;
+        font-weight: 700;
+        margin-right: 2px;
+      }
+      .hm-v.BUY {
+        background: rgba(47, 210, 122, 0.25);
+        color: #2fd27a;
+      }
+      .hm-v.WAIT {
+        background: rgba(255, 211, 77, 0.18);
+        color: #ffd34d;
+      }
+      .hm-v.AVOID {
+        background: rgba(255, 90, 95, 0.2);
+        color: #ff5a5f;
+      }
+      .hm-card {
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 12px;
+        font-size: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .hm-card h3 {
+        margin: 0;
+        font-size: 15px;
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        align-items: center;
+      }
+      .hm-lv {
+        display: grid;
+        grid-template-columns: max-content 1fr max-content;
+        gap: 2px 10px;
+      }
+      .hm-plans {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+        padding: 10px;
+      }
+      @media (max-width: 1100px) {
+        .hm-plans {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
       .rs-grid {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1853,6 +1948,7 @@
           <span>PAKWONE CODE · WHERE MEMECOINS STAND</span
           ><span id="p-regime"></span>
         </h2>
+        <div class="stk-note" id="p-macro"></div>
         <div class="pgrid">
           <div>
             <div class="esub">
@@ -1963,6 +2059,67 @@
             <tbody id="a-journal"></tbody>
           </table>
         </div>
+      </section>
+      <section class="full" data-tabs="launches" id="launches-sec">
+        <h2>
+          <span
+            >LAUNCHES · HERMES RESEARCHES NEW MEMECOINS · VAMP, TWEET, TECH,
+            TIKTOK PLAYS</span
+          ><span id="hm-src" class="stk-src"></span>
+        </h2>
+        <div class="hm-heat" id="hm-heat"></div>
+        <div class="pgrid">
+          <div>
+            <div class="esub">
+              NEW LAUNCHES (UNDER 30 MIN) · RANKED BY ERP PLAN
+              <span id="hm-budget"></span>
+            </div>
+            <div class="apnl-scroll">
+              <table class="apnl">
+                <thead>
+                  <tr>
+                    <th>Age</th>
+                    <th>Coin</th>
+                    <th>Play</th>
+                    <th>Free checks</th>
+                    <th>Hermes</th>
+                    <th title="Hermes, JEV, Eugenius, PAKWONE">
+                      Votes H J E P
+                    </th>
+                    <th>ERP plan</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="hm-rows"></tbody>
+              </table>
+            </div>
+          </div>
+          <div>
+            <div class="esub">ERP PLAN CARD</div>
+            <div id="hm-card" style="padding: 10px"></div>
+            <div class="stk-note">
+              How it works: Hermes reads each new launch's play and runs free
+              checks. Coins that pass and rank well on JEV's LT score get a deep
+              check (StalkChain in live mode, simulated in the simulator),
+              within the hourly budget. Hermes, JEV, Eugenius and PAKWONE each
+              vote; 3 BUY votes including Hermes and no AVOID make a BUY ZONE.
+              JEV's "Hermes Launch Plays" strategy buys only inside the entry
+              zone, and the ERP manages the stop and targets. Paper trading
+              only; not financial advice.
+            </div>
+          </div>
+        </div>
+      </section>
+      <section class="full" data-tabs="erp" id="erp-plans-sec">
+        <h2>
+          <span
+            >ERP PLANS · WHEN TO BUY AND SELL EACH NEW LAUNCH (HERMES · JEV ·
+            EUGENIUS · PAKWONE)</span
+          ><span class="k-scout"
+            >Press <kbd>L</kbd> for the Launches board</span
+          >
+        </h2>
+        <div class="hm-plans" id="erp-plans"></div>
       </section>
       <section class="full" data-tabs="research" id="research-sec">
         <h2>
@@ -2466,6 +2623,14 @@
               <option value="mine">My manual trades</option>
               <option value="stalk">🕵 Latest KOL / whale buy (Stalk)</option>
             </select>
+            <button
+              id="c-plan"
+              type="button"
+              class="on"
+              title="Show the ERP plan for this coin: buy zone, stop and targets"
+            >
+              🧭 Plan
+            </button>
             <button
               id="c-stk"
               type="button"
@@ -2988,6 +3153,7 @@
         fit: true,
         levels: true,
         stalk: true,
+        plan: true,
       };
       try {
         Object.assign(
@@ -3012,7 +3178,14 @@
         $("c-fit").className = cops.fit ? "on" : "";
         $("c-lv").className = cops.levels ? "on" : "";
         $("c-stk").className = cops.stalk ? "on" : "";
+        $("c-plan").className = cops.plan ? "on" : "";
       }
+      $("c-plan").onclick = () => {
+        cops.plan = !cops.plan;
+        saveCops();
+        copsRender();
+        paintChart();
+      };
       $("c-stk").onclick = () => {
         cops.stalk = !cops.stalk;
         saveCops();
@@ -3526,6 +3699,73 @@
           g.fillStyle = buy ? "#45c8ff" : f.pnlSol >= 0 ? "#2fd27a" : "#ff5a5f";
           g.fillText(label, lx, ly);
           g.font = fnt();
+        }
+        // ERP plan (Hermes): buy zone, stop and targets for coins without an open position
+        const hp =
+          (lastSnap?.hermes?.board ?? []).find((p) => p.tokenId === cs.sel) ??
+          rec.hermesPlan;
+        if (cops.plan && hp && !rec.plan) {
+          const xr2 = x(cds.length - 1) + cw;
+          const xz = x(Math.max(0, cds.length - 20));
+          const band = (lo, hi, col) => {
+            const y0 = y(hi),
+              y1 = y(lo);
+            if (y1 < top || y0 > top + priceH) return;
+            g.fillStyle = col;
+            g.fillRect(
+              xz,
+              Math.max(top, y0),
+              xr2 - xz,
+              Math.min(top + priceH, y1) - Math.max(top, y0),
+            );
+          };
+          const hl = (price, col, text, dash) => {
+            const py = y(price);
+            if (py < top - 1 || py > top + priceH + 1) return;
+            g.strokeStyle = col;
+            g.setLineDash(dash);
+            g.beginPath();
+            g.moveTo(xz, py);
+            g.lineTo(xr2, py);
+            g.stroke();
+            g.setLineDash([]);
+            g.font = fnt(true);
+            const tw = g.measureText(text).width;
+            g.fillStyle = "rgba(11,13,16,0.85)";
+            g.fillRect(xz + 4, py - 9, tw + 8, 16);
+            g.fillStyle = col;
+            g.textBaseline = "middle";
+            g.fillText(text, xz + 8, py);
+          };
+          const buyCol =
+            hp.action === "BUY ZONE"
+              ? "rgba(47,210,122,0.16)"
+              : "rgba(255,211,77,0.10)";
+          band(hp.zone[0], hp.zone[1], buyCol);
+          hl(
+            hp.zone[1],
+            hp.action === "BUY ZONE" ? "#2fd27a" : "#ffd34d",
+            `${hp.action === "BUY ZONE" ? "BUY ZONE" : `${hp.action} · entry zone`} ${pfmt(hp.zone[0])}–${pfmt(hp.zone[1])}`,
+            [2, 3],
+          );
+          hl(
+            hp.stop,
+            "#ff5a5f",
+            `PLAN STOP ${pfmt(hp.stop)} (${hp.stopPct.toFixed(0)}%)`,
+            [6, 4],
+          );
+          hl(
+            hp.tp1,
+            "#2fd27a",
+            `TP1 sell half ${pfmt(hp.tp1)} (+${hp.tp1Pct.toFixed(0)}%)`,
+            [6, 4],
+          );
+          hl(
+            hp.tp2,
+            "#2fd27a",
+            `TP2 ${pfmt(hp.tp2)} (+${hp.tp2Pct.toFixed(0)}%)`,
+            [8, 4],
+          );
         }
         // Stalk markers: KOL / whale / insider / smart-money trades on this coin
         if (cops.stalk && rec.stalk?.length) {
@@ -5114,6 +5354,7 @@
       const TABS = [
         ["terminal", "Terminal"],
         ["live-chart", "Live Chart"],
+        ["launches", "Launches"],
         ["stalk", "Stalk"],
         ["research", "Research"],
         ["lt", "LT · JEV Select"],
@@ -5204,6 +5445,13 @@
       function pakwoneUpdate(s) {
         const pk = s.pakwone;
         if (!pk) return;
+        const mi = s.macroInfo;
+        setHtml(
+          $("p-macro"),
+          !mi
+            ? "Markets: simulated (the simulator moves the dollar, forex, indices and crypto together)."
+            : `Markets (informational): BTC and SOL from ${esc(mi.crypto.source)}${mi.crypto.error ? ` <span class="neg">${esc(mi.crypto.error)}</span>` : mi.crypto.asOf ? ` · ${clockAbs(mi.crypto.asOf)}` : ""} · dollar (${esc(mi.proxies.DXY)}), EUR/USD, S&amp;P 500 (${esc(mi.proxies.SPX)}), Nasdaq (${esc(mi.proxies.NDX)}) from ${esc(mi.av.source)}, day change${mi.av.asOf ? ` · updated ${clockAbs(mi.av.asOf)}` : ""} · ${mi.av.callsToday}/${mi.av.limitPerDay} calls today${mi.av.error ? ` · <span class="neg">${esc(mi.av.error)}</span>` : ""}. Not a forex or index trade signal.`,
+        );
         $("p-regime").innerHTML =
           `<span class="tag ${pk.regime === "RISK-ON" ? "pos" : pk.regime === "RISK-OFF" ? "neg" : "k-scout"}">${pk.regime}</span> memes vs USD door <b class="${doorCls(pk.memeVsUsd.slice(0, 2))}">${esc(pk.memeVsUsd)}</b> · meme index ${p2(pk.meme.ch60)} 1m, ${p2(pk.meme.ch300)} 5m${s.feed === "sim" ? ' · <span class="k-scout">simulated markets</span>' : ""}`;
         setHtml(
@@ -6871,6 +7119,107 @@
             '<tr><td colspan="9" class="k-scout">Turn AUTO on to start trading signals on paper</td></tr>',
         );
       }
+      // ---- Launches (Hermes) + ERP plan cards ------------------------------------------
+      const hm = { sel: null };
+      const clockAbs = (sec) =>
+        new Date(sec * 1000).toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+      const ACT_CLS = {
+        "BUY ZONE": "buy",
+        HOLD: "hold",
+        WAIT: "wait",
+        AVOID: "avoid",
+      };
+      function planCard(p) {
+        if (!p)
+          return '<div class="k-scout">No plan yet. New launches show up here within seconds.</div>';
+        const r = p.research;
+        const lv = (name, price, pct, cls = "") =>
+          `<div>${name}</div><div class="${cls}">${pfmt(price)}</div><div class="k-scout">${pct == null ? "" : `${pct >= 0 ? "+" : ""}${pct.toFixed(1)}%`}</div>`;
+        return `<div class="hm-card">
+          <h3><span>${esc(p.symbol)} <span class="k-scout">${esc(p.playLabel)} play · ${age(p.ageSec)} old · risk ${esc(p.grade)}</span></span><span class="hm-act ${ACT_CLS[p.action]}">${esc(p.action)}</span></h3>
+          <div class="k-scout">${esc(p.playWhy)}</div>
+          <div><b>Plan score ${p.score}/100</b> · tally ${p.tally >= 0 ? "+" : ""}${p.tally} of 4</div>
+          <div class="esub" style="padding:4px 0 0">VOTES</div>
+          ${p.votes.map((v) => `<div><span class="hm-v ${v.vote}">${v.vote}</span> <b>${esc(v.agent)}</b> <span class="k-scout">${esc(v.why)}</span></div>`).join("")}
+          <div class="esub" style="padding:4px 0 0">LEVELS (ATR, 5-second bars)</div>
+          <div class="hm-lv">
+            ${lv("Entry zone low", p.zone[0], (p.zone[0] / p.price - 1) * 100)}
+            ${lv("Entry zone high", p.zone[1], (p.zone[1] / p.price - 1) * 100)}
+            ${lv("Stop", p.stop, p.stopPct, "neg")}
+            ${lv("TP1 (sell half)", p.tp1, p.tp1Pct, "pos")}
+            ${lv("TP2 (sell rest)", p.tp2, p.tp2Pct, "pos")}
+          </div>
+          <div class="k-scout">${esc(p.exits)}</div>
+          <div class="esub" style="padding:4px 0 0">FREE CHECKS ${p.freePass ? '<span class="pos">PASS</span>' : '<span class="neg">FAIL</span>'}</div>
+          <div>${p.free.map((c) => `<span class="${c.ok ? "pos" : "neg"}">${c.ok ? "✓" : "✗"}</span> ${esc(c.name)} <span class="k-scout">${esc(c.detail)}</span>`).join("<br>")}</div>
+          <div class="esub" style="padding:4px 0 0">HERMES DEEP CHECK</div>
+          <div>${!r ? (p.freePass ? "Not yet: waiting for budget or a higher LT score." : "Skipped: failed free checks.") : r.status === "pending" ? "Running…" : r.status === "error" ? `<span class="neg">${esc(r.error)}</span>` : `${r.score}/100 ${r.source === "sim" ? '<span class="k-scout">(simulated)</span>' : '<span class="k-scout">(StalkChain)</span>'}<br>${r.why.map(esc).join("<br>") || "nothing flagged"}`}</div>
+          <div class="rs-btns">${btn("Chart", { type: "chart", tokenId: p.tokenId })} ${!r || r.status === "error" ? btn("Deep check now", { type: "hermesResearch", tokenId: p.tokenId }) : ""} ${btn("→ LT", { type: "stalkLt", tokenId: p.tokenId, why: `Hermes ${p.action}` })} ${btn("🔎 Research", { type: "research", who: "", mint: p.tokenId })}</div>
+          <div class="k-scout">${p.simulated ? "Simulated coin and data. " : ""}Paper trading only. Not financial advice.</div>
+        </div>`;
+      }
+      $("hm-rows").addEventListener("click", (e) => {
+        const tr = e.target.closest("tr[data-id]");
+        if (!tr || e.target.closest("button")) return;
+        hm.sel = tr.dataset.id;
+        if (lastSnap) launchesUpdate(lastSnap);
+      });
+      function launchesUpdate(s) {
+        const h = s.hermes;
+        if (!h) return;
+        const srcTxt =
+          h.source === "sim"
+            ? "<b>SIMULATED</b> deep checks (simulator coins)"
+            : h.source === "stalkchain"
+              ? `<b>LIVE</b> · deep checks on StalkChain via PWE Stalk${h.queued ? ` · ${h.queued} queued` : ""}`
+              : "<b>DEEP CHECKS OFF</b> · start with --stalk on and PWE Stalk";
+        setHtml($("hm-src"), srcTxt);
+        $("hm-src").className =
+          "stk-src " + (h.source === "off" ? "bad" : "ok");
+        setHtml(
+          $("hm-heat"),
+          h.heat
+            .map(
+              (x) =>
+                `<div class="hm-chip" title="${esc(h.plays[x.play]?.desc ?? "")}"><b>${esc(x.label)}</b> ${x.coins} coin${x.coins === 1 ? "" : "s"} · ${x.up} up · avg <span class="${x.avg5m >= 0 ? "pos" : "neg"}">${x.avg5m >= 0 ? "+" : ""}${x.avg5m}%</span> 5m</div>`,
+            )
+            .join(""),
+        );
+        setHtml(
+          $("hm-budget"),
+          ` · deep checks ${h.budgetLeft}/${h.budgetPerHour} left this hour ${btn("−", { type: "hermesBudget", perHour: Math.max(0, h.budgetPerHour - 5) })} ${btn("+", { type: "hermesBudget", perHour: h.budgetPerHour + 5 })}`,
+        );
+        if (!hm.sel || !h.board.some((p) => p.tokenId === hm.sel))
+          hm.sel = h.board[0]?.tokenId ?? null;
+        setHtml(
+          $("hm-rows"),
+          h.board
+            .map((p) => {
+              const r = p.research;
+              const fails = p.free.filter((c) => !c.ok);
+              return `<tr data-id="${esc(p.tokenId)}" class="${p.tokenId === hm.sel ? "sel" : ""}" style="cursor:pointer"><td>${age(p.ageSec)}</td><td><b>${esc(p.symbol)}</b> <span class="k-scout">${esc(p.grade)}</span></td><td title="${esc(p.playWhy)}">${esc(p.playLabel)}</td><td>${p.freePass ? '<span class="pos">✓ pass</span>' : `<span class="neg" title="${esc(fails.map((c) => c.name).join(", "))}">✗ ${fails.length}</span>`}</td><td>${!r ? '<span class="k-scout">—</span>' : r.status === "pending" ? "…" : r.status === "error" ? '<span class="neg">error</span>' : `<b>${r.score}</b>`}</td><td>${p.votes.map((v) => `<span class="hm-v ${v.vote}" title="${esc(v.agent)}: ${esc(v.why)}">${v.vote[0]}</span>`).join("")}</td><td><span class="hm-act ${ACT_CLS[p.action]}">${esc(p.action)}</span></td><td>${btn("Chart", { type: "chart", tokenId: p.tokenId })}</td></tr>`;
+            })
+            .join("") ||
+            '<tr><td colspan="8" class="k-scout">No new launches yet</td></tr>',
+        );
+        setHtml(
+          $("hm-card"),
+          planCard(h.board.find((p) => p.tokenId === hm.sel)),
+        );
+        setHtml(
+          $("erp-plans"),
+          h.board
+            .filter((p) => p.action !== "AVOID")
+            .slice(0, 6)
+            .map(planCard)
+            .join("") ||
+            '<div class="k-scout" style="padding:10px">No plans yet.</div>',
+        );
+      }
+
       // ---- Research tab + hotkeys ---------------------------------------------------------
       const SOL_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
       const rsState = { running: 0 };
@@ -7018,7 +7367,8 @@
         if (b) runResearch(b.dataset.rs);
       });
       const KEYS_HTML = `<div role="dialog" aria-label="Hotkeys"><b>PWE hotkeys</b> <span class="k-scout">(not while typing in a box · Esc closes)</span><br>
-        <kbd>?</kbd> show / hide this card &nbsp; <kbd>R</kbd> open Research &nbsp; <kbd>S</kbd> open Stalk<br>
+        <kbd>?</kbd> show / hide this card &nbsp; <kbd>R</kbd> open Research &nbsp; <kbd>S</kbd> open Stalk &nbsp; <kbd>L</kbd> open Launches<br>
+        <b>Plan</b>: <kbd>P</kbd> the ERP plan card for the coin on the chart (buy zone, stop, targets, each agent's vote)<br>
         <b>Coin</b> (the coin on the chart, or the Coin box): <kbd>C</kbd> coin check: safety, smart-money holders, KOLs selling · <kbd>G</kbd> hidden groups / cabals<br>
         <b>Trader</b> (the trader you pressed 🔎 on, or the Trader box): <kbd>T</kbd> who &amp; every wallet they own · <kbd>E</kbd> track record<br>
         <b>Wallet</b> (the Wallet box): <kbd>O</kbd> who owns it · <kbd>D</kbd> skilled or lucky, linked and copy wallets · <kbd>F</kbd> who funded it<br>
@@ -7060,6 +7410,13 @@
         const lk = k.toLowerCase();
         if (lk === "r") return void (location.hash = "#research");
         if (lk === "s") return void (location.hash = "#stalk");
+        if (lk === "l") return void (location.hash = "#launches");
+        if (lk === "p") {
+          if (cs.sel) hm.sel = cs.sel;
+          location.hash = "#launches";
+          if (lastSnap) launchesUpdate(lastSnap);
+          return;
+        }
         if (map[lk]) {
           e.preventDefault();
           if ((lk === "c" || lk === "g") && chartMint())
@@ -7154,6 +7511,7 @@
         );
       }
       function draw(s) {
+        launchesUpdate(s);
         stalkUpdate(s);
         devUpdate(s);
         labUpdate(s);

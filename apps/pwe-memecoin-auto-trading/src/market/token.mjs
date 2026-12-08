@@ -28,6 +28,9 @@ export function makeToken(fields) {
     rugged: fields.rugged ?? false,
     socials: fields.socials ?? { x: false, telegram: false, website: false },
     url: fields.url ?? null,
+    links: fields.links ?? [], // social / website links (live), for Hermes play reading
+    description: fields.description ?? "",
+    origin: fields.origin ?? null, // simulator: the launch's play
     smartBuys: [], // [{t, wallet, usd}]
     history: [], // [{t, price}]
     flow: [], // [{t, buys, sells, vol}] per-second buckets (sim)

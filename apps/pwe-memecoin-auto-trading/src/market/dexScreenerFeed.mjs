@@ -24,6 +24,10 @@ export function pairToFields(pair, nowSec) {
     if (k === "telegram") socials.telegram = true;
   }
   if ((pair.info?.websites ?? []).length) socials.website = true;
+  const links = [
+    ...(pair.info?.socials ?? []).map((s) => s.url),
+    ...(pair.info?.websites ?? []).map((w) => w.url),
+  ].filter(Boolean);
   return {
     id: pair.baseToken?.address,
     symbol: String(pair.baseToken?.symbol ?? "?").slice(0, 10),
@@ -40,6 +44,8 @@ export function pairToFields(pair, nowSec) {
     buys5m: Number(pair.txns?.m5?.buys ?? 0),
     sells5m: Number(pair.txns?.m5?.sells ?? 0),
     socials,
+    links,
+    description: pair.info?.description ?? "",
     url: pair.url ?? null,
   };
 }
