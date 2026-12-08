@@ -115,6 +115,37 @@ export function startWeb(
         const q = new URL(req.url, "http://x").searchParams.get("q") ?? "";
         res.writeHead(200, { "content-type": "application/json" });
         res.end(JSON.stringify(await desk.search(q.slice(0, 60))));
+      } else if (req.method === "GET" && req.url.startsWith("/api/research/")) {
+        // Research lookups run in PWE Stalk, which holds the StalkChain key.
+        if (!stalkUrl) {
+          res.writeHead(503, { "content-type": "application/json" });
+          return res.end(
+            JSON.stringify({
+              error:
+                "Research needs PWE Stalk: start it with your StalkChain key, then start this platform with --stalk on.",
+            }),
+          );
+        }
+        const ctl = new AbortController();
+        const timer = setTimeout(() => ctl.abort(), 150_000);
+        try {
+          const r = await fetch(
+            `${String(stalkUrl).replace(/\/$/, "")}${req.url}`,
+            { signal: ctl.signal, headers: { accept: "application/json" } },
+          );
+          const body = await r.text();
+          res.writeHead(r.status, { "content-type": "application/json" });
+          res.end(body);
+        } catch (e) {
+          res.writeHead(502, { "content-type": "application/json" });
+          res.end(
+            JSON.stringify({
+              error: `Can't reach PWE Stalk at ${stalkUrl}. Is its window open?`,
+            }),
+          );
+        } finally {
+          clearTimeout(timer);
+        }
       } else if (req.method === "GET" && req.url === "/api/journal.csv") {
         res.writeHead(200, {
           "content-type": "text/csv; charset=utf-8",

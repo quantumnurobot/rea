@@ -166,6 +166,25 @@ http://127.0.0.1:8787. For real StalkChain trades in the Stalk tab, also start P
 (`apps\pwe-stalk\start-windows.cmd`, on the `feat/pwe-stalk` branch) with your key.
 Keep both windows open. Paper trading only.
 
+## Research (tab) and hotkeys
+
+Look up any coin, trader or wallet with StalkChain. Press **?** anywhere for the hotkey card.
+
+| Key           | Looks up                                                                                     | StalkChain tools                                        |
+| ------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| **C**         | Coin check: safety, smart-money holders, KOLs selling (coin on the chart or in the Coin box) | token_onchain, fomo_kol_holders, fomo_kol_sell_pressure |
+| **G**         | Hidden groups: wallets that are probably one person (up to 90 s)                             | token_clusters                                          |
+| **T**         | Trader: who they are and every wallet they own, with PnL                                     | fomo_search, fomo_trader_wallets                        |
+| **E**         | Trader track record                                                                          | fomo_trader_report                                      |
+| **O**         | Wallet: who owns it, 30-day PnL                                                              | fomo_wallet_owner, wallet_pnl                           |
+| **D**         | Wallet: skilled or lucky, its rule, linked and copy wallets                                  | wallet_decode                                           |
+| **F**         | Who funded these wallets (comma-separated)                                                   | wallet_funding                                          |
+| **R** / **S** | Open Research / Stalk                                                                        |                                                         |
+
+In the Stalk tab, **🔎** on a trade fills Research with that trader and coin. Lookups run in
+PWE Stalk (which holds the StalkChain key) and are cached for 5 minutes there, so they need
+both apps running on your computer (`start-windows.cmd`); the standalone page explains this.
+
 ## Stalk (tab) · KOL, whale, insider and smart-money trades
 
 PWE Stalk is connected to the platform. The **Stalk** tab shows tracked traders' buys

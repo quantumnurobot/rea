@@ -187,3 +187,57 @@ test("S7. The web server reads PWE Stalk over HTTP and shows an error when it is
   assert.match(d2.stalk.source.error, /Is it running/);
   await web2.close();
 });
+
+test("S8. Research is proxied to PWE Stalk, and says what to do when PWE Stalk is not set up", async () => {
+  const http = await import("node:http");
+  const seen = [];
+  const fake = http.createServer((req, res) => {
+    seen.push(req.url);
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(
+      req.url.startsWith("/api/research/")
+        ? JSON.stringify({ title: "Coin check", parts: { safety: { ok: 1 } } })
+        : "[]",
+    );
+  });
+  await new Promise((r) => fake.listen(0, "127.0.0.1", r));
+  const url = `http://127.0.0.1:${fake.address().port}`;
+  const get = async (port, path) => {
+    const r = await fetch(`http://127.0.0.1:${port}${path}`);
+    return [r.status, await r.json()];
+  };
+  const d = new Desk({
+    feed: liveFeed(),
+    config: { auto: { enabled: false } },
+  });
+  const web = startWeb(d, {
+    port: 0,
+    step: async () => {},
+    stalkUrl: url,
+    stalkEveryMs: 60_000,
+  });
+  await new Promise((r) => setTimeout(r, 200));
+  const [st, body] = await get(
+    web.port ?? web.server.address().port,
+    `/api/research/coin?mint=${MINT}`,
+  );
+  assert.equal(st, 200);
+  assert.equal(body.title, "Coin check");
+  assert.ok(seen.includes(`/api/research/coin?mint=${MINT}`));
+  await web.close();
+  fake.close();
+
+  const d2 = new Desk({
+    feed: liveFeed(),
+    config: { auto: { enabled: false } },
+  });
+  const web2 = startWeb(d2, { port: 0, step: async () => {} });
+  await new Promise((r) => setTimeout(r, 100));
+  const [st2, b2] = await get(
+    web2.port ?? web2.server.address().port,
+    "/api/research/coin?mint=x",
+  );
+  assert.equal(st2, 503);
+  assert.match(b2.error, /PWE Stalk/);
+  await web2.close();
+});

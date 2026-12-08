@@ -1597,6 +1597,85 @@
         padding: 6px 10px 10px;
         font-size: 12px;
       }
+      .rs-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+        padding: 10px;
+      }
+      @media (max-width: 1000px) {
+        .rs-grid {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+      .rs-box {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .rs-box input {
+        width: 100%;
+        box-sizing: border-box;
+      }
+      .rs-btns {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .rs-card {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        margin: 10px;
+        padding: 10px;
+      }
+      .rs-card h3 {
+        margin: 0 0 6px;
+        font-size: 13px;
+      }
+      .rs-kv {
+        display: grid;
+        grid-template-columns: max-content 1fr;
+        gap: 2px 12px;
+        font-size: 12px;
+      }
+      .rs-kv > :nth-child(odd) {
+        color: var(--muted);
+      }
+      .rs-card table {
+        font-size: 12px;
+      }
+      .rs-err {
+        color: var(--red, #ff5a5f);
+        font-size: 12px;
+      }
+      kbd {
+        border: 1px solid var(--line);
+        border-bottom-width: 2px;
+        border-radius: 4px;
+        padding: 0 5px;
+        font-size: 11px;
+      }
+      #keys-card {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.6);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 1000;
+      }
+      #keys-card > div {
+        background: var(--panel, #12161c);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 18px 22px;
+        max-width: 640px;
+        font-size: 13px;
+        line-height: 1.7;
+      }
       .stk-cats {
         display: flex;
         flex-wrap: wrap;
@@ -1884,6 +1963,79 @@
             <tbody id="a-journal"></tbody>
           </table>
         </div>
+      </section>
+      <section class="full" data-tabs="research" id="research-sec">
+        <h2>
+          <span
+            >RESEARCH · STALKCHAIN LOOKUPS ON COINS, TRADERS AND WALLETS</span
+          ><span class="k-scout">Press <kbd>?</kbd> for all hotkeys</span>
+        </h2>
+        <div class="stk-note" id="rs-help">
+          Look up any coin, trader or wallet with StalkChain. The boxes fill in
+          from what you are looking at: the coin on the chart, or the trader you
+          pressed 🔎 on in the Stalk tab. Hotkeys work anywhere except while
+          typing in a box. Each lookup uses StalkChain calls from your plan; the
+          same lookup within 5 minutes is free.
+        </div>
+        <div class="rs-grid">
+          <div class="rs-box">
+            <label for="rs-mint"><b>Coin</b> (Solana mint address)</label>
+            <input id="rs-mint" placeholder="Coin address" autocomplete="off" />
+            <div class="rs-btns">
+              <button type="button" data-rs="coin">
+                Coin check <kbd>C</kbd>
+              </button>
+              <button type="button" data-rs="groups">
+                Hidden groups <kbd>G</kbd>
+              </button>
+            </div>
+            <div class="k-scout">
+              Coin check: safety, smart-money holders, KOLs selling. Hidden
+              groups: wallets that are probably one person (takes up to 90 s).
+            </div>
+          </div>
+          <div class="rs-box">
+            <label for="rs-handle"><b>Trader</b> (handle)</label>
+            <input id="rs-handle" placeholder="@handle" autocomplete="off" />
+            <div class="rs-btns">
+              <button type="button" data-rs="trader">
+                Who &amp; wallets <kbd>T</kbd>
+              </button>
+              <button type="button" data-rs="record">
+                Track record <kbd>E</kbd>
+              </button>
+            </div>
+            <div class="k-scout">
+              Who &amp; wallets: every wallet tied to the person, with PnL.
+              Track record: win rate, profit and how they trade.
+            </div>
+          </div>
+          <div class="rs-box">
+            <label for="rs-addr"><b>Wallet</b> (Solana or 0x address)</label>
+            <input
+              id="rs-addr"
+              placeholder="Wallet address"
+              autocomplete="off"
+            />
+            <div class="rs-btns">
+              <button type="button" data-rs="owner">
+                Who owns it <kbd>O</kbd>
+              </button>
+              <button type="button" data-rs="decode">
+                Skilled or lucky <kbd>D</kbd>
+              </button>
+              <button type="button" data-rs="funding">
+                Who funded it <kbd>F</kbd>
+              </button>
+            </div>
+            <div class="k-scout">
+              Who owns it: the trader behind a wallet and its 30-day PnL.
+              Skilled or lucky: its trading rule and linked / copy wallets. Who
+              funded it: shared funders (paste several addresses with commas).
+            </div>
+          </div>
+        </div>
+        <div id="rs-out"></div>
       </section>
       <section class="full" data-tabs="stalk" id="stalk-sec">
         <h2>
@@ -2736,6 +2888,7 @@
         if (e.type === "click" && e.detail !== 0) return;
         const a = JSON.parse(b.dataset.a);
         if (a.type === "chart") return openChart(a.tokenId);
+        if (a.type === "research") return researchFrom(a);
         act(a);
       };
       document.addEventListener("pointerdown", onAction);
@@ -4962,6 +5115,7 @@
         ["terminal", "Terminal"],
         ["live-chart", "Live Chart"],
         ["stalk", "Stalk"],
+        ["research", "Research"],
         ["lt", "LT · JEV Select"],
         ["checks", "Trench Checks"],
         ["simlab", "Sim Lab"],
@@ -6717,6 +6871,204 @@
             '<tr><td colspan="9" class="k-scout">Turn AUTO on to start trading signals on paper</td></tr>',
         );
       }
+      // ---- Research tab + hotkeys ---------------------------------------------------------
+      const SOL_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+      const rsState = { running: 0 };
+      function researchFrom(a) {
+        const who = String(a.who || "");
+        if (who.startsWith("@")) $("rs-handle").value = who;
+        else if (SOL_RE.test(who) || /^0x[0-9a-fA-F]{40}$/.test(who))
+          $("rs-addr").value = who;
+        if (a.mint && SOL_RE.test(a.mint)) $("rs-mint").value = a.mint;
+        location.hash = "#research";
+        if (who.startsWith("@")) runResearch("trader");
+        else if ($("rs-addr").value) runResearch("owner");
+      }
+      function chartMint() {
+        return cs.sel && SOL_RE.test(cs.sel) ? cs.sel : "";
+      }
+      function rsVal(v, depth = 0) {
+        if (v == null) return '<span class="k-scout">—</span>';
+        if (typeof v === "number")
+          return Math.abs(v) >= 1000
+            ? v.toLocaleString(undefined, { maximumFractionDigits: 0 })
+            : String(Math.round(v * 1000) / 1000);
+        if (typeof v === "boolean") return v ? "yes" : "no";
+        if (typeof v === "string")
+          return esc(v.length > 140 ? v.slice(0, 140) + "…" : v);
+        if (Array.isArray(v)) {
+          if (!v.length) return '<span class="k-scout">none</span>';
+          if (typeof v[0] !== "object") return esc(v.slice(0, 12).join(", "));
+          if (depth > 1)
+            return `<span class="k-scout">${v.length} items</span>`;
+          const cols = [
+            ...new Set(
+              v
+                .slice(0, 12)
+                .flatMap((r) =>
+                  Object.keys(r || {}).filter(
+                    (k) => r[k] == null || typeof r[k] !== "object",
+                  ),
+                ),
+            ),
+          ].slice(0, 7);
+          return `<div class="apnl-scroll"><table class="apnl"><thead><tr>${cols.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${v
+            .slice(0, 12)
+            .map(
+              (r) =>
+                `<tr>${cols.map((c) => `<td>${rsVal(r?.[c], 2)}</td>`).join("")}</tr>`,
+            )
+            .join(
+              "",
+            )}</tbody></table></div>${v.length > 12 ? `<div class="k-scout">${v.length - 12} more</div>` : ""}`;
+        }
+        if (depth > 1) return `<span class="k-scout">{…}</span>`;
+        return `<div class="rs-kv">${Object.entries(v)
+          .slice(0, 30)
+          .map(
+            ([k, x]) => `<div>${esc(k)}</div><div>${rsVal(x, depth + 1)}</div>`,
+          )
+          .join("")}</div>`;
+      }
+      async function runResearch(kind) {
+        const q = new URLSearchParams();
+        if (kind === "coin" || kind === "groups") {
+          if (!$("rs-mint").value.trim()) $("rs-mint").value = chartMint();
+          const m = $("rs-mint").value.trim();
+          if (!m) {
+            location.hash = "#research";
+            $("rs-mint").focus();
+            return rsShow(
+              kind,
+              null,
+              cs.sel
+                ? "The coin on the chart is a simulator coin. Paste a real Solana coin address (live mode)."
+                : "Paste a coin address first.",
+            );
+          }
+          q.set("mint", m);
+        } else if (kind === "trader" || kind === "record") {
+          const h = $("rs-handle").value.trim();
+          if (!h) {
+            location.hash = "#research";
+            $("rs-handle").focus();
+            return rsShow(
+              kind,
+              null,
+              "Type a trader handle first, or press 🔎 on a trade in the Stalk tab.",
+            );
+          }
+          q.set("handle", h);
+        } else {
+          const w = $("rs-addr").value.trim();
+          if (!w) {
+            location.hash = "#research";
+            $("rs-addr").focus();
+            return rsShow(kind, null, "Paste a wallet address first.");
+          }
+          q.set(kind === "funding" ? "wallets" : "address", w);
+        }
+        location.hash = "#research";
+        const id = `rs-${Date.now()}`;
+        $("rs-out").insertAdjacentHTML(
+          "afterbegin",
+          `<div class="rs-card" id="${id}"><h3>${esc(kind)} · ${esc([...q.values()][0])}</h3><div class="k-scout">Asking StalkChain…${kind === "groups" || kind === "decode" ? " this one can take up to 90 s." : ""}</div></div>`,
+        );
+        if (local)
+          return rsFill(
+            id,
+            null,
+            "Research needs the platform running on your computer (start-windows.cmd) with PWE Stalk and your StalkChain key. This page beside the chat has no server.",
+          );
+        try {
+          const r = await fetch(`/api/research/${kind}?${q}`);
+          const data = await r.json().catch(() => ({ error: "No answer" }));
+          if (!r.ok) return rsFill(id, null, data.error || `HTTP ${r.status}`);
+          rsFill(id, data);
+        } catch (e) {
+          rsFill(id, null, "Could not reach the platform server.");
+        }
+      }
+      function rsShow(kind, data, err) {
+        const id = `rs-${Date.now()}`;
+        $("rs-out").insertAdjacentHTML(
+          "afterbegin",
+          `<div class="rs-card" id="${id}"></div>`,
+        );
+        rsFill(id, data, err, kind);
+      }
+      function rsFill(id, data, err, kind) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (err) {
+          el.innerHTML = `<h3>${esc(kind || "Research")}</h3><div class="rs-err">${esc(err)}</div>`;
+          return;
+        }
+        el.innerHTML =
+          `<h3>${esc(data.title)}</h3>` +
+          Object.entries(data.parts)
+            .map(
+              ([name, v]) =>
+                `<div class="esub">${esc(name.replace(/_/g, " ").toUpperCase())}</div>${v && v.error ? `<div class="rs-err">${esc(v.error)}</div>` : rsVal(v)}<details><summary class="k-scout">All data</summary><pre style="white-space:pre-wrap;font-size:11px;max-height:300px;overflow:auto">${esc(JSON.stringify(v, null, 2))}</pre></details>`,
+            )
+            .join("");
+      }
+      $("research-sec").addEventListener("click", (e) => {
+        const b = e.target.closest("button[data-rs]");
+        if (b) runResearch(b.dataset.rs);
+      });
+      const KEYS_HTML = `<div role="dialog" aria-label="Hotkeys"><b>PWE hotkeys</b> <span class="k-scout">(not while typing in a box · Esc closes)</span><br>
+        <kbd>?</kbd> show / hide this card &nbsp; <kbd>R</kbd> open Research &nbsp; <kbd>S</kbd> open Stalk<br>
+        <b>Coin</b> (the coin on the chart, or the Coin box): <kbd>C</kbd> coin check: safety, smart-money holders, KOLs selling · <kbd>G</kbd> hidden groups / cabals<br>
+        <b>Trader</b> (the trader you pressed 🔎 on, or the Trader box): <kbd>T</kbd> who &amp; every wallet they own · <kbd>E</kbd> track record<br>
+        <b>Wallet</b> (the Wallet box): <kbd>O</kbd> who owns it · <kbd>D</kbd> skilled or lucky, linked and copy wallets · <kbd>F</kbd> who funded it<br>
+        <span class="k-scout">Live feed: the Stalk tab updates on its own. In the Stalk tab, 🔎 on a trade fills Research with that trader and coin.<br>
+        Research runs on your computer through PWE Stalk with your StalkChain key. Paper trading only.</span></div>`;
+      function toggleKeys(show) {
+        const open = $("keys-card");
+        if (open && show !== true) return open.remove();
+        if (!open && show !== false) {
+          document.body.insertAdjacentHTML(
+            "beforeend",
+            `<div id="keys-card">${KEYS_HTML}</div>`,
+          );
+          $("keys-card").addEventListener("click", (e) => {
+            if (e.target.id === "keys-card") toggleKeys(false);
+          });
+        }
+      }
+      document.addEventListener("keydown", (e) => {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        const t = e.target;
+        if (
+          t &&
+          (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))
+        )
+          return;
+        const k = e.key;
+        if (k === "Escape" && $("keys-card")) return toggleKeys(false);
+        if (k === "?") return toggleKeys();
+        const map = {
+          c: "coin",
+          g: "groups",
+          t: "trader",
+          e: "record",
+          o: "owner",
+          d: "decode",
+          f: "funding",
+        };
+        const lk = k.toLowerCase();
+        if (lk === "r") return void (location.hash = "#research");
+        if (lk === "s") return void (location.hash = "#stalk");
+        if (map[lk]) {
+          e.preventDefault();
+          if ((lk === "c" || lk === "g") && chartMint())
+            $("rs-mint").value = chartMint();
+          toggleKeys(false);
+          runResearch(map[lk]);
+        }
+      });
+
       // ---- Stalk tab -----------------------------------------------------------------
       const stk = { cat: "" };
       const STK_CATS = [
@@ -6774,7 +7126,7 @@
                   ? usd(x.usd)
                   : "—";
               const named = x.who && x.who !== "private";
-              return `<tr><td>${age(x.ageSec)} ago</td><td><span class="k-tracker">${esc(x.label || x.who)}</span> <span class="k-scout">${STK_NAME[x.category] ?? ""}</span></td><td class="${x.side === "buy" ? "pos" : "neg"}"><b>${x.side === "buy" ? "▲ BUY" : "▼ SELL"}</b></td><td><b>${esc(x.symbol)}</b>${x.held ? ' <span class="held">● held</span>' : ""}</td><td>${size}</td><td>${x.tokenId ? btn("Chart", { type: "chart", tokenId: x.tokenId }) + " " + btn(x.pinned ? "In LT" : "→ LT", { type: "stalkLt", tokenId: x.tokenId, why: `${x.side} by ${x.label || x.who}` }, x.pinned ? "on" : "") : '<span class="k-scout">not on desk</span>'} ${named ? btn(x.copied ? "● Copying" : "Copy", { type: "stalkFollow", who: x.who, label: x.label, on: !x.copied }, x.copied ? "on" : "") : ""}</td></tr>`;
+              return `<tr><td>${age(x.ageSec)} ago</td><td><span class="k-tracker">${esc(x.label || x.who)}</span> <span class="k-scout">${STK_NAME[x.category] ?? ""}</span></td><td class="${x.side === "buy" ? "pos" : "neg"}"><b>${x.side === "buy" ? "▲ BUY" : "▼ SELL"}</b></td><td><b>${esc(x.symbol)}</b>${x.held ? ' <span class="held">● held</span>' : ""}</td><td>${size}</td><td>${x.tokenId ? btn("Chart", { type: "chart", tokenId: x.tokenId }) + " " + btn(x.pinned ? "In LT" : "→ LT", { type: "stalkLt", tokenId: x.tokenId, why: `${x.side} by ${x.label || x.who}` }, x.pinned ? "on" : "") : '<span class="k-scout">not on desk</span>'} ${named ? btn(x.copied ? "● Copying" : "Copy", { type: "stalkFollow", who: x.who, label: x.label, on: !x.copied }, x.copied ? "on" : "") : ""} ${btn("🔎", { type: "research", who: x.who, mint: x.tokenId || x.mint })}</td></tr>`;
             })
             .join("") ||
             '<tr><td colspan="6" class="k-scout">No Stalk trades yet</td></tr>',
