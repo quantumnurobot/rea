@@ -11,7 +11,8 @@ from typing import Optional
 from urllib.parse import parse_qs, unquote, urlparse
 
 from .engine import StalkEngine, StalkError
-from .providers import Provider, ProviderError
+from .providers import Provider, ProviderError, StalkChainDataProvider
+from .research import KINDS, Research, ResearchError
 
 MAX_BODY = 64 * 1024
 CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'"
@@ -26,6 +27,7 @@ class StalkServer(ThreadingHTTPServer):
         self.provider = provider
         self.status = status
         self.stopping = threading.Event()
+        self.research = None
 
 
 def _num(qs, name, default, cast=float):
@@ -133,10 +135,23 @@ class Handler(BaseHTTPRequestHandler):
                 if method == "POST":
                     b = self._body()
                     return self._json(201, eng.send_to_lt(str(b.get("token_mint", "")), str(b.get("token_symbol", "")), str(b.get("reason", ""))))
+            if method == "GET" and len(rest) == 2 and rest[0] == "research":
+                p = self.server.provider
+                if not isinstance(p, StalkChainDataProvider):
+                    return self._err(
+                        409,
+                        "Research needs StalkChain: start PWE Stalk with your sc_ key (start-windows.cmd).",
+                    )
+                if rest[1] not in KINDS:
+                    return self._err(404, "Unknown research kind.")
+                if self.server.research is None:
+                    self.server.research = Research(p)
+                q = {k: v[0] for k, v in qs.items()}
+                return self._json(200, self.server.research.run(rest[1], q))
             if method == "GET" and rest == ["stream"]:
                 return self._stream()
             return self._err(404, "Not found.")
-        except StalkError as e:
+        except (StalkError, ResearchError) as e:
             return self._err(400, str(e))
         except ProviderError as e:
             return self._err(502, str(e))

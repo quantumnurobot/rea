@@ -502,10 +502,12 @@ class StalkChainDataProvider(Provider):
             self._schemas = out
         return self._schemas
 
-    def call_tool(self, name: str, args: Optional[dict] = None) -> Any:
+    def call_tool(self, name: str, args: Optional[dict] = None, timeout: float = 15.0) -> Any:
         if not name.replace("_", "").isalnum():
             raise ProviderError("bad tool name")
-        res = self._check(self.http(f"{self.base}/tools/{name}", method="POST", headers=self._auth(), body=args or {}))
+        res = self._check(
+            self.http(f"{self.base}/tools/{name}", method="POST", headers=self._auth(), body=args or {}, timeout=timeout)
+        )
         self.credits_spent += self.CREDITS.get(name, 0)
         return res
 

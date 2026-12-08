@@ -73,6 +73,12 @@ feed. Keep this server running, then start the platform with
 `node src/cli.mjs web --live --stalk on`. The key stays here; the platform only
 reads `/api/feed`.
 
+## Research lookups
+
+With `--provider stalkchain`, `GET /api/research/{coin|groups|trader|record|owner|decode|funding}`
+runs StalkChain tools for the platform's Research tab and hotkeys (see
+`pwe_stalk/research.py`). Results are cached for 5 minutes.
+
 ## For the desk agents
 
 ```python
