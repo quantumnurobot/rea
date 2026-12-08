@@ -89,6 +89,26 @@ export function startWeb(
     stalkFollow: (a) => desk.stalkFollow(a),
     stalkLt: (a) => desk.stalkLt(a),
     hermesResearch: (a) => desk.hermesResearch(a),
+    analyze: async (a) => {
+      if (stalkUrl && !desk.hermes.simulated) {
+        const r = await fetch(
+          `${String(stalkUrl).replace(/\/$/, "")}/api/research/coin?mint=${encodeURIComponent(a.tokenId)}`,
+          { signal: AbortSignal.timeout(120_000) },
+        );
+        const data = await r.json().catch(() => ({}));
+        if (!r.ok) return { error: data.error ?? `PWE Stalk HTTP ${r.status}` };
+        return desk.analyzeCoin({
+          tokenId: a.tokenId,
+          parts: data.parts,
+          source: "stalkchain",
+        });
+      }
+      try {
+        return desk.analyzeCoin(a);
+      } catch (e) {
+        return { error: e.message };
+      }
+    },
     hermesBudget: (a) => desk.hermesBudget(a),
     buy: (a) => desk.quickBuy(a.tokenId, a.preset),
     buyPct: (a) => desk.buyPct(a.tokenId, a.pct),
@@ -101,6 +121,7 @@ export function startWeb(
     strategy: (a) => desk.jev.toggle(a.id),
     strategySelect: (a) => desk.strategySelect(a),
     hermesPlays: (a) => desk.hermesPlays(a),
+    eyesOpen: (a) => desk.eyesOpen(a),
     optimize: () =>
       desk.jev.maybeOptimize(
         desk.broker.closed.filter((t) => t.managed),
@@ -210,7 +231,7 @@ export function startWeb(
           );
           return;
         }
-        const result = fn(a);
+        const result = await fn(a);
         push();
         res.writeHead(200, { "content-type": "application/json" });
         res.end(

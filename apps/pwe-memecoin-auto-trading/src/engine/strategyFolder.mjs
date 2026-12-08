@@ -11,6 +11,14 @@ export const FOLDER = [
       "JEV writes strategies from the top narratives and the market's sentiment, shadow-tests each on paper, promotes winners into the live line-up and retires losers. See the JEV Lab tab.",
   },
   {
+    id: "eyesopen",
+    name: "Eyes Open · new pairs scanned via StalkChain, tells you when to buy",
+    status: "live",
+    source: "Hermes · StalkChain",
+    rules:
+      "Watches the New Pairs category (on the curve, under 5 minutes old) and gives those coins first call on Hermes's StalkChain deep checks. When a new pair's ERP plan is BUY ZONE (Hermes BUY + 3 buy votes, no AVOID) and the price is inside the entry zone, it sends a 👁 EYES OPEN · BUY alert with sound. Alerts only by default; turn on Auto-buy on the Launches tab to let it paper-buy its alerts. Plan stop and targets; 15-minute max hold.",
+  },
+  {
     id: "hermes",
     name: "Hermes Launch Plays · researched new launches",
     status: "live",

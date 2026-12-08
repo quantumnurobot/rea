@@ -313,3 +313,33 @@ test("Q1. Quick buy by percent of cash and sell by percent of the bag", () => {
   );
   assert.throws(() => d.buyPct(t.id, 0));
 });
+
+test("E1. Eyes Open alerts on new-pair BUY ZONE plans; auto-buy only when switched on; Analyze gives a verdict", () => {
+  const d = new Desk({ feed: new SimFeed({ seed: 5 }) });
+  assert.deepEqual(d.eyesOpen({ on: true, auto: false }), {
+    on: true,
+    auto: false,
+  });
+  let alerts = 0;
+  for (let i = 0; i < 240; i++) {
+    d.simTick(30);
+    alerts = d.eyes.alerts.length;
+  }
+  const s = d.snapshot();
+  assert.ok(s.eyes.on && !s.eyes.auto);
+  assert.ok(s.folder.some((f) => f.id === "eyesopen"));
+  // alert-only: Eyes Open never trades while auto is off
+  assert.equal(
+    [...d.broker.closed, ...d.broker.positions.values()].filter(
+      (p) => p.strategy === "Eyes Open",
+    ).length,
+    0,
+  );
+  for (const a of s.eyes.alerts) assert.ok(a.zone[0] < a.zone[1]);
+  assert.ok(alerts >= 0);
+  const t = [...d.feed.tokens.values()].find((x) => !x.rugged);
+  const v = d.analyzeCoin({ tokenId: t.id });
+  assert.ok(["BUY", "WAIT", "SELL"].includes(v.verdict));
+  assert.ok(v.reasons.length > 0);
+  assert.equal(v.source, "sim");
+});

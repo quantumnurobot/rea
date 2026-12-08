@@ -119,6 +119,30 @@ STRATEGIES.push(
     },
   },
   {
+    // EYES OPEN: the New Pairs category scanned via StalkChain. Alerts always; buys only
+    // when its auto-buy switch is on.
+    id: "eyesopen",
+    name: "Eyes Open",
+    signal(tok, ctx) {
+      if (!ctx.eyes?.on || !ctx.eyes.auto || !ctx.eyes.buys?.has(tok.id))
+        return null;
+      const pl = ctx.hermesPlans?.get(tok.id);
+      if (!pl) return null;
+      return {
+        score: 60 + pl.score / 4,
+        why: `👁 Eyes Open: new pair, ${pl.playLabel} play, StalkChain ${pl.research?.score ?? "–"}/100`,
+        plan: {
+          kind: "R",
+          label: "Eyes Open",
+          stopPct: pl.stopPct,
+          tp1Pct: pl.tp1Pct,
+          tp2Pct: pl.tp2Pct,
+          maxHoldSec: 900,
+        },
+      };
+    },
+  },
+  {
     // Buys only an ERP plan marked BUY ZONE (Hermes research + JEV + Eugenius +
     // PAKWONE agree) while the price sits inside the plan's entry zone.
     id: "hermes",
@@ -222,6 +246,7 @@ export class Jev {
     lt = [],
     hermesPlans = new Map(),
     hermesPlays = null,
+    eyes = null,
   }) {
     const a = this.cfg;
     if (!a.enabled) return [];
@@ -249,6 +274,7 @@ export class Jev {
       lt: new Map(lt.map((r) => [r.id, r])),
       hermesPlans,
       hermesPlays,
+      eyes,
       scout,
       activeParams: this.activeParams,
       narrativeRank,

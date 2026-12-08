@@ -602,6 +602,34 @@
         box-shadow: 0 8px 20px #0008;
         max-width: calc(100% - 100px);
       }
+      .an-box {
+        position: absolute;
+        right: 90px;
+        top: 10px;
+        z-index: 3;
+        width: 320px;
+        max-width: calc(100% - 120px);
+        background: rgba(15, 18, 22, 0.95);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 10px 12px;
+        font-size: 12px;
+        box-shadow: 0 8px 20px #0008;
+      }
+      .an-v {
+        font-size: 22px;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+      }
+      .an-v.BUY {
+        color: #2fd27a;
+      }
+      .an-v.WAIT {
+        color: #ffd34d;
+      }
+      .an-v.SELL {
+        color: #ff5a5f;
+      }
       .qthead {
         display: flex;
         gap: 8px;
@@ -2110,6 +2138,7 @@
             TIKTOK PLAYS</span
           ><span id="hm-src" class="stk-src"></span>
         </h2>
+        <div class="hm-heat" id="eyes-bar"></div>
         <div class="hm-heat" id="hm-heat"></div>
         <div class="pgrid">
           <div>
@@ -2650,6 +2679,13 @@
               ⏸ Live
             </button>
             <button
+              id="c-analyze"
+              type="button"
+              title="Freeze the chart and analyze this coin with StalkChain: BUY, WAIT or SELL (key A)"
+            >
+              🔬 Analyze
+            </button>
+            <button
               id="c-follow"
               type="button"
               class="on"
@@ -2715,6 +2751,7 @@
         <div class="cwrap" id="c-wrap">
           <canvas id="chart"></canvas>
           <div class="mark" aria-hidden="true"></div>
+          <div class="an-box" id="an-box" hidden aria-live="polite"></div>
           <div class="qt" id="qt" role="group" aria-label="Quick trade">
             <div class="qthead">
               <span
@@ -7186,6 +7223,57 @@
             '<tr><td colspan="9" class="k-scout">Turn AUTO on to start trading signals on paper</td></tr>',
         );
       }
+      // ---- Analyze (freeze + StalkChain verdict) -----------------------------------------
+      async function analyzeChart() {
+        if (!cs.sel) return;
+        const id = cs.sel;
+        if (cops.live) $("c-play").click(); // freeze the chart while we look
+        const box = $("an-box");
+        box.hidden = false;
+        box.innerHTML = `<b>🔬 Analyzing ${esc(lastSnap?.hermes?.board?.find((p) => p.tokenId === id)?.symbol ?? "this coin")}…</b><div class="k-scout">Chart frozen. Asking StalkChain (up to 30 s).</div>`;
+        let r;
+        try {
+          r = await act({ type: "analyze", tokenId: id });
+        } catch (e) {
+          r = { error: "Could not reach the platform." };
+        }
+        if (!r || r.error) {
+          box.innerHTML = `<b>🔬 Analysis</b><div class="neg">${esc(r?.error ?? "No answer")}</div><div class="rs-btns">${'<button type="button" data-an="close">Close</button>'}</div>`;
+          return;
+        }
+        const p = r.plan;
+        box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><b>🔬 ${esc(r.symbol)}</b><span class="k-scout">${r.source === "sim" ? "simulated check" : "StalkChain"} · ${r.held ? "you hold it" : "not held"}</span></div>
+          <div class="an-v ${r.verdict}">${r.verdict}</div>
+          <div>${r.reasons.map(esc).join("<br>")}</div>
+          <div class="k-scout" style="margin-top:6px">Research ${r.score}/100${r.scoreWhy.length ? `: ${r.scoreWhy.slice(0, 4).map(esc).join(", ")}` : ""}</div>
+          <div class="hm-lv" style="margin-top:6px">
+            <div>Entry zone</div><div>${pfmt(p.zone[0])}–${pfmt(p.zone[1])}</div><div></div>
+            <div>Stop</div><div class="neg">${pfmt(p.stop)}</div><div class="k-scout">${p.stopPct.toFixed(0)}%</div>
+            <div>TP1 / TP2</div><div class="pos">${pfmt(p.tp1)} / ${pfmt(p.tp2)}</div><div class="k-scout">+${p.tp1Pct.toFixed(0)}% / +${p.tp2Pct.toFixed(0)}%</div>
+          </div>
+          <div class="rs-btns" style="margin-top:8px">
+            ${r.verdict === "BUY" ? '<button type="button" class="buy" data-an="buy">Buy (quick trade)</button>' : ""}
+            ${r.verdict === "SELL" && r.held ? '<button type="button" class="sell" data-an="sell">Sell all</button>' : ""}
+            <button type="button" data-an="again">Analyze again</button>
+            <button type="button" data-an="resume">▶ Resume chart</button>
+          </div>
+          <div class="k-scout" style="margin-top:4px">Paper trading only. Not financial advice.</div>`;
+        box.dataset.id = id;
+      }
+      $("c-analyze").onclick = analyzeChart;
+      $("an-box").addEventListener("click", (e) => {
+        const b = e.target.closest("button[data-an]");
+        if (!b) return;
+        const k = b.dataset.an;
+        const id = $("an-box").dataset.id;
+        if (k === "again") return analyzeChart();
+        if (k === "buy" && id)
+          act({ type: "buy", tokenId: id, preset: undefined });
+        if (k === "sell" && id) act({ type: "sell", tokenId: id });
+        if (k === "resume" && !cops.live) $("c-play").click();
+        $("an-box").hidden = true;
+      });
+
       // ---- Strategy selection --------------------------------------------------------------
       const sel = { ticks: null, plays: null };
       const PRESETS = {
@@ -7308,6 +7396,21 @@
       function launchesUpdate(s) {
         const h = s.hermes;
         if (!h) return;
+        const ey = s.eyes;
+        if (ey)
+          setHtml(
+            $("eyes-bar"),
+            `<div class="hm-chip"><b>👁 Eyes Open</b> watching ${ey.watching} new pair${ey.watching === 1 ? "" : "s"} · ${btn(ey.on ? "● Alerts ON" : "Alerts OFF", { type: "eyesOpen", on: !ey.on }, ey.on ? "on" : "")} ${btn(ey.auto ? "● Auto-buy ON (paper)" : "Auto-buy OFF", { type: "eyesOpen", auto: !ey.auto }, ey.auto ? "on" : "")}</div>` +
+              (ey.alerts.length
+                ? ey.alerts
+                    .slice(0, 6)
+                    .map(
+                      (a) =>
+                        `<div class="hm-chip"><span class="hm-act buy">BUY</span> <b>${esc(a.symbol)}</b> <span class="k-scout">${age(a.ageSec)} ago · zone ${pfmt(a.zone[0])}–${pfmt(a.zone[1])}</span> ${btn("Chart", { type: "chart", tokenId: a.tokenId })}</div>`,
+                    )
+                    .join("")
+                : '<div class="hm-chip k-scout">No BUY alerts yet: Eyes Open tells you here, with a sound and a card, the moment a new pair is a buy.</div>'),
+          );
         const srcTxt =
           h.source === "sim"
             ? "<b>SIMULATED</b> deep checks (simulator coins)"
@@ -7507,6 +7610,7 @@
       const KEYS_HTML = `<div role="dialog" aria-label="Hotkeys"><b>PWE hotkeys</b> <span class="k-scout">(not while typing in a box · Esc closes)</span><br>
         <kbd>?</kbd> show / hide this card &nbsp; <kbd>R</kbd> open Research &nbsp; <kbd>S</kbd> open Stalk &nbsp; <kbd>L</kbd> open Launches<br>
         <b>Plan</b>: <kbd>P</kbd> the ERP plan card for the coin on the chart (buy zone, stop, targets, each agent's vote)<br>
+        <b>Analyze</b>: <kbd>A</kbd> freeze the chart and get BUY / WAIT / SELL for its coin from StalkChain<br>
         <b>Coin</b> (the coin on the chart, or the Coin box): <kbd>C</kbd> coin check: safety, smart-money holders, KOLs selling · <kbd>G</kbd> hidden groups / cabals<br>
         <b>Trader</b> (the trader you pressed 🔎 on, or the Trader box): <kbd>T</kbd> who &amp; every wallet they own · <kbd>E</kbd> track record<br>
         <b>Wallet</b> (the Wallet box): <kbd>O</kbd> who owns it · <kbd>D</kbd> skilled or lucky, linked and copy wallets · <kbd>F</kbd> who funded it<br>
@@ -7549,6 +7653,14 @@
         if (lk === "r") return void (location.hash = "#research");
         if (lk === "s") return void (location.hash = "#stalk");
         if (lk === "l") return void (location.hash = "#launches");
+        if (lk === "a") {
+          if (
+            document.body.dataset.tab !== "live-chart" &&
+            document.body.dataset.tab !== "terminal"
+          )
+            location.hash = "#live-chart";
+          return void analyzeChart();
+        }
         if (lk === "p") {
           if (cs.sel) hm.sel = cs.sel;
           location.hash = "#launches";

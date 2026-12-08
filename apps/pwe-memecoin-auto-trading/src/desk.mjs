@@ -11,7 +11,9 @@ import {
   Hermes,
   buildPlan,
   playHeat,
-  simDeep as simDeepFor,
+  simDeep,
+  freeChecks,
+  deepScore,
   PLAYS,
 } from "./engine/hermes.mjs";
 import { PaperBroker } from "./broker/paperBroker.mjs";
@@ -94,6 +96,14 @@ export class Desk {
     this.hermes = new Hermes({ simulated: feed.kind === "sim" });
     this.hermesPlans = new Map();
     this.hermesPlaysOn = new Set(["vamp", "tweet", "tech", "tiktok"]); // plays Hermes may trade
+    // EYES OPEN: watch the New Pairs category, scan it first, alert when to buy
+    this.eyes = {
+      on: true,
+      auto: false,
+      alerted: new Set(),
+      alerts: [],
+      buys: new Set(),
+    };
     // PWE Stalk: KOL / whale / insider / smart-money trades (sim traders, or the PWE Stalk server)
     this.stalk = new StalkHub({
       simulated: feed.kind === "sim",
@@ -185,6 +195,7 @@ export class Desk {
           lt: this.lt.slice(0, 10),
           hermesPlans: this.hermesPlans,
           hermesPlays: this.hermesPlaysOn,
+          eyes: this.eyes,
           rugsRecent: (this.rugTimes ?? []).filter((t) => t >= now - 120)
             .length,
           // normal rugs per 2 minutes over the last 15 minutes
@@ -1905,7 +1916,9 @@ export class Desk {
       tokens,
       now,
       (t) => this.scout(t),
-      (t) => ltBy.get(t.id)?.score ?? 0,
+      (t) =>
+        (ltBy.get(t.id)?.score ?? 0) +
+        (this.eyes.on && this.isNewPair(t, now) ? 15 : 0),
     );
     const plans = new Map();
     for (const { tok, risk, fc } of rows) {
@@ -1930,6 +1943,7 @@ export class Desk {
       plans.set(id, { ...this.hermesPlans.get(id), action: "HOLD" });
     }
     this.hermesPlans = plans;
+    this.eyesCheck(tokens, now);
     for (const [id, r] of this.hermes.research) {
       if (r.status !== "done" || before.has(id)) continue;
       const pl = plans.get(id);
@@ -1939,6 +1953,61 @@ export class Desk {
         pl.action === "BUY ZONE" ? "eugenius" : "scout",
       );
     }
+  }
+
+  isNewPair(t, now) {
+    return t.stage === "new" && now - t.createdAt <= 300 && !t.rugged;
+  }
+
+  /** EYES OPEN: a new pair whose plan is BUY ZONE with the price in the entry zone. */
+  eyesCheck(tokens, now) {
+    const e = this.eyes;
+    e.buys = new Set();
+    if (!e.on) return;
+    for (const pl of this.hermesPlans.values()) {
+      const t = tokens.get(pl.tokenId);
+      if (!t || !this.isNewPair(t, now) || pl.action !== "BUY ZONE") continue;
+      if (t.priceUsd < pl.zone[0] || t.priceUsd > pl.zone[1]) continue;
+      e.buys.add(t.id);
+      if (e.alerted.has(t.id)) continue;
+      e.alerted.add(t.id);
+      const why = `${pl.playLabel} play · StalkChain ${pl.research?.score ?? "–"}/100${pl.research?.source === "sim" ? " (sim)" : ""} · ${pl.votes
+        .filter((v) => v.vote === "BUY")
+        .map((v) => v.agent)
+        .join(" + ")} say buy`;
+      e.alerts.unshift({
+        t: now,
+        tokenId: t.id,
+        symbol: t.symbol,
+        why,
+        zone: pl.zone,
+        stop: pl.stop,
+        tp1: pl.tp1,
+      });
+      e.alerts.length = Math.min(e.alerts.length, 30);
+      this.pushFx({
+        kind: "strong",
+        symbol: t.symbol,
+        tokenId: t.id,
+        strategy: "👁 Eyes Open",
+        votes: pl.votes.filter((v) => v.vote === "BUY").map((v) => v.agent),
+      });
+      this.say(
+        `👁 EYES OPEN · BUY ${t.symbol}: ${why}.${e.auto ? "" : " (alert only)"}`,
+        "eugenius",
+      );
+    }
+    for (const id of e.alerted) if (!tokens.has(id)) e.alerted.delete(id);
+  }
+
+  eyesOpen({ on, auto } = {}) {
+    if (on != null) this.eyes.on = Boolean(on);
+    if (auto != null) this.eyes.auto = Boolean(auto);
+    this.say(
+      `👁 Eyes Open ${this.eyes.on ? "ON" : "OFF"}${this.eyes.on ? (this.eyes.auto ? " · auto-buys its BUY alerts (paper)" : " · alerts only") : ""}.`,
+      "eugenius",
+    );
+    return { on: this.eyes.on, auto: this.eyes.auto };
   }
 
   /** Live: one queued Hermes deep check finished (or failed) in PWE Stalk. */
@@ -1953,7 +2022,7 @@ export class Desk {
     if (!tok) throw new Error("That coin is not on the desk.");
     const now = this.now();
     if (this.hermes.simulated) {
-      this.hermes.complete(tokenId, simDeepFor(tok, now), now, "sim");
+      this.hermes.complete(tokenId, simDeep(tok, now), now, "sim");
     } else if (this.hermes.source === "stalkchain") {
       if (!this.hermes.queue.includes(tokenId))
         this.hermes.queue.unshift(tokenId);
@@ -1967,6 +2036,113 @@ export class Desk {
         "Deep checks need PWE Stalk (start the platform with --stalk on).",
       );
     return true;
+  }
+
+  /**
+   * Chart "Analyze": BUY / WAIT / SELL for one coin from a StalkChain coin check (or its
+   * simulated twin), the coin's ERP plan and whether you hold it. Advice for paper trading.
+   */
+  analysisVerdict(tokenId, parts, source) {
+    const tok = this.feed.tokens.get(tokenId);
+    if (!tok) throw new Error("That coin is not on the desk.");
+    const now = this.now();
+    const ds = deepScore(parts ?? {});
+    const risk = this.scout(tok);
+    const fc = freeChecks(tok, now, risk);
+    const research = { status: "done", score: ds.score, why: ds.why, source };
+    const plan = buildPlan(tok, now, {
+      research,
+      play: this.hermes.plays.get(tokenId) ?? { play: "other", why: "" },
+      risk,
+      fc,
+      ltRow: (this.lt ?? []).find((r) => r.id === tokenId),
+      sentiment: this.sentiment,
+      pakwone: this.pakwone,
+      held: false,
+    });
+    const pos = this.broker.positions.get(tokenId);
+    const selling = parts?.kol_selling?.thresholdCrossed;
+    const rugged = tok.rugged || parts?.safety?.risk?.rugged;
+    const px = tok.priceUsd;
+    const reasons = [];
+    let verdict;
+    if (pos) {
+      const pnl = (px / pos.entryPrice - 1) * 100;
+      if (rugged || ds.score < 45 || selling || px <= plan.stop) {
+        verdict = "SELL";
+        if (rugged) reasons.push("flagged rugged");
+        if (ds.score < 45) reasons.push(`research ${ds.score}/100 is weak`);
+        if (selling)
+          reasons.push(
+            `${parts.kol_selling.sellersPct}% of smart money is selling`,
+          );
+        if (px <= plan.stop) reasons.push("price is at or under the plan stop");
+      } else if (px >= plan.tp1) {
+        verdict = "SELL";
+        reasons.push(`at TP1 (+${plan.tp1Pct.toFixed(0)}%): take part profit`);
+      } else {
+        verdict = "WAIT";
+        reasons.push(
+          `holding ${pnl >= 0 ? "+" : ""}${pnl.toFixed(1)}%: research ${ds.score}/100, no exit signal`,
+        );
+      }
+    } else if (rugged || ds.score < 45 || plan.action === "AVOID") {
+      verdict = "SELL";
+      reasons.push(
+        rugged
+          ? "flagged rugged"
+          : ds.score < 45
+            ? `research ${ds.score}/100 is weak`
+            : "the agents vote AVOID",
+      );
+      reasons.push("don't hold this coin");
+    } else if (
+      plan.action === "BUY ZONE" &&
+      px >= plan.zone[0] &&
+      px <= plan.zone[1]
+    ) {
+      verdict = "BUY";
+      reasons.push(
+        `research ${ds.score}/100 and ${plan.votes.filter((v) => v.vote === "BUY").length} of 4 agents vote buy`,
+      );
+      reasons.push("price is inside the entry zone");
+    } else {
+      verdict = "WAIT";
+      reasons.push(
+        plan.action === "BUY ZONE"
+          ? "good coin, but price is outside the entry zone"
+          : `not enough agreement yet (${plan.votes.map((v) => `${v.agent} ${v.vote}`).join(", ")})`,
+      );
+    }
+    this.say(
+      `Analysis ${tok.symbol}: ${verdict} · ${reasons[0]}`,
+      verdict === "BUY" ? "eugenius" : verdict === "SELL" ? "risk" : "scout",
+    );
+    return {
+      tokenId,
+      symbol: tok.symbol,
+      verdict,
+      reasons,
+      score: ds.score,
+      scoreWhy: ds.why,
+      source,
+      held: Boolean(pos),
+      plan,
+      at: now,
+    };
+  }
+
+  /** Analyze from the simulator (or with research parts already fetched). */
+  analyzeCoin({ tokenId, parts = null, source = null }) {
+    const tok = this.feed.tokens.get(tokenId);
+    if (!tok) throw new Error("That coin is not on the desk.");
+    if (parts)
+      return this.analysisVerdict(tokenId, parts, source ?? "stalkchain");
+    if (!this.hermes.simulated)
+      throw new Error(
+        "Analysis needs PWE Stalk with your StalkChain key (start the platform with --stalk on).",
+      );
+    return this.analysisVerdict(tokenId, simDeep(tok, this.now()), "sim");
   }
 
   /** Strategy selection: JEV trades only these strategies (empty = every armed one). */
@@ -2354,6 +2530,16 @@ export class Desk {
       lt: this.ltView(),
       stalk: this.stalk.view(now, { held: new Set(b.positions.keys()) }),
       hermes: this.hermesView(now),
+      eyes: {
+        on: this.eyes.on,
+        auto: this.eyes.auto,
+        alerts: this.eyes.alerts
+          .slice(0, 12)
+          .map((a) => ({ ...a, ageSec: now - a.t })),
+        watching: [...this.feed.tokens.values()].filter((t) =>
+          this.isNewPair(t, now),
+        ).length,
+      },
       selection: {
         only: this.jev.only ? [...this.jev.only] : null,
         hermesPlays: [...this.hermesPlaysOn],
