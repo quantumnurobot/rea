@@ -26,6 +26,7 @@ const MODULES = [
   "src/engine/newPairsFast.mjs",
   "src/engine/stalk.mjs",
   "src/engine/hermes.mjs",
+  "src/engine/sidekick.mjs",
   "src/engine/jev.mjs",
   "src/desk.mjs",
   "src/sim/simLab.mjs",

@@ -354,3 +354,16 @@ test("Q2. buy % of cash shrinks to fit slippage on a thin pool instead of refusi
   assert.ok(r.ok, r.error);
   assert.ok(r.impact <= d.cfg.presets[d.presetIdx].slippagePct);
 });
+
+test("K1. Sidekick scores every live coin on the six protocol readings and feeds Hermes", () => {
+  const d = new Desk({ feed: new SimFeed({ seed: 4 }) });
+  for (let i = 0; i < 20; i++) d.simTick(30);
+  const v = d.snapshot().sidekick;
+  assert.ok(v.count > 0 && v.top.length > 0);
+  for (const r of v.top) {
+    assert.equal(r.parts.length, 6);
+    assert.ok(r.total >= 0 && r.total <= 100);
+  }
+  const t = v.top[0];
+  assert.ok(d.chartData(t.tokenId).protocol.parts.every((p) => p.why));
+});

@@ -32,6 +32,7 @@ import {
   FEE_RATIO_MIN,
 } from "./engine/memeScout.mjs";
 import { fmtUsd, round, changePct } from "./util.mjs";
+import { protocolScore, marketStats } from "./engine/sidekick.mjs";
 
 function deepMerge(base, over) {
   if (!over) return structuredClone(base);
@@ -178,6 +179,7 @@ export class Desk {
       news: this.news,
       scout: (t) => this.scout(t),
     });
+    this.sidekickStep(tokens, now);
     this.hermesStep(tokens, now);
     this.devMilestones(now);
     this.guardCheck(now);
@@ -1764,6 +1766,7 @@ export class Desk {
           ...base,
           stalk: this.stalk.markers(tokenId),
           hermesPlan: this.hermesPlans.get(tokenId) ?? null,
+          protocol: this.sidekick?.by.get(tokenId) ?? null,
         }
       : null;
   }
@@ -1904,6 +1907,38 @@ export class Desk {
 
   // ---- user actions ---------------------------------------------------------
 
+  // ---- SIDEKICK: the selection protocol, scored for every live coin every 5 s ---------
+  sidekickStep(tokens, now) {
+    if (this.sidekick && now - this.sidekick.at < 5) return;
+    const ctx = {
+      now,
+      others: [...tokens.values()],
+      heat: playHeat(tokens, now, this.hermes.plays),
+      sentiment: this.sentiment,
+      market: marketStats(tokens, now),
+    };
+    const by = new Map();
+    for (const t of tokens.values())
+      if (!t.rugged && t.stage !== "dead") by.set(t.id, protocolScore(t, ctx));
+    this.sidekick = { at: now, by };
+  }
+
+  sidekickView() {
+    const rows = [...(this.sidekick?.by.values() ?? [])].sort(
+      (a, b) => b.total - a.total,
+    );
+    return {
+      top: rows.slice(0, 8).map((r) => ({
+        tokenId: r.tokenId,
+        symbol: r.symbol,
+        total: r.total,
+        play: r.play,
+        parts: r.parts.map((p) => ({ label: p.label, score: p.score })),
+      })),
+      count: rows.length,
+    };
+  }
+
   // ---- HERMES ------------------------------------------------------------------------
   hermesStep(tokens, now) {
     const before = new Set(
@@ -1918,7 +1953,9 @@ export class Desk {
       (t) => this.scout(t),
       (t) =>
         (ltBy.get(t.id)?.score ?? 0) +
-        (this.eyes.on && this.isNewPair(t, now) ? 15 : 0),
+        (this.eyes.on && this.isNewPair(t, now) ? 15 : 0) +
+        // the selection protocol: better story, tech, fun, site, mood and trend go first
+        ((this.sidekick?.by.get(t.id)?.total ?? 50) - 50) / 2,
     );
     const plans = new Map();
     for (const { tok, risk, fc } of rows) {
@@ -2545,6 +2582,7 @@ export class Desk {
       lt: this.ltView(),
       stalk: this.stalk.view(now, { held: new Set(b.positions.keys()) }),
       hermes: this.hermesView(now),
+      sidekick: this.sidekickView(),
       eyes: {
         on: this.eyes.on,
         auto: this.eyes.auto,

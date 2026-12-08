@@ -456,6 +456,140 @@
       .cwrap.rail-on .qt {
         left: 52px;
       }
+      .coin-link {
+        cursor: pointer;
+        text-decoration: underline dotted #00e5ff;
+      }
+      .csplit {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+        margin-top: 6px;
+      }
+      .csplit[hidden] {
+        display: none;
+      }
+      .spane {
+        position: relative;
+        height: 250px;
+        border: 1px solid #2a3340;
+        border-radius: 8px;
+        overflow: hidden;
+        background: #0b0d10;
+        display: flex;
+        flex-direction: column;
+      }
+      .spane:fullscreen {
+        height: 100vh;
+      }
+      .spane canvas {
+        flex: 1;
+        width: 100%;
+        min-height: 0;
+      }
+      .sphead {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding: 3px 6px;
+        font-size: 12px;
+        border-bottom: 1px solid #1c2129;
+      }
+      .sphead b {
+        flex: 1;
+        color: #00e5ff;
+        font-family: "PWE Ops", Impact, sans-serif;
+        letter-spacing: 0.5px;
+      }
+      .sphead button,
+      .sphead .seg button {
+        background: #11151b;
+        border: 1px solid #2a3340;
+        color: #8b98a5;
+        border-radius: 5px;
+        padding: 1px 6px;
+        cursor: pointer;
+      }
+      .sphead .seg {
+        display: flex;
+      }
+      .sphead button.on {
+        color: #00e5ff;
+        border-color: #00e5ff;
+      }
+      .skp {
+        position: absolute;
+        right: 80px;
+        top: 42px;
+        z-index: 6;
+        width: 290px;
+        max-height: calc(100% - 52px);
+        overflow: auto;
+        background: rgba(11, 13, 16, 0.94);
+        border: 1px solid #2a3340;
+        border-radius: 8px;
+        padding: 8px 10px;
+        font-size: 12px;
+      }
+      .skp[hidden] {
+        display: none;
+      }
+      .sk-h {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 4px;
+      }
+      .sk-h button {
+        background: none;
+        border: 0;
+        color: #8b98a5;
+        font-size: 16px;
+        cursor: pointer;
+      }
+      .sk-coin {
+        font-size: 14px;
+        margin: 2px 0 6px;
+      }
+      .sk-tot {
+        font-weight: 800;
+      }
+      .sk-row {
+        display: grid;
+        grid-template-columns: 96px 1fr 26px;
+        gap: 6px;
+        align-items: center;
+        margin: 3px 0;
+      }
+      .sk-row .k-scout {
+        grid-column: 1 / -1;
+        margin-top: -2px;
+      }
+      .sk-bar {
+        height: 6px;
+        background: #1c2129;
+        border-radius: 3px;
+        overflow: hidden;
+      }
+      .sk-bar i {
+        display: block;
+        height: 100%;
+      }
+      .sk-sub {
+        margin: 8px 0 3px;
+        color: #8b98a5;
+        font-weight: 700;
+      }
+      .sk-pick {
+        display: flex;
+        justify-content: space-between;
+        padding: 3px 4px;
+        border-radius: 5px;
+        cursor: pointer;
+      }
+      .sk-pick:hover {
+        background: #1b2029;
+      }
       /* PWE 3D chart */
       #chart3d {
         z-index: 2;
@@ -2966,6 +3100,20 @@
             </button>
             <button
               type="button"
+              data-v="sidekick"
+              title="Sidekick: the selection protocol, live"
+            >
+              🧭 Sidekick
+            </button>
+            <button
+              type="button"
+              data-v="split"
+              title="Split view: main chart on top, three more coins below"
+            >
+              ⊞ Split
+            </button>
+            <button
+              type="button"
               data-v="vp"
               title="Volume profile (dollars bought / sold by price) and daily / weekly high and low"
             >
@@ -2982,6 +3130,13 @@
           <div class="c3d-hud" id="c3d-hud" hidden>
             <button type="button" data-3d="glasses">👓 Glasses: off</button>
             <button type="button" data-3d="spin" class="on">⏹ Stop</button>
+            <button
+              type="button"
+              data-3d="hold"
+              title="Hold this exact view: no drift, drag or zoom"
+            >
+              📌 Hold
+            </button>
             <button type="button" data-3d="ind" class="on">
               📈 Indicators
             </button>
@@ -3054,7 +3209,9 @@
             recorded here.
           </div>
           <div id="c-tip"></div>
+          <div class="skp" id="sk-panel" hidden aria-live="polite"></div>
         </div>
+        <div class="csplit" id="c-split" hidden></div>
         <div class="cgrid">
           <div>
             <table>
@@ -3506,6 +3663,8 @@
         bird: true, // hummingbird on the chart
         flutter: true, // wings flutter; double-click the bird to switch
         vp: true, // volume profile + daily / weekly high-low on the right
+        sidekick: false, // selection-protocol panel
+        split: false, // split view
       };
       try {
         Object.assign(
@@ -3688,6 +3847,8 @@
         for (const b of $("c-tfs").children)
           b.className = Number(b.dataset.tf) === cs.tf ? "on" : "";
         cs.rec = cs.sel ? await loadTape(cs.sel) : null;
+        indexCoins(s);
+        sidekickRender();
         quickUpdate(s);
         const rec = cs.rec;
         $("c-sym").textContent = rec ? rec.symbol : "—";
@@ -7848,6 +8009,7 @@
         spin: true,
         glasses: 0, // 0 off · 1 red/cyan anaglyph · 2 side-by-side
         ind: true, // indicators in 3D
+        hold: false, // 📌 hold: the 3D view keeps its exact position
         drag: null,
         nodes: Array.from({ length: 46 }, (_, i) => ({
           x: ((i * 37) % 80) - 40,
@@ -7871,14 +8033,13 @@
         c3d.img.src = m[1];
         return c3d.img;
       }
-      function scene3d() {
-        const rec = cs.rec;
+      function scene3d(rec = cs.rec, sel = cs.sel) {
         if (!rec || !rec.ticks.length) return null;
         const cds = candles(rec.ticks, cs.tf).slice(-64);
         if (!cds.length) return null;
         const pl = rec.plan;
         const hp =
-          (lastSnap?.hermes?.board ?? []).find((p) => p.tokenId === cs.sel) ??
+          (lastSnap?.hermes?.board ?? []).find((p) => p.tokenId === sel) ??
           rec.hermesPlan;
         const levels = [];
         if (pl) {
@@ -7931,7 +8092,7 @@
         g.setTransform(dpr, 0, 0, dpr, 0, 0);
         g.fillStyle = "#04060a";
         g.fillRect(0, 0, W, H);
-        if (c3d.spin && !c3d.drag) c3d.yaw += 0.0016;
+        if (c3d.spin && !c3d.drag && !c3d.hold) c3d.yaw += 0.0016;
         const sc = scene3d();
         const mode = c3d.glasses;
         if (mode === 2) {
@@ -7960,7 +8121,7 @@
           g.fillText("Pick a coin to see it in 3D.", 20, 30);
         }
       }
-      function draw3d(g, sc, ox, W, H, eye, now, tint) {
+      function draw3d(g, sc, ox, W, H, eye, now, tint, pane = false) {
         const f = H * 1.25,
           cx = ox + W / 2,
           cy = H * 0.62;
@@ -8045,6 +8206,23 @@
         }
         if (!sc) return;
         const { cds, levels, Y, vmax } = sc;
+        // the coin's name floats above the chart in 3D (🅰 Name switch)
+        if (cops.name && sc.rec?.symbol) {
+          const np = P(0, 27, -6);
+          if (np) {
+            const size = Math.max(12, Math.min(110, np[3] * 5));
+            g.save();
+            g.font = `bold ${size}px "PWE Ops", Impact, "Arial Black", sans-serif`;
+            g.textAlign = "center";
+            g.textBaseline = "middle";
+            g.globalAlpha = 0.85;
+            g.shadowColor = "rgba(0,229,255,0.8)";
+            g.shadowBlur = 18;
+            g.fillStyle = col(0, 229, 255, 1);
+            g.fillText(String(sc.rec.symbol).toUpperCase(), np[0], np[1]);
+            g.restore();
+          }
+        }
         const n = cds.length,
           x0 = -n / 2;
         const polys = [];
@@ -8320,7 +8498,7 @@
           g.fillText(pfmt(lc.c), bp[0] + 12, bp[1] - 8);
         }
         // the hummingbird flies between the plan targets in 3D
-        const tg = cops.bird ? birdTargets() : null;
+        const tg = cops.bird && !pane ? birdTargets() : null;
         const img = birdImage();
         if (tg?.pts.length && img?.complete) {
           const leg = 2.4;
@@ -8389,6 +8567,13 @@
           cops[k] = !cops[k];
           saveCops();
           if (k === "bird") birdStep();
+          if (k === "sidekick") sidekickRender();
+          if (k === "split") {
+            split.on = cops.split;
+            split.panes = [];
+            splitRender();
+            splitRefresh();
+          }
           paintChart();
         }
         viewRender();
@@ -8415,6 +8600,10 @@
           c3d.glasses = (c3d.glasses + 1) % 3;
           b.textContent = `👓 Glasses: ${GLASSES[c3d.glasses]}`;
           b.classList.toggle("on", c3d.glasses > 0);
+        } else if (k === "hold") {
+          c3d.hold = !c3d.hold;
+          b.classList.toggle("on", c3d.hold);
+          b.textContent = c3d.hold ? "📌 Holding" : "📌 Hold";
         } else if (k === "ind") {
           c3d.ind = !c3d.ind;
           b.classList.toggle("on", c3d.ind);
@@ -8427,6 +8616,7 @@
       {
         const cv3 = $("chart3d");
         cv3.addEventListener("pointerdown", (e) => {
+          if (c3d.hold) return;
           c3d.drag = { x: e.clientX, y: e.clientY, moved: 0 };
           cv3.setPointerCapture(e.pointerId);
         });
@@ -8458,6 +8648,7 @@
           "wheel",
           (e) => {
             e.preventDefault();
+            if (c3d.hold) return;
             c3d.dist = Math.max(
               22,
               Math.min(140, c3d.dist * (e.deltaY > 0 ? 1.08 : 0.93)),
@@ -8465,10 +8656,283 @@
           },
           { passive: false },
         );
-        cv3.addEventListener("dblclick", () =>
-          Object.assign(c3d, { yaw: -0.55, pitch: 0.28, dist: 62 }),
+        cv3.addEventListener("dblclick", () => {
+          if (!c3d.hold)
+            Object.assign(c3d, { yaw: -0.55, pitch: 0.28, dist: 62 });
+        });
+      }
+      // ---- SPLIT VIEW: main chart on top, three more memecoins below, each 2D / 3D ----
+      const split = { on: false, panes: [], recs: new Map(), raf: 0 };
+      function splitIds() {
+        const pick = [];
+        const add = (id) =>
+          id && id !== cs.sel && !pick.includes(id) && pick.push(id);
+        for (const p of lastSnap?.positions ?? []) add(p.tokenId);
+        for (const r of lastSnap?.sidekick?.top ?? []) add(r.tokenId);
+        for (const r of lastSnap?.tape ?? []) add(r.tokenId);
+        return pick.slice(0, 3);
+      }
+      function splitRender() {
+        const box = $("c-split");
+        box.hidden = !split.on;
+        if (!split.on) return;
+        const ids = split.panes.map((p) => p.id);
+        box.innerHTML = ids
+          .map(
+            (id, i) => `<div class="spane" data-i="${i}">
+              <div class="sphead"><b class="sp-sym">…</b>
+                <span class="seg"><button type="button" data-sp="2d" class="${split.panes[i].d3 ? "" : "on"}">2D</button><button type="button" data-sp="3d" class="${split.panes[i].d3 ? "on" : ""}">3D</button></span>
+                <button type="button" data-sp="main" title="Make this the main chart">⤢ Main</button>
+                <button type="button" data-sp="full" title="Full page">⛶</button>
+              </div>
+              <canvas></canvas>
+            </div>`,
+          )
+          .join("");
+      }
+      async function splitRefresh() {
+        if (!split.on) return;
+        const ids = splitIds();
+        // keep each pane's 2D/3D choice when its coin stays
+        const old = new Map(split.panes.map((p) => [p.id, p.d3]));
+        const same =
+          ids.length === split.panes.length &&
+          ids.every((id, i) => split.panes[i].id === id);
+        split.panes = ids.map((id) => ({ id, d3: old.get(id) ?? false }));
+        if (!same) splitRender();
+        for (const p of split.panes) split.recs.set(p.id, await loadTape(p.id));
+        splitPaint(performance.now());
+      }
+      function miniChart(g, rec, W, H, id) {
+        g.fillStyle = "#0b0d10";
+        g.fillRect(0, 0, W, H);
+        const cds = candles(rec.ticks, cs.tf).slice(
+          -Math.max(20, Math.floor(W / 6)),
+        );
+        if (!cds.length) return;
+        const hp =
+          (lastSnap?.hermes?.board ?? []).find((p) => p.tokenId === id) ??
+          rec.hermesPlan;
+        let lo = Math.min(...cds.map((c) => c.l)),
+          hi = Math.max(...cds.map((c) => c.h));
+        const sp = hi - lo || hi * 0.01 || 1e-9;
+        lo -= sp * 0.08;
+        hi += sp * 0.08;
+        const padR = 58,
+          pw = W - padR;
+        const y = (p) => 6 + (1 - (p - lo) / (hi - lo)) * (H - 14);
+        const cw = pw / cds.length;
+        // name
+        g.save();
+        g.globalAlpha = 0.2;
+        g.fillStyle = "#00e5ff";
+        g.font = `bold ${Math.min(H * 0.18, 40)}px "PWE Ops", Impact, sans-serif`;
+        g.textAlign = "center";
+        g.textBaseline = "middle";
+        if (cops.name)
+          g.fillText(String(rec.symbol).toUpperCase(), pw / 2, H / 2);
+        g.restore();
+        if (hp?.zone) {
+          g.fillStyle =
+            hp.action === "BUY ZONE"
+              ? "rgba(47,210,122,0.14)"
+              : "rgba(255,211,77,0.08)";
+          g.fillRect(0, y(hp.zone[1]), pw, y(hp.zone[0]) - y(hp.zone[1]));
+          for (const [p, c] of [
+            [hp.stop, "#ff5a5f"],
+            [hp.tp1, "#2fd27a"],
+          ]) {
+            const yy = y(p);
+            if (yy < 0 || yy > H) continue;
+            g.strokeStyle = c;
+            g.setLineDash([4, 3]);
+            g.beginPath();
+            g.moveTo(0, yy);
+            g.lineTo(pw, yy);
+            g.stroke();
+            g.setLineDash([]);
+          }
+        }
+        cds.forEach((c, i) => {
+          const up = c.c >= c.o;
+          const xx = i * cw + cw / 2;
+          g.strokeStyle = g.fillStyle = up ? ce.up : ce.down;
+          g.beginPath();
+          g.moveTo(xx, y(c.h));
+          g.lineTo(xx, y(c.l));
+          g.stroke();
+          const t = y(Math.max(c.o, c.c)),
+            b = y(Math.min(c.o, c.c));
+          g.fillRect(
+            xx - Math.max(1, cw * 0.35),
+            t,
+            Math.max(2, cw * 0.7),
+            Math.max(1, b - t),
+          );
+        });
+        for (const f of rec.fills) {
+          const i = cds.findIndex((c) => f.t >= c.t && f.t < c.t + cs.tf);
+          if (i < 0) continue;
+          g.fillStyle = f.side === "buy" ? "#45c8ff" : "#ffd34d";
+          g.beginPath();
+          g.arc(i * cw + cw / 2, y(f.price), 3.5, 0, 7);
+          g.fill();
+        }
+        const last = cds.at(-1);
+        g.fillStyle = last.c >= last.o ? "#2fd27a" : "#ff5a5f";
+        g.fillRect(pw, y(last.c) - 9, padR, 18);
+        g.fillStyle = "#0b0d10";
+        g.font = fnt(true);
+        g.textBaseline = "middle";
+        g.fillText(pfmt(last.c), pw + 4, y(last.c));
+      }
+      function splitPaint(now) {
+        if (!split.on) return;
+        let any3d = false;
+        $("c-split")
+          .querySelectorAll(".spane")
+          .forEach((el, i) => {
+            const p = split.panes[i],
+              rec = p && split.recs.get(p.id);
+            const cvp = el.querySelector("canvas");
+            const W = cvp.clientWidth,
+              H = cvp.clientHeight,
+              dpr = window.devicePixelRatio || 1;
+            if (!W || !H) return;
+            if (cvp.width !== W * dpr) cvp.width = W * dpr;
+            if (cvp.height !== H * dpr) cvp.height = H * dpr;
+            const g = cvp.getContext("2d");
+            g.setTransform(dpr, 0, 0, dpr, 0, 0);
+            if (!rec) return;
+            const pc = rec.protocol?.total;
+            el.querySelector(".sp-sym").textContent =
+              `${rec.symbol}${pc != null ? ` · 🧭 ${pc}` : ""}`;
+            if (p.d3) {
+              any3d = true;
+              g.fillStyle = "#04060a";
+              g.fillRect(0, 0, W, H);
+              draw3d(g, scene3d(rec, p.id), 0, W, H, 0, now, null, true);
+            } else miniChart(g, rec, W, H, p.id);
+          });
+        cancelAnimationFrame(split.raf);
+        if (any3d)
+          split.raf = requestAnimationFrame((t) => {
+            if (c3d.spin && !c3d.hold && !c3d.on) c3d.yaw += 0.0016;
+            splitPaint(t);
+          });
+      }
+      $("c-split").addEventListener("click", (e) => {
+        const b = e.target.closest("button[data-sp]");
+        if (!b) return;
+        const pane = b.closest(".spane");
+        const p = split.panes[Number(pane.dataset.i)];
+        if (!p) return;
+        const k = b.dataset.sp;
+        if (k === "main") return openChart(p.id);
+        if (k === "full") {
+          if (document.fullscreenElement) document.exitFullscreen?.();
+          else pane.requestFullscreen?.().catch(() => {});
+          return;
+        }
+        p.d3 = k === "3d";
+        pane
+          .querySelectorAll("[data-sp=2d],[data-sp=3d]")
+          .forEach((x) => x.classList.toggle("on", x.dataset.sp === k));
+        splitPaint(performance.now());
+      });
+      document.addEventListener("fullscreenchange", () =>
+        setTimeout(() => splitPaint(performance.now()), 50),
+      );
+      setInterval(splitRefresh, 2000);
+      split.on = cops.split;
+      splitRender();
+
+      // ---- SIDEKICK panel: the selection protocol, live for the chart's coin ----
+      function sidekickRender() {
+        const el = $("sk-panel");
+        el.hidden = !cops.sidekick || c3d.on;
+        if (el.hidden) return;
+        const pr = cs.rec?.protocol;
+        const bar = (s) =>
+          `<i style="width:${s}%;background:${s >= 65 ? "#2fd27a" : s >= 45 ? "#ffd34d" : "#ff5a5f"}"></i>`;
+        const top = lastSnap?.sidekick?.top ?? [];
+        setHtml(
+          el,
+          `<div class="sk-h"><b>🧭 Sidekick · selection protocol</b><button type="button" data-sk="close" aria-label="Close Sidekick">×</button></div>` +
+            (pr
+              ? `<div class="sk-coin"><b>${esc(pr.symbol)}</b> <span class="sk-tot ${pr.total >= 65 ? "pos" : pr.total >= 45 ? "" : "neg"}">${pr.total}/100</span>${pr.sim ? ' <span class="k-scout">sim data</span>' : ""}</div>` +
+                pr.parts
+                  .map(
+                    (p) =>
+                      `<div class="sk-row"><span>${esc(p.label)}</span><span class="sk-bar">${bar(p.score)}</span><b>${p.score}</b><div class="k-scout">${esc(p.why)}</div></div>`,
+                  )
+                  .join("")
+              : '<div class="k-scout">Pick a coin to see its protocol score.</div>') +
+            `<div class="sk-sub">Best picks right now · click to chart</div>` +
+            top
+              .map(
+                (r, i) =>
+                  `<div class="sk-pick" data-sk-id="${esc(r.tokenId)}"><span>${i + 1}. <b>${esc(r.symbol)}</b> <span class="k-scout">${esc(r.play)}</span></span><b>${r.total}</b></div>`,
+              )
+              .join("") +
+            `<div class="k-scout" style="margin-top:6px">Hermes checks the best-scoring coins first. Free checks, StalkChain and the ERP plan still decide every trade.</div>`,
         );
       }
+      $("sk-panel").addEventListener("click", (e) => {
+        if (e.target.closest("[data-sk=close]")) {
+          cops.sidekick = false;
+          saveCops();
+          viewRender();
+          return sidekickRender();
+        }
+        const r = e.target.closest("[data-sk-id]");
+        if (r) openChart(r.dataset.skId);
+      });
+
+      // ---- click any memecoin name anywhere: it opens on the chart ----
+      const coinIds = new Map();
+      function indexCoins(s) {
+        coinIds.clear();
+        const walk = (o, depth) => {
+          if (!o || typeof o !== "object" || depth > 4) return;
+          if (Array.isArray(o)) return o.forEach((x) => walk(x, depth + 1));
+          const id = o.tokenId ?? o.id;
+          if (
+            typeof o.symbol === "string" &&
+            typeof id === "string" &&
+            !coinIds.has(o.symbol.toUpperCase())
+          )
+            coinIds.set(o.symbol.toUpperCase(), id);
+          for (const v of Object.values(o))
+            if (v && typeof v === "object") walk(v, depth + 1);
+        };
+        walk(s, 0);
+      }
+      const coinAt = (el) => {
+        if (
+          !el ||
+          el.closest(
+            "button, a, input, select, textarea, canvas, .qt, #c-view, #sk-panel",
+          )
+        )
+          return null;
+        if (el.children.length > 1) return null;
+        const txt = (el.textContent || "")
+          .replace(/[●★☆$#\s]/g, "")
+          .toUpperCase();
+        if (txt.length < 2 || txt.length > 14) return null;
+        return coinIds.get(txt) ?? null;
+      };
+      document.addEventListener("mouseover", (e) => {
+        const id = coinAt(e.target);
+        if (id) e.target.classList.add("coin-link");
+      });
+      document.addEventListener("click", (e) => {
+        const id = coinAt(e.target);
+        if (!id) return;
+        openChart(id);
+      });
+
       $("an-box").addEventListener("click", (e) => {
         const b = e.target.closest("button[data-an]");
         if (!b) return;
