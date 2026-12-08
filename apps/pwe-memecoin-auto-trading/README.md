@@ -158,6 +158,14 @@ The **LT · JEV Select** tab is JEV's own way to choose a memecoin.
   out) and a timing call from the mood. It also gives free symbol ideas and a starting
   design. **Use this plan in Developer →** fills in the Developer tab's form.
 
+## Start on Windows (live prices)
+
+Double-click `start-windows.cmd` in this folder. It starts the web terminal with the
+live DexScreener feed and the Stalk connection (`web --live --stalk on`) and opens
+http://127.0.0.1:8787. For real StalkChain trades in the Stalk tab, also start PWE Stalk
+(`apps\pwe-stalk\start-windows.cmd`, on the `feat/pwe-stalk` branch) with your key.
+Keep both windows open. Paper trading only.
+
 ## Stalk (tab) · KOL, whale, insider and smart-money trades
 
 PWE Stalk is connected to the platform. The **Stalk** tab shows tracked traders' buys
