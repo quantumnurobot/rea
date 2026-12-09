@@ -24,6 +24,10 @@ It is a static web app: no server-side code, no API keys and no build step.
 - Every swap has a minimum-received limit from the slippage setting and a 20-minute deadline.
 - Token names and images from public APIs are escaped before display, and a Content Security Policy limits the page to the three services it uses.
 
+## Live site
+
+Published on GitHub Pages at https://quantumnurobot.github.io/rea/ from the `gh-pages` branch, which holds a copy of `index.html`, `css/`, `js/`, `assets/` and `vendor/` from this folder. To update it, copy those into the `gh-pages` branch and push.
+
 ## Run it
 
 ```bash
