@@ -1,0 +1,6 @@
+# Your private key lives here. Never commit it.
+.env
+.env.*
+!.env.example
+data/
+node_modules/

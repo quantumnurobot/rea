@@ -1,0 +1,23 @@
+{
+  "name": "pwe-ai-agents",
+  "version": "0.1.0",
+  "description": "PWE AI Agents: a team of small agents that spot new Base token launches, check them, and buy and sell within hard limits. Dry-run by default.",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "pwe-agents": "src/cli.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/cli.mjs run",
+    "check": "node src/cli.mjs check",
+    "research": "node src/cli.mjs research",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "viem": "^2.21.0"
+  }
+}
