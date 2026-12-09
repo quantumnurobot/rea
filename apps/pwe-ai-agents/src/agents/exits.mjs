@@ -33,14 +33,12 @@ export class ExitManager {
             reason: d.reason,
             pnlPct: d.pnlPct,
           });
-          await this.trader
-            .sell(pos, d.reason, value)
-            .catch((e) =>
-              this.bus.say("exits", "error", {
-                token: pos.token,
-                text: e.shortMessage ?? e.message,
-              }),
-            );
+          await this.trader.sell(pos, d.reason, value).catch((e) =>
+            this.bus.say("exits", "error", {
+              token: pos.token,
+              text: e.shortMessage ?? e.message,
+            }),
+          );
         }
       }
       this.store.save();
