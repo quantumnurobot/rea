@@ -9066,7 +9066,7 @@
         }
         p.d3 = k === "3d";
         pane
-          .querySelectorAll("[data-sp=2d],[data-sp=3d]")
+          .querySelectorAll('[data-sp="2d"],[data-sp="3d"]')
           .forEach((x) => x.classList.toggle("on", x.dataset.sp === k));
         splitPaint(performance.now());
       });
