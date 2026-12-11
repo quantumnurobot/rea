@@ -7,6 +7,7 @@ import { DexScreenerFeed } from "./market/dexScreenerFeed.mjs";
 import { LiveMacro } from "./market/liveMacro.mjs";
 import { runTui } from "./tui.mjs";
 import { startWeb } from "./web/server.mjs";
+import { connectPumpPortal } from "./engine/launchRadar.mjs";
 import { BRAND } from "./config.mjs";
 
 const HELP = `${BRAND.product} — ${BRAND.house}
@@ -108,6 +109,8 @@ if (cmd === "sim") {
   const stalkUrl =
     values.stalk === "on" ? "http://127.0.0.1:8788" : (values.stalk ?? null);
   if (stalkUrl) desk.stalk.simulated = false; // real trades only, no sim traders
+  // live: hear new Pump.fun / Bonk launches the second they are minted (read-only)
+  if (live) connectPumpPortal((ev) => desk.radar.hear(ev, desk.now()), { log: console.log });
   const web = startWeb(desk, {
     stalkUrl,
     port: Number(values.port),

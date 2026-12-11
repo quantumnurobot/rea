@@ -34,6 +34,7 @@ export function pairToFields(pair, nowSec) {
     name: pair.baseToken?.name ?? pair.baseToken?.symbol,
     chain: pair.chainId,
     source: "dexscreener",
+    launchpad: pair.dexId ?? null,
     createdAt: created,
     stage: onCurve ? (curvePct >= 70 ? "final" : "new") : "migrated",
     curvePct: Math.round(curvePct * 10) / 10,

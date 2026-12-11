@@ -122,6 +122,7 @@ export function startWeb(
     strategySelect: (a) => desk.strategySelect(a),
     hermesPlays: (a) => desk.hermesPlays(a),
     eyesOpen: (a) => desk.eyesOpen(a),
+    radarOn: (a) => desk.radarOn(a),
     optimize: () =>
       desk.jev.maybeOptimize(
         desk.broker.closed.filter((t) => t.managed),

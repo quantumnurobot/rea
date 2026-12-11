@@ -83,6 +83,7 @@ const actions = {
   hermesResearch: (a) => desk.hermesResearch(a),
   analyze: (a) => { try { return desk.analyzeCoin(a); } catch (e) { return { error: e.message }; } },
   hermesBudget: (a) => desk.hermesBudget(a),
+  radarOn: (a) => desk.radarOn(a),
   pause: () => (paused = !paused),
   speed: () => (speed = speed >= 16 ? 1 : speed * 2),
 };

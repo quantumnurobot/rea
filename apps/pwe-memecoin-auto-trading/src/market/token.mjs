@@ -7,6 +7,7 @@ export function makeToken(fields) {
     name: fields.name ?? fields.symbol,
     chain: fields.chain ?? "solana",
     source: fields.source ?? "sim",
+    launchpad: fields.launchpad ?? null,
     createdAt: fields.createdAt ?? 0,
     stage: fields.stage ?? "new", // new | final | migrated | dead
     migratedAt: fields.migratedAt ?? null,

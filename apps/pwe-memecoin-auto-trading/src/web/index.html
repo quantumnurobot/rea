@@ -811,10 +811,43 @@
       body[data-tab="launches"] main > section:not([data-tabs~="launches"]),
       body[data-tab="folder"] main > section:not([data-tabs~="folder"]),
       body[data-tab="stratchart"] main > section:not([data-tabs~="stratchart"]),
+      body[data-tab="radar"] main > section:not([data-tabs~="radar"]),
       body[data-tab="accounts"] main > section:not([data-tabs~="accounts"]) {
         display: none;
       }
 
+
+      /* ---- Launch Radar ---- */
+      body[data-tab="radar"] main > section.full { grid-column: 1 / -1; }
+      .rd-sign { display:flex; align-items:center; gap:18px; margin:10px; padding:16px 20px; border:2px solid var(--line); border-radius:12px; background:linear-gradient(90deg,#12151a,#161b23); }
+      .rd-sign .rd-bell { font-size:44px; }
+      .rd-sign .rd-big { font-size:30px; font-weight:800; letter-spacing:.12em; color:var(--gold); }
+      .rd-sign .rd-sub { color:var(--muted); margin-top:2px; }
+      .rd-sign .rd-act { margin-left:auto; display:flex; gap:6px; }
+      .rd-sign.hot { border-color:var(--yellow); box-shadow:0 0 24px rgba(255,211,77,.45), inset 0 0 18px rgba(255,211,77,.15); animation: rdglow 1s ease-in-out infinite alternate; }
+      .rd-sign.hot .rd-big { color:var(--yellow); text-shadow:0 0 12px rgba(255,211,77,.8); }
+      .rd-sign.hot .rd-bell { animation: rdring .6s ease-in-out infinite; transform-origin: 50% 10%; }
+      .rd-sign.hot .rd-sub { color:var(--text); }
+      @keyframes rdglow { from { box-shadow:0 0 10px rgba(255,211,77,.3); } to { box-shadow:0 0 30px rgba(255,211,77,.7); } }
+      @keyframes rdring { 0%,100% { transform:rotate(0); } 25% { transform:rotate(14deg); } 75% { transform:rotate(-14deg); } }
+      @media (prefers-reduced-motion: reduce) { .rd-sign.hot, .rd-sign.hot .rd-bell { animation:none; } }
+      #rd-pads { padding:4px 10px 8px; display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+      #rd-pads button, .rd-act button, .rd-t button { background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:6px; padding:3px 9px; font:inherit; cursor:pointer; }
+      #rd-pads button.on { background:var(--gold); color:#000; border-color:var(--gold); }
+      .rd-t { width:100%; border-collapse:collapse; }
+      .rd-t th, .rd-t td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+      .rd-t th { color:var(--muted); font-size:11px; }
+      .rd-t tr.rd-rang { background:rgba(255,211,77,.07); }
+      .rd-t { table-layout: fixed; }
+      .rd-t th:nth-child(1) { width:64px; } .rd-t th:nth-child(2) { width:150px; } .rd-t th:nth-child(3) { width:90px; }
+      .rd-t th:nth-child(4) { width:100px; } .rd-t th:nth-child(5) { width:120px; } .rd-t th:nth-child(7) { width:290px; }
+      .rd-ck { font-size:11px; } .rd-ck div { white-space:normal; overflow-wrap:anywhere; }
+      .rd-btns { white-space:nowrap; text-align:right; }
+      .rd-g { display:inline-block; min-width:30px; text-align:center; border-radius:5px; padding:1px 5px; font-weight:700; }
+      .rd-g.gA { background:var(--green); color:#000; } .rd-g.gB { background:var(--cyan); color:#000; }
+      .rd-g.gC { background:var(--line); } .rd-g.gRED { background:var(--red); color:#000; } .rd-g.gw { background:var(--line); color:var(--muted); }
+      .rd-bar { height:4px; background:var(--line); border-radius:3px; margin-top:3px; width:70px; } .rd-bar i { display:block; height:100%; background:var(--gold); border-radius:3px; }
+      .rd-how { margin:8px 10px 12px; color:var(--muted); font-size:12px; } .rd-how summary { cursor:pointer; color:var(--text); }
       /* ---- Strategy Chart: several coins, any timeframe, strategies dragged on ---- */
       body[data-tab="stratchart"] main > section.full { grid-column: 1 / -1; }
       .sc-bar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; padding:8px 10px; border-bottom:1px solid var(--line); }
@@ -3423,6 +3456,18 @@
             </div>
           </div>
         </div>
+      </section>
+      <section class="full" data-tabs="radar">
+        <h2><span>🔔 LAUNCH RADAR · NEW COINS ON PUMP.FUN, RAYDIUM LAUNCHLAB, BONK, METEORA AND MORE</span><span class="k-scout">alerts only · paper</span></h2>
+        <div id="rd-sign"></div>
+        <div id="rd-pads"></div>
+        <div id="rd-list"></div>
+        <details class="rd-how"><summary>How the radar finds a coin fast</summary>
+          <p><b>1 · See it first.</b> Fast terminals don't poll lists. They stream the launchpads' "create" events the second a coin is minted. In live mode the radar listens to PumpPortal's free WebSocket for new Pump.fun and Bonk launches and migrations, and DexScreener fills in the other pads. For even lower delay you can plug in a Helius or other Yellowstone gRPC stream later with your own key.</p>
+          <p><b>2 · Fast read, 1 to 3 minutes.</b> A fixed checklist scores each coin out of 100: the dev's past coins (how many migrated, any rugs), bundles, dev and top-10 holdings, one funder holding a lot, smart wallets buying, buys versus sells, how fast the curve fills, socials, and whether the name is a copy.</p>
+          <p><b>3 · Hard no.</b> A dev who rugged before, bundles at 30% or more, one funder at 25% or more, or a dev who sold turns the coin RED, whatever the score.</p>
+          <p><b>4 · Ring the sign.</b> An A grade (75+) inside a coin's first 3 minutes lights the 🔔 NEW LAUNCH sign and sends one notification. Then use Chart, Strategy Chart or Hermes research to check it. Only about 1 to 3 in 100 bonding-curve coins ever reach a DEX, so an A grade means "worth a look", not "will win".</p>
+        </details>
       </section>
       <section class="full" data-tabs="stratchart">
         <h2><span>STRATEGY CHART · PICK COINS, PICK A TIMEFRAME, DRAG YOUR STRATEGIES ON</span><span class="k-scout">paper · history only</span></h2>
@@ -6203,6 +6248,7 @@
         ["terminal", "Terminal"],
         ["live-chart", "Live Chart"],
         ["stratchart", "Strategy Chart"],
+        ["radar", "🔔 Launch Radar"],
         ["launches", "Launches"],
         ["stalk", "Stalk"],
         ["research", "Research"],
@@ -6784,7 +6830,7 @@
             if (!played) SOUNDS.win();
           } else if (e.kind === "strong") {
             toast(
-              `🚨 <b>STRONG BUY · ${esc(e.symbol)}</b><div class="nsub">${esc(e.strategy)} · activated (paper)</div><div class="nvotes">${(e.votes ?? []).map((v) => `<span>✓ ${esc(v)}</span>`).join("")}</div>`,
+              `${String(e.strategy).startsWith("🔔") ? "🔔 <b>NEW LAUNCH" : "🚨 <b>STRONG BUY"} · ${esc(e.symbol)}</b><div class="nsub">${esc(e.strategy)} · ${String(e.strategy).startsWith("🔔") ? "alert only" : "activated (paper)"}</div><div class="nvotes">${(e.votes ?? []).map((v) => `<span>✓ ${esc(v)}</span>`).join("")}</div>`,
               "strong",
               "up",
             );
@@ -10154,6 +10200,40 @@
         scView.set(cv.dataset.coin, { span: 0, off: 0, hx: null }); scPane(cv);
       });
       window.addEventListener("resize", () => scPaint());
+      // ---- Launch Radar: every new launch, every launchpad, the 🔔 NEW LAUNCH sign ----
+      const rd = { pad: "all", grade: "AB", lastSign: null };
+      function radarUpdate(s) {
+        const r = s.radar;
+        if (!r || document.body.dataset.tab !== "radar") return;
+        const sg = r.sign, hot = sg && sg.ageSec <= 60;
+        setHtml($("rd-sign"), hot
+          ? `<div class="rd-sign hot"><div class="rd-bell">🔔</div><div><div class="rd-big">NEW LAUNCH</div><div class="rd-sub"><b>${esc(sg.symbol)}</b> on ${esc(sg.pad)} · fast read <b>${sg.score}/100</b> · grade A · ${sg.ageSec}s ago</div></div><div class="rd-act">${btn("Chart", { type: "chart", tokenId: sg.tokenId })} <button type="button" data-rdsc="${esc(sg.tokenId)}">Strategy Chart</button></div></div>`
+          : `<div class="rd-sign"><div class="rd-bell">🔔</div><div><div class="rd-big">LAUNCH RADAR</div><div class="rd-sub">${r.on ? `Listening on every launchpad · ${esc(r.source)}${r.heard ? ` · ${r.heard} heard live` : ""}` : "Radar is OFF"}${sg ? ` · last A grade: ${esc(sg.symbol)} ${Math.floor(sg.ageSec / 60)}m ago` : " · waiting for the first A grade"}</div></div><div class="rd-act">${btn(r.on ? "Turn radar off" : "Turn radar on", { type: "radarOn" })}</div></div>`);
+        const pads = Object.entries(r.pads).sort((a, b) => b[1] - a[1]);
+        setHtml($("rd-pads"), [["all", pads.reduce((a, x) => a + x[1], 0)], ...pads]
+          .map(([k, n]) => `<button type="button" data-rdpad="${esc(k)}" class="${rd.pad === k ? "on" : ""}">${k === "all" ? "All pads" : esc(k)} <span class="cnt">${n}</span></button>`).join(" ")
+          + ` <span class="k-scout">·</span> ` + [["A", "A only"], ["AB", "A + B"], ["all", "Everything"]]
+          .map(([k, l]) => `<button type="button" data-rdgr="${k}" class="${rd.grade === k ? "on" : ""}">${l}</button>`).join(" "));
+        const list = r.launches.filter((l) => (rd.pad === "all" || l.pad === rd.pad) &&
+          (rd.grade === "all" || (rd.grade === "A" ? l.grade === "A" : l.grade === "A" || l.grade === "B" || l.grade === "…")));
+        setHtml($("rd-list"), list.length ? `<table class="rd-t"><tr><th>Age</th><th>Coin</th><th>Pad</th><th>Fast read</th><th>Mcap · curve</th><th>Checks</th><th></th></tr>${list.map((l) => {
+          const a = Math.floor(l.ageSec / 60), sec = l.ageSec % 60;
+          const checks = l.checks.slice(0, 6).map((c) => `<span class="${c.ok ? "pos" : "neg"}">${c.ok ? "✓" : "✗"} ${esc(c.label)}</span>`).join(" · ");
+          return `<tr class="${l.rang ? "rd-rang" : ""}"><td>${a}m${String(sec).padStart(2, "0")}s</td><td>${l.rang ? "🔔 " : ""}<b>${esc(l.symbol)}</b><div class="k-scout">${esc(String(l.name ?? "").slice(0, 24))}</div></td><td>${esc(l.pad)}</td><td><span class="rd-g g${l.grade === "…" ? "w" : l.grade}">${l.grade}</span> ${l.score}<div class="rd-bar"><i style="width:${l.score}%"></i></div></td><td>${l.mcapUsd != null ? usd(l.mcapUsd) : l.devBuySol != null ? `dev buy ${l.devBuySol.toFixed(2)} SOL` : "–"}${l.curvePct != null ? ` · ${Math.round(l.curvePct)}%` : ""}<div class="${l.change >= 0 ? "pos" : "neg"}">${pct(l.change)}</div></td><td class="rd-ck"><div>${l.red.length ? `<div class="neg"><b>RED:</b> ${esc(l.red.join(" · "))}</div>` : ""}${checks}</div></td><td class="rd-btns">${l.onDesk ? `${btn("Chart", { type: "chart", tokenId: l.tokenId })} <button type="button" data-rdsc="${esc(l.tokenId)}">Strategy Chart</button> ${btn("Buy", { type: "buy", tokenId: l.tokenId }, "buy")}` : '<span class="k-scout">waiting for first trades</span>'}</td></tr>`;
+        }).join("")}</table>` : '<div class="k-scout" style="padding:12px">No launches match these filters yet.</div>');
+      }
+      document.querySelector('section[data-tabs="radar"]').addEventListener("click", (e) => {
+        const p = e.target.closest("[data-rdpad]");
+        if (p) { rd.pad = p.dataset.rdpad; if (lastSnap) radarUpdate(lastSnap); return; }
+        const g = e.target.closest("[data-rdgr]");
+        if (g) { rd.grade = g.dataset.rdgr; if (lastSnap) radarUpdate(lastSnap); return; }
+        const c = e.target.closest("[data-rdsc]");
+        if (c) {
+          const id = c.dataset.rdsc;
+          if (!sc.coins.includes(id)) sc.coins = [...sc.coins, id].slice(-4);
+          scSave(); location.hash = "#stratchart";
+        }
+      });
       function draw(s) {
         selectionUpdate(s);
         launchesUpdate(s);
@@ -10171,6 +10251,7 @@
         erpUpdate(s);
         folderUpdate(s);
         stratChartUpdate(s);
+        radarUpdate(s);
         $("feed").textContent =
           s.feed.toUpperCase() + (s.paused ? " · paused" : "");
         $("equity").innerHTML =

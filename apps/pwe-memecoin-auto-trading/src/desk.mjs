@@ -33,6 +33,7 @@ import {
 } from "./engine/memeScout.mjs";
 import { fmtUsd, round, changePct } from "./util.mjs";
 import { protocolScore, marketStats } from "./engine/sidekick.mjs";
+import { LaunchRadar } from "./engine/launchRadar.mjs";
 
 function deepMerge(base, over) {
   if (!over) return structuredClone(base);
@@ -105,6 +106,8 @@ export class Desk {
       alerts: [],
       buys: new Set(),
     };
+    // LAUNCH RADAR: every new launch from every launchpad, fast-read, 🔔 sign on A grades
+    this.radar = new LaunchRadar({ live: feed.kind !== "sim" });
     // PWE Stalk: KOL / whale / insider / smart-money trades (sim traders, or the PWE Stalk server)
     this.stalk = new StalkHub({
       simulated: feed.kind === "sim",
@@ -1981,6 +1984,19 @@ export class Desk {
     }
     this.hermesPlans = plans;
     this.eyesCheck(tokens, now);
+    for (const l of this.radar.observe(tokens, now)) {
+      this.pushFx({
+        kind: "strong",
+        symbol: l.symbol,
+        tokenId: l.tokenId,
+        strategy: `🔔 Launch Radar · ${l.pad}`,
+        votes: l.read.checks.filter((c) => c.ok).map((c) => c.label).slice(0, 4),
+      });
+      this.say(
+        `🔔 NEW LAUNCH · ${l.symbol} on ${l.pad}: fast read ${l.read.score}/100 (A). Alert only, paper desk.`,
+        "eugenius",
+      );
+    }
     for (const [id, r] of this.hermes.research) {
       if (r.status !== "done" || before.has(id)) continue;
       const pl = plans.get(id);
@@ -2035,6 +2051,12 @@ export class Desk {
       );
     }
     for (const id of e.alerted) if (!tokens.has(id)) e.alerted.delete(id);
+  }
+
+  radarOn({ on } = {}) {
+    this.radar.on = on == null ? !this.radar.on : Boolean(on);
+    this.say(`🔔 Launch Radar ${this.radar.on ? "ON" : "OFF"}.`, "eugenius");
+    return { on: this.radar.on };
   }
 
   eyesOpen({ on, auto } = {}) {
@@ -2583,6 +2605,7 @@ export class Desk {
       stalk: this.stalk.view(now, { held: new Set(b.positions.keys()) }),
       hermes: this.hermesView(now),
       sidekick: this.sidekickView(),
+      radar: this.radar.view(now),
       eyes: {
         on: this.eyes.on,
         auto: this.eyes.auto,
