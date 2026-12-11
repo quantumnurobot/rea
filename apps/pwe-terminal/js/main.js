@@ -7,6 +7,8 @@ import {
   TRADING,
 } from "./config.js";
 import * as api from "./api.js";
+import * as dexscreener from "./dexscreener.js";
+import * as paper from "./paper.js";
 import {
   formatUnits,
   isAddress,
@@ -54,6 +56,8 @@ const store = {
 
 const state = {
   feed: "new",
+  paper: store.get("pwe.practice", false), // practice wallet on
+  source: store.get("pwe.source", "gecko"), // "gecko" | "dexscreener"
   feedPools: [],
   selected: null,
   tf: "5m",
@@ -67,6 +71,12 @@ const state = {
   tokenDec: null,
   busy: false,
 };
+
+const SOURCES = {
+  gecko: { name: "GeckoTerminal", mod: api },
+  dexscreener: { name: "DEX Screener", mod: dexscreener },
+};
+const market = () => (SOURCES[state.source] || SOURCES.gecko).mod;
 
 // ---------- toasts ----------
 function toast(message, kind = "info", link) {
@@ -131,10 +141,10 @@ async function loadFeed({ quiet = false } = {}) {
   if (!quiet) $("feed-status").textContent = "Loading…";
   try {
     let pools;
-    if (state.feed === "new") pools = await api.newPools();
-    else if (state.feed === "trending") pools = await api.trendingPools();
+    if (state.feed === "new") pools = await market().newPools();
+    else if (state.feed === "trending") pools = await market().trendingPools();
     else if (state.feed === "watch")
-      pools = await api.getPools(state.watch.map((w) => w.pool));
+      pools = await market().getPools(state.watch.map((w) => w.pool));
     else if (state.feed === "pwe") pools = await loadPweCoins();
     else return; // search results stay until the user picks another tab
     if (mine !== feedToken) return;
@@ -153,7 +163,7 @@ async function loadPweCoins() {
       out.push({ placeholder: true, ...coin });
       continue;
     }
-    const pools = await api.tokenPools(coin.address.toLowerCase());
+    const pools = await market().tokenPools(coin.address.toLowerCase());
     if (pools[0]) out.push(pools[0]);
     else out.push({ placeholder: true, ...coin });
   }
@@ -172,13 +182,13 @@ async function runSearch(query) {
   try {
     let pools = [];
     if (isAddress(q)) {
-      pools = await api.tokenPools(q.toLowerCase());
+      pools = await market().tokenPools(q.toLowerCase());
       if (!pools.length) {
-        const pool = await api.getPool(q.toLowerCase());
+        const pool = await market().getPool(q.toLowerCase());
         if (pool) pools = [pool];
       }
     } else {
-      pools = await api.searchPools(q);
+      pools = await market().searchPools(q);
     }
     state.feedPools = pools;
     renderFeed();
@@ -224,6 +234,7 @@ function renderHead() {
           <button class="link" data-copy="${esc(p.token.address)}" title="Copy token address">${esc(shortAddr(p.token.address))} ⧉</button>
           <a href="${CHAIN.explorer}/token/${esc(p.token.address)}" target="_blank" rel="noopener">Basescan</a>
           <a href="https://www.geckoterminal.com/${CHAIN.geckoNetwork}/pools/${esc(p.pool)}" target="_blank" rel="noopener">GeckoTerminal</a>
+          <a href="https://dexscreener.com/${CHAIN.dexscreenerChain}/${esc(p.pool)}" target="_blank" rel="noopener">DEX Screener</a>
           <span class="muted">${esc(p.dex)} · ${esc(p.token.symbol)}/${esc(p.pair.symbol)}</span>
         </div>
       </div>
@@ -267,12 +278,35 @@ async function selectPool(p) {
   loadChart();
   loadTrades();
   refreshTokenBalance();
+  crossCheck();
+}
+
+// Shows the same pool's numbers from the other data source, so the two can be compared.
+async function crossCheck() {
+  const p = state.selected;
+  const el = $("xsrc");
+  if (!p) return;
+  const otherKey = state.source === "dexscreener" ? "gecko" : "dexscreener";
+  const other = SOURCES[otherKey];
+  el.textContent = `Checking ${other.name}…`;
+  try {
+    const q = await other.mod.getPool(p.pool);
+    if (state.selected?.pool !== p.pool) return;
+    el.innerHTML = q
+      ? `<span>${esc(other.name)}:</span><span>Price <b>${fmtPrice(q.priceUsd)}</b></span><span>Liq <b>${fmtUsd(q.liquidity)}</b></span><span>MCap <b>${fmtUsd(
+          q.marketCap,
+        )}</b></span><span>Vol 24h <b>${fmtUsd(q.volume.h24)}</b></span><span>Buys/sells 24h <b>${q.txns.h24.buys ?? "–"}/${q.txns.h24.sells ?? "–"}</b></span>`
+      : `${esc(other.name)} has no data for this pair yet.`;
+  } catch (err) {
+    if (state.selected?.pool === p.pool)
+      el.textContent = `${other.name}: ${err.message}`;
+  }
 }
 
 async function refreshPool() {
   if (!state.selected) return;
   try {
-    const fresh = await api.getPool(state.selected.pool);
+    const fresh = await market().getPool(state.selected.pool);
     if (fresh && fresh.pool === state.selected?.pool) {
       state.selected = fresh;
       renderHead();
@@ -428,7 +462,14 @@ function updateTradeButton() {
   let label;
   let disabled = true;
   if (!state.selected) label = "Select a token";
-  else if (!wallet.connected) {
+  else if (state.paper) {
+    if (state.busy) label = "Working…";
+    else if (!state.quote) label = "Enter an amount";
+    else {
+      label = `Practice ${state.side} ${state.selected.token.symbol}`;
+      disabled = false;
+    }
+  } else if (!wallet.connected) {
     label = "Connect wallet";
     disabled = false;
   } else if (!wallet.onRightChain) {
@@ -446,6 +487,16 @@ function updateTradeButton() {
 
 async function refreshTokenBalance() {
   state.tokenBal = null;
+  if (state.paper && state.selected) {
+    const token = state.selected.token.address;
+    state.tokenBal = paper.tokenBalance(token);
+    try {
+      state.tokenDec = await tokenDecimals(token);
+    } catch {
+      /* shown as unknown */
+    }
+    return renderBalanceLine();
+  }
   if (!wallet.connected || !wallet.onRightChain || !state.selected)
     return renderBalanceLine();
   const token = state.selected.token.address;
@@ -466,7 +517,8 @@ async function refreshTokenBalance() {
 let ethBal = null;
 function renderBalanceLine() {
   const el = $("balance-line");
-  if (!wallet.connected) return (el.textContent = "");
+  if (state.paper) ethBal = paper.ethBalance();
+  else if (!wallet.connected) return (el.textContent = "");
   if (state.side === "buy")
     el.textContent =
       ethBal === null
@@ -537,6 +589,7 @@ async function getQuote() {
 }
 
 async function onTradeClick() {
+  if (state.paper) return practiceTrade();
   if (!wallet.connected) return openWalletPicker();
   if (!wallet.onRightChain) {
     try {
@@ -596,27 +649,135 @@ async function onTradeClick() {
   }
 }
 
+// Fills a practice trade at the live quote. Nothing is signed or sent.
+async function practiceTrade() {
+  const q = state.quote;
+  const p = state.selected;
+  if (!q || !p || state.busy) return;
+  state.busy = true;
+  updateTradeButton();
+  try {
+    const decimals = state.tokenDec ?? (await tokenDecimals(p.token.address));
+    paper.applyTrade({
+      side: state.side,
+      token: p.token.address,
+      symbol: p.token.symbol,
+      decimals,
+      amountIn: q.amountIn,
+      amountOut: q.amountOut,
+      usdIn: q.amountInUsd,
+      usdOut: q.amountOutUsd,
+    });
+    toast(
+      `Practice ${state.side === "buy" ? "buy" : "sell"} filled: ${p.token.symbol} at the live quote`,
+      "ok",
+    );
+    resetTradeInputs();
+    $("trade-status").textContent =
+      "Practice trade filled. Nothing was sent to Base.";
+    refreshTokenBalance();
+    loadPortfolio();
+  } catch (err) {
+    $("trade-status").textContent = err.message;
+    toast(err.message, "error");
+  } finally {
+    state.busy = false;
+    updateTradeButton();
+  }
+}
+
+function setPractice(on) {
+  state.paper = on;
+  store.set("pwe.practice", on);
+  document.body.classList.toggle("practice", on);
+  $("practice-note").hidden = !on;
+  $("paper-reset").hidden = !on;
+  resetTradeInputs();
+  renderTradeToken();
+  onWalletChange();
+}
+
+// Practice portfolio: paper holdings valued at live prices, with profit and loss.
+async function loadPaperPortfolio() {
+  const weth = "0x4200000000000000000000000000000000000006";
+  const held = paper.holdings();
+  const prices = await api
+    .tokenPrices([weth, ...held.map((h) => h.address)])
+    .catch(() => ({}));
+  if (!state.paper) return;
+  const ethAmt = formatUnits(paper.ethBalance(), 18, 6);
+  const ethPrice = prices[weth] ?? null;
+  let total = ethPrice === null ? 0 : parseFloat(ethAmt) * ethPrice;
+  let pnl = 0;
+  const rows = [
+    `<li><b>${CHAIN.nativeSymbol} <small class="muted">practice</small></b><span>${fmtAmount(ethAmt)}</span><span>${fmtUsd(ethPrice === null ? null : parseFloat(ethAmt) * ethPrice)}</span></li>`,
+  ];
+  // Re-read: a trade may have filled while prices were loading.
+  for (const h of paper.holdings()) {
+    const amt = formatUnits(h.amount, h.decimals, 6);
+    const price = prices[h.address] ?? null;
+    const value = price === null ? null : parseFloat(amt) * price;
+    const unreal = value === null ? null : value - h.costUsd;
+    pnl += (unreal ?? 0) + (h.realizedUsd || 0);
+    if (value) total += value;
+    if (h.amount === 0n) continue;
+    rows.push(
+      `<li data-token="${esc(h.address)}" tabindex="0"><b>${esc(h.symbol)}</b><span>${fmtAmount(amt)}</span><span>${fmtUsd(value)} <small class="${pctClass(unreal)}">${
+        unreal === null
+          ? ""
+          : (unreal >= 0 ? "+" : "") + fmtUsd(unreal).replace("$-", "-$")
+      }</small></span></li>`,
+    );
+  }
+  const recent = paper.history().slice(0, 6);
+  if (recent.length) {
+    rows.push(`<li class="muted small hist-head">Recent practice trades</li>`);
+    for (const t of recent)
+      rows.push(
+        `<li class="small hist"><span class="${t.side === "buy" ? "up" : "down"}">${t.side === "buy" ? "Buy" : "Sell"} ${esc(t.symbol)}</span><span>${fmtUsd(
+          t.side === "buy" ? t.usdIn : t.usdOut,
+        )}</span><span class="muted">${fmtAge(t.time)} ago</span></li>`,
+      );
+  }
+  $("holdings").innerHTML = rows.join("");
+  $("portfolio-total").innerHTML =
+    `${fmtUsd(total)} <small class="${pctClass(pnl)}">P&amp;L ${(pnl >= 0 ? "+" : "") + fmtUsd(pnl).replace("$-", "-$")}</small>`;
+}
+
 // ---------- wallet & portfolio ----------
 function openWalletPicker() {
   const list = listWallets();
-  $("wallet-list").innerHTML = list.length
-    ? list
-        .map(
-          (w, i) =>
-            `<li><button class="btn wide" data-wallet="${i}">${
-              safeImageUrl(w.info.icon) ||
-              /^data:image\//.test(w.info.icon || "")
-                ? `<img src="${esc(w.info.icon)}" alt="" />`
-                : ""
-            }${esc(w.info.name)}</button></li>`,
-        )
-        .join("")
-    : `<li class="muted">No browser wallet found.</li>`;
+  const practice = `<li><button class="btn wide btn-gold" data-practice="1">Practice wallet (${paper.START_ETH} ETH paper funds)</button></li>`;
+  $("wallet-list").innerHTML =
+    practice +
+    (list.length
+      ? list
+          .map(
+            (w, i) =>
+              `<li><button class="btn wide" data-wallet="${i}">${
+                safeImageUrl(w.info.icon) ||
+                /^data:image\//.test(w.info.icon || "")
+                  ? `<img src="${esc(w.info.icon)}" alt="" />`
+                  : ""
+              }${esc(w.info.name)}</button></li>`,
+          )
+          .join("")
+      : `<li class="muted small">No browser wallet found. You can still practice.</li>`);
   $("wallet-picker").hidden = false;
   $("wallet-list").onclick = async (e) => {
+    if (e.target.closest("[data-practice]")) {
+      $("wallet-picker").hidden = true;
+      setPractice(true);
+      toast(
+        "Practice mode on: paper funds, live prices, nothing is sent to Base",
+        "ok",
+      );
+      return;
+    }
     const btn = e.target.closest("[data-wallet]");
     if (!btn) return;
     $("wallet-picker").hidden = true;
+    if (state.paper) setPractice(false);
     try {
       await connect(list[Number(btn.dataset.wallet)]);
       if (!wallet.onRightChain)
@@ -636,13 +797,15 @@ function openWalletPicker() {
 
 function renderWalletButton() {
   const btn = $("connect");
-  if (!wallet.connected) btn.textContent = "Connect wallet";
+  if (state.paper) btn.textContent = "Practice wallet · Exit";
+  else if (!wallet.connected) btn.textContent = "Connect wallet";
   else if (!wallet.onRightChain)
     btn.textContent = `Wrong network · switch to ${CHAIN.name}`;
   else btn.textContent = `${shortAddr(wallet.account)} · Disconnect`;
 }
 
 async function loadPortfolio() {
+  if (state.paper) return loadPaperPortfolio();
   if (!wallet.connected || !wallet.onRightChain) {
     $("holdings").innerHTML = `<li class="muted small">${
       wallet.connected
@@ -744,6 +907,24 @@ function bind() {
     }),
   );
   $("f-minliq").addEventListener("input", renderFeed);
+  $("source").value = state.source in SOURCES ? state.source : "gecko";
+  $("source").addEventListener("change", () => {
+    state.source = $("source").value;
+    store.set("pwe.source", state.source);
+    if (state.feed === "search") state.feed = "new";
+    document
+      .querySelectorAll(".tab")
+      .forEach((t) =>
+        t.classList.toggle("active", t.dataset.feed === state.feed),
+      );
+    state.feedPools = [];
+    renderFeed();
+    loadFeed();
+    if (state.selected) {
+      refreshPool();
+      crossCheck();
+    }
+  });
   $("f-hide-flat").addEventListener("change", renderFeed);
 
   const pick = (e) => {
@@ -824,7 +1005,12 @@ function bind() {
       state.sellRaw = null;
     } else if (b.dataset.pct) {
       if (state.tokenBal === null || state.tokenDec === null)
-        return toast("Connect a wallet that holds this token first", "error");
+        return toast(
+          state.paper
+            ? "You hold none of this token in your practice wallet"
+            : "Connect a wallet that holds this token first",
+          "error",
+        );
       state.sellRaw = percentOf(state.tokenBal, Number(b.dataset.pct));
       $("amount").value = formatUnits(
         state.sellRaw,
@@ -836,8 +1022,17 @@ function bind() {
   });
   $("trade-btn").addEventListener("click", onTradeClick);
 
+  $("paper-reset").addEventListener("click", () => {
+    paper.reset();
+    toast(`Practice wallet reset to ${paper.START_ETH} ETH`, "ok");
+    refreshTokenBalance();
+    loadPortfolio();
+  });
   $("connect").addEventListener("click", () => {
-    if (!wallet.connected) openWalletPicker();
+    if (state.paper) {
+      setPractice(false);
+      toast("Practice mode off", "info");
+    } else if (!wallet.connected) openWalletPicker();
     else if (!wallet.onRightChain)
       switchToChain().catch((err) => toast(err.message, "error"));
     else disconnect();
@@ -858,6 +1053,7 @@ function every(ms, fn) {
 async function start() {
   discoverWallets();
   bind();
+  if (state.paper) setPractice(true);
   renderTradeToken();
   await loadFeed();
   const hashPool = location.hash
@@ -866,7 +1062,9 @@ async function start() {
   if (hashPool) {
     const p =
       state.feedPools.find((x) => x.pool === hashPool) ||
-      (await api.getPool(hashPool).catch(() => null));
+      (await market()
+        .getPool(hashPool)
+        .catch(() => null));
     if (p) selectPool(p);
   }
   every(REFRESH_MS.feed, () => loadFeed({ quiet: true }));

@@ -133,6 +133,74 @@ function geckoResponse(url) {
   return { data: [] };
 }
 
+// DEX Screener shape for the same pools.
+function dsPair(p) {
+  const a = p.data.attributes;
+  const [tok, weth] = p.included;
+  const wethBase = p.data.relationships.base_token.data.id.endsWith(WETH);
+  const base = wethBase ? weth : tok;
+  const quote = wethBase ? tok : weth;
+  return {
+    chainId: "base",
+    dexId: "uniswap",
+    url: `https://dexscreener.com/base/${a.address}`,
+    pairAddress: a.address,
+    baseToken: {
+      address: base.attributes.address,
+      name: base.attributes.name,
+      symbol: base.attributes.symbol,
+    },
+    quoteToken: {
+      address: quote.attributes.address,
+      name: quote.attributes.name,
+      symbol: quote.attributes.symbol,
+    },
+    priceNative: wethBase
+      ? String(3500 / Number(a.quote_token_price_usd))
+      : String(Number(a.base_token_price_usd) / 3500),
+    priceUsd: wethBase ? "3500" : a.base_token_price_usd,
+    txns: {
+      m5: { buys: 2, sells: 1 },
+      h1: { buys: 31, sells: 11 },
+      h6: { buys: 60, sells: 20 },
+      h24: { buys: 91, sells: 41 },
+    },
+    volume: { m5: 700, h1: 11000, h6: 29000, h24: 88000 },
+    priceChange: { m5: 1, h1: 2, h6: 3, h24: 4 },
+    liquidity: { usd: Number(a.reserve_in_usd) + 1, base: 1, quote: 1 },
+    fdv: Number(a.fdv_usd),
+    marketCap: Number(a.fdv_usd),
+    pairCreatedAt: Date.parse(a.pool_created_at),
+  };
+}
+const dsPairs = pools.map(dsPair);
+const coinOf = (d) =>
+  d.baseToken.symbol === "WETH" ? d.quoteToken.address : d.baseToken.address;
+function dexscreenerResponse(url) {
+  const path = new URL(url).pathname;
+  if (
+    path.startsWith("/token-profiles/latest/v1") ||
+    path.startsWith("/token-boosts/top/v1")
+  )
+    return [
+      ...dsPairs.map((d) => ({ chainId: "base", tokenAddress: coinOf(d) })),
+      { chainId: "solana", tokenAddress: "So1ana" },
+    ];
+  if (path.startsWith("/tokens/v1/base/")) {
+    const want = path.split("/").pop().split(",");
+    return dsPairs.filter((d) => want.includes(coinOf(d)));
+  }
+  if (path.startsWith("/latest/dex/pairs/base/")) {
+    const want = path.split("/").pop().split(",");
+    return { pairs: dsPairs.filter((d) => want.includes(d.pairAddress)) };
+  }
+  if (path.startsWith("/latest/dex/search"))
+    return { pairs: [...dsPairs, { ...dsPairs[0], chainId: "solana" }] };
+  if (path.startsWith("/token-pairs/v1/base/"))
+    return dsPairs.filter((d) => path.endsWith(coinOf(d)));
+  return [];
+}
+
 const sent = [];
 async function main() {
   const shot = process.argv[2];
@@ -149,6 +217,9 @@ async function main() {
 
   await page.route("https://api.geckoterminal.com/**", (r) =>
     r.fulfill({ json: geckoResponse(r.request().url()) }),
+  );
+  await page.route("https://api.dexscreener.com/**", (r) =>
+    r.fulfill({ json: dexscreenerResponse(r.request().url()) }),
   );
   await page.route("https://aggregator-api.kyberswap.com/**", async (r) => {
     const req = r.request();
@@ -347,6 +418,92 @@ async function main() {
   assert.equal(
     await page.locator("#amount-label").innerText(),
     "Amount (TKN0)",
+  );
+
+  // Cross-check line shows the same pool from DEX Screener.
+  await page.waitForFunction(() =>
+    document.querySelector("#xsrc").textContent.includes("DEX Screener:"),
+  );
+  assert.match(await page.locator("#xsrc").innerText(), /Liq \$5\.0K/);
+
+  // DEX Screener as the feed source: 4 Base pairs (Solana entry dropped), WETH pair flipped.
+  await page.selectOption("#source", "dexscreener");
+  await page.waitForFunction(
+    () => document.querySelectorAll("#feed-list .row").length === 4,
+  );
+  assert.match(await page.locator("#feed-list").innerText(), /TKN2/);
+  await page.waitForFunction(() =>
+    document.querySelector("#xsrc").textContent.includes("GeckoTerminal:"),
+  );
+
+  // Practice wallet: paper buy, then sell half, nothing sent to the wallet.
+  await page.click("#connect"); // disconnect the real wallet
+  await page.click("#connect");
+  await page.click("#wallet-list [data-practice]");
+  await page.waitForFunction(() =>
+    document.querySelector("#connect").textContent.includes("Practice wallet"),
+  );
+  assert.ok(await page.locator("#practice-note").isVisible());
+  await page.click("#side-buy");
+  await page.click("#presets [data-preset='0.1']");
+  await page.waitForFunction(
+    () =>
+      document.querySelector("#trade-btn").textContent === "Practice buy TKN0",
+  );
+  await page.click("#trade-btn");
+  await page.waitForFunction(() =>
+    document
+      .querySelector("#trade-status")
+      .textContent.startsWith("Practice trade filled"),
+  );
+  await page.waitForFunction(() =>
+    document.querySelector("#holdings").textContent.includes("TKN0"),
+  );
+  await page.waitForFunction(() =>
+    document
+      .querySelector("#holdings [data-token]")
+      ?.textContent.includes("TKN0"),
+  );
+  const book = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("pwe.paper")),
+  );
+  assert.equal(book.eth, String(9n * 10n ** 17n), "1 - 0.1 ETH left");
+  assert.equal(Object.values(book.tokens)[0].amount, "28000000000000000000000");
+  await page.click("#side-sell");
+  await page.waitForFunction(() =>
+    document.querySelector("#balance-line").textContent.includes("28.00K"),
+  );
+  await page.click("#presets [data-pct='50']");
+  await page.waitForFunction(
+    () =>
+      document.querySelector("#trade-btn").textContent === "Practice sell TKN0",
+  );
+  if (process.argv[2])
+    await page.screenshot({
+      path: process.argv[2].replace(/\.png$/, "-practice.png"),
+    });
+  await page.click("#trade-btn");
+  await page.waitForFunction(() =>
+    document
+      .querySelector("#trade-status")
+      .textContent.startsWith("Practice trade filled"),
+  );
+  const after = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("pwe.paper")),
+  );
+  assert.equal(
+    Object.values(after.tokens)[0].amount,
+    "14000000000000000000000",
+    "half sold",
+  );
+  assert.equal(after.history.length, 2);
+  assert.equal(sent.length, 1, "practice trades send nothing to the wallet");
+  await page.click("#paper-reset");
+  assert.equal(
+    await page.evaluate(
+      () => JSON.parse(localStorage.getItem("pwe.paper")).eth,
+    ),
+    String(10n ** 18n),
   );
 
   assert.deepEqual(errors, [], "no console errors");
