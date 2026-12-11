@@ -5,17 +5,19 @@ It is a static web app: no server-side code, no API keys and no build step.
 
 ## What it does
 
-| Area        | Features                                                                                                                                                                                                                |
-| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Pair feed   | **New pairs** on Base as they launch, **Trending**, your **PWE coins** pinned, and a **Watchlist** (★). Filter by minimum liquidity and hide pairs with no trades. Auto-refreshes every 20 s.                           |
-| Search      | Token name, symbol, token address or pool address.                                                                                                                                                                      |
-| Token view  | Price, market cap, liquidity, 24 h volume, buys/sells, pair age, 5m/1h/6h/24h change, links to Basescan and GeckoTerminal, copy address.                                                                                |
-| Risk flags  | Warns when a pair is under 24 h old, liquidity is under $10K, a token shows buys but no sells, or a quote's price impact is over 5 %.                                                                                   |
-| Chart       | Candlesticks and volume at 1m, 5m, 15m, 1h, 4h, 1d.                                                                                                                                                                     |
-| Trades      | Live recent buys and sells with links to each transaction.                                                                                                                                                              |
-| Quick trade | Buy with ETH presets or sell 25/50/75/100 % of your balance. Best route across Base DEXes, with amount out, minimum after slippage, price impact and network fee shown before you sign. Adjustable slippage (0.1–20 %). |
-| Wallet      | MetaMask, Coinbase Wallet, Rabby or any EIP-1193 / EIP-6963 browser wallet. Switches the wallet to Base, reconnects on reload.                                                                                          |
-| Portfolio   | ETH plus every PWE coin, watchlist token and token you traded here, valued in USD.                                                                                                                                      |
+| Area            | Features                                                                                                                                                                                                                                                                                                           |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Pair feed       | **New pairs** on Base as they launch, **Trending**, your **PWE coins** pinned, and a **Watchlist** (★). Filter by minimum liquidity and hide pairs with no trades. Auto-refreshes every 20 s.                                                                                                                      |
+| Search          | Token name, symbol, token address or pool address.                                                                                                                                                                                                                                                                 |
+| Token view      | Price, market cap, liquidity, 24 h volume, buys/sells, pair age, 5m/1h/6h/24h change, links to Basescan and GeckoTerminal, copy address.                                                                                                                                                                           |
+| Risk flags      | Warns when a pair is under 24 h old, liquidity is under $10K, a token shows buys but no sells, or a quote's price impact is over 5 %.                                                                                                                                                                              |
+| Chart           | Candlesticks and volume at 1m, 5m, 15m, 1h, 4h, 1d.                                                                                                                                                                                                                                                                |
+| Trades          | Live recent buys and sells with links to each transaction.                                                                                                                                                                                                                                                         |
+| Quick trade     | Buy with ETH presets or sell 25/50/75/100 % of your balance. Best route across Base DEXes, with amount out, minimum after slippage, price impact and network fee shown before you sign. Adjustable slippage (0.1–20 %).                                                                                            |
+| Data sources    | Switch the pair list and token stats between **GeckoTerminal** and **DEX Screener**. The token view also shows the other source's price, liquidity, market cap, volume and buy/sell counts for the same pool. Charts and the trades list come from GeckoTerminal (DEX Screener has no public candle or trade API). |
+| Practice wallet | Pick **Practice wallet** in the wallet menu to trade 1 ETH of paper funds at live quotes. Holdings are valued at live prices with profit and loss and a trade history. Nothing is signed or sent to Base and network fees aren't charged. Balances stay in this browser; **Reset practice funds** starts over.     |
+| Wallet          | MetaMask, Coinbase Wallet, Rabby or any EIP-1193 / EIP-6963 browser wallet. Switches the wallet to Base, reconnects on reload.                                                                                                                                                                                     |
+| Portfolio       | ETH plus every PWE coin, watchlist token and token you traded here, valued in USD.                                                                                                                                                                                                                                 |
 
 ### Safety by design
 
@@ -48,11 +50,12 @@ Everything lives in [`js/config.js`](js/config.js):
 
 ## Data and services
 
-| Service                                                                                         | Used for                          | Key                                            |
-| ----------------------------------------------------------------------------------------------- | --------------------------------- | ---------------------------------------------- |
-| [GeckoTerminal API](https://www.geckoterminal.com/dex-api)                                      | Pairs, prices, candles, trades    | None (≈30 calls/min; the app spaces its calls) |
-| [KyberSwap Aggregator API](https://docs.kyberswap.com/kyberswap-solutions/kyberswap-aggregator) | Swap routes and transactions      | None                                           |
-| `https://mainnet.base.org`                                                                      | Balances before a wallet connects | None                                           |
+| Service                                                                                         | Used for                                 | Key                                            |
+| ----------------------------------------------------------------------------------------------- | ---------------------------------------- | ---------------------------------------------- |
+| [GeckoTerminal API](https://www.geckoterminal.com/dex-api)                                      | Pairs, prices, candles, trades           | None (≈30 calls/min; the app spaces its calls) |
+| [KyberSwap Aggregator API](https://docs.kyberswap.com/kyberswap-solutions/kyberswap-aggregator) | Swap routes and transactions             | None                                           |
+| [DEX Screener API](https://docs.dexscreener.com/api/reference)                                  | Pairs, prices, token profiles and boosts | None (60 to 300 calls/min)                     |
+| `https://mainnet.base.org`                                                                      | Balances before a wallet connects        | None                                           |
 
 For heavy traffic, move to paid plans or your own RPC and change the URLs in `config.js` and the CSP in `index.html`.
 
@@ -68,7 +71,7 @@ The browser test loads the real page, checks the feed, the WETH-pair flip, HTML 
 ## Not included yet
 
 - Limit orders, take-profit / stop-loss and copy-trading (they need a server that watches prices and holds signed orders).
-- Solana. The app is EVM-only; other EVM chains need a new `CHAIN` entry.
+- Solana, including Raydium pools and FOMO trades. The app is EVM-only; other EVM chains need a new `CHAIN` entry. FOMO has no public API of its own.
 - Holder distribution and contract-safety scans (needs a paid data source).
 
 ## Third-party code
