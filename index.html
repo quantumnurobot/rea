@@ -6,7 +6,7 @@
     <title>PWE Terminal</title>
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' https://api.geckoterminal.com https://aggregator-api.kyberswap.com https://mainnet.base.org"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' https://api.geckoterminal.com https://api.dexscreener.com https://aggregator-api.kyberswap.com https://mainnet.base.org"
     />
     <link rel="icon" href="assets/mark.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="css/terminal.css" />
@@ -67,8 +67,16 @@
               placeholder="Min liquidity $"
           /></label>
           <label class="check"
-            ><input id="f-hide-flat" type="checkbox" /> Hide no-trade
-            pairs</label
+            ><input id="f-hide-flat" type="checkbox" /> Hide idle</label
+          >
+          <label
+            class="source"
+            title="Where the pair list and token stats come from"
+            >Data
+            <select id="source">
+              <option value="gecko">GeckoTerminal</option>
+              <option value="dexscreener">DEX Screener</option>
+            </select></label
           >
           <span id="feed-status" class="muted small"></span>
         </div>
@@ -85,6 +93,7 @@
             Pick a pair from the list or search for a token.
           </div>
         </div>
+        <div id="xsrc" class="xsrc small"></div>
         <div id="risk" class="risk" hidden></div>
         <div class="chart-bar">
           <div id="tf" class="tf">
@@ -140,12 +149,19 @@
             Select a token
           </button>
           <p id="trade-status" class="small" role="status"></p>
+          <p id="practice-note" class="practice-note small" hidden>
+            Practice mode: paper funds traded at live quotes. Nothing is signed
+            or sent to Base, and network fees are not charged.
+          </p>
         </section>
 
         <section class="panel portfolio" aria-label="Portfolio">
           <div class="portfolio-head">
             <h3>Portfolio</h3>
             <span id="portfolio-total" class="muted"></span>
+            <button id="paper-reset" class="link small" type="button" hidden>
+              Reset practice funds
+            </button>
           </div>
           <ol id="holdings" class="holdings">
             <li class="muted small">Connect a wallet to see your holdings.</li>
@@ -160,6 +176,10 @@
       nothing here is investment advice. Market data:
       <a href="https://www.geckoterminal.com" target="_blank" rel="noopener"
         >GeckoTerminal</a
+      >
+      and
+      <a href="https://dexscreener.com" target="_blank" rel="noopener"
+        >DEX Screener</a
       >. Swaps routed by
       <a href="https://kyberswap.com" target="_blank" rel="noopener"
         >KyberSwap</a

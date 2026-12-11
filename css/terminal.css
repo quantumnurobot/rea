@@ -693,3 +693,63 @@ input:focus {
   white-space: nowrap;
   font-size: 12.5px;
 }
+.source {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+}
+.source select {
+  font: inherit;
+  color: var(--text);
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 5px 8px;
+}
+.xsrc {
+  padding: 8px 14px 0;
+  color: var(--muted);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+.xsrc b {
+  color: var(--text);
+  font-weight: 600;
+}
+.practice-note {
+  margin: 0;
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: #3a2a06;
+  color: #ffd98a;
+  border: 1px solid #6b4d0c;
+}
+body.practice #connect {
+  background: linear-gradient(180deg, #5eead4, #0f766e);
+  color: #032622;
+}
+.holdings .hist-head {
+  border-bottom: 0;
+  padding-bottom: 2px;
+}
+.holdings .hist span:last-child {
+  font-size: 11px;
+}
+#paper-reset {
+  text-decoration: underline;
+}
+.portfolio-head small {
+  margin-left: 6px;
+}
+.feed-filters {
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.feed-filters label {
+  white-space: nowrap;
+}
+.holdings .hist-head {
+  display: block;
+}

@@ -6,6 +6,7 @@ export const CHAIN = {
   hexId: "0x2105",
   name: "Base",
   geckoNetwork: "base",
+  dexscreenerChain: "base",
   kyberChain: "base",
   rpcUrls: ["https://mainnet.base.org"],
   explorer: "https://basescan.org",
@@ -41,6 +42,7 @@ export const PWE_COINS = [
 
 export const API = {
   gecko: "https://api.geckoterminal.com/api/v2",
+  dexscreener: "https://api.dexscreener.com",
   kyber: "https://aggregator-api.kyberswap.com",
   kyberClientId: "pwe-terminal",
 };
