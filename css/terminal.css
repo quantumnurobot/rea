@@ -181,7 +181,7 @@ input:focus {
     10px var(--side-w, 320px);
   gap: 0;
   padding: 10px;
-  height: calc(100vh - 92px);
+  height: calc(100vh - 122px);
   min-height: 640px;
 }
 .panel {
@@ -1578,4 +1578,83 @@ body.resizing canvas {
 #journal-reset.confirm {
   background: #ef4444;
   color: #fff;
+}
+
+/* Forex market sessions strip */
+.fx-bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 4px 16px;
+  font-size: 12px;
+  border-bottom: 1px solid var(--line);
+  background: #081111;
+  white-space: nowrap;
+  overflow-x: auto;
+}
+.fx-bar b {
+  font-variant-numeric: tabular-nums;
+}
+.fx-list {
+  display: flex;
+  gap: 12px;
+}
+.fx-s {
+  color: var(--muted);
+}
+.fx-s i {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  margin-right: 4px;
+  background: #3b4a48;
+  font-style: normal;
+}
+.fx-s.open {
+  color: var(--text, #e6f2f0);
+}
+.fx-s.open i {
+  background: #22c55e;
+  box-shadow: 0 0 6px #22c55e;
+}
+.fx-s small {
+  color: var(--muted);
+}
+.fx-overlap {
+  color: var(--gold, #f5c04a);
+  font-weight: 600;
+}
+
+/* Winning emoji burst */
+.win-burst {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 60;
+  overflow: hidden;
+}
+.win-burst span {
+  position: absolute;
+  bottom: -40px;
+  font-size: 28px;
+  animation: win-rise 2.2s ease-out forwards;
+}
+@keyframes win-rise {
+  0% {
+    transform: translateY(0) scale(0.6) rotate(0);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-75vh) scale(1.2) rotate(25deg);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .win-burst {
+    display: none;
+  }
 }
