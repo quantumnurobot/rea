@@ -24,6 +24,7 @@ import * as sophonics from "./sophonics.js";
 import { Bird } from "./bird.js";
 import { initSplits } from "./splits.js";
 import { SCAN_SOURCES, registerScanSource } from "./scansources.js";
+import "./proscan.js";
 import { sounds, isMuted, setMuted } from "./sound.js";
 import { say, setVoice, voiceOn, voiceAvailable } from "./voice.js";
 import * as fx from "./sessions.js";
@@ -2712,6 +2713,7 @@ function setPractice(on) {
   $("practice-note").hidden = !on;
   $("paper-reset").hidden = !on;
   $("journal").hidden = !on;
+  $("pnl-pill").hidden = !on;
   resetTradeInputs();
   renderTradeToken();
   onWalletChange();
@@ -2742,6 +2744,11 @@ function renderJournal(prices, totalPnl) {
   const st = paper.journalStats();
   const open = paper.holdings().filter((h) => h.amount > 0n);
   const unreal = totalPnl - st.realized;
+  const pill = $("pnl-pill-v");
+  pill.textContent = signedUsd(totalPnl);
+  pill.className = totalPnl > 0 ? "up" : totalPnl < 0 ? "down" : "";
+  $("pnl-pill").title =
+    `Practice P&L: total ${signedUsd(totalPnl)}, realized ${signedUsd(st.realized)}, open ${signedUsd(unreal)}. Click to open the practice journal.`;
   $("journal-sum").innerHTML = [
     ["Total P&amp;L", signedUsd(totalPnl), "total", totalPnl],
     ["Realized", signedUsd(st.realized), "", st.realized],
@@ -2813,6 +2820,12 @@ function bindVoice() {
 }
 
 function bindJournal() {
+  $("pnl-pill").addEventListener("click", () => {
+    const j = $("journal");
+    j.scrollIntoView({ behavior: "smooth", block: "start" });
+    j.classList.add("flash");
+    setTimeout(() => j.classList.remove("flash"), 1500);
+  });
   for (const b of document.querySelectorAll("#journal [data-jtab]"))
     b.addEventListener("click", () => {
       journalTab = b.dataset.jtab;

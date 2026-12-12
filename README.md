@@ -45,6 +45,15 @@ and no build step.
 - Every swap has a minimum-received limit from the slippage setting and a 20-minute deadline.
 - Token names and images from public APIs are escaped before display, and a Content Security Policy limits the page to the three services it uses.
 
+### Pro picks (Auto scan mode)
+
+The Auto scan bar has a mode menu. **Strategy scan** works through the screener list. **Pro picks** (Solana) ranks coins two ways and sends the best to the chart, where the full Hummingbird Hover check still decides any practice buy:
+
+- **Pro holdings:** coins held by the public wallets labelled Orangie (`83b2…CNM`) and Cupsey (`suqh…QfK`, `2fg5…x6f`), read from Jupiter's keyless holdings endpoint. A coin that appeared since the last check counts as a fresh buy and scores higher. Busy scalp wallets hold thousands of dead coins, so only their fresh buys are looked up.
+- **Pro style:** how well a coin fits the entry rules those wallets used on chain in Nov–Dec 2026. Orangie-style swing: $150k–$2.5M cap, over a day old, deep liquidity, buyers ahead. Cupsey-style scalp: under 40 minutes old, under $60k cap, busy and buyer-led.
+
+Wallet labels come from public trackers, not from the traders. Their recent public records were mixed to negative, and copying a public wallet can make you the exit for side wallets, so a pro pick is a lead to check, not a signal to follow. Add your own wallets with `addPro(name, wallet, "swing"|"scalp")` from `js/propicks.js`. Practice wallet only.
+
 ## Live site
 
 Published on GitHub Pages at https://quantumnurobot.github.io/rea/ from the `gh-pages` branch, which holds a copy of `index.html`, `css/`, `js/`, `assets/` and `vendor/` from this folder. To update it, copy those into the `gh-pages` branch and push.

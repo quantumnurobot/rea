@@ -61,6 +61,15 @@
           🔊
         </button>
         <button
+          id="pnl-pill"
+          class="btn pnl-pill"
+          type="button"
+          title="Practice P&L: click to open the practice journal"
+          hidden
+        >
+          📒 P&amp;L <b id="pnl-pill-v">$0.00</b>
+        </button>
+        <button
           id="auto-btn"
           class="btn auto-btn"
           type="button"
@@ -96,6 +105,7 @@
       <select id="scan-mode" class="small" aria-label="Where Auto finds coins">
         <option value="strategy">Strategy scan (this list)</option>
       </select>
+      <span id="pro-why" class="small"></span>
       <button id="scan-skip" class="link small" type="button">Next coin</button>
       <button id="scan-stop" class="link small" type="button">
         Stay on this coin
