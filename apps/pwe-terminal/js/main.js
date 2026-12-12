@@ -7,6 +7,7 @@ import {
   normAddr,
   setChain,
   PWE_COINS,
+  QUOTE_TOKENS,
   REFRESH_MS,
   RISK,
   TRADING,
@@ -27,6 +28,7 @@ import { initSplits } from "./splits.js";
 import { SCAN_SOURCES, registerScanSource } from "./scansources.js";
 import "./proscan.js";
 import "./tradecard.js";
+import * as agents from "./agents.js";
 import { sounds, isMuted, setMuted } from "./sound.js";
 import { say, setVoice, voiceOn, voiceAvailable } from "./voice.js";
 import * as fx from "./sessions.js";
@@ -122,6 +124,16 @@ const state = {
   birdOn: store.get("pwe.bird", true),
   sophoOn: store.get("pwe.sopho", true), // JEV Sophonics overlay and panel
   wmOpacity: store.get("pwe.wmOpacity", 80), // coin-name watermark, percent
+  // 🎯 PWE AI Agents snipe (practice only): exits, guard limits, watch lists.
+  agents: {
+    ...agents.AGENT_DEFAULTS,
+    operators: "",
+    deployers: "",
+    tokens: "",
+    exclude: "",
+    ...store.get("pwe.agents", {}),
+  },
+  agentsDone: store.get("pwe.agents.done", []), // one decision per token
   sophoRequire: store.get("pwe.sophoRequire", false), // darts need confluence
   mtf: store.get("pwe.mtf", "multi"), // "multi": confirm on 5m-1h; "single": this chart
   stopCfg: {
@@ -390,6 +402,7 @@ async function scanStep() {
   scan.extra = null;
   selectPool(p);
   renderScan();
+  if (p.agentSnipe) agentSnipe(p);
 }
 
 function bindScan() {
@@ -403,6 +416,7 @@ function bindScan() {
     state.scanMode = sel.value;
     store.set("pwe.scanMode", state.scanMode);
     scan.next = 0;
+    renderAgents();
   });
   $("scan-skip").addEventListener("click", () => {
     scan.pausedUntil = 0;
@@ -414,6 +428,221 @@ function bindScan() {
   );
   setInterval(scanTick, 1000);
   renderScan();
+}
+
+// ---------- 🎯 PWE AI Agents snipe (practice only) ----------
+const tracker = agents.createTracker({ store });
+const agentsExcluded = () =>
+  new Set([
+    ...PWE_COINS.filter((c) => isChainAddress(c.address)).map((c) =>
+      normAddr(c.address),
+    ),
+    ...agents.parseAddresses(state.agents.exclude),
+  ]);
+const agentsSkip = (token) =>
+  state.agentsDone.includes(normAddr(token)) ||
+  agentsExcluded().has(normAddr(token));
+function agentsLog(kind, text) {
+  tracker.log(kind, text);
+  renderAgents();
+}
+const agentsBase = () => isSim() || CHAIN.key === "base";
+
+registerScanSource("agents", "🎯 PWE AI Agents snipe (Base)", async (ctx) => {
+  if (!agentsBase()) return [];
+  const out = [];
+  if (!ctx.isSim)
+    for (const a of tracker.armed()) {
+      if (agentsSkip(a.token)) continue;
+      const pools = await dexscreener.tokenPools(a.token).catch(() => []);
+      if (pools[0])
+        out.push({ ...pools[0], agentSnipe: { why: a.why, armed: true } });
+    }
+  if (!out.length && state.agents.scout) {
+    const maxMs = state.agents.scoutMaxAgeMin * 60_000;
+    const fresh = (
+      await market()
+        .newPools()
+        .catch(() => [])
+    ).filter(
+      (p) =>
+        p.createdAt &&
+        Date.now() - Date.parse(p.createdAt) <= maxMs &&
+        (p.liquidity || 0) >= state.agents.scoutMinLiqUsd &&
+        !agentsSkip(p.token.address),
+    );
+    fresh.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+    for (const p of fresh)
+      out.push({
+        ...p,
+        agentSnipe: {
+          why: `Launch Scout: new pool ${fmtAge(p.createdAt)} old`,
+          scout: true,
+        },
+      });
+  }
+  return out;
+});
+
+async function agentsPoll() {
+  if (!state.sig.auto || state.scanMode !== "agents") return;
+  if (isSim() || CHAIN.key !== "base") return renderAgents();
+  await tracker.poll({
+    operators: agents.parseOperators(state.agents.operators),
+    deployers: agents.parseAddresses(state.agents.deployers),
+    tokens: agents.parseAddresses(state.agents.tokens),
+    quoteTokens: QUOTE_TOKENS,
+  });
+  renderAgents();
+}
+
+// Guard, then one practice buy, then the playbook's exits take over.
+async function agentSnipe(p) {
+  const token = normAddr(p.token.address);
+  if (agentsSkip(token)) return;
+  const cfg = { ...state.agents };
+  agentsLog("guard", `🛡 Guard checking ${p.token.symbol}…`);
+  const v = p.sim
+    ? { pass: true, reasons: [], notes: ["simulated coin: guard simulated"] }
+    : await agents.runGuard(token, cfg, { excluded: agentsSkip(token) });
+  state.agentsDone = [...state.agentsDone, token].slice(-500);
+  store.set("pwe.agents.done", state.agentsDone);
+  emit("agents", { pool: p, guard: v, ...agentsDetail() });
+  if (!v.pass) {
+    agentsLog(
+      "block",
+      `🛡 Guard blocked ${p.token.symbol}: ${v.reasons.join("; ")}`,
+    );
+    return;
+  }
+  if (state.selected?.pool !== p.pool) return;
+  await practiceBuyNow(
+    tradeSize(),
+    `Auto · 🎯 Agents snipe ${p.token.symbol}: ${p.agentSnipe.why}`,
+    { skipReview: true },
+  );
+  const held = paper
+    .holdings()
+    .some((h) => h.amount > 0n && h.address === p.token.address);
+  if (!held) return;
+  addStop(p, {
+    agents: {
+      cfg: {
+        takeProfitPct: cfg.takeProfitPct,
+        drawdownArmPct: cfg.drawdownArmPct,
+        drawdownPct: cfg.drawdownPct,
+        stopLossPct: cfg.stopLossPct,
+        maxHoldSec: cfg.maxHoldSec,
+      },
+      openedAt: Date.now() / 1000,
+      peakPct: 0,
+    },
+  });
+  if (!p.sim) tracker.disarm(token);
+  agentsLog(
+    "buy",
+    `🎯 Practice snipe ${p.token.symbol} (${p.agentSnipe.why}) · TP +${cfg.takeProfitPct}% · SL −${cfg.stopLossPct}% · ${cfg.maxHoldSec}s max`,
+  );
+}
+
+const agentsDetail = () => ({
+  armed: tracker.armed(),
+  devs: tracker.devs(),
+  events: tracker.events.slice(0, 12),
+});
+
+function renderAgents() {
+  const on = state.scanMode === "agents";
+  $("agents").hidden = !on;
+  if (!on) return;
+  const d = agentsDetail();
+  const ops = agents.parseOperators(state.agents.operators).length;
+  const deps = agents.parseAddresses(state.agents.deployers).length;
+  $("agents-state").textContent = !agentsBase()
+    ? "Base only: switch the chain to Base."
+    : isSim()
+      ? "Simulator: no wallets to watch, so the Launch Scout paper-snipes fresh practice launches."
+      : !state.sig.auto
+        ? "Turn 🤖 Auto on to start the agents."
+        : `Watching ${ops} operator${ops === 1 ? "" : "s"} and ${deps} deployer${deps === 1 ? "" : "s"} every 20 s · ${d.devs.length} armed dev wallet${d.devs.length === 1 ? "" : "s"} · ${d.armed.length} armed token${d.armed.length === 1 ? "" : "s"}${state.agents.scout ? " · Launch Scout on" : ""}`;
+  $("agents-armed").innerHTML =
+    [
+      ...d.devs.map(
+        (x) =>
+          `<li>🔫 dev wallet <code>${esc(shortAddr(x.wallet))}</code> · ${esc(x.label)} sent ${x.eth.toFixed(3)} ETH</li>`,
+      ),
+      ...d.armed.map(
+        (x) =>
+          `<li>🎯 token <code>${esc(shortAddr(x.token))}</code> · ${esc(x.why)}</li>`,
+      ),
+    ].join("") || `<li class="muted">Nothing armed yet</li>`;
+  $("agents-log").innerHTML =
+    d.events
+      .map(
+        (e) =>
+          `<li class="${esc(e.kind)}"><small>${new Date(e.at).toLocaleTimeString()}</small> ${esc(e.text)}</li>`,
+      )
+      .join("") || `<li class="muted">No agent activity yet</li>`;
+  emit("agents", agentsDetail());
+}
+
+function bindAgents() {
+  const nums = {
+    "ag-tp": "takeProfitPct",
+    "ag-arm": "drawdownArmPct",
+    "ag-dd": "drawdownPct",
+    "ag-sl": "stopLossPct",
+    "ag-hold": "maxHoldSec",
+    "ag-tax": "maxBuyTaxPct",
+    "ag-age": "scoutMaxAgeMin",
+  };
+  const texts = {
+    "ag-ops": "operators",
+    "ag-deps": "deployers",
+    "ag-tokens": "tokens",
+    "ag-exclude": "exclude",
+  };
+  const save = () => store.set("pwe.agents", state.agents);
+  for (const [id, k] of Object.entries(nums)) {
+    $(id).value = state.agents[k];
+    $(id).addEventListener("change", () => {
+      const v = Number($(id).value);
+      if (!(v >= 0)) return ($(id).value = state.agents[k]);
+      state.agents[k] = v;
+      if (k === "maxBuyTaxPct") state.agents.maxSellTaxPct = v;
+      save();
+    });
+  }
+  for (const [id, k] of Object.entries(texts)) {
+    $(id).value = state.agents[k];
+    $(id).addEventListener("change", () => {
+      state.agents[k] = $(id).value;
+      save();
+      renderAgents();
+    });
+  }
+  $("ag-scout").checked = state.agents.scout;
+  $("ag-scout").addEventListener("change", () => {
+    state.agents.scout = $("ag-scout").checked;
+    save();
+    renderAgents();
+  });
+  $("ag-reset").addEventListener("click", () => {
+    Object.assign(state.agents, {
+      ...agents.AGENT_DEFAULTS,
+      operators: state.agents.operators,
+      deployers: state.agents.deployers,
+      tokens: state.agents.tokens,
+      exclude: state.agents.exclude,
+    });
+    save();
+    for (const [id, k] of Object.entries(nums)) $(id).value = state.agents[k];
+    $("ag-scout").checked = state.agents.scout;
+  });
+  $("agents-risk").innerHTML = agents.RISK_NOTES.map(
+    (t) => `<li>${esc(t)}</li>`,
+  ).join("");
+  renderAgents();
 }
 
 // ---------- forex market sessions ----------
@@ -1762,6 +1991,11 @@ const saveStops = () => store.set("pwe.stops", state.stops);
 // Hard stop below the entry; once price is up by the trail %, the stop
 // follows the highest price at the trail % below it.
 function stopLevels(s) {
+  if (s.agents)
+    return {
+      level: s.entry * (1 - s.agents.cfg.stopLossPct / 100),
+      trailing: false,
+    };
   const { stopPct, trailPct } = state.stopCfg;
   let hard = s.entry * (1 - stopPct / 100);
   if (s.planStop > 0) hard = Math.max(hard, s.planStop); // whichever is closer
@@ -1771,8 +2005,8 @@ function stopLevels(s) {
   return { level: Math.max(hard, trail), trailing: trail > hard };
 }
 
-function addStop(p) {
-  if (!state.stopCfg.on) return;
+function addStop(p, extra = null) {
+  if (!state.stopCfg.on && !extra) return;
   const book = paper.bookKey();
   const h = paper.holdings().find((x) => x.address === p.token.address);
   if (!h || h.amount === 0n) return;
@@ -1792,13 +2026,14 @@ function addStop(p) {
     entry,
     peak: Math.max(state.stops[id]?.peak || 0, entry),
     // Hummingbird targets: sell a third at TP1, TP2 and TP3.
-    ...(state.strategy === "hummingbird" && lastPlan?.pool === p.pool
+    ...(!extra && state.strategy === "hummingbird" && lastPlan?.pool === p.pool
       ? {
           tps: [lastPlan.plan.tp1, lastPlan.plan.tp2, lastPlan.plan.tp3],
           planStop: lastPlan.plan.stop,
           tpHit: state.stops[id]?.tpHit || 0,
         }
       : {}),
+    ...(extra || {}),
   };
   saveStops();
   drawStopLine();
@@ -1851,6 +2086,27 @@ async function checkStops({ simOnly = false } = {}) {
       const px = prices[s.token];
       if (!(px > 0)) continue;
       if (px > s.peak) s.peak = px;
+      if (s.agents) {
+        const d = agents.decideExit(
+          {
+            costEth: s.entry,
+            peakPct: s.agents.peakPct,
+            openedAt: s.agents.openedAt,
+          },
+          px,
+          Date.now() / 1000,
+          s.agents.cfg,
+        );
+        s.agents.peakPct = d.peakPct;
+        if (d.exit) {
+          await fireStop(s, false, px, {
+            share: 1n,
+            label: `🎯 Agents ${d.reason}`,
+          });
+          agentsLog("exit", `🎯 ${s.symbol}: ${d.reason}`);
+        }
+        continue;
+      }
       const { level, trailing } = stopLevels(s);
       if (px <= level) await fireStop(s, trailing, px);
       else if (s.tps && s.tpHit < 3 && px >= s.tps[s.tpHit])
@@ -2087,7 +2343,11 @@ function maybeAutoBuy(setup, rows) {
 // Auto buys stop at this many open practice positions (set by the profile).
 const autoMaxOpen = () => Number(state.sig.maxOpen) || 3;
 
-async function practiceBuyNow(sizeEth, why = "Practice buy on signal") {
+async function practiceBuyNow(
+  sizeEth,
+  why = "Practice buy on signal",
+  { skipReview = false } = {},
+) {
   if (!state.selected) return;
   if (why.startsWith("Auto")) {
     if (!state.paper) setPractice(true);
@@ -2101,7 +2361,7 @@ async function practiceBuyNow(sizeEth, why = "Practice buy on signal") {
       return;
     }
   }
-  if (needsReview()) {
+  if (!skipReview && needsReview()) {
     notify(
       `⏸ ${state.selected.token.symbol} scored ${state.gate.total}/100: wait, let's review it together before buying`,
       "review",
@@ -3521,6 +3781,7 @@ async function start() {
   bindJournal();
   bindFx();
   bindWatermark();
+  bindAgents();
   bindVoice();
   bindScan();
   initSplits();
@@ -3583,6 +3844,11 @@ async function start() {
   });
   every(10_000, () => isSim() && runLaunch());
   every(5_000, () => checkStops({ simOnly: true }));
+  every(10_000, () => {
+    if (Object.values(state.stops).some((s) => s.agents && !s.sim))
+      checkStops();
+  });
+  every(20_000, agentsPoll);
   every(REFRESH_MS.portfolio, () => checkStops());
   every(10_000, () => isSim() && state.paper && loadPortfolio());
   every(REFRESH_MS.portfolio, loadPortfolio);

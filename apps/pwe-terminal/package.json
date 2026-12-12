@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "start": "node serve.mjs",
-    "test": "node --test test/unit.test.mjs test/signals.test.mjs test/launch.test.mjs test/charttypes.test.mjs test/strategy.test.mjs test/sophonics.test.mjs test/paper.test.mjs test/sessions.test.mjs test/propicks.test.mjs test/tradecard.test.mjs test/fomo.test.mjs test/sophoflip.test.mjs",
+    "test": "node --test test/unit.test.mjs test/signals.test.mjs test/launch.test.mjs test/charttypes.test.mjs test/strategy.test.mjs test/sophonics.test.mjs test/paper.test.mjs test/sessions.test.mjs test/propicks.test.mjs test/tradecard.test.mjs test/fomo.test.mjs test/agents.test.mjs test/sophoflip.test.mjs",
     "test:browser": "node test/smoke.mjs"
   },
   "engines": {

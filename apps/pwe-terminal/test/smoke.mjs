@@ -1111,6 +1111,26 @@ async function main() {
     "scan stops with Auto off",
   );
 
+  // 🎯 PWE AI Agents snipe: in the simulator the Launch Scout paper-snipes a
+  // fresh launch after the guard, and the playbook exits take over.
+  await page.click("#auto-btn");
+  await page.selectOption("#scan-mode", "agents");
+  assert.ok(await page.locator("#agents").isVisible(), "agents panel shown");
+  await page.waitForFunction(
+    () =>
+      /Practice snipe|Guard blocked|already open/.test(
+        document.querySelector("#agents-log").innerText,
+      ),
+    null,
+    { timeout: 30000 },
+  );
+  const agentLog = await page.locator("#agents-log").innerText();
+  console.log("agents log:", agentLog.split("\n")[0]);
+  assert.equal(await page.locator("#ag-tp").inputValue(), "150");
+  await page.selectOption("#scan-mode", "strategy");
+  await page.click("#auto-btn");
+  assert.ok(await page.locator("#agents").isHidden(), "agents panel hides");
+
   assert.deepEqual(errors, [], "no console errors");
   await browser.close();
   server.close();
