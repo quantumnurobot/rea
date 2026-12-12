@@ -1,0 +1,61 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+
+// A tiny localStorage for node.
+const mem = new Map();
+globalThis.localStorage = {
+  getItem: (k) => (mem.has(k) ? mem.get(k) : null),
+  setItem: (k, v) => mem.set(k, String(v)),
+  removeItem: (k) => mem.delete(k),
+};
+const paper = await import("../js/paper.js");
+const E = 10n ** 18n;
+
+test("journal records entry, exit and P&L for each sell, and reset clears it", () => {
+  paper.reset("1");
+  // Buy 100 tokens (18 decimals) for 0.1 ETH = $300: entry $3.
+  paper.applyTrade({
+    side: "buy",
+    token: "t",
+    symbol: "TKN",
+    decimals: 18,
+    amountIn: E / 10n,
+    amountOut: 100n * E,
+    usdIn: 300,
+  });
+  assert.ok(paper.holdings()[0].openedAt);
+  // Sell half at $4.
+  paper.applyTrade({
+    side: "sell",
+    token: "t",
+    symbol: "TKN",
+    decimals: 18,
+    amountIn: 50n * E,
+    amountOut: E / 10n,
+    usdOut: 200,
+  });
+  // Sell the rest at $2.
+  paper.applyTrade({
+    side: "sell",
+    token: "t",
+    symbol: "TKN",
+    decimals: 18,
+    amountIn: 50n * E,
+    amountOut: E / 20n,
+    usdOut: 100,
+  });
+  const [last, first] = paper.closed();
+  assert.equal(first.partial, true);
+  assert.equal(last.partial, false);
+  assert.ok(Math.abs(first.entryPx - 3) < 1e-9);
+  assert.ok(Math.abs(first.exitPx - 4) < 1e-9);
+  assert.ok(Math.abs(first.pnlUsd - 50) < 1e-9);
+  assert.ok(Math.abs(last.pnlUsd + 50) < 1e-9);
+  const st = paper.journalStats();
+  assert.equal(st.count, 2);
+  assert.equal(st.wins, 1);
+  assert.equal(st.winRate, 50);
+  assert.ok(Math.abs(st.realized) < 1e-9);
+  paper.reset();
+  assert.equal(paper.closed().length, 0);
+});

@@ -1473,3 +1473,109 @@ body.resizing iframe,
 body.resizing canvas {
   pointer-events: none;
 }
+
+/* Multi-level timeframes */
+.mtf-box {
+  margin: 6px 0;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel-2);
+}
+.mtf-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 12px;
+}
+.mtf-frames {
+  list-style: none;
+  margin: 4px 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  font-size: 11px;
+  text-align: center;
+}
+.mtf-frames li {
+  border-radius: 4px;
+  padding: 3px 2px;
+  background: #0b1414;
+  border: 1px solid var(--line);
+}
+.mtf-frames li.up {
+  border-color: #22c55e;
+  color: #22c55e;
+}
+.mtf-frames li.down {
+  border-color: #ef4444;
+  color: #ef4444;
+}
+.mtf-frames small {
+  display: block;
+  color: var(--muted);
+}
+
+/* Practice journal */
+.journal {
+  padding: 10px 12px;
+  flex-shrink: 0;
+}
+.journal-sum {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin: 6px 0;
+  font-size: 11px;
+  text-align: center;
+}
+.journal-sum div {
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 4px;
+}
+.journal-sum b {
+  display: block;
+  font-size: 13px;
+}
+.journal-sum .total {
+  grid-column: 1 / -1;
+}
+.journal-sum .total b {
+  font-size: 18px;
+}
+.journal .small-seg {
+  margin: 4px 0;
+}
+.journal-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.journal-table th {
+  color: var(--muted);
+  font-weight: 500;
+  text-align: right;
+  padding: 2px 3px;
+  border-bottom: 1px solid var(--line);
+}
+.journal-table td {
+  text-align: right;
+  padding: 3px;
+  border-bottom: 1px solid #132322;
+}
+.journal-table th:first-child,
+.journal-table td:first-child {
+  text-align: left;
+}
+.journal-table td small {
+  display: block;
+  color: var(--muted);
+}
+#journal-reset.confirm {
+  background: #ef4444;
+  color: #fff;
+}

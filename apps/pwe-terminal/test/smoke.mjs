@@ -631,6 +631,27 @@ async function main() {
   );
   assert.equal(after.history.length, 2);
   assert.equal(sent.length, 1, "practice trades send nothing to the wallet");
+  // Practice journal: the open trade, the closed half, totals, two-click reset.
+  assert.ok(await page.locator("#journal").isVisible(), "journal shown");
+  await page.waitForFunction(() =>
+    document.querySelector("#journal-rows").textContent.includes("TKN0"),
+  );
+  assert.match(await page.locator("#journal-sum").innerText(), /Total P&L/);
+  await page.click("#journal-tab-closed");
+  assert.match(
+    await page.locator("#journal-rows").innerText(),
+    /TKN0[\s\S]*part/,
+  );
+  assert.equal(after.closed.length, 1);
+  await page.click("#journal-reset");
+  assert.match(await page.locator("#journal-reset").innerText(), /again/);
+  await page.click("#journal-reset");
+  await page.waitForFunction(() =>
+    /No closed practice trades/.test(
+      document.querySelector("#journal-rows").textContent,
+    ),
+  );
+  await page.click("#journal-tab-open");
   await page.click("#paper-reset");
   assert.equal(
     await page.evaluate(

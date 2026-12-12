@@ -130,3 +130,45 @@ test("overall call weighs every signal", async () => {
     "review",
   );
 });
+
+test("multi-level mode waits for the longer timeframes", async () => {
+  const { overallCall } = await import("../js/strategy.js");
+  const base = {
+    rows,
+    setups: [setup("signal")],
+    ha: [{ open: 1, close: 1.2, low: 1, high: 1.2 }],
+    score: 80,
+  };
+  let r = hummingbird({
+    ...base,
+    mtf: { agree: "mixed", up: 2, total: 4, doubles: 1 },
+  });
+  assert.equal(r.phase, "hover-zone");
+  assert.equal(r.buy, false);
+  r = hummingbird({
+    ...base,
+    mtf: { agree: "up", up: 4, total: 4, doubles: 0 },
+  });
+  assert.equal(r.phase, "dart");
+  const rows3 = [1, 2, 3].map((t) => ({ time: t, open: 1, close: 1.1 }));
+  const green = [
+    { open: 1, close: 1.1 },
+    { open: 1.1, close: 1.2 },
+  ];
+  const c = overallCall({
+    phase: "dart",
+    rows: rows3,
+    ha: green,
+    mtf: { agree: "down", down: 3, total: 4 },
+  });
+  assert.equal(c.call, "wait");
+  assert.equal(
+    overallCall({
+      phase: "dart",
+      rows: rows3,
+      ha: green,
+      mtf: { agree: "up", up: 4, total: 4, nearDoubles: 1 },
+    }).points,
+    8,
+  );
+});

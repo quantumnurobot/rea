@@ -198,6 +198,14 @@
               <option value="custom">Custom settings</option>
             </select></label
           >
+          <label
+            class="small"
+            title="Which timeframes the auto strategy confirms on"
+            ><select id="mtf" aria-label="Timeframes for the strategy">
+              <option value="multi">🪜 Multi-level 5m·15m·30m·1h</option>
+              <option value="single">Single timeframe (this chart)</option>
+            </select></label
+          >
           <label class="check"
             ><input id="sig-on" type="checkbox" checked /> Pullback
             signals</label
@@ -448,6 +456,14 @@
           <div class="sopho-meter"><i id="sopho-bar"></i></div>
           <p id="sopho-hits" class="small muted">Open a coin.</p>
           <dl id="sopho-list" class="sopho-list"></dl>
+          <div id="mtf-box" class="mtf-box" hidden>
+            <div class="mtf-head">
+              <b>🪜 Multi-level</b
+              ><span id="mtf-score" class="muted small"></span>
+            </div>
+            <ol id="mtf-frames" class="mtf-frames"></ol>
+            <p id="mtf-doubles" class="small muted"></p>
+          </div>
           <label class="check small"
             ><input id="sopho-require" type="checkbox" /> Hummingbird darts only
             with geometric confluence (50+)</label
@@ -462,6 +478,14 @@
               <b>time zones</b>, <b>AB=CD</b> symmetry, the Gann 1x1 angle, and
               a <b>volume profile</b> (point of control and 70% value area) with
               an expected volume range for the next candle.
+            </p>
+            <p>
+              <b>Multi-level</b> runs the same geometry on 5m, 15m, 30m and 1h
+              candles and weights each by its length (×1, ×2, ×3, ×4). A level
+              two or more timeframes find at the same price is a
+              <b>double solution</b>. In this mode the Hummingbird only darts,
+              and the PWE Call only says LONG, when at least 3 of the 4
+              timeframes trend up.
             </p>
             <p>
               The <b>confluence score</b> counts how many of these line up near
@@ -573,6 +597,47 @@
           <ol id="holdings" class="holdings">
             <li class="muted small">Connect a wallet to see your holdings.</li>
           </ol>
+        </section>
+
+        <section
+          id="journal"
+          class="panel journal"
+          aria-label="Practice journal"
+          hidden
+        >
+          <div class="portfolio-head">
+            <h3>📒 Practice journal</h3>
+            <button id="journal-reset" class="btn small-btn" type="button">
+              Reset
+            </button>
+          </div>
+          <div id="journal-sum" class="journal-sum"></div>
+          <div class="seg small-seg" role="tablist">
+            <button
+              id="journal-tab-open"
+              class="seg-btn active"
+              type="button"
+              data-jtab="open"
+            >
+              Open
+            </button>
+            <button
+              id="journal-tab-closed"
+              class="seg-btn"
+              type="button"
+              data-jtab="closed"
+            >
+              Closed
+            </button>
+          </div>
+          <table class="journal-table">
+            <thead id="journal-head"></thead>
+            <tbody id="journal-rows"></tbody>
+          </table>
+          <p class="muted small">
+            Practice trades with paper funds. Reset starts a fresh balance and
+            clears this journal.
+          </p>
         </section>
       </aside>
     </main>

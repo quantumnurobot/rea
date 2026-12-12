@@ -102,3 +102,32 @@ test("analyze returns fib, time zones, AB=CD and a confluence score", () => {
   assert.equal(c.score, c.hits.length * 25);
   assert.equal(confluence(a, 0).score, 0);
 });
+
+test("multi-level: timeframes vote, weigh levels and find double solutions", async () => {
+  const { multiLevel, trendOf, MTF_LADDER } =
+    await import("../js/sophonics.js");
+  const up = path([1, 2, 1.5, 2.2], 6);
+  const down = path([2.2, 1.5, 2, 1], 6);
+  assert.equal(trendOf(up), "up");
+  assert.equal(trendOf(down), "down");
+  assert.equal(trendOf(up.slice(0, 2)), null);
+  const frames = MTF_LADDER.map((f) => ({ ...f, rows: up }));
+  const m = multiLevel(frames, up.at(-1).close);
+  assert.equal(m.total, 4);
+  assert.equal(m.agree, "up");
+  // The same candles on every timeframe: each level is found four times.
+  assert.ok(m.doubles.length > 0 && m.doubles[0].tfs.length === 4);
+  assert.ok(m.score > 0 && m.score <= 100);
+  const mixed = multiLevel(
+    [
+      { tf: "5m", w: 1, rows: up },
+      { tf: "1h", w: 4, rows: down },
+    ],
+    1.5,
+  );
+  assert.equal(mixed.agree, "mixed");
+  assert.equal(
+    multiLevel([{ tf: "5m", w: 1, rows: up.slice(0, 2) }], 1).agree,
+    "none",
+  );
+});
