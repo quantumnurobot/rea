@@ -1,4 +1,4 @@
-// Market data from the public GeckoTerminal API (no key; about 30 calls a minute).
+// Market data from the public GeckoTerminal API (no key; the free tier allows a few calls a minute, so calls are spaced out).
 
 import { API, CHAIN, QUOTE_TOKENS } from "./config.js";
 import { num } from "./format.js";
@@ -6,12 +6,13 @@ import { num } from "./format.js";
 const INCLUDE = "include=base_token,quote_token,dex";
 const MIN_GAP_MS = 2100;
 let lastCall = 0;
+let coolUntil = 0; // after a 429, pause all calls briefly
 let chain = Promise.resolve();
 
 // Spaces calls out so the terminal stays under the free rate limit.
 function throttled(fn) {
   const run = chain.then(async () => {
-    const wait = lastCall + MIN_GAP_MS - Date.now();
+    const wait = Math.max(lastCall + MIN_GAP_MS, coolUntil) - Date.now();
     if (wait > 0) await new Promise((r) => setTimeout(r, wait));
     lastCall = Date.now();
     return fn();
@@ -32,8 +33,10 @@ async function gecko(path) {
     const res = await fetch(`${API.gecko}${path}`, {
       headers: { Accept: "application/json;version=20230302" },
     });
-    if (res.status === 429)
+    if (res.status === 429) {
+      coolUntil = Date.now() + 15_000;
       throw new ApiError("Market data rate limit hit, retrying shortly", 429);
+    }
     if (res.status === 404) return { data: [] };
     if (!res.ok)
       throw new ApiError(`Market data error ${res.status}`, res.status);
@@ -158,18 +161,20 @@ export const TIMEFRAMES = {
   "1m": { tf: "minute", aggregate: 1 },
   "5m": { tf: "minute", aggregate: 5 },
   "15m": { tf: "minute", aggregate: 15 },
+  // GeckoTerminal's minute candles come in 1, 5 and 15; 30m merges pairs of 15m.
+  "30m": { tf: "minute", aggregate: 15, merge: 2 },
   "1h": { tf: "hour", aggregate: 1 },
   "4h": { tf: "hour", aggregate: 4 },
   "1d": { tf: "day", aggregate: 1 },
 };
 
 export async function ohlcv(poolAddress, label, side = "base") {
-  const { tf, aggregate } = TIMEFRAMES[label] || TIMEFRAMES["5m"];
+  const { tf, aggregate, merge = 1 } = TIMEFRAMES[label] || TIMEFRAMES["5m"];
   const json = await gecko(
     `/networks/${net()}/pools/${poolAddress}/ohlcv/${tf}?aggregate=${aggregate}&limit=300&currency=usd&token=${side}`,
   );
   const rows = json?.data?.attributes?.ohlcv_list || [];
-  return rows
+  const out = rows
     .map(([t, o, h, l, c, v]) => ({
       time: Number(t),
       open: +o,
@@ -181,6 +186,35 @@ export async function ohlcv(poolAddress, label, side = "base") {
     .filter((r) => Number.isFinite(r.time) && Number.isFinite(r.close))
     .sort((x, y) => x.time - y.time)
     .filter((r, i, arr) => i === 0 || r.time !== arr[i - 1].time);
+  return merge > 1 ? mergeCandles(out, aggregate * 60 * merge) : out;
+}
+
+// Combines candles into longer buckets of `seconds` (rows sorted oldest first).
+export function mergeCandles(rows, seconds) {
+  const out = [];
+  for (const r of rows) {
+    const t = Math.floor(r.time / seconds) * seconds;
+    const last = out[out.length - 1];
+    if (last && last.time === t) {
+      last.high = Math.max(last.high, r.high);
+      last.low = Math.min(last.low, r.low);
+      last.close = r.close;
+      last.volume += r.volume;
+    } else out.push({ ...r, time: t });
+  }
+  return out;
+}
+
+// Public token profile: description, links, holders, GeckoTerminal score.
+// Returns null when GeckoTerminal has no profile for the token.
+export async function tokenInfo(tokenAddress) {
+  try {
+    const json = await gecko(`/networks/${net()}/tokens/${tokenAddress}/info`);
+    return json?.data?.attributes || null;
+  } catch (err) {
+    if (/404|not found/i.test(err.message)) return null;
+    throw err;
+  }
 }
 
 export async function trades(poolAddress, tokenAddress) {
