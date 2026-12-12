@@ -60,11 +60,27 @@
         >
           🔊
         </button>
+        <button
+          id="voice"
+          class="btn icon"
+          type="button"
+          aria-label="Spoken call-outs"
+          title="Spoken call-outs (muted with the sound)"
+          aria-pressed="true"
+        >
+          🗣️
+        </button>
         <button id="connect" class="btn btn-gold" type="button">
           Connect wallet
         </button>
       </div>
     </header>
+
+    <div id="fx-bar" class="fx-bar" aria-label="Forex market sessions">
+      <b>🌐 <span id="fx-utc">UTC</span></b>
+      <span id="fx-list" class="fx-list"></span>
+      <span id="fx-overlap" class="fx-overlap"></span>
+    </div>
 
     <div id="sim-banner" class="sim-banner" role="status" hidden>
       <b>🎮 Launch simulator</b> Simulated Solana and Base launches for

@@ -807,6 +807,13 @@ async function main() {
     assert.ok(!before.equals(moved), "chart moves when dragged");
     await page.mouse.dblclick(...at);
   }
+  // Forex sessions strip and the voice toggle.
+  assert.match(
+    await page.locator("#fx-utc").innerText(),
+    /^UTC \d\d:\d\d:\d\d$/,
+  );
+  assert.equal(await page.locator("#fx-list .fx-s").count(), 4);
+  assert.ok(await page.locator("#voice").isVisible(), "voice toggle");
   // One overall call on the chart.
   assert.ok(await page.locator("#pwe-call").isVisible(), "PWE Call on chart");
   assert.match(

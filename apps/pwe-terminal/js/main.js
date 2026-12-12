@@ -24,6 +24,8 @@ import * as sophonics from "./sophonics.js";
 import { Bird } from "./bird.js";
 import { initSplits } from "./splits.js";
 import { sounds, isMuted, setMuted } from "./sound.js";
+import { say, setVoice, voiceOn, voiceAvailable } from "./voice.js";
+import * as fx from "./sessions.js";
 import {
   formatUnits,
   isAddress,
@@ -204,7 +206,70 @@ function toast(message, kind = "info", link) {
 // A soft notification with a sound cue: tells what just happened.
 function notify(message, sound, link) {
   toast(message, "soft", link);
-  sounds[sound]?.();
+  if (sound === "profit") {
+    sounds.win();
+    winBurst();
+  } else sounds[sound]?.();
+  say(message);
+}
+
+// Emoji rising up the screen for a winning trade.
+function winBurst() {
+  const box = document.createElement("div");
+  box.className = "win-burst";
+  const emoji = ["💰", "🎉", "🚀", "💎", "🤑", "🐦", "✨", "🏆"];
+  for (let i = 0; i < 16; i++) {
+    const e = document.createElement("span");
+    e.textContent = emoji[i % emoji.length];
+    e.style.left = `${5 + Math.random() * 90}%`;
+    e.style.animationDelay = `${Math.random() * 0.5}s`;
+    box.append(e);
+  }
+  document.body.append(box);
+  setTimeout(() => box.remove(), 3200);
+}
+
+// ---------- forex market sessions ----------
+let fxPrev = null;
+function renderFx() {
+  const now = Date.now();
+  $("fx-utc").textContent = `UTC ${new Date(now).toISOString().slice(11, 19)}`;
+}
+function renderFxSessions() {
+  const st = fx.status();
+  $("fx-list").innerHTML = st.list
+    .map(
+      (s) =>
+        `<span class="fx-s${s.isOpen ? " open" : ""}" title="${esc(s.name)} ${s.open}:00–${s.close}:00 local time"><i></i>${s.flag} ${esc(s.name)} ${
+          s.isOpen ? "open" : "closed"
+        } <small>${s.inMs === null ? "" : `${s.isOpen ? "closes" : "opens"} in ${fx.fmtIn(s.inMs)}`}</small></span>`,
+    )
+    .join("");
+  $("fx-overlap").textContent = !st.marketOpen
+    ? "Forex weekend: markets closed"
+    : st.overlaps.length
+      ? `🔥 ${st.overlaps.join(", ")} overlap`
+      : "";
+  // Call out a session opening or closing (not on the first draw).
+  const now = Object.fromEntries(st.list.map((s) => [s.key, s.isOpen]));
+  if (fxPrev)
+    for (const s of st.list)
+      if (fxPrev[s.key] !== now[s.key])
+        notify(
+          `🔔 ${s.name} forex session ${s.isOpen ? "open" : "closed"}${
+            s.isOpen && st.overlaps.some((o) => o.includes(s.name))
+              ? `, ${st.overlaps.find((o) => o.includes(s.name))} overlap`
+              : ""
+          }`,
+          "session",
+        );
+  fxPrev = now;
+}
+function bindFx() {
+  renderFx();
+  renderFxSessions();
+  setInterval(renderFx, 1000);
+  setInterval(renderFxSessions, 30_000);
 }
 
 // Small time-based cache so repeated checks don't use up the free API limits.
@@ -488,6 +553,8 @@ async function refreshPool() {
 
 // ---------- chart ----------
 let chart, candles, volumes;
+const RIGHT_GAP = 14; // bars of space after the latest candle
+let shownCount = 0; // candles currently on the chart
 function ensureChart() {
   if (chart) return;
   const LC = window.LightweightCharts;
@@ -505,6 +572,9 @@ function ensureChart() {
       borderColor: "#1d3331",
       timeVisible: true,
       secondsVisible: false,
+      // Empty space after the latest bar, so it never hides under the
+      // price-line labels or the hummingbird.
+      rightOffset: RIGHT_GAP,
     },
     crosshair: { mode: 0 },
   });
@@ -592,7 +662,12 @@ function fitChart() {
     autoScale: true,
     scaleMargins: { top: 0.2, bottom: 0.1 },
   });
-  chart.timeScale().fitContent();
+  // Every candle in view, with the gap after the latest one kept clear.
+  if (shownCount > 0)
+    chart
+      .timeScale()
+      .setVisibleLogicalRange({ from: -1, to: shownCount - 1 + RIGHT_GAP });
+  else chart.timeScale().fitContent();
   candles.applyOptions({}); // re-run autoscale with the full range
 }
 
@@ -655,6 +730,7 @@ async function loadChart({ quiet = false } = {}) {
           ? ct.renko(renkoSrc, brick)
           : rows;
     shownRenko = state.ctype === "renko" ? shown : null;
+    shownCount = shown.length;
     candles.setData(
       shown.map(({ time, open, high, low, close }) => ({
         time,
@@ -1002,7 +1078,13 @@ function bindStrategy() {
     const chartEl = $("chart");
     if (!last || !candles || chartEl.offsetParent === null) return null;
     const y = candles.priceToCoordinate(last.close);
-    return { x: chartEl.clientWidth - 140, y };
+    // Just right of the latest candle, in the empty gap, never over it.
+    const lx = chart.timeScale().logicalToCoordinate(shownCount - 1);
+    const paneW = chart.timeScale().width();
+    const x = Number.isFinite(lx)
+      ? Math.min(paneW - 60, Math.max(lx + 26, 40))
+      : chartEl.clientWidth - 140;
+    return { x, y };
   });
   const showBird = () => {
     bird.setEnabled(state.birdOn);
@@ -2476,6 +2558,24 @@ function renderJournal(prices, totalPnl) {
   }
 }
 
+function bindVoice() {
+  const b = $("voice");
+  const show = () => {
+    b.setAttribute("aria-pressed", String(voiceOn()));
+    b.classList.toggle("off", !voiceOn());
+  };
+  if (!voiceAvailable()) {
+    b.hidden = true;
+    return;
+  }
+  show();
+  b.addEventListener("click", () => {
+    setVoice(!voiceOn());
+    show();
+    if (voiceOn()) say("Call-outs on");
+  });
+}
+
 function bindJournal() {
   for (const b of document.querySelectorAll("#journal [data-jtab]"))
     b.addEventListener("click", () => {
@@ -3050,6 +3150,8 @@ async function start() {
   bindSophonics();
   bindMtf();
   bindJournal();
+  bindFx();
+  bindVoice();
   initSplits();
   quantum = new QuantumView($("quantum"));
   quantum.start();

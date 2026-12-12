@@ -85,6 +85,28 @@ export const sounds = {
       ],
       { type: "triangle", gain: 0.1 },
     ),
+  // A bigger cheer for a winning sell: rising arpeggio and a sparkle.
+  win: () =>
+    play(
+      [
+        [523.25, 0, 0.1],
+        [659.25, 0.07, 0.1],
+        [783.99, 0.14, 0.1],
+        [1046.5, 0.21, 0.18],
+        [1318.5, 0.32, 0.12],
+        [1567.98, 0.4, 0.12],
+        [2093, 0.48, 0.4],
+      ],
+      { type: "sine", gain: 0.1 },
+    ),
+  session: () =>
+    play(
+      [
+        [880, 0, 0.18],
+        [1174.66, 0.16, 0.3],
+      ],
+      { type: "sine", gain: 0.08 },
+    ),
   signal: () =>
     play(
       [
