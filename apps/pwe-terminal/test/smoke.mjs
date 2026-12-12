@@ -832,6 +832,15 @@ async function main() {
     /^UTC \d\d:\d\d:\d\d$/,
   );
   assert.equal(await page.locator("#fx-list .fx-s").count(), 4);
+  assert.match(
+    (await page.locator("#chart").getAttribute("data-watermark")) || "",
+    /^(long|short|neutral)$/,
+  );
+  assert.match(
+    await page.locator("#fx-hub").innerText(),
+    /^PWE Hub · Los Angeles \d\d:\d\d:\d\d P[SD]T$/,
+  );
+  assert.match(await page.locator("#fx-list").innerText(), / LA · in /);
   assert.ok(await page.locator("#voice").isVisible(), "voice toggle");
   // One overall call on the chart.
   assert.ok(await page.locator("#pwe-call").isVisible(), "PWE Call on chart");

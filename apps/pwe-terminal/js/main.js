@@ -119,6 +119,7 @@ const state = {
   strategy: store.get("pwe.strategy", "hummingbird"), // hummingbird | custom
   birdOn: store.get("pwe.bird", true),
   sophoOn: store.get("pwe.sopho", true), // JEV Sophonics overlay and panel
+  wmOpacity: store.get("pwe.wmOpacity", 80), // coin-name watermark, percent
   sophoRequire: store.get("pwe.sophoRequire", false), // darts need confluence
   mtf: store.get("pwe.mtf", "multi"), // "multi": confirm on 5m-1h; "single": this chart
   stopCfg: {
@@ -149,7 +150,26 @@ const SOURCES = {
   dexscreener: { name: "DEX Screener", mod: dexscreener },
   sim: { name: "Simulated launches", mod: sim },
 };
-const market = () => (SOURCES[state.source] || SOURCES.gecko).mod;
+// GeckoTerminal lists fall back to DEX Screener on any error, quietly.
+const geckoWithFallback = new Proxy(
+  {},
+  {
+    get:
+      (_, k) =>
+      async (...args) => {
+        try {
+          return await api[k](...args);
+        } catch (err) {
+          if (typeof dexscreener[k] !== "function") throw err;
+          return dexscreener[k](...args);
+        }
+      },
+  },
+);
+const market = () => {
+  const mod = (SOURCES[state.source] || SOURCES.gecko).mod;
+  return mod === api ? geckoWithFallback : mod;
+};
 // Launch simulator: practice-only coins generated in the browser.
 const isSim = () => state.source === "sim";
 const data = () => (isSim() ? sim : api); // candles, trades, token info
@@ -277,8 +297,19 @@ function scanPause(why, ms = 120_000) {
   renderScan();
 }
 
+// Events for add-on panels (for example the trade analysis card).
+function emit(name, detail) {
+  window.dispatchEvent(new CustomEvent(`pwe:${name}`, { detail }));
+}
+
 function renderScan() {
   const on = !!state.sig.auto;
+  emit("scan", {
+    on,
+    next: scan.next,
+    pausedUntil: scan.pausedUntil,
+    mode: state.scanMode,
+  });
   $("scan-bar").hidden = !on;
   document.body.classList.toggle("scanning", on);
   if (!on) return;
@@ -388,15 +419,18 @@ let fxPrev = null;
 function renderFx() {
   const now = Date.now();
   $("fx-utc").textContent = `UTC ${new Date(now).toISOString().slice(11, 19)}`;
+  $("fx-hub").textContent = `${fx.HUB.name} ${fx.clockIn(now)}`;
 }
 function renderFxSessions() {
-  const st = fx.status();
+  const nowMs = Date.now();
+  const st = fx.status(nowMs);
+  for (const s of st.list) Object.assign(s, fx.nextEdges(s, nowMs));
   $("fx-list").innerHTML = st.list
     .map(
       (s) =>
-        `<span class="fx-s${s.isOpen ? " open" : ""}" title="${esc(s.name)} ${s.open}:00–${s.close}:00 local time"><i></i>${s.flag} ${esc(s.name)} ${
+        `<span class="fx-s${s.isOpen ? " open" : ""}" title="${esc(s.name)} ${s.open}:00–${s.close}:00 ${esc(s.name)} time. In ${esc(fx.HUB.name)} time: opens ${s.openAt ? fx.timeIn(s.openAt) : "–"}, closes ${s.closeAt ? fx.timeIn(s.closeAt) : "–"}"><i></i>${s.flag} ${esc(s.name)} ${
           s.isOpen ? "open" : "closed"
-        } <small>${s.inMs === null ? "" : `${s.isOpen ? "closes" : "opens"} in ${fx.fmtIn(s.inMs)}`}</small></span>`,
+        } <small>${s.inMs === null ? "" : `${s.isOpen ? "closes" : "opens"} ${fx.timeIn(s.isOpen ? s.closeAt : s.openAt)} ${fx.HUB.short} · in ${fx.fmtIn(s.inMs)}`}</small></span>`,
     )
     .join("");
   $("fx-overlap").textContent = !st.marketOpen
@@ -664,6 +698,7 @@ async function selectPool(p) {
   // Let the chart, trades and launch check load first; then the longer timeframes.
   mtfAfter = Date.now() + (isSim() ? 500 : 8_000);
   setTimeout(loadMtf, isSim() ? 600 : 8_100);
+  emit("select", { pool: p });
 }
 
 // Shows the same pool's numbers from the other data source, so the two can be compared.
@@ -687,8 +722,8 @@ async function crossCheck() {
         )}</b></span><span>Vol 24h <b>${fmtUsd(q.volume.h24)}</b></span><span>Buys/sells 24h <b>${q.txns.h24.buys ?? "–"}/${q.txns.h24.sells ?? "–"}</b></span>`
       : `${esc(other.name)} has no data for this pair yet.`;
   } catch (err) {
-    if (state.selected?.pool === p.pool)
-      el.textContent = `${other.name}: ${err.message}`;
+    // The second source is only a comparison: if it can't answer, leave it out.
+    if (state.selected?.pool === p.pool) el.textContent = "";
   }
 }
 
@@ -1119,6 +1154,7 @@ function runStrategy() {
   const eng = engine();
   const sopho = runSophonics(eng);
   if (!on || !p) {
+    emit("strategy", { pool: p, result: null, fixed: !!eng.fixed });
     showCall("scout", sopho, eng);
     // Custom strategy in Multi-level mode: auto buys on 5m pullback signals,
     // only while the longer timeframes trend up.
@@ -1145,6 +1181,7 @@ function runStrategy() {
         : { agree: "none", up: 0, total: 0, doubles: 0 }
       : null,
   });
+  emit("strategy", { pool: p, result: r, fixed: !!eng.fixed });
   showCall(r.phase, sopho, eng);
   $("strat-phase").textContent = eng.fixed ? `${r.title} · 5m` : r.title;
   $("strat-phase").className = `strat-phase ${r.phase}`;
@@ -1257,7 +1294,7 @@ function showCall(phase, sopho, eng = engine()) {
   const box = $("pwe-call");
   const rows = eng.rows;
   box.hidden = !p || rows.length < 5;
-  if (box.hidden) return;
+  if (box.hidden) return drawWatermark("neutral");
   const c = p.change || {};
   const r = strategy.overallCall({
     phase,
@@ -1305,6 +1342,60 @@ function showCall(phase, sopho, eng = engine()) {
       r.call === "long" ? "signal" : "sell",
     );
   lastCall = key;
+  const holding = paper
+    .holdings()
+    .some((h) => h.amount > 0n && h.address === p.token.address);
+  drawWatermark(
+    r.call === "long"
+      ? "long"
+      : r.call === "sell"
+        ? "short"
+        : holding
+          ? "long"
+          : "neutral",
+  );
+}
+
+// The coin's name, large, behind the candles: green when the call (or an open
+// practice position) is long, red when it says sell/short, grey otherwise.
+let wmSide = "neutral";
+const WM_RGB = {
+  long: "16, 150, 96",
+  short: "190, 40, 48",
+  neutral: "120, 140, 140",
+};
+function drawWatermark(side = wmSide) {
+  wmSide = side;
+  if (!chart) return;
+  const p = state.selected;
+  const a = Math.min(100, Math.max(0, Number(state.wmOpacity))) / 100;
+  chart.applyOptions({
+    watermark: {
+      visible: !!p && a > 0,
+      text: p
+        ? `${p.token.symbol}${side === "long" ? " ▲" : side === "short" ? " ▼" : ""}`
+        : "",
+      color: `rgba(${WM_RGB[side]}, ${side === "neutral" ? a * 0.4 : a})`,
+      fontSize: Math.round(
+        Math.min(160, Math.max(48, $("chart").clientWidth / 7)),
+      ),
+      fontStyle: "bold",
+      horzAlign: "center",
+      vertAlign: "center",
+    },
+  });
+  $("chart").dataset.watermark = side;
+}
+function bindWatermark() {
+  const el = $("wm-opacity");
+  el.value = state.wmOpacity;
+  el.addEventListener("change", () => {
+    const v = Number(el.value);
+    if (!(v >= 0 && v <= 100)) return (el.value = state.wmOpacity);
+    state.wmOpacity = v;
+    store.set("pwe.wmOpacity", v);
+    drawWatermark();
+  });
 }
 
 const sigOpts = () => ({
@@ -2002,7 +2093,9 @@ async function practiceBuyNow(sizeEth, why = "Practice buy on signal") {
   await getQuote();
   if (!state.quote) return toast("No quote for this trade right now", "error");
   toast(why, "info");
+  const pool = state.selected;
   await practiceTrade();
+  emit("buy", { pool, reason: why });
 }
 
 function bindSignals() {
@@ -3404,6 +3497,7 @@ async function start() {
   bindProfile();
   bindJournal();
   bindFx();
+  bindWatermark();
   bindVoice();
   bindScan();
   initSplits();

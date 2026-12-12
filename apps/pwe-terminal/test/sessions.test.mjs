@@ -61,3 +61,15 @@ test("spoken call-outs drop emoji and tiny prices", async () => {
     "LONG flash on PEPE",
   );
 });
+
+test("PWE Hub clock is Los Angeles with daylight saving", async () => {
+  const fx = await import("../js/sessions.js");
+  // 2026-01-15 20:00 UTC = 12:00 PST; 2026-07-15 20:00 UTC = 13:00 PDT.
+  assert.equal(fx.clockIn(Date.UTC(2026, 0, 15, 20)), "12:00:00 PST");
+  assert.equal(fx.clockIn(Date.UTC(2026, 6, 15, 20)), "13:00:00 PDT");
+  // London opens 08:00 London = 00:00 LA on a winter Wednesday.
+  const london = fx.SESSIONS.find((s) => s.key === "london");
+  const e = fx.nextEdges(london, Date.UTC(2026, 0, 14, 7));
+  assert.equal(fx.timeIn(e.openAt), "Wed 12:00 AM");
+  assert.equal(fx.timeIn(e.closeAt), "Wed 9:00 AM");
+});

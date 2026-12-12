@@ -12,7 +12,8 @@ let cache = { at: 0, key: "", picks: [] };
 let inflight = null;
 
 function show(text) {
-  const el = typeof document !== "undefined" && document.getElementById("pro-why");
+  const el =
+    typeof document !== "undefined" && document.getElementById("pro-why");
   if (el) el.textContent = text;
 }
 

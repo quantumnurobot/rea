@@ -1595,6 +1595,9 @@ body.resizing canvas {
 .fx-bar b {
   font-variant-numeric: tabular-nums;
 }
+.fx-bar .fx-hub {
+  color: #f5c542;
+}
 .fx-list {
   display: flex;
   gap: 12px;
