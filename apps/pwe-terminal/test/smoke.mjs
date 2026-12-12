@@ -807,6 +807,17 @@ async function main() {
     assert.ok(!before.equals(moved), "chart moves when dragged");
     await page.mouse.dblclick(...at);
   }
+  // Profiles: Low sets the conservative values, Mid puts the defaults back.
+  await page.click("#profile [data-profile='low']");
+  await page.click("#sig-settings summary");
+  assert.equal(await page.locator("#sig-impulse").inputValue(), "80");
+  assert.equal(await page.locator("#sig-size-sol").inputValue(), "0.1");
+  assert.ok(await page.locator("#sopho-require").isChecked());
+  assert.match(await page.locator("#profile-note").innerText(), /Conservative/);
+  await page.click("#profile [data-profile='mid']");
+  assert.equal(await page.locator("#sig-impulse").inputValue(), "50");
+  assert.ok(!(await page.locator("#sopho-require").isChecked()));
+  await page.click("#sig-settings summary");
   // Top-bar Auto button: on turns on the settings tick too, then off again.
   await page.click("#auto-btn");
   assert.match(await page.locator("#auto-btn").innerText(), /ON/);

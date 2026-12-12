@@ -32,6 +32,62 @@ export const PRESET = {
   confirmCandles: 6, // a buy flash this many candles around the signal counts
 };
 
+// Three one-click setting profiles. They trade how often the strategy fires
+// against how much it asks for first; none is promised to win more often.
+export const PROFILES = {
+  low: {
+    label: "Low",
+    note: "Conservative: bigger first push, tighter zone, smaller size, tighter stop. Needs Multi-level and Sophonics confluence. Fewer trades, each with more confirmation; it can miss fast moves.",
+    signals: {
+      impulsePct: 80,
+      impulseWindow: 12,
+      atrPeriod: 3,
+      retraceMin: 38.2,
+      retraceMax: 61.8,
+      size: "0.005",
+      sizeSol: "0.1",
+      maxOpen: 2,
+    },
+    stops: { on: true, stopPct: 10, trailPct: 8 },
+    mtf: "multi",
+    sophoRequire: true,
+  },
+  mid: {
+    label: "Mid",
+    note: "Balanced: the PWE Hummingbird Hover defaults. 50% push, 32.8%-62.6% zone, Multi-level on, Sophonics optional.",
+    signals: {
+      impulsePct: 50,
+      impulseWindow: 12,
+      atrPeriod: 3,
+      retraceMin: 32.8,
+      retraceMax: 62.6,
+      size: "0.01",
+      sizeSol: "0.2",
+      maxOpen: 3,
+    },
+    stops: { on: true, stopPct: 15, trailPct: 10 },
+    mtf: "multi",
+    sophoRequire: false,
+  },
+  advanced: {
+    label: "Advanced",
+    note: "Aggressive: smaller push, wider zone, bigger size, wider stop, this chart's timeframe only. More trades and earlier entries, with less confirmation and bigger swings.",
+    signals: {
+      impulsePct: 30,
+      impulseWindow: 12,
+      atrPeriod: 3,
+      retraceMin: 23.6,
+      retraceMax: 70.6,
+      size: "0.02",
+      sizeSol: "0.4",
+      maxOpen: 5,
+    },
+    stops: { on: true, stopPct: 20, trailPct: 12 },
+    mtf: "single",
+    sophoRequire: false,
+  },
+};
+
 // Entry, stop and targets from a move's low/high and the entry price.
 export function planFor({ low, high, entry, time = null }) {
   const range = high - low;

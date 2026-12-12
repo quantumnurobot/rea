@@ -1688,3 +1688,9 @@ body.resizing canvas {
 body.scanning {
   --scan-h: 27px;
 }
+
+.profile-note {
+  margin: 4px 0 8px;
+  max-width: 520px;
+  white-space: normal;
+}
