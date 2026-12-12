@@ -807,6 +807,12 @@ async function main() {
     assert.ok(!before.equals(moved), "chart moves when dragged");
     await page.mouse.dblclick(...at);
   }
+  // Top-bar Auto button: on turns on the settings tick too, then off again.
+  await page.click("#auto-btn");
+  assert.match(await page.locator("#auto-btn").innerText(), /ON/);
+  assert.ok(await page.locator("#sig-auto").isChecked());
+  await page.click("#auto-btn");
+  assert.match(await page.locator("#auto-btn").innerText(), /OFF/);
   // Forex sessions strip and the voice toggle.
   assert.match(
     await page.locator("#fx-utc").innerText(),
