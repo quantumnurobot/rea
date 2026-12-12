@@ -1,7 +1,7 @@
 // Browser wallet connection (MetaMask, Coinbase Wallet, Rabby and any other
 // EIP-1193 wallet). Keys never leave the wallet; the terminal only asks it to sign.
 
-import { CHAIN } from "./config.js";
+import { BASE } from "./config.js";
 import {
   decodeUint,
   encodeBalanceOf,
@@ -45,7 +45,7 @@ export const wallet = {
     return Boolean(this.provider && this.account);
   },
   get onRightChain() {
-    return this.chainId === CHAIN.id;
+    return this.chainId === BASE.id;
   },
 };
 
@@ -83,7 +83,7 @@ export async function switchToChain() {
   try {
     await wallet.provider.request({
       method: "wallet_switchEthereumChain",
-      params: [{ chainId: CHAIN.hexId }],
+      params: [{ chainId: BASE.hexId }],
     });
   } catch (err) {
     if (err?.code !== 4902) throw err;
@@ -91,20 +91,20 @@ export async function switchToChain() {
       method: "wallet_addEthereumChain",
       params: [
         {
-          chainId: CHAIN.hexId,
-          chainName: CHAIN.name,
+          chainId: BASE.hexId,
+          chainName: BASE.name,
           nativeCurrency: {
             name: "Ether",
-            symbol: CHAIN.nativeSymbol,
-            decimals: CHAIN.nativeDecimals,
+            symbol: BASE.nativeSymbol,
+            decimals: BASE.nativeDecimals,
           },
-          rpcUrls: CHAIN.rpcUrls,
-          blockExplorerUrls: [CHAIN.explorer],
+          rpcUrls: BASE.rpcUrls,
+          blockExplorerUrls: [BASE.explorer],
         },
       ],
     });
   }
-  wallet.chainId = CHAIN.id;
+  wallet.chainId = BASE.id;
   wallet.emit();
 }
 
@@ -113,7 +113,7 @@ let rpcId = 1;
 export async function rpc(method, params) {
   if (wallet.provider && wallet.onRightChain)
     return wallet.provider.request({ method, params });
-  const res = await fetch(CHAIN.rpcUrls[0], {
+  const res = await fetch(BASE.rpcUrls[0], {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ jsonrpc: "2.0", id: rpcId++, method, params }),

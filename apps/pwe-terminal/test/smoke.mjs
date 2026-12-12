@@ -155,7 +155,16 @@ function geckoResponse(url) {
       }
     );
   if (path.includes("/token_price/"))
-    return { data: { attributes: { token_prices: { [WETH]: "3500" } } } };
+    return {
+      data: {
+        attributes: {
+          token_prices: {
+            [WETH]: "3500",
+            So11111111111111111111111111111111111111112: "180",
+          },
+        },
+      },
+    };
   const info = path.match(/\/tokens\/(0x[0-9a-f]{40})\/info$/);
   if (info)
     return info[1] === hex40(0x1003)
@@ -177,6 +186,8 @@ function geckoResponse(url) {
           },
         }
       : { data: {} };
+  if (/\/tokens\/[^/]+$/.test(path))
+    return { data: { attributes: { decimals: 6 } } };
   if (path.includes("/tokens/")) return list;
   return { data: [] };
 }
@@ -316,6 +327,80 @@ async function main() {
       },
     }),
   );
+
+  // Fake Jupiter Swap API v2 (Solana).
+  const jupCalls = [];
+  await page.route("https://api.jup.ag/**", async (r) => {
+    const u = new URL(r.request().url());
+    jupCalls.push(u.pathname);
+    if (u.pathname === "/swap/v2/order")
+      return r.fulfill({
+        json: {
+          inAmount: u.searchParams.get("amount"),
+          outAmount: "123450000",
+          priceImpactPct: "0.004",
+          requestId: "req-1",
+          transaction: u.searchParams.get("taker") ? btoa("unsigned-tx") : null,
+        },
+      });
+    if (u.pathname === "/swap/v2/execute") {
+      const body = JSON.parse(r.request().postData());
+      return r.fulfill({
+        json:
+          atob(body.signedTransaction) === "unsigned-tx+signed" &&
+          body.requestId === "req-1"
+            ? { status: "Success", signature: "5ig" }
+            : { status: "Failed", error: "bad tx" },
+      });
+    }
+    if (u.pathname.startsWith("/ultra/v1/holdings/"))
+      return r.fulfill({
+        json: { amount: "2000000000", tokens: {} },
+      });
+    return r.fulfill({ status: 404, json: {} });
+  });
+
+  // Fake Solana wallet registered through the Wallet Standard.
+  await page.addInitScript(() => {
+    const account = {
+      address: "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU",
+      publicKey: new Uint8Array(32),
+      chains: ["solana:mainnet"],
+      features: [],
+    };
+    const enc = new TextEncoder();
+    const wallet = {
+      version: "1.0.0",
+      name: "Test Sol Wallet",
+      icon: "data:image/svg+xml;base64,PHN2Zy8+",
+      chains: ["solana:mainnet"],
+      accounts: [],
+      features: {
+        "standard:connect": {
+          version: "1.0.0",
+          connect: async () => ({ accounts: [account] }),
+        },
+        "standard:events": { version: "1.0.0", on: () => () => {} },
+        "solana:signTransaction": {
+          version: "1.0.0",
+          signTransaction: async ({ transaction }) => [
+            {
+              signedTransaction: enc.encode(
+                new TextDecoder().decode(transaction) + "+signed",
+              ),
+            },
+          ],
+        },
+      },
+    };
+    const callback = ({ register }) => register(wallet);
+    window.addEventListener("wallet-standard:app-ready", ({ detail }) =>
+      callback(detail),
+    );
+    window.dispatchEvent(
+      new CustomEvent("wallet-standard:register-wallet", { detail: callback }),
+    );
+  });
 
   // Fake EIP-1193 wallet announced through EIP-6963.
   await page.exposeFunction("__walletSent", (tx) => sent.push(tx));
@@ -686,6 +771,84 @@ async function main() {
   await page.click("#tf [data-tf='5m']");
   await page.click("#view [data-view='quantum']");
   assert.ok(await page.locator("#chart").isHidden());
+
+  // Solana: switch chains, practice with paper SOL, then a real Jupiter swap.
+  await page.click("#chain [data-chain='solana']");
+  await page.waitForFunction(() => location.hash.includes("chain=solana"));
+  await page.waitForSelector("#feed-list .row");
+  assert.equal(
+    await page.evaluate(() => localStorage.getItem("pwe.chain")),
+    '"solana"',
+  );
+  assert.ok(await page.locator("#jup-box").isVisible(), "Jupiter key box");
+  await page.locator("#feed-list .row").first().click();
+  await page.waitForSelector(".th-main h2");
+  assert.match(await page.locator("#token-head").innerText(), /Solscan/);
+  if (
+    !(await page.evaluate(() => document.body.classList.contains("practice")))
+  ) {
+    await page.click("#connect");
+    await page.click("[data-practice]");
+  }
+  await page.waitForFunction(() =>
+    /SOL\)?$/.test(document.querySelector("#amount-label").textContent),
+  );
+  await page.fill("#amount", "0.2");
+  await page.waitForFunction(() =>
+    /^Practice buy /.test(document.querySelector("#trade-btn").textContent),
+  );
+  await page.click("#trade-btn");
+  await page.waitForFunction(() =>
+    document
+      .querySelector("#trade-status")
+      .textContent.startsWith("Practice trade filled"),
+  );
+  assert.ok(
+    await page.evaluate(() => !!localStorage.getItem("pwe.paper.solana")),
+    "Solana practice book",
+  );
+  // Real wallet: exit practice, connect the Wallet Standard wallet, swap.
+  await page.click("#connect"); // exits practice
+  await page.click("#connect"); // opens the picker
+  await page
+    .locator("#wallet-list [data-wallet]", { hasText: "Test Sol Wallet" })
+    .click();
+  await page.waitForFunction(() =>
+    /7xKX/.test(document.querySelector("#connect").textContent),
+  );
+  await page.click("#side-buy");
+  await page.fill("#amount", "0.1");
+  await page
+    .waitForFunction(() =>
+      /^Buy /.test(document.querySelector("#trade-btn").textContent),
+    )
+    .catch(async (e) => {
+      console.log("sol quote:", await page.locator("#quote").innerText());
+      throw e;
+    });
+  await page.click("#trade-btn");
+  await page
+    .waitForFunction(
+      () =>
+        document.querySelector("#trade-status").textContent ===
+        "Swap confirmed.",
+      null,
+      { timeout: 8000 },
+    )
+    .catch(async (e) => {
+      console.log(
+        "sol trade:",
+        await page.locator("#trade-status").innerText(),
+        jupCalls,
+      );
+      throw e;
+    });
+  assert.ok(jupCalls.includes("/swap/v2/execute"), "sent through Jupiter");
+  const orderAmount = jupCalls.length;
+  assert.ok(orderAmount >= 2);
+  await page.click("#chain [data-chain='base']");
+  await page.waitForFunction(() => location.hash.includes("chain=base"));
+  await page.waitForSelector("#feed-list .row");
 
   // Launch simulator: works with no market data at all.
   await page.goto(`http://127.0.0.1:${port}/?sim=1`);

@@ -1,7 +1,8 @@
 # PWE Terminal
 
-A self-custody meme coin trading terminal for **Base**, under the PWE brand.
-It is a static web app: no server-side code, no API keys and no build step.
+A self-custody meme coin trading terminal for **Base and Solana**, under the
+PWE brand. It is a static web app: no server-side code, no required API keys
+and no build step.
 
 ## What it does
 
@@ -20,6 +21,12 @@ It is a static web app: no server-side code, no API keys and no build step.
 | Practice wallet  | Pick **Practice wallet** in the wallet menu to trade 1 ETH of paper funds at live quotes. Holdings are valued at live prices with profit and loss and a trade history. Nothing is signed or sent to Base and network fees aren't charged. Balances stay in this browser; **Reset practice funds** starts over.                                                                                                                                                                                                                                                  |
 | Wallet           | MetaMask, Coinbase Wallet, Rabby or any EIP-1193 / EIP-6963 browser wallet. Switches the wallet to Base, reconnects on reload.                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | Portfolio        | ETH plus every PWE coin, watchlist token and token you traded here, valued in USD.                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Solana           | **Base / Solana** switch in the top bar. Solana pairs (Raydium, Pump.fun, Meteora, Orca and others) come from GeckoTerminal and DEX Screener. Practice with 20 paper SOL, or connect Phantom, Solflare, Backpack or any Wallet Standard wallet; real swaps are built and sent by Jupiter's Swap API v2 after you sign in the wallet. Works without a key at a low rate; an optional free Jupiter key can be pasted in the trade panel (kept in the browser only).                                                                                               |
+| Launch simulator | Open `?sim=1` or pick **Simulated launches** as the data source: two hours of generated Solana and Base launches (runners, pullbacks, fakeouts, rugs, duds) with their own practice wallets. Needs no market data. Selling a coin reveals what kind of launch it was.                                                                                                                                                                                                                                                                                           |
+| Launch check     | For new launches: first push, roof (resistance) and floor (support), the patience zone, buyer injections, and a 0-100 scorecard for culture, fan base, trending value and credibility. Weak scores show **Wait – review together** and block practice signal buys until ticked as reviewed. A **Launch scan** tab lists the newest launches by first push.                                                                                                                                                                                                      |
+| Chart types      | Candles, Heikin Ashi, and Renko (bricks built from every trade, 3% by default). **Quantum flashes** fire on a Renko reversal confirmed by Heikin Ashi: the node bursts, the screen edge glows, a sound plays and a pop-up says what happened.                                                                                                                                                                                                                                                                                                                   |
+| Stops            | Practice buys get a stop-loss (default 15%) and a trailing stop (default 10%, starts once the coin is up by that much). The level is drawn on the chart and the position sells itself when hit. Practice wallets only.                                                                                                                                                                                                                                                                                                                                          |
+| Sounds           | Different tones for buys, sells, profits, losses and signals, with emoji pop-ups. 🔊 in the top bar mutes them.                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 
 ### Safety by design
 
@@ -58,6 +65,7 @@ Everything lives in [`js/config.js`](js/config.js):
 | [KyberSwap Aggregator API](https://docs.kyberswap.com/kyberswap-solutions/kyberswap-aggregator) | Swap routes and transactions             | None                                           |
 | [DEX Screener API](https://docs.dexscreener.com/api/reference)                                  | Pairs, prices, token profiles and boosts | None (60 to 300 calls/min)                     |
 | `https://mainnet.base.org`                                                                      | Balances before a wallet connects        | None                                           |
+| [Jupiter Swap API v2](https://developers.jup.ag/docs/swap)                                      | Solana swaps and wallet balances         | Optional (keyless ≈30 calls/min)               |
 
 For heavy traffic, move to paid plans or your own RPC and change the URLs in `config.js` and the CSP in `index.html`.
 
@@ -72,8 +80,9 @@ The browser test loads the real page, checks the feed, the WETH-pair flip, HTML 
 
 ## Not included yet
 
-- Limit orders, take-profit / stop-loss and copy-trading (they need a server that watches prices and holds signed orders).
-- Solana, including Raydium pools and FOMO trades. The app is EVM-only; other EVM chains need a new `CHAIN` entry. FOMO has no public API of its own.
+- Limit orders, stops on real wallets and copy-trading (they need a server that watches prices and holds signed orders; stops here run only on practice positions while the page is open).
+- FOMO's own trades: FOMO has no public API. Its coins still show up if they trade on Solana DEXes.
+- X follower counts, Telegram/Discord member counts and influencer sentiment for the scorecard (no free public source).
 - Holder distribution and contract-safety scans (needs a paid data source).
 
 ## Third-party code

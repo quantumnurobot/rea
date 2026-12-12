@@ -1,6 +1,11 @@
 import {
   CHAIN,
+  CHAINS,
   NATIVE,
+  SOLANA,
+  isChainAddress,
+  normAddr,
+  setChain,
   PWE_COINS,
   REFRESH_MS,
   RISK,
@@ -45,6 +50,21 @@ import {
   wallet,
 } from "./wallet.js";
 import { executeSwap, quote } from "./swap.js";
+import {
+  connectSol,
+  disconnectSol,
+  discover as discoverSol,
+  listSolWallets,
+  onSolChange,
+  solWallet,
+} from "./solwallet.js";
+import {
+  executeSol,
+  getJupKey,
+  holdingsSol,
+  quoteSol,
+  setJupKey,
+} from "./solswap.js";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -59,6 +79,13 @@ const store = {
     localStorage.setItem(key, JSON.stringify(value));
   },
 };
+
+// Chain shown: Base or Solana (from the link, else the last choice).
+{
+  const m = (location.search + location.hash).match(/chain=(base|solana)\b/);
+  if (m) store.set("pwe.chain", m[1]);
+  setChain(store.get("pwe.chain", "base"));
+}
 
 const state = {
   feed: "new",
@@ -112,22 +139,44 @@ const market = () => (SOURCES[state.source] || SOURCES.gecko).mod;
 const isSim = () => state.source === "sim";
 const data = () => (isSim() ? sim : api); // candles, trades, token info
 const simChain = () => state.selected?.chain || "solana";
+const isSol = () => !isSim() && CHAIN.key === "solana";
+// Raw decimals of the coin you pay with: real SOL has 9; paper books use 18.
+const nativeDec = () => (isSol() && !state.paper ? SOLANA.nativeDecimals : 18);
+let solUsdCache = { t: 0, v: null };
+async function solUsd() {
+  if (Date.now() - solUsdCache.t < 60_000 && solUsdCache.v)
+    return solUsdCache.v;
+  const prices = await api.tokenPrices([SOLANA.nativeMint]).catch(() => ({}));
+  const v = prices[SOLANA.nativeMint] ?? solUsdCache.v;
+  solUsdCache = { t: Date.now(), v };
+  return v;
+}
 // The coin you pay with: ETH on Base live; SOL or ETH in the simulator.
 const nativeSym = () =>
   isSim() ? sim.NATIVE[simChain()].symbol : CHAIN.nativeSymbol;
 const nativeLabel = () =>
-  isSim() ? `${nativeSym()} (sim)` : `${CHAIN.nativeSymbol} on ${CHAIN.name}`;
+  isSim()
+    ? `${nativeSym()} (sim)`
+    : isSol()
+      ? "SOL"
+      : `${CHAIN.nativeSymbol} on ${CHAIN.name}`;
 // Practice sizes are set in ETH; Solana sims use about the same dollar size in SOL.
 const sizeFor = (ethSize) =>
-  isSim() && simChain() === "solana"
+  (isSim() && simChain() === "solana") || isSol()
     ? String(+(Number(ethSize) * 20).toFixed(4))
     : String(ethSize);
-const decOf = (token) => (isSim() ? Promise.resolve(18) : tokenDecimals(token));
+const decOf = (token) =>
+  isSim() || (isSol() && state.paper)
+    ? Promise.resolve(18)
+    : isSol()
+      ? api.tokenDecimals(token)
+      : tokenDecimals(token);
 function syncBook() {
   if (isSim()) {
     const ch = simChain();
     paper.useBook(`pwe.paper.sim.${ch}`, sim.NATIVE[ch].start);
-  } else paper.useBook("pwe.paper", paper.START_ETH);
+  } else if (isSol()) paper.useBook("pwe.paper.solana", "20");
+  else paper.useBook("pwe.paper", paper.START_ETH);
 }
 
 // ---------- toasts ----------
@@ -240,11 +289,11 @@ function launchScan(pools) {
 async function loadPweCoins() {
   const out = [];
   for (const coin of PWE_COINS) {
-    if (!isAddress(coin.address)) {
+    if (!isChainAddress(coin.address)) {
       out.push({ placeholder: true, ...coin });
       continue;
     }
-    const pools = await market().tokenPools(coin.address.toLowerCase());
+    const pools = await market().tokenPools(normAddr(coin.address));
     if (pools[0]) out.push(pools[0]);
     else out.push({ placeholder: true, ...coin });
   }
@@ -262,10 +311,10 @@ async function runSearch(query) {
   $("feed-status").textContent = "Searching…";
   try {
     let pools = [];
-    if (isAddress(q)) {
-      pools = await market().tokenPools(q.toLowerCase());
+    if (isChainAddress(q)) {
+      pools = await market().tokenPools(normAddr(q));
       if (!pools.length) {
-        const pool = await market().getPool(q.toLowerCase());
+        const pool = await market().getPool(normAddr(q));
         if (pool) pools = [pool];
       }
     } else {
@@ -275,7 +324,7 @@ async function runSearch(query) {
     renderFeed();
     $("feed-status").textContent =
       `${pools.length} result${pools.length === 1 ? "" : "s"} for “${q}”`;
-    if (pools.length && isAddress(q)) selectPool(pools[0]);
+    if (pools.length && isChainAddress(q)) selectPool(pools[0]);
   } catch (err) {
     $("feed-status").textContent = err.message;
   }
@@ -316,7 +365,7 @@ function renderHead() {
           ${
             p.sim
               ? `<span class="sim-tag">SIMULATED · ${p.chain === "solana" ? "Solana" : "Base"}</span>`
-              : `<a href="${CHAIN.explorer}/token/${esc(p.token.address)}" target="_blank" rel="noopener">Basescan</a>
+              : `<a href="${CHAIN.explorer}/token/${esc(p.token.address)}" target="_blank" rel="noopener">${CHAIN.key === "solana" ? "Solscan" : "Basescan"}</a>
           <a href="https://www.geckoterminal.com/${CHAIN.geckoNetwork}/pools/${esc(p.pool)}" target="_blank" rel="noopener">GeckoTerminal</a>
           <a href="https://dexscreener.com/${CHAIN.dexscreenerChain}/${esc(p.pool)}" target="_blank" rel="noopener">DEX Screener</a>`
           }
@@ -365,7 +414,11 @@ async function selectPool(p) {
   $("launch-buy").hidden = true;
   $("launch-state").textContent = "Checking the launch…";
   quantum?.reset(p.token.symbol);
-  history.replaceState(null, "", `#pool=${p.pool}`);
+  history.replaceState(
+    null,
+    "",
+    p.sim ? `?sim=1#pool=${p.pool}` : `#chain=${CHAIN.key}&pool=${p.pool}`,
+  );
   document.title = `${p.token.symbol} · PWE Terminal`;
   renderHead();
   renderFeed();
@@ -663,6 +716,8 @@ function addStop(p) {
     pool: p.pool,
     symbol: p.token.symbol,
     sim: !!p.sim,
+    chain: p.sim ? "sim" : CHAIN.key,
+    liq: p.liquidity || 0,
     entry,
     peak: Math.max(state.stops[id]?.peak || 0, entry),
   };
@@ -701,7 +756,9 @@ function drawStopLine() {
 
 let checkingStops = false;
 async function checkStops({ simOnly = false } = {}) {
-  const list = Object.values(state.stops).filter((s) => !simOnly || s.sim);
+  const list = Object.values(state.stops).filter(
+    (s) => s.sim || (!simOnly && (s.chain || "base") === CHAIN.key),
+  );
   if (!list.length || checkingStops) return;
   checkingStops = true;
   try {
@@ -716,7 +773,7 @@ async function checkStops({ simOnly = false } = {}) {
       if (!(px > 0)) continue;
       if (px > s.peak) s.peak = px;
       const { level, trailing } = stopLevels(s);
-      if (px <= level) await fireStop(s, trailing);
+      if (px <= level) await fireStop(s, trailing, px);
     }
     saveStops();
     drawStopLine();
@@ -726,7 +783,7 @@ async function checkStops({ simOnly = false } = {}) {
 }
 
 // Sells the whole practice position at the current quote.
-async function fireStop(s, trailing) {
+async function fireStop(s, trailing, px) {
   paper.useBook(s.book, s.start);
   try {
     const amountIn = paper.tokenBalance(s.token);
@@ -734,6 +791,14 @@ async function fireStop(s, trailing) {
       let q;
       let decimals = 18;
       if (s.sim) q = sim.quote({ side: "sell", pool: s.pool, amountIn });
+      else if (s.chain === "solana")
+        q = sim.estimateQuote({
+          side: "sell",
+          priceUsd: px,
+          liquidity: s.liq,
+          nativeUsd: await solUsd(),
+          amountIn,
+        });
       else {
         decimals = await tokenDecimals(s.token);
         q = await quote({ tokenIn: s.token, tokenOut: NATIVE, amountIn });
@@ -1330,10 +1395,10 @@ function updateTradeButton() {
       label = `Practice ${state.side} ${state.selected.token.symbol}`;
       disabled = false;
     }
-  } else if (!wallet.connected) {
+  } else if (isSol() ? !solWallet.connected : !wallet.connected) {
     label = "Connect wallet";
     disabled = false;
-  } else if (!wallet.onRightChain) {
+  } else if (!isSol() && !wallet.onRightChain) {
     label = `Switch to ${CHAIN.name}`;
     disabled = false;
   } else if (state.busy) label = "Working…";
@@ -1353,6 +1418,21 @@ async function refreshTokenBalance() {
     state.tokenBal = paper.tokenBalance(token);
     try {
       state.tokenDec = await decOf(token);
+    } catch {
+      /* shown as unknown */
+    }
+    return renderBalanceLine();
+  }
+  if (isSol()) {
+    if (!solWallet.connected || !state.selected) return renderBalanceLine();
+    const token = state.selected.token.address;
+    try {
+      const h = await holdingsSol(solWallet.address);
+      if (state.selected?.token.address !== token) return;
+      ethBal = h.sol;
+      state.tokenBal = h.tokens[token]?.amount ?? 0n;
+      state.tokenDec =
+        h.tokens[token]?.decimals ?? (await api.tokenDecimals(token));
     } catch {
       /* shown as unknown */
     }
@@ -1379,12 +1459,13 @@ let ethBal = null;
 function renderBalanceLine() {
   const el = $("balance-line");
   if (state.paper) ethBal = paper.ethBalance();
-  else if (!wallet.connected) return (el.textContent = "");
+  else if (!(isSol() ? solWallet.connected : wallet.connected))
+    return (el.textContent = "");
   if (state.side === "buy")
     el.textContent =
       ethBal === null
         ? ""
-        : `Balance: ${formatUnits(ethBal, 18, 5)} ${nativeLabel()}`;
+        : `Balance: ${formatUnits(ethBal, nativeDec(), 5)} ${nativeLabel()}`;
   else if (state.tokenBal !== null && state.tokenDec !== null && state.selected)
     el.textContent = `Balance: ${fmtAmount(formatUnits(state.tokenBal, state.tokenDec, 6))} ${state.selected.token.symbol}`;
   else el.textContent = "";
@@ -1410,7 +1491,7 @@ async function getQuote() {
     let tokenIn;
     let tokenOut;
     if (state.side === "buy") {
-      amountIn = parseUnits(text, 18);
+      amountIn = parseUnits(text, nativeDec());
       tokenIn = NATIVE;
       tokenOut = p.token.address;
     } else {
@@ -1423,14 +1504,39 @@ async function getQuote() {
     if (amountIn <= 0n) return;
     $("quote").innerHTML =
       `<dt>Quote</dt><dd class="muted">Finding best route…</dd>`;
-    const q = p.sim
-      ? sim.quote({ side: state.side, pool: p.pool, amountIn })
-      : await quote({ tokenIn, tokenOut, amountIn });
+    let q;
+    if (p.sim) q = sim.quote({ side: state.side, pool: p.pool, amountIn });
+    else if (isSol() && state.paper)
+      q = sim.estimateQuote({
+        side: state.side,
+        priceUsd: p.priceUsd,
+        liquidity: p.liquidity,
+        nativeUsd: await solUsd(),
+        amountIn,
+      });
+    else if (isSol())
+      q = await quoteSol({
+        side: state.side,
+        token: p.token.address,
+        amountIn,
+        slippageBps: state.slippageBps,
+        taker: solWallet.address,
+      });
+    else q = await quote({ tokenIn, tokenOut, amountIn });
     if (mine !== quoteSeq) return;
     const outDec =
       state.side === "buy"
         ? (state.tokenDec ?? (await decOf(p.token.address)))
-        : 18;
+        : nativeDec();
+    if (q.sol && q.amountOutUsd === null) {
+      // Jupiter may leave out USD values: work them out from live prices.
+      const sUsd = await solUsd();
+      const inDec = state.side === "buy" ? nativeDec() : state.tokenDec;
+      const inAmt = Number(q.amountIn) / 10 ** inDec;
+      const outAmt = Number(q.amountOut) / 10 ** outDec;
+      q.amountInUsd = inAmt * (state.side === "buy" ? sUsd : p.priceUsd);
+      q.amountOutUsd = outAmt * (state.side === "buy" ? p.priceUsd : sUsd);
+    }
     state.tokenDec = state.side === "buy" ? outDec : state.tokenDec;
     const outSym = state.side === "buy" ? p.token.symbol : nativeSym();
     const minRecv = minOut(q.amountOut, state.slippageBps);
@@ -1453,8 +1559,10 @@ async function getQuote() {
 
 async function onTradeClick() {
   if (state.paper) return practiceTrade();
-  if (!wallet.connected) return openWalletPicker();
-  if (!wallet.onRightChain) {
+  if (isSol()) {
+    if (!solWallet.connected) return openWalletPicker();
+  } else if (!wallet.connected) return openWalletPicker();
+  else if (!wallet.onRightChain) {
     try {
       await switchToChain();
     } catch (err) {
@@ -1476,11 +1584,13 @@ async function onTradeClick() {
   updateTradeButton();
   const status = $("trade-status");
   try {
-    const { hash } = await executeSwap(
-      q,
-      state.slippageBps,
-      (msg) => (status.textContent = msg),
-    );
+    const { hash } = isSol()
+      ? await executeSol(q, (msg) => (status.textContent = msg))
+      : await executeSwap(
+          q,
+          state.slippageBps,
+          (msg) => (status.textContent = msg),
+        );
     notify(
       state.side === "buy"
         ? `🟢 Bought ${state.selected.token.symbol}`
@@ -1586,7 +1696,7 @@ function setPractice(on) {
 
 // Practice portfolio: paper holdings valued at live prices, with profit and loss.
 async function loadPaperPortfolio() {
-  const weth = "0x4200000000000000000000000000000000000006";
+  const weth = CHAIN.nativePriceToken;
   const held = paper.holdings();
   const prices = isSim()
     ? {
@@ -1638,6 +1748,7 @@ async function loadPaperPortfolio() {
 
 // ---------- wallet & portfolio ----------
 function openWalletPicker() {
+  if (isSol()) return openSolWalletPicker();
   const list = listWallets();
   const practice = `<li><button class="btn wide btn-gold" data-practice="1">Practice wallet (${paper.START_ETH} ${CHAIN.nativeSymbol} on ${CHAIN.name}, paper funds)</button></li>`;
   $("wallet-list").innerHTML =
@@ -1661,7 +1772,7 @@ function openWalletPicker() {
       $("wallet-picker").hidden = true;
       setPractice(true);
       toast(
-        "Practice mode on: paper funds, live prices, nothing is sent to Base",
+        `Practice mode on: paper funds, live prices, nothing is sent to ${CHAIN.name}`,
         "ok",
       );
       return;
@@ -1687,9 +1798,52 @@ function openWalletPicker() {
   };
 }
 
+function openSolWalletPicker() {
+  const list = listSolWallets();
+  $("wallet-list").innerHTML =
+    `<li><button class="btn wide btn-gold" data-practice="1">Practice wallet (20 SOL paper funds)</button></li>` +
+    (list.length
+      ? list
+          .map(
+            (w, i) =>
+              `<li><button class="btn wide" data-wallet="${i}">${
+                /^data:image\//.test(w.icon || "")
+                  ? `<img src="${esc(w.icon)}" alt="" />`
+                  : ""
+              }${esc(w.name)}</button></li>`,
+          )
+          .join("")
+      : `<li class="muted small">No Solana wallet found. Install Phantom, Solflare or Backpack and reload. You can still practice.</li>`);
+  $("wallet-picker").hidden = false;
+  $("wallet-list").onclick = async (e) => {
+    if (e.target.closest("[data-practice]")) {
+      $("wallet-picker").hidden = true;
+      setPractice(true);
+      toast(
+        "Practice mode on: paper SOL, live prices, nothing is sent to Solana",
+        "ok",
+      );
+      return;
+    }
+    const btn = e.target.closest("[data-wallet]");
+    if (!btn) return;
+    $("wallet-picker").hidden = true;
+    if (state.paper) setPractice(false);
+    try {
+      await connectSol(list[Number(btn.dataset.wallet)]);
+    } catch (err) {
+      toast(err.message || "Could not connect", "error");
+    }
+  };
+}
+
 function renderWalletButton() {
   const btn = $("connect");
   if (state.paper) btn.textContent = "Practice wallet · Exit";
+  else if (isSol())
+    btn.textContent = solWallet.connected
+      ? `${shortAddr(solWallet.address)} · Disconnect`
+      : "Connect wallet";
   else if (!wallet.connected) btn.textContent = "Connect wallet";
   else if (!wallet.onRightChain)
     btn.textContent = `Wrong network · switch to ${CHAIN.name}`;
@@ -1698,6 +1852,7 @@ function renderWalletButton() {
 
 async function loadPortfolio() {
   if (state.paper) return loadPaperPortfolio();
+  if (isSol()) return loadSolPortfolio();
   if (!wallet.connected || !wallet.onRightChain) {
     $("holdings").innerHTML = `<li class="muted small">${
       wallet.connected
@@ -1778,6 +1933,55 @@ async function loadPortfolio() {
   }
 }
 
+// Real Solana wallet: SOL and every token it holds, valued at live prices.
+async function loadSolPortfolio() {
+  if (!solWallet.connected) {
+    $("holdings").innerHTML =
+      `<li class="muted small">Connect a Solana wallet (Phantom, Solflare, Backpack) to see your holdings.</li>`;
+    $("portfolio-total").textContent = "";
+    return;
+  }
+  try {
+    const h = await holdingsSol(solWallet.address);
+    ethBal = h.sol;
+    renderBalanceLine();
+    const mints = Object.keys(h.tokens).filter((m) => h.tokens[m].amount > 0n);
+    const prices = await api
+      .tokenPrices([SOLANA.nativeMint, ...mints.slice(0, 29)])
+      .catch(() => ({}));
+    const symbols = new Map(
+      [...state.feedPools, ...(state.selected ? [state.selected] : [])]
+        .filter((x) => x.token)
+        .map((x) => [x.token.address, x.token.symbol]),
+    );
+    const rows = [
+      {
+        sym: "SOL",
+        amount: formatUnits(h.sol, 9, 6),
+        price: prices[SOLANA.nativeMint] ?? null,
+        token: null,
+      },
+      ...mints.map((m) => ({
+        sym: symbols.get(m) || shortAddr(m),
+        amount: formatUnits(h.tokens[m].amount, h.tokens[m].decimals, 6),
+        price: prices[m] ?? null,
+        token: m,
+      })),
+    ];
+    let total = 0;
+    $("holdings").innerHTML = rows
+      .map((r) => {
+        const usd = r.price === null ? null : parseFloat(r.amount) * r.price;
+        if (usd) total += usd;
+        return `<li ${r.token ? `data-token="${esc(r.token)}" tabindex="0"` : ""}><b>${esc(r.sym)}</b><span>${fmtAmount(r.amount)}</span><span>${fmtUsd(usd)}</span></li>`;
+      })
+      .join("");
+    $("portfolio-total").textContent = fmtUsd(total);
+  } catch (err) {
+    $("holdings").innerHTML = `<li class="down small">${esc(err.message)}</li>`;
+  }
+}
+
 function onWalletChange() {
   renderWalletButton();
   updateTradeButton();
@@ -1789,7 +1993,9 @@ function onWalletChange() {
 function applySourceMode() {
   const on = isSim();
   document.body.classList.toggle("sim", on);
-  $("chain-pill").textContent = on ? "Solana + Base (sim)" : "Base";
+  $("chain-pill").textContent = "Solana + Base (sim)";
+  $("chain-pill").hidden = !on;
+  $("chain").hidden = on;
   $("sim-banner").hidden = !on;
   if (on) {
     const s = sim.info();
@@ -1808,6 +2014,35 @@ function applySourceMode() {
     renderBalanceLine();
     loadPortfolio();
   }
+}
+
+// Base / Solana switch. Reloads the page so every panel starts clean on the new chain.
+function bindChain() {
+  const box = $("chain");
+  box
+    .querySelectorAll("button")
+    .forEach((b) =>
+      b.classList.toggle("active", b.dataset.chain === CHAIN.key),
+    );
+  box.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-chain]");
+    if (!b || b.dataset.chain === CHAIN.key) return;
+    store.set("pwe.chain", b.dataset.chain);
+    if (isSim()) store.set("pwe.source", "gecko");
+    location.href = `${location.pathname}#chain=${b.dataset.chain}`;
+    location.reload();
+  });
+  $("jup-box").hidden = CHAIN.key !== "solana";
+  $("jup-key").value = getJupKey();
+  $("jup-key").addEventListener("change", () => {
+    setJupKey($("jup-key").value);
+    toast(
+      $("jup-key").value
+        ? "Jupiter key saved in this browser"
+        : "Jupiter key removed",
+      "ok",
+    );
+  });
 }
 
 // ---------- wiring ----------
@@ -1967,6 +2202,9 @@ function bind() {
     } else if (state.paper) {
       setPractice(false);
       toast("Practice mode off", "info");
+    } else if (isSol()) {
+      if (solWallet.connected) disconnectSol();
+      else openWalletPicker();
     } else if (!wallet.connected) openWalletPicker();
     else if (!wallet.onRightChain)
       switchToChain().catch((err) => toast(err.message, "error"));
@@ -1991,7 +2229,10 @@ async function start() {
     store.set("pwe.source", "sim");
   }
   discoverWallets();
+  discoverSol();
+  onSolChange(onWalletChange);
   bind();
+  bindChain();
   bindSignals();
   bindLaunch();
   bindStops();
@@ -2027,9 +2268,9 @@ async function start() {
   if (state.paper) setPractice(true);
   renderTradeToken();
   await loadFeed();
-  const hashPool = location.hash
-    .match(/pool=(0x[0-9a-fA-F]{40})/)?.[1]
-    ?.toLowerCase();
+  const hashPool = location.hash.match(
+    /pool=(0x[0-9a-fA-F]{40}|[1-9A-HJ-NP-Za-km-z]{32,44})/,
+  )?.[1];
   if (hashPool) {
     const p =
       state.feedPools.find((x) => x.pool === hashPool) ||
@@ -2058,8 +2299,14 @@ async function start() {
   every(REFRESH_MS.portfolio, loadPortfolio);
 
   // Reconnect silently if the wallet already trusts this site.
+  const savedSol = localStorage.getItem("pwe.solwallet");
+  if (isSol() && savedSol)
+    setTimeout(() => {
+      const w = listSolWallets().find((x) => x.name === savedSol);
+      if (w) connectSol(w, { silent: true }).catch(() => {});
+    }, 400);
   const saved = localStorage.getItem("pwe.wallet");
-  if (saved) {
+  if (saved && !isSol()) {
     setTimeout(async () => {
       const entry = listWallets().find((w) => w.info.uuid === saved);
       if (!entry) return;

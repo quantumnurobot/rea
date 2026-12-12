@@ -2,7 +2,7 @@
 // DEX Screener has no public candle or trade history, so charts and the
 // trades list always come from GeckoTerminal.
 
-import { API, CHAIN, QUOTE_TOKENS } from "./config.js";
+import { API, CHAIN, QUOTE_TOKENS, normAddr } from "./config.js";
 import { num } from "./format.js";
 
 const MIN_GAP_MS = 400;
@@ -34,7 +34,7 @@ async function ds(path) {
 }
 
 const chain = () => CHAIN.dexscreenerChain;
-const lower = (s) => (typeof s === "string" ? s.toLowerCase() : "");
+const lower = normAddr;
 const tx = (t) => ({ buys: t?.buys ?? 0, sells: t?.sells ?? 0 });
 
 // Turns a DEX Screener pair into the terminal's pool shape.

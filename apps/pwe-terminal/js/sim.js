@@ -541,21 +541,22 @@ export async function tokenPrices(tokens) {
   return out;
 }
 
-// Practice quote at the simulated price, with a 0.3% pool fee and price
-// impact from the pool's liquidity. Amounts are 18-decimal raw integers.
-export function quote({ side, pool, amountIn }) {
-  const c = loadSession().byPool.get(pool);
-  if (!c) throw new Error("This simulated coin has ended");
-  const i = idxNow(c);
-  const d = build(c);
-  const price = d.price[i];
-  const nUsd = NATIVE[c.chain].usd;
+// Practice fill estimate from a price and pool liquidity: 0.3% pool fee plus
+// price impact. Used for simulated coins and for Solana practice trades.
+export function estimateQuote({
+  side,
+  priceUsd,
+  liquidity,
+  nativeUsd,
+  amountIn,
+}) {
+  if (!(priceUsd > 0) || !(nativeUsd > 0))
+    throw new Error("No price for this coin right now");
   const amt = Number(amountIn) / 1e18;
-  const usdIn = side === "buy" ? amt * nUsd : amt * price;
-  const liq = liquidityAt(c, i);
-  const impactPct = Math.min(90, (usdIn / Math.max(liq, 1)) * 100);
+  const usdIn = side === "buy" ? amt * nativeUsd : amt * priceUsd;
+  const impactPct = Math.min(90, (usdIn / Math.max(liquidity || 0, 1)) * 100);
   const usdOut = usdIn * (1 - 0.003) * (1 - impactPct / 100);
-  const out = side === "buy" ? usdOut / price : usdOut / nUsd;
+  const out = side === "buy" ? usdOut / priceUsd : usdOut / nativeUsd;
   return {
     amountIn: BigInt(amountIn),
     amountOut: BigInt(Math.max(0, Math.floor(out * 1e6))) * 10n ** 12n,
@@ -564,6 +565,21 @@ export function quote({ side, pool, amountIn }) {
     impactPct,
     gasUsd: 0,
   };
+}
+
+// Practice quote at the simulated price, with a 0.3% pool fee and price
+// impact from the pool's liquidity. Amounts are 18-decimal raw integers.
+export function quote({ side, pool, amountIn }) {
+  const c = loadSession().byPool.get(pool);
+  if (!c) throw new Error("This simulated coin has ended");
+  const i = idxNow(c);
+  return estimateQuote({
+    side,
+    priceUsd: build(c).price[i],
+    liquidity: liquidityAt(c, i),
+    nativeUsd: NATIVE[c.chain].usd,
+    amountIn,
+  });
 }
 
 // After the fact: what kind of launch it was (shown once a coin has been traded).
