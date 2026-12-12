@@ -318,6 +318,10 @@ async function main() {
     });
   });
   // Fake public RPC (used before a wallet connects).
+  // Raydium pool info for the trade card: no Raydium pool.
+  await page.route("https://api-v3.raydium.io/**", (r) =>
+    r.fulfill({ json: { success: true, data: { count: 0, data: [] } } }),
+  );
   await page.route("https://mainnet.base.org/**", (r) =>
     r.fulfill({
       json: {

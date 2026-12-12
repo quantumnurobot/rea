@@ -1,0 +1,263 @@
+{
+ "source": "FOMO social-trading data via StalkChain",
+ "fetchedAt": "2026-12-12T14:47:14Z",
+ "note": "Snapshot. Trader wallets change rarely; board and entries go stale within hours.",
+ "traders": [
+  {
+   "handle": "leo",
+   "wallet": "9LF3d3fxAbeabsxn2GLzMKqNbS1MUMtKvMcNLjTPbDNo",
+   "pnl30dUsd": 459923,
+   "trades30d": 2730
+  },
+  {
+   "handle": "pointfarmcap",
+   "wallet": "Beqv6dzTcjV2eodo8RRXCiCcnSYrS1vkQKhfqwHXqeit",
+   "pnl30dUsd": 419685,
+   "trades30d": 6624
+  },
+  {
+   "handle": "Milliardi",
+   "wallet": "C4DKn6oqmJE8cZgPDU3X8N2S9MPFSjFSnUjv7WJCGxHh",
+   "pnl30dUsd": 279758,
+   "trades30d": 432
+  },
+  {
+   "handle": "gtsb",
+   "wallet": "BSWzqnWrir5s54Fa94GEwBi1CSAR1q6Nio9JGsPGFcy1",
+   "pnl30dUsd": 226443,
+   "trades30d": 375
+  },
+  {
+   "handle": "tibbiracer",
+   "wallet": "9eeQ2gtHWJesWRbQWpiQM43RQny46TBC6qJrJFDL73BD",
+   "pnl30dUsd": 178836,
+   "trades30d": 391
+  },
+  {
+   "handle": "sky_link",
+   "wallet": "2BjWbyCSd1hs4hycrP2DYfULQ4q4dDMVuKwW9ogSDHYv",
+   "pnl30dUsd": 159036,
+   "trades30d": 442
+  },
+  {
+   "handle": "midmighty",
+   "wallet": "J2iegTG1JetVeYjpCmdeh2tTCMANB1ZDRiGCf24SmgHH",
+   "pnl30dUsd": 147437,
+   "trades30d": 1149
+  },
+  {
+   "handle": "inyourwalls",
+   "wallet": "CBKJmhjDp7mxBYGAFWxCaPjD2BSJWpb4nQqnLd7rhSaM",
+   "pnl30dUsd": 137503,
+   "trades30d": 2968
+  },
+  {
+   "handle": "DONBAGS",
+   "wallet": "CGJfygZNh1jQqcrXJXRub1TNVt3FyMhG8n9y6v6fJ98d",
+   "pnl30dUsd": 135683,
+   "trades30d": 612
+  },
+  {
+   "handle": "0xangeryy",
+   "wallet": "9MtT6j8yNyiHucYMoLDaafpFD2ErrqEnWJLrTbGUxXbE",
+   "pnl30dUsd": 133748,
+   "trades30d": 1873
+  },
+  {
+   "handle": "CropLord",
+   "wallet": "B4NsiEHo9gGM5BCWYHHyaCVAKwdyqMkuYWN5gG9fiyua",
+   "pnl30dUsd": 129353,
+   "trades30d": 376
+  },
+  {
+   "handle": "bigwarzeth",
+   "wallet": "FRT8YuLJ9q8PPX2o4RUiJ9hWL427hNmMJ2M6JdgGgzwK",
+   "pnl30dUsd": 111557,
+   "trades30d": 2559
+  },
+  {
+   "handle": "niyedie",
+   "wallet": "9ab9J1hMmkgvNUpNHfNh85qrtYHAiEujyfYb2xSJhiFr",
+   "pnl30dUsd": 100818,
+   "trades30d": 1431
+  }
+ ],
+ "trending": [
+  {
+   "rank": 2,
+   "symbol": "BEAT",
+   "mint": "3yEaiiDXzAsvSkEpoksMH6UPMhoMym1bwDTfqyd4pump",
+   "holders": 5027
+  },
+  {
+   "rank": 3,
+   "symbol": "Punch",
+   "mint": "NV2RYH954cTJ3ckFUpvfqaQXU4ARqqDH3562nFSpump",
+   "holders": 32093
+  },
+  {
+   "rank": 4,
+   "symbol": "CALYPSO",
+   "mint": "HSvdX4Z7UfMDcPtVZQtMNSDqchJqs6FAygCXuHCkpump",
+   "holders": 4733
+  },
+  {
+   "rank": 6,
+   "symbol": "TWO",
+   "mint": "7jHGjfwer6d7eMjvPuHJdxpRxsQk7TDZ7BxVyHEFpump",
+   "holders": 7196
+  },
+  {
+   "rank": 10,
+   "symbol": "AgenC",
+   "mint": "5yC9BM8KUsJTPbWPLfA2N8qH1s9V8DQ3Vcw1G6Jdpump",
+   "holders": 5067
+  },
+  {
+   "rank": 11,
+   "symbol": "Pois",
+   "mint": "CM65K38bqGePYkNQBjGRRDYMhyxgh9xTQg2HPQTFpump",
+   "holders": 5931
+  },
+  {
+   "rank": 13,
+   "symbol": "CLAUDIA",
+   "mint": "2j5SaS7xy776qCBpyPQbZjyQSAtKiFgrwjfErthnW2ZM",
+   "holders": 19303
+  },
+  {
+   "rank": 14,
+   "symbol": "DOOMSDAY",
+   "mint": "zK42Ztz6TdFUgd1f7cULoJMduX2B91auZpFK7hvpump",
+   "holders": 5381
+  },
+  {
+   "rank": 15,
+   "symbol": "CATE",
+   "mint": "Ai66LHZG9MCzg1WKdawwqduVAXpNDUuV8M3uyq5ppump",
+   "holders": 143973
+  },
+  {
+   "rank": 17,
+   "symbol": "NIO",
+   "mint": "7SL2VnfYsChvog5oQY9Nmtqu1wceaMiQzWoqoLQpump",
+   "holders": 21916
+  },
+  {
+   "rank": 18,
+   "symbol": "GTA6",
+   "mint": "4kjruqGHDsSqkMdFfCjV7Vb62HPFhtXyWc2t6JpQzDnz",
+   "holders": 79154
+  },
+  {
+   "rank": 19,
+   "symbol": "ANSEM",
+   "mint": "9cRCn9rGT8V2imeM2BaKs13yhMEais3ruM3rPvTGpump",
+   "holders": 154209
+  },
+  {
+   "rank": 20,
+   "symbol": "Max",
+   "mint": "5qaP7oKUqKffwwo5DaEqDoTtsBLMpdbQTxEkCDaTpump",
+   "holders": 8268
+  },
+  {
+   "rank": 21,
+   "symbol": "CYBERLEEK",
+   "mint": "ApZuxdpzMrbEYTGEzeY9afh5pj9d6qPRJCTgQYiipbKg",
+   "holders": 51298
+  },
+  {
+   "rank": 22,
+   "symbol": "PAID",
+   "mint": "98kfF7rmsg1QDUEoCqNE7g7M1FdrTt92TEp2CLzypump",
+   "holders": 36883
+  },
+  {
+   "rank": 23,
+   "symbol": "neet",
+   "mint": "Ce2gx9KGXJ6C9Mp5b5x1sn9Mg87JwEbrQby4Zqo3pump",
+   "holders": 36732
+  },
+  {
+   "rank": 24,
+   "symbol": "TDCCP",
+   "mint": "Hg8bKz4mvs8KNj9zew1cEF9tDw1x2GViB4RFZjVEmfrD",
+   "holders": 17925
+  }
+ ],
+ "entries": [
+  {
+   "symbol": "CALYPSO",
+   "mint": "HSvdX4Z7UfMDcPtVZQtMNSDqchJqs6FAygCXuHCkpump",
+   "traders": [
+    "J4mesbond",
+    "leftcurvemaxing",
+    "kingoflagos"
+   ],
+   "lastAt": "2026-12-12T14:37:25Z",
+   "windowMin": 120
+  },
+  {
+   "symbol": "BEAT",
+   "mint": "3yEaiiDXzAsvSkEpoksMH6UPMhoMym1bwDTfqyd4pump",
+   "traders": [
+    "RickGT3",
+    "mhdl",
+    "dehh69"
+   ],
+   "lastAt": "2026-12-12T13:54:20Z",
+   "windowMin": 120
+  },
+  {
+   "symbol": "OMFG",
+   "mint": "omfgRBnxHsNJh6YeGbGAmWenNkenzsXyBXm3WDhmeta",
+   "traders": [
+    "Kirua_",
+    "AloneEarly"
+   ],
+   "lastAt": "2026-12-12T14:44:10Z",
+   "windowMin": 120
+  },
+  {
+   "symbol": "PUNCH",
+   "mint": "NV2RYH954cTJ3ckFUpvfqaQXU4ARqqDH3562nFSpump",
+   "traders": [
+    "ninety",
+    "RedAston"
+   ],
+   "lastAt": "2026-12-12T14:39:40Z",
+   "windowMin": 120
+  },
+  {
+   "symbol": "STONK",
+   "mint": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+   "traders": [
+    "khalifalek",
+    "Aurelius"
+   ],
+   "lastAt": "2026-12-12T14:13:40Z",
+   "windowMin": 120
+  },
+  {
+   "symbol": "mihao",
+   "mint": "4CxjZyMNoF1p6eXHXHv1TWpS2X47CuUmLwtGe18spump",
+   "traders": [
+    "colovic",
+    "Kyr0hh"
+   ],
+   "lastAt": "2026-12-12T13:58:25Z",
+   "windowMin": 120
+  },
+  {
+   "symbol": "ANSEM",
+   "mint": "9cRCn9rGT8V2imeM2BaKs13yhMEais3ruM3rPvTGpump",
+   "traders": [
+    "exuro",
+    "BKMIN"
+   ],
+   "lastAt": "2026-12-12T13:39:55Z",
+   "windowMin": 120
+  }
+ ]
+}

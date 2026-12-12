@@ -9,7 +9,8 @@
 // hummingbird only buys when price darts out of the pullback zone.
 
 import { API } from "./config.js";
-import { PROS, cachedHoldings } from "./propicks.js";
+import { cachedHoldings } from "./propicks.js";
+import { fmtAge, fomoSignals, loadFomo } from "./fomo.js";
 
 // ---- pure helpers (tested) -------------------------------------------------
 
@@ -129,9 +130,45 @@ const WAIT_TEXT = {
 };
 export const waitText = (phase) => WAIT_TEXT[phase] || "watching";
 
+// Raydium API v3 /pools/info/mint response -> the deepest Raydium pool.
+export function raydiumFromApi(json) {
+  const pool = json?.data?.data?.[0];
+  if (!pool) return null;
+  const burn = Number(pool.burnPercent);
+  const open = Number(pool.openTime);
+  return {
+    type: pool.type || null,
+    tvl: Number.isFinite(Number(pool.tvl)) ? Number(pool.tvl) : null,
+    volume24h: Number.isFinite(Number(pool.day?.volume)) ? Number(pool.day.volume) : null,
+    burnPct: pool.burnPercent != null && Number.isFinite(burn) ? burn : null,
+    openTime: Number.isFinite(open) && open > 0 ? open * 1000 : null,
+    pools: Number(json?.data?.count) || 1,
+  };
+}
+
+export function raydiumFlags(r) {
+  if (!r) return [];
+  const out = [];
+  if (r.burnPct != null)
+    out.push({
+      level: r.burnPct >= 95 ? "ok" : r.burnPct >= 50 ? "warn" : "bad",
+      text: `Raydium LP burned ${r.burnPct.toFixed(0)}%${r.burnPct < 50 ? ": the pool can be pulled" : ""}`,
+    });
+  if (r.tvl != null)
+    out.push({
+      level: "ok",
+      text: `Raydium${r.type ? ` ${r.type}` : ""} pool TVL $${Math.round(r.tvl).toLocaleString("en-US")}${
+        r.volume24h != null ? `, 24h volume $${Math.round(r.volume24h).toLocaleString("en-US")}` : ""
+      }`,
+    });
+  return out;
+}
+
 // ---- data ------------------------------------------------------------------
 
 const safetyCache = new Map();
+const RAYDIUM = "https://api-v3.raydium.io";
+
 async function fetchSafety(mint, chain) {
   const key = `${chain}:${mint}`;
   const hit = safetyCache.get(key);
@@ -162,6 +199,15 @@ async function fetchSafety(mint, chain) {
       .then((j) => (v.gecko = safetyFromGecko(j)))
       .catch((e) => v.errors.push(e.message)),
   );
+  if (chain === "solana")
+    jobs.push(
+      fetch(
+        `${RAYDIUM}/pools/info/mint?mint1=${encodeURIComponent(mint)}&poolType=all&poolSortField=liquidity&sortType=desc&pageSize=1&page=1`,
+      )
+        .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`Raydium ${r.status}`))))
+        .then((j) => (v.raydium = raydiumFromApi(j)))
+        .catch((e) => v.errors.push(e.message)),
+    );
   await Promise.all(jobs);
   safetyCache.set(key, { at: Date.now(), v });
   return v;
@@ -261,7 +307,7 @@ function render() {
   else
     el("tc-pros").innerHTML = held
       .map((h) => {
-        const pro = PROS.find((x) => x.id === h.pro);
+        const pro = { record: h.record };
         return `<li><b>${esc(h.name)}</b> ${h.fresh ? "🆕 just bought" : "holds"} · wallet <code>${esc(short(h.wallet))}</code>${
           pro?.record
             ? `<br><small class="muted">Record: ${esc(pro.record)}</small>`
@@ -280,7 +326,9 @@ function render() {
         ),
       }
     : null;
-  const flags = sf ? safetyFlags(sf.jup || sf.gecko ? merged : null, p) : null;
+  const flags = sf
+    ? [...safetyFlags(sf.jup || sf.gecko ? merged : null, p), ...raydiumFlags(sf.raydium)]
+    : null;
   el("tc-safety").innerHTML = !flags
     ? `<li class="muted">Loading holders and authorities…</li>`
     : flags
@@ -290,6 +338,19 @@ function render() {
         )
         .join("") +
       `<li class="muted small">Snipers and bundlers: not available in the browser. Ask Claude to run a StalkChain check on ${sym}.</li>`;
+
+  // FOMO.
+  const fbox = el("tc-fomo");
+  if (fbox) {
+    const fs = S.chain === "solana" ? fomoSignals(S.fomo, mint) : null;
+    fbox.innerHTML = !S.fomo
+      ? `<li class="muted">No FOMO snapshot loaded</li>`
+      : S.chain !== "solana"
+        ? `<li class="muted">FOMO signals are tracked on Solana only</li>`
+        : fs && (fs.board || fs.entry)
+          ? fs.reasons.map((x) => `<li>🔥 ${esc(x)}</li>`).join("")
+          : `<li class="muted">Not on the FOMO trending board or in group buys (snapshot ${esc(fmtAge(Date.now() - Date.parse(S.fomo.fetchedAt)))})</li>`;
+  }
 
   // Strategy.
   const r = S.result;
@@ -330,6 +391,7 @@ function onSelect(e) {
   render();
   if (!p || same) return;
   const mint = p.token?.address;
+  loadFomo().then((f) => ((S.fomo = f), render()));
   fetchSafety(mint, S.chain).then((v) => {
     if (S.pool?.token?.address === mint) ((S.safety = v), render());
   });
