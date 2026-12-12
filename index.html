@@ -110,6 +110,11 @@
       <select id="scan-mode" class="small" aria-label="Where Auto finds coins">
         <option value="strategy">Strategy scan (this list)</option>
       </select>
+      <span
+        id="scan-feeds"
+        class="scan-feeds small"
+        title="Auto picks coins from every list you tick"
+      ></span>
       <span id="pro-why" class="small"></span>
       <button id="scan-skip" class="link small" type="button">Next coin</button>
       <button id="scan-stop" class="link small" type="button">
@@ -326,6 +331,45 @@
                   min="0"
                   step="0.01"
               /></label>
+              <fieldset class="rug-set wide">
+                <legend>🛡 Rug guard (all auto buys, practice)</legend>
+                <label class="check"
+                  ><input id="rug-on" type="checkbox" /> Rug gate before every
+                  auto buy + rug-watch exits</label
+                >
+                <label class="check"
+                  ><input id="rug-strict" type="checkbox" /> Strict: also block
+                  when LP burn/lock can't be checked</label
+                >
+                <label
+                  >Top-10 holders max %<input
+                    id="rug-top10"
+                    type="number"
+                    min="0"
+                    max="100"
+                /></label>
+                <label
+                  >Dev holds max %<input
+                    id="rug-dev"
+                    type="number"
+                    min="0"
+                    max="100"
+                /></label>
+                <label
+                  >LP burned/locked min %<input
+                    id="rug-lp"
+                    type="number"
+                    min="0"
+                    max="100"
+                /></label>
+                <label
+                  >Rug-watch: liquidity drop exit %<input
+                    id="rug-liq"
+                    type="number"
+                    min="0"
+                    max="100"
+                /></label>
+              </fieldset>
               <label
                 title="Coin name behind the chart: green when long, red when short. 0 hides it."
                 >Watermark opacity %<input
@@ -511,6 +555,8 @@
           <ul id="tc-why" class="tc-list"></ul>
           <h4>Pro wallets</h4>
           <ul id="tc-pros" class="tc-list"></ul>
+          <h4 id="tc-agents-h" hidden>AI Agents</h4>
+          <ul id="tc-agents" class="tc-list" hidden></ul>
           <h4>FOMO</h4>
           <ul id="tc-fomo" class="tc-list"></ul>
           <h4>Safety</h4>
@@ -533,6 +579,11 @@
             <span class="small muted">practice wallet only · Base</span>
           </div>
           <p id="agents-state" class="small"></p>
+          <div
+            id="agents-live"
+            class="small agents-live"
+            aria-live="polite"
+          ></div>
           <h4>Armed</h4>
           <ul id="agents-armed" class="tc-list"></ul>
           <h4>Agent log</h4>
@@ -663,6 +714,15 @@
             <ol id="mtf-frames" class="mtf-frames"></ol>
             <p id="mtf-doubles" class="small muted"></p>
           </div>
+          <div class="flip-box">
+            <button id="sopho-flip-run" type="button" class="btn small">
+              🔁 Flip test
+            </button>
+            <span id="sopho-flip-verdict" class="small muted"
+              >Checks the levels follow the candles</span
+            >
+          </div>
+          <ul id="sopho-flip" class="flip-list small" hidden></ul>
           <label class="check small"
             ><input id="sopho-require" type="checkbox" /> Hummingbird darts only
             with geometric confluence (50+)</label
@@ -685,6 +745,14 @@
               <b>double solution</b>. In this mode the Hummingbird only darts,
               and the PWE Call only says LONG, when at least 3 of the 4
               timeframes trend up.
+            </p>
+            <p>
+              The <b>flip test</b> nudges the last swing 10% further and checks
+              that the Fibonacci and Gann levels move by exactly the right
+              amount, then flattens a candle inside the leg and checks they stay
+              put. It also shows how much the confluence score changes. It tests
+              that the drawing is consistent, not that price will respect the
+              levels.
             </p>
             <p>
               The <b>confluence score</b> counts how many of these line up near

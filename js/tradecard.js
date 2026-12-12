@@ -168,6 +168,53 @@ export function raydiumFlags(r) {
   return out;
 }
 
+// AI Agents lines for the card: armed token or dev wallet behind this coin,
+// the guard's verdict on it, and the latest agent events.
+export function agentLines(agents, guard, pool, now = Date.now()) {
+  if (!agents) return [];
+  const out = [];
+  const tok = (pool?.token?.address || "").toLowerCase();
+  const ago = (t) => {
+    const ms = now - (typeof t === "number" ? t : Date.parse(t));
+    return Number.isFinite(ms) ? `${fmtDuration(ms)} ago` : "";
+  };
+  const armed = (agents.armed || []).find(
+    (a) => String(a.token || "").toLowerCase() === tok,
+  );
+  if (armed)
+    out.push({
+      level: "ok",
+      text: `🎯 Armed token: ${armed.why || "watched launch"}${armed.by ? ` (by ${armed.by})` : ""} ${ago(armed.at)}`.trim(),
+    });
+  const devs = agents.devs || [];
+  if (devs.length)
+    out.push({
+      level: "ok",
+      text: `👛 ${devs.length} armed dev wallet${devs.length > 1 ? "s" : ""}, latest ${String(devs[0].label || devs[0].wallet || "").slice(0, 24)}${
+        devs[0].eth != null ? ` funded ${devs[0].eth} ETH` : ""
+      } ${ago(devs[0].at)}`.trim(),
+    });
+  if (guard) {
+    const taxes = [guard.buyTax, guard.sellTax].every((x) => x != null)
+      ? ` · tax ${guard.buyTax}% buy / ${guard.sellTax}% sell`
+      : "";
+    out.push({
+      level: guard.pass ? "ok" : "bad",
+      text: `🛡 Guard ${guard.pass ? "passed" : "blocked"}${taxes}${
+        !guard.pass && guard.reasons?.length
+          ? `: ${guard.reasons.slice(0, 2).join("; ")}`
+          : ""
+      }`,
+    });
+  }
+  for (const ev of (agents.events || []).slice(0, 3))
+    out.push({
+      level: "muted",
+      text: `${ev.text || ev.kind} ${ago(ev.at)}`.trim(),
+    });
+  return out;
+}
+
 // ---- data ------------------------------------------------------------------
 
 const safetyCache = new Map();
@@ -232,6 +279,8 @@ const S = {
   safety: null,
   held: null,
   bought: null,
+  agents: null,
+  guard: null,
 };
 
 const esc = (x) =>
@@ -348,6 +397,16 @@ function render() {
         .join("") +
       `<li class="muted small">Snipers and bundlers: not available in the browser. Ask Claude to run a StalkChain check on ${sym}.</li>`;
 
+  // AI Agents (Base snipe mode).
+  const abox = el("tc-agents");
+  if (abox) {
+    const lines = agentLines(S.agents, S.guard, p);
+    el("tc-agents-h").hidden = abox.hidden = !lines.length;
+    abox.innerHTML = lines
+      .map((l) => `<li class="${l.level}">${esc(l.text)}</li>`)
+      .join("");
+  }
+
   // FOMO.
   const fbox = el("tc-fomo");
   if (fbox) {
@@ -423,6 +482,13 @@ function onScan(e) {
   S.scan = e.detail || null;
 }
 
+function onAgents(e) {
+  const d = e.detail || {};
+  S.agents = d;
+  if (d.pool && d.pool.pool === S.pool?.pool) S.guard = d.guard || null;
+  render();
+}
+
 function onBuy(e) {
   if (e.detail?.pool?.pool === S.pool?.pool)
     ((S.bought = Date.now()), render());
@@ -433,5 +499,6 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
   window.addEventListener("pwe:strategy", onStrategy);
   window.addEventListener("pwe:scan", onScan);
   window.addEventListener("pwe:buy", onBuy);
+  window.addEventListener("pwe:agents", onAgents);
   setInterval(renderClock, 1000);
 }

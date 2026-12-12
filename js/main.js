@@ -2,6 +2,7 @@ import {
   CHAIN,
   CHAINS,
   NATIVE,
+  API,
   SOLANA,
   isChainAddress,
   normAddr,
@@ -22,12 +23,14 @@ import * as sim from "./sim.js";
 import * as ct from "./charttypes.js";
 import * as strategy from "./strategy.js";
 import * as sophonics from "./sophonics.js";
+import { flipTest } from "./sophoflip.js";
 import { Bird } from "./bird.js";
 import { initSplits } from "./splits.js";
 import { SCAN_SOURCES, registerScanSource } from "./scansources.js";
 import "./proscan.js";
 import "./tradecard.js";
 import * as agents from "./agents.js";
+import * as rug from "./rugguard.js";
 import { sounds, isMuted, setMuted } from "./sound.js";
 import { say, setVoice, voiceOn, voiceAvailable } from "./voice.js";
 import * as fx from "./sessions.js";
@@ -133,6 +136,9 @@ const state = {
     ...store.get("pwe.agents", {}),
   },
   agentsDone: store.get("pwe.agents.done", []), // one decision per token
+  // 🛡 rug gate before every auto buy, 🚨 rug-watch on open practice positions
+  rug: { ...rug.RUG_DEFAULTS, on: true, ...store.get("pwe.rug", {}) },
+  rugWatch: store.get("pwe.rugwatch", {}),
   sophoRequire: store.get("pwe.sophoRequire", false), // darts need confluence
   mtf: store.get("pwe.mtf", "multi"), // "multi": confirm on 5m-1h; "single": this chart
   stopCfg: {
@@ -280,14 +286,14 @@ const SCAN_DWELL = () => (isSim() ? 15_000 : 45_000);
 const SCAN_MIN_LIQ = 5_000;
 const scan = { idx: 0, next: 0, pausedUntil: 0, why: "", seen: new Map() };
 
-function scanCandidates() {
+function scanCandidates(pools = state.feedPools) {
   const held = new Set(
     paper
       .holdings()
       .filter((h) => h.amount > 0n)
       .map((h) => h.address),
   );
-  return state.feedPools
+  return pools
     .filter(
       (p) =>
         !p.placeholder &&
@@ -317,6 +323,7 @@ function emit(name, detail) {
 
 function renderScan() {
   const on = !!state.sig.auto;
+  renderAgentsStatus();
   emit("scan", {
     on,
     next: scan.next,
@@ -341,9 +348,44 @@ function renderScan() {
 }
 
 // Candidate sources (js/scansources.js); the default is this strategy scan.
-registerScanSource("strategy", "Strategy scan (this list)", () =>
-  scanCandidates(),
-);
+const isPweCoin = (addr) =>
+  PWE_COINS.some(
+    (c) => isChainAddress(c.address) && normAddr(c.address) === normAddr(addr),
+  );
+
+// Auto can read several screener lists at once (each cached for a minute).
+const FEEDS = {
+  list: ["This list", null],
+  new: ["New pairs", () => market().newPools()],
+  trending: ["Trending", () => market().trendingPools()],
+  launch: ["Launch scan", async () => launchScan(await market().newPools())],
+  watch: ["Watchlist", () => market().getPools(state.watch.map((w) => w.pool))],
+  pwe: ["PWE coins (watch and alert only)", () => loadPweCoins()],
+};
+state.scanFeeds = store.get("pwe.scanFeeds", ["list"]);
+const feedCache = new Map();
+async function feedPools(key) {
+  if (key === "list") return state.feedPools;
+  const c = feedCache.get(key);
+  if (c && Date.now() - c.at < 60_000) return c.pools;
+  const pools = await FEEDS[key][1]().catch(() => c?.pools || []);
+  const out = pools.filter((p) => !p.placeholder);
+  if (key === "pwe") for (const p of out) p.pweWatch = true;
+  feedCache.set(key, { at: Date.now(), pools: out });
+  return out;
+}
+registerScanSource("strategy", "Strategy scan", async () => {
+  const keys = state.scanFeeds.length ? state.scanFeeds : ["list"];
+  const byPool = new Map();
+  for (const k of keys)
+    for (const p of await feedPools(k)) byPool.set(p.pool, p);
+  const all = [...byPool.values()];
+  // PWE coins are watched for alerts even without a 5-minute move.
+  return [
+    ...scanCandidates(all.filter((p) => !p.pweWatch)),
+    ...all.filter((p) => p.pweWatch && !scan.seen.has(p.pool)),
+  ];
+});
 state.scanMode = store.get("pwe.scanMode", "strategy");
 async function scanQueue() {
   const src = SCAN_SOURCES[state.scanMode] || SCAN_SOURCES.strategy;
@@ -410,6 +452,23 @@ function bindScan() {
     .map(([k, v]) => `<option value="${esc(k)}">${esc(v.label)}</option>`)
     .join("");
   if (!SCAN_SOURCES[state.scanMode]) state.scanMode = "strategy";
+  const feeds = $("scan-feeds");
+  feeds.innerHTML = Object.entries(FEEDS)
+    .map(
+      ([k, [label]]) =>
+        `<label class="check"><input type="checkbox" value="${esc(k)}"${state.scanFeeds.includes(k) ? " checked" : ""}/> ${esc(label)}</label>`,
+    )
+    .join("");
+  feeds.addEventListener("change", () => {
+    state.scanFeeds = [...feeds.querySelectorAll("input:checked")].map(
+      (i) => i.value,
+    );
+    store.set("pwe.scanFeeds", state.scanFeeds);
+    scan.next = 0;
+  });
+  const showFeeds = () => (feeds.hidden = state.scanMode !== "strategy");
+  showFeeds();
+  sel.addEventListener("change", showFeeds);
   sel.value = state.scanMode;
   sel.addEventListener("change", () => {
     state.scanMode = sel.value;
@@ -447,8 +506,48 @@ function agentsLog(kind, text) {
 }
 const agentsBase = () => isSim() || CHAIN.key === "base";
 
+// What the agents saw on their last pass, so a quiet market doesn't look broken.
+const agentStats = {
+  lastScan: 0,
+  sources: {}, // name -> "ok · n" | error text
+  seen: 0,
+  fresh: 0,
+  armedPools: 0,
+  passed: 0,
+  blocked: 0,
+  lastReason: "",
+  ms: 0, // how long the last pass took
+};
+async function scoutPools() {
+  const feeds = isSim()
+    ? [["Simulator", () => sim.newPools()]]
+    : [
+        ["GeckoTerminal new pools", () => api.newPools()],
+        ["DEX Screener latest", () => dexscreener.newPools()],
+        ["DEX Screener boosted", () => dexscreener.trendingPools()],
+      ];
+  const lists = await Promise.all(
+    feeds.map(async ([name, fn]) => {
+      try {
+        const l = await fn();
+        agentStats.sources[name] = `ok · ${l.length}`;
+        return l;
+      } catch (err) {
+        agentStats.sources[name] = /fetch|busy/i.test(err.message)
+          ? "unreachable from this browser"
+          : err.message;
+        return [];
+      }
+    }),
+  );
+  const byPool = new Map();
+  for (const p of lists.flat()) if (p?.pool) byPool.set(p.pool, p);
+  return [...byPool.values()];
+}
+
 registerScanSource("agents", "🎯 PWE AI Agents snipe (Base)", async (ctx) => {
   if (!agentsBase()) return [];
+  const t0 = performance.now();
   const out = [];
   if (!ctx.isSim)
     for (const a of tracker.armed()) {
@@ -457,21 +556,26 @@ registerScanSource("agents", "🎯 PWE AI Agents snipe (Base)", async (ctx) => {
       if (pools[0])
         out.push({ ...pools[0], agentSnipe: { why: a.why, armed: true } });
     }
+  agentStats.armedPools = out.length;
   if (!out.length && state.agents.scout) {
     const maxMs = state.agents.scoutMaxAgeMin * 60_000;
-    const fresh = (
-      await market()
-        .newPools()
-        .catch(() => [])
-    ).filter(
+    const all = await scoutPools();
+    agentStats.seen = all.length;
+    const fresh = all.filter(
+      (p) => p.createdAt && Date.now() - Date.parse(p.createdAt) <= maxMs,
+    );
+    agentStats.fresh = fresh.length;
+    const ok = fresh.filter(
       (p) =>
-        p.createdAt &&
-        Date.now() - Date.parse(p.createdAt) <= maxMs &&
         (p.liquidity || 0) >= state.agents.scoutMinLiqUsd &&
         !agentsSkip(p.token.address),
     );
-    fresh.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
-    for (const p of fresh)
+    if (!fresh.length)
+      agentStats.lastReason = `no pool under ${state.agents.scoutMaxAgeMin} min old from the sources that answered`;
+    else if (!ok.length)
+      agentStats.lastReason = `all ${fresh.length} fresh pools already checked or under $${state.agents.scoutMinLiqUsd} liquidity`;
+    ok.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+    for (const p of ok)
       out.push({
         ...p,
         agentSnipe: {
@@ -480,6 +584,9 @@ registerScanSource("agents", "🎯 PWE AI Agents snipe (Base)", async (ctx) => {
         },
       });
   }
+  agentStats.lastScan = Date.now();
+  agentStats.ms = Math.round(performance.now() - t0);
+  renderAgents();
   return out;
 });
 
@@ -507,6 +614,11 @@ async function agentSnipe(p) {
   state.agentsDone = [...state.agentsDone, token].slice(-500);
   store.set("pwe.agents.done", state.agentsDone);
   emit("agents", { pool: p, guard: v, ...agentsDetail() });
+  if (v.pass) agentStats.passed++;
+  else {
+    agentStats.blocked++;
+    agentStats.lastReason = `${p.token.symbol}: ${v.reasons.join("; ")}`;
+  }
   if (!v.pass) {
     agentsLog(
       "block",
@@ -557,6 +669,7 @@ function renderAgents() {
   const d = agentsDetail();
   const ops = agents.parseOperators(state.agents.operators).length;
   const deps = agents.parseAddresses(state.agents.deployers).length;
+  renderAgentsStatus();
   $("agents-state").textContent = !agentsBase()
     ? "Base only: switch the chain to Base."
     : isSim()
@@ -583,6 +696,47 @@ function renderAgents() {
       )
       .join("") || `<li class="muted">No agent activity yet</li>`;
   emit("agents", agentsDetail());
+}
+
+// Live line, redrawn every second by the scan bar.
+function renderAgentsStatus() {
+  const el = $("agents-live");
+  if (!el || state.scanMode !== "agents") return;
+  const A = agentStats;
+  const now = Date.now();
+  const open = paper.holdings().filter((h) => h.amount > 0n).length;
+  const blockers = [];
+  if (!state.sig.auto) blockers.push("🤖 Auto is off");
+  if (open >= autoMaxOpen())
+    blockers.push(
+      `${open}/${autoMaxOpen()} practice positions open: no new snipes until one closes`,
+    );
+  if (now < scan.pausedUntil)
+    blockers.push(`paused ${Math.round((scan.pausedUntil - now) / 1000)} s`);
+  const src = Object.entries(A.sources)
+    .map(([k, v]) => `${v.startsWith("ok") ? "✅" : "❌"} ${k}: ${v}`)
+    .join(" · ");
+  el.innerHTML = [
+    blockers.length
+      ? `<b class="down">⛔ ${esc(blockers.join(" · "))}</b>`
+      : `<b class="up">● running</b> · next look in ${Math.max(0, Math.round((scan.next - now) / 1000))} s`,
+    A.lastScan
+      ? `Last check ${Math.round((now - A.lastScan) / 1000)} s ago (${A.ms} ms) · ${A.seen} pools seen · ${A.fresh} under ${state.agents.scoutMaxAgeMin} min · ${A.armedPools} armed · guard ${A.passed} passed / ${A.blocked} blocked`
+      : "No check yet",
+    A.lastReason ? `Last skip: ${esc(A.lastReason)}` : "",
+    rugLast
+      ? `🛡 Rug gate ${rugLast.pass ? "✅" : "⛔"} ${esc(rugLast.symbol || "")} in ${rugLast.ms} ms${rugLast.fails.length ? `: ${esc(rugLast.fails.slice(0, 2).join("; "))}` : ""}${rugLast.unknown.length ? ` · unknown: ${esc(rugLast.unknown.join(", "))}` : ""}`
+      : "",
+    Object.keys(state.rugWatch).length
+      ? `🚨 Rug-watch on ${Object.values(state.rugWatch)
+          .map((w) => `${esc(w.symbol)}${w.lastMs ? ` (${w.lastMs} ms)` : ""}`)
+          .join(", ")} · every 4 s`
+      : "",
+    src ? `<small>${esc(src)}</small>` : "",
+  ]
+    .filter(Boolean)
+    .map((x) => `<div>${x}</div>`)
+    .join("");
 }
 
 function bindAgents() {
@@ -642,6 +796,143 @@ function bindAgents() {
     (t) => `<li>${esc(t)}</li>`,
   ).join("");
   renderAgents();
+}
+
+// ---------- 🛡 rug gate and 🚨 rug-watch ----------
+const rugCache = new Map(); // token -> { at, res }
+let rugLast = null; // last gate result, for the panels
+async function rugGate(p) {
+  const token = p.token.address;
+  const hit = rugCache.get(token);
+  if (hit && Date.now() - hit.at < 120_000) return hit.res;
+  let res;
+  if (p.sim) {
+    // Simulated coins have no contract to read: rug-watch still guards them.
+    res = {
+      pass: true,
+      fails: [],
+      ok: [],
+      unknown: [
+        "simulated coin: on-chain checks don't exist, rug-watch still on",
+      ],
+      ms: 0,
+      sources: {},
+    };
+  } else {
+    const chain = CHAIN.key === "solana" ? "solana" : "base";
+    const { facts, ms, sources } = await rug.fetchRugFacts(token, chain, {
+      jupiter: API.jupiter,
+    });
+    res = { ...rug.rugVerdict(facts, state.rug), ms, sources };
+  }
+  res.symbol = p.token.symbol;
+  rugCache.set(token, { at: Date.now(), res });
+  rugLast = res;
+  emit("rug", { pool: p, ...res });
+  return res;
+}
+
+const rugId = (book, token) => `${book}|${token}`;
+function rugWatchAdd(p) {
+  if (!state.rug.on) return;
+  const book = paper.bookKey();
+  const id = rugId(book, p.token.address);
+  if (state.rugWatch[id]) return;
+  state.rugWatch[id] = {
+    book,
+    start: paper.startAmount(),
+    token: p.token.address,
+    pool: p.pool,
+    symbol: p.token.symbol,
+    sim: !!p.sim,
+    chain: p.sim ? "sim" : CHAIN.key,
+    liq: p.liquidity || 0,
+    liqEntry: p.liquidity || 0,
+    px: [],
+  };
+  store.set("pwe.rugwatch", state.rugWatch);
+}
+
+let rugBusy = false;
+async function rugWatchTick() {
+  const list = Object.entries(state.rugWatch);
+  if (!list.length || rugBusy) return;
+  rugBusy = true;
+  try {
+    for (const [id, w] of list) {
+      if (!w.sim && w.chain !== CHAIN.key) continue;
+      paper.useBook(w.book, w.start);
+      const held = paper.tokenBalance(w.token);
+      syncBook();
+      if (held === 0n) {
+        delete state.rugWatch[id];
+        continue;
+      }
+      const t0 = Date.now();
+      const pool = await (
+        w.sim ? sim.getPool(w.pool) : dexscreener.getPool(w.pool)
+      ).catch(() => null);
+      if (!pool) continue;
+      w.lastMs = Date.now() - t0;
+      w.px.push({ t: Date.now(), px: pool.priceUsd });
+      w.px = w.px.filter((x) => Date.now() - x.t <= 90_000);
+      w.liqNow = pool.liquidity ?? w.liqNow;
+      const alarm = rug.rugAlarm(
+        { liqEntry: w.liqEntry, liqNow: w.liqNow, pxHistory: w.px },
+        Date.now(),
+        state.rug,
+      );
+      if (!alarm) continue;
+      delete state.rugWatch[id];
+      document.body.classList.add("rug-alarm");
+      setTimeout(() => document.body.classList.remove("rug-alarm"), 4000);
+      toast(
+        `🚨 RUG-WATCH ${w.symbol}: ${alarm}. Selling the practice position now.`,
+        "error",
+      );
+      await fireStop(w, false, pool.priceUsd, {
+        share: 1n,
+        label: `🚨 RUG-WATCH (${alarm})`,
+      });
+      emit("rug", { alarm, symbol: w.symbol, token: w.token });
+      if (state.scanMode === "agents")
+        agentsLog("block", `🚨 ${w.symbol}: ${alarm} → sold`);
+    }
+  } finally {
+    store.set("pwe.rugwatch", state.rugWatch);
+    rugBusy = false;
+  }
+}
+
+function bindRug() {
+  const nums = {
+    "rug-top10": "maxTop10Pct",
+    "rug-dev": "maxDevPct",
+    "rug-lp": "minLpSafePct",
+    "rug-liq": "liqDropPct",
+  };
+  const save = () => store.set("pwe.rug", state.rug);
+  for (const [id, k] of Object.entries(nums)) {
+    $(id).value = state.rug[k];
+    $(id).addEventListener("change", () => {
+      const v = Number($(id).value);
+      if (!(v >= 0 && v <= 100)) return ($(id).value = state.rug[k]);
+      state.rug[k] = v;
+      rugCache.clear();
+      save();
+    });
+  }
+  for (const [id, k] of [
+    ["rug-on", "on"],
+    ["rug-strict", "strict"],
+  ]) {
+    $(id).checked = state.rug[k];
+    $(id).addEventListener("change", () => {
+      state.rug[k] = $(id).checked;
+      rugCache.clear();
+      save();
+    });
+  }
 }
 
 // ---------- forex market sessions ----------
@@ -951,7 +1242,7 @@ async function crossCheck() {
           q.marketCap,
         )}</b></span><span>Vol 24h <b>${fmtUsd(q.volume.h24)}</b></span><span>Buys/sells 24h <b>${q.txns.h24.buys ?? "–"}/${q.txns.h24.sells ?? "–"}</b></span>`
       : `${esc(other.name)} has no data for this pair yet.`;
-  } catch (err) {
+  } catch {
     // The second source is only a comparison: if it can't answer, leave it out.
     if (state.selected?.pool === p.pool) el.textContent = "";
   }
@@ -1896,6 +2187,27 @@ function applyProfile(key) {
   store.set("pwe.sophoRequire", state.sophoRequire);
   store.set("pwe.profile", key);
   $("mtf").value = state.mtf;
+  $("sopho-flip-run").addEventListener("click", () => {
+    const eng = engine();
+    const sig = eng.setups[eng.setups.length - 1]?.signal;
+    const r = flipTest(eng.rows || [], { price: sig?.price });
+    const v = $("sopho-flip-verdict");
+    v.classList.toggle("ok", r.ok === true);
+    v.classList.toggle("bad", r.ok === false);
+    v.textContent =
+      r.ok === null
+        ? r.reason
+        : `${r.passed}/${r.total} checks passed${r.ok ? "" : " · fragile here"}${eng.fixed ? " · 5m" : ""}`;
+    $("sopho-flip").hidden = !r.checks.length;
+    $("sopho-flip").innerHTML = r.checks
+      .map(
+        (c) =>
+          `<li class="${c.pass === true ? "ok" : c.pass === false ? "bad" : ""}"><b>${
+            c.pass === true ? "✓" : c.pass === false ? "✗" : "ℹ"
+          } ${esc(c.name)}</b> ${esc(c.detail)}</li>`,
+      )
+      .join("");
+  });
   $("sopho-require").checked = state.sophoRequire;
   refreshSigUi();
   refreshStopUi();
@@ -2328,6 +2640,13 @@ async function practiceBuyNow(
 ) {
   if (!state.selected) return;
   if (why.startsWith("Auto")) {
+    if (isPweCoin(state.selected.token.address)) {
+      notify(
+        `👀 ${state.selected.token.symbol} is a PWE coin: watch and alert only, never auto-bought`,
+        "review",
+      );
+      return;
+    }
     if (!state.paper) setPractice(true);
     const open = paper.holdings().filter((h) => h.amount > 0n);
     if (open.some((h) => h.address === state.selected.token.address)) return; // already holding this coin
@@ -2337,6 +2656,23 @@ async function practiceBuyNow(
         "review",
       );
       return;
+    }
+    if (state.rug.on) {
+      const p = state.selected;
+      const g = await rugGate(p);
+      if (state.selected?.pool !== p.pool) return;
+      if (!g.pass) {
+        notify(
+          `🛡 Rug gate blocked ${p.token.symbol}: ${g.fails.slice(0, 2).join("; ")}`,
+          "review",
+        );
+        if (state.scanMode === "agents")
+          agentsLog(
+            "block",
+            `🛡 Rug gate blocked ${p.token.symbol}: ${g.fails.join("; ")} (${g.ms} ms)`,
+          );
+        return;
+      }
     }
   }
   if (!skipReview && needsReview()) {
@@ -3020,8 +3356,10 @@ async function practiceTrade() {
       usdIn: q.amountInUsd,
       usdOut: q.amountOutUsd,
     });
-    if (state.side === "buy") addStop(p);
-    else dropStopIfFlat(p.token.address);
+    if (state.side === "buy") {
+      addStop(p);
+      rugWatchAdd(p);
+    } else dropStopIfFlat(p.token.address);
     if (state.side === "buy")
       notify(
         `🟢 Practice buy: ${p.token.symbol} for ${formatUnits(q.amountIn, 18, 6)} ${nativeSym()}`,
@@ -3760,6 +4098,7 @@ async function start() {
   bindFx();
   bindWatermark();
   bindAgents();
+  bindRug();
   bindVoice();
   bindScan();
   initSplits();
@@ -3827,6 +4166,7 @@ async function start() {
       checkStops();
   });
   every(20_000, agentsPoll);
+  every(4_000, rugWatchTick);
   every(REFRESH_MS.portfolio, () => checkStops());
   every(10_000, () => isSim() && state.paper && loadPortfolio());
   every(REFRESH_MS.portfolio, loadPortfolio);
