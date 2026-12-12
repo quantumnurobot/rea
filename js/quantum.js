@@ -1,0 +1,326 @@
+// Quantum node view: an animated picture of what the candles hide.
+// - The core node is the coin. It glows teal when buyers lead and red when
+//   sellers lead, and pulses faster as momentum rises.
+// - Six satellite nodes are the last six 10-second windows of trading; their
+//   size is volume and their colour is net flow. Links to the core carry it.
+// - Every live trade fires a particle: buys stream into the core, sells out.
+// - The ring around the core shows the pullback signal state.
+
+const TEAL = "#2dd4bf";
+const RED = "#f2545b";
+const GOLD = "#f5c04a";
+const MUTED = "#86a19d";
+
+export class QuantumView {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext("2d");
+    this.particles = [];
+    this.seen = new Set();
+    this.buckets = [];
+    this.momentum = 0;
+    this.state = { status: "idle" };
+    this.flow = { buys: 0, sells: 0, buyUsd: 0, sellUsd: 0 };
+    this.phase = 0;
+    this.orbit = 0;
+    this.shock = 0;
+    this.symbol = "";
+    this.running = false;
+    this.reduced =
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    this.ro = new ResizeObserver(() => this.resize());
+    this.ro.observe(canvas);
+    this.resize();
+  }
+
+  resize() {
+    const r = this.canvas.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    this.w = Math.max(1, r.width);
+    this.h = Math.max(1, r.height);
+    this.canvas.width = Math.round(this.w * dpr);
+    this.canvas.height = Math.round(this.h * dpr);
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (!this.running) this.draw(0);
+  }
+
+  reset(symbol) {
+    this.particles = [];
+    this.seen = new Set();
+    this.buckets = [];
+    this.flow = { buys: 0, sells: 0, buyUsd: 0, sellUsd: 0 };
+    this.symbol = symbol || "";
+    this.state = { status: "idle" };
+  }
+
+  // trades: [{ id, time, kind, usd }]; momentum: % change over 5 min;
+  // state: { status, movePct, zoneTop, zoneBottom, signalPrice }
+  update({ trades = [], momentum = 0, state }) {
+    const now = Date.now();
+    const first = this.seen.size === 0;
+    for (const t of trades) {
+      if (this.seen.has(t.id)) continue;
+      this.seen.add(t.id);
+      // Only animate trades from the last two minutes, not old history.
+      if (!first && now - Date.parse(t.time) < 120_000) this.spawn(t);
+    }
+    const recent = trades.filter((t) => now - Date.parse(t.time) < 60_000);
+    this.flow = {
+      buys: recent.filter((t) => t.kind === "buy").length,
+      sells: recent.filter((t) => t.kind !== "buy").length,
+      buyUsd: recent
+        .filter((t) => t.kind === "buy")
+        .reduce((a, t) => a + (t.usd || 0), 0),
+      sellUsd: recent
+        .filter((t) => t.kind !== "buy")
+        .reduce((a, t) => a + (t.usd || 0), 0),
+    };
+    this.buckets = Array.from({ length: 6 }, (_, i) => {
+      const inB = trades.filter((t) => {
+        const age = now - Date.parse(t.time);
+        return age >= i * 10_000 && age < (i + 1) * 10_000;
+      });
+      const buy = inB
+        .filter((t) => t.kind === "buy")
+        .reduce((a, t) => a + (t.usd || 0), 0);
+      const sell = inB
+        .filter((t) => t.kind !== "buy")
+        .reduce((a, t) => a + (t.usd || 0), 0);
+      return { buy, sell, n: inB.length };
+    });
+    this.momentum = Number.isFinite(momentum) ? momentum : 0;
+    if (state) {
+      if (state.status === "signal" && this.state.status !== "signal")
+        this.shock = 1;
+      this.state = state;
+    }
+    if (this.reduced) this.draw(0);
+  }
+
+  spawn(t) {
+    const angle = Math.random() * Math.PI * 2;
+    const size = Math.min(9, 2 + Math.log10(Math.max(1, t.usd || 1)) * 1.6);
+    this.particles.push({
+      angle,
+      t: 0,
+      buy: t.kind === "buy",
+      size,
+      speed: 0.008 + Math.random() * 0.01,
+    });
+    if (this.particles.length > 400)
+      this.particles.splice(0, this.particles.length - 400);
+  }
+
+  start() {
+    if (this.running || this.reduced) return;
+    this.running = true;
+    let last = performance.now();
+    const loop = (ts) => {
+      if (!this.running) return;
+      const dt = Math.min(64, ts - last) / 16.7;
+      last = ts;
+      if (!document.hidden && this.canvas.offsetParent !== null) this.draw(dt);
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  }
+
+  stop() {
+    this.running = false;
+  }
+
+  draw(dt) {
+    const { ctx, w, h } = this;
+    const cx = w / 2;
+    const cy = h / 2 + 8;
+    const R = Math.max(40, Math.min(w, h) / 2 - 34);
+    const net = this.flow.buyUsd - this.flow.sellUsd;
+    const lead = net >= 0 ? TEAL : RED;
+    const mom = Math.min(1, Math.abs(this.momentum) / 25);
+    this.phase += dt * (0.04 + mom * 0.18);
+    this.orbit += dt * (0.002 + mom * 0.01) * (this.momentum >= 0 ? 1 : -1);
+
+    ctx.clearRect(0, 0, w, h);
+    const bg = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 1.6);
+    bg.addColorStop(0, "#0f2523");
+    bg.addColorStop(1, "#0b1414");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+
+    // Orbit guides.
+    ctx.lineWidth = 1;
+    for (const f of [0.35, 0.62, 1]) {
+      ctx.strokeStyle = "#16302d";
+      ctx.beginPath();
+      ctx.arc(cx, cy, R * f, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Satellites: last six 10-second windows.
+    const maxV = Math.max(1, ...this.buckets.map((b) => b.buy + b.sell));
+    this.buckets.forEach((b, i) => {
+      const a = this.orbit + (i / 6) * Math.PI * 2 - Math.PI / 2;
+      const x = cx + Math.cos(a) * R * 0.62;
+      const y = cy + Math.sin(a) * R * 0.62;
+      const v = (b.buy + b.sell) / maxV;
+      const color = b.n === 0 ? "#284240" : b.buy >= b.sell ? TEAL : RED;
+      ctx.strokeStyle = color + (b.n ? "88" : "33");
+      ctx.lineWidth = 1 + v * 5;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(x, y);
+      ctx.stroke();
+      ctx.fillStyle = color;
+      ctx.globalAlpha = b.n ? 0.9 - i * 0.1 : 0.4;
+      ctx.beginPath();
+      ctx.arc(x, y, 5 + v * 12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = MUTED;
+      ctx.font = "10px Inter, system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(i === 0 ? "now" : `-${i * 10}s`, x, y + 22 + v * 10);
+    });
+
+    // Particles: buys flow in, sells flow out.
+    this.particles = this.particles.filter((p) => p.t < 1);
+    for (const p of this.particles) {
+      p.t += p.speed * dt * 1.4;
+      const d = p.buy ? R * (1 - p.t) : R * 0.12 + R * 0.88 * p.t;
+      const x = cx + Math.cos(p.angle + p.t * 0.6) * d;
+      const y = cy + Math.sin(p.angle + p.t * 0.6) * d;
+      ctx.fillStyle = p.buy ? TEAL : RED;
+      ctx.globalAlpha = 1 - p.t * 0.6;
+      ctx.beginPath();
+      ctx.arc(x, y, p.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // Signal ring.
+    const st = this.state.status;
+    const ringR = R * 0.3;
+    ctx.lineWidth = 3;
+    if (st === "building") {
+      ctx.strokeStyle = GOLD;
+      ctx.setLineDash([6, 8]);
+      ctx.lineDashOffset = -this.phase * 20;
+      ctx.beginPath();
+      ctx.arc(cx, cy, ringR, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    } else if (st === "waiting") {
+      ctx.strokeStyle = GOLD;
+      ctx.beginPath();
+      ctx.arc(
+        cx,
+        cy,
+        ringR,
+        -Math.PI / 2,
+        -Math.PI / 2 + Math.PI * 2 * (0.5 + 0.5 * Math.sin(this.phase)),
+      );
+      ctx.stroke();
+    } else if (st === "signal") {
+      ctx.strokeStyle = TEAL;
+      ctx.shadowColor = TEAL;
+      ctx.shadowBlur = 18;
+      ctx.beginPath();
+      ctx.arc(cx, cy, ringR, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+    }
+    if (this.shock > 0) {
+      ctx.strokeStyle = TEAL;
+      ctx.globalAlpha = this.shock;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, ringR + (1 - this.shock) * R, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      this.shock = Math.max(0, this.shock - 0.012 * dt);
+    }
+
+    // Core node: the coin.
+    const pulse = 1 + Math.sin(this.phase * 2) * 0.06 * (0.3 + mom);
+    const coreR = (16 + mom * 10) * pulse;
+    const glow = ctx.createRadialGradient(
+      cx,
+      cy,
+      coreR * 0.2,
+      cx,
+      cy,
+      coreR * 2.4,
+    );
+    glow.addColorStop(0, lead + "cc");
+    glow.addColorStop(1, lead + "00");
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(cx, cy, coreR * 2.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#0f766e";
+    ctx.strokeStyle = GOLD;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(cx, cy, coreR, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = "#e6f2f0";
+    ctx.font = "600 11px Inter, system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText((this.symbol || "").slice(0, 6), cx, cy);
+    if (st === "signal") {
+      ctx.fillStyle = TEAL;
+      ctx.font = "700 13px Inter, system-ui, sans-serif";
+      ctx.fillText("▲ BUY ZONE", cx, cy + ringR + 16);
+    }
+    ctx.textBaseline = "alphabetic";
+
+    // Readout.
+    ctx.textAlign = "left";
+    ctx.font = "11px Inter, system-ui, sans-serif";
+    ctx.fillStyle = MUTED;
+    ctx.fillText("Last 60 s", 12, 18);
+    ctx.fillStyle = TEAL;
+    ctx.fillText(`${this.flow.buys} buys · $${fmt(this.flow.buyUsd)}`, 12, 34);
+    ctx.fillStyle = RED;
+    ctx.fillText(
+      `${this.flow.sells} sells · $${fmt(this.flow.sellUsd)}`,
+      12,
+      50,
+    );
+    ctx.textAlign = "right";
+    ctx.fillStyle = MUTED;
+    ctx.fillText("Momentum 5m", w - 12, 18);
+    ctx.fillStyle = this.momentum >= 0 ? TEAL : RED;
+    ctx.font = "600 13px Inter, system-ui, sans-serif";
+    ctx.fillText(
+      `${this.momentum >= 0 ? "+" : ""}${this.momentum.toFixed(1)}%`,
+      w - 12,
+      35,
+    );
+    ctx.font = "11px Inter, system-ui, sans-serif";
+    ctx.fillStyle =
+      st === "signal"
+        ? TEAL
+        : st === "idle" || st === "cancelled"
+          ? MUTED
+          : GOLD;
+    ctx.textAlign = "center";
+    const label =
+      {
+        idle: "No impulse yet",
+        building: "Impulse building",
+        waiting: "Waiting for pullback",
+        signal: "Pullback buy signal",
+        cancelled: "Setup cancelled",
+      }[st] || "";
+    ctx.fillText(label, cx, h - 10);
+  }
+}
+
+function fmt(n) {
+  if (n >= 1e6) return (n / 1e6).toFixed(1) + "M";
+  if (n >= 1e3) return (n / 1e3).toFixed(1) + "K";
+  return n.toFixed(0);
+}

@@ -9,6 +9,8 @@ import {
 import * as api from "./api.js";
 import * as dexscreener from "./dexscreener.js";
 import * as paper from "./paper.js";
+import * as signals from "./signals.js";
+import { QuantumView } from "./quantum.js";
 import {
   formatUnits,
   isAddress,
@@ -56,6 +58,15 @@ const store = {
 
 const state = {
   feed: "new",
+  tradeBuf: new Map(), // trade id -> trade, for 5-second candles
+  sig: {
+    ...signals.DEFAULTS,
+    on: true,
+    auto: false,
+    size: "0.01",
+    ...store.get("pwe.signals", {}),
+  },
+  sigSeen: new Set(), // signals already acted on
   paper: store.get("pwe.practice", false), // practice wallet on
   source: store.get("pwe.source", "gecko"), // "gecko" | "dexscreener"
   feedPools: [],
@@ -269,6 +280,9 @@ function renderHead() {
 
 async function selectPool(p) {
   state.selected = p;
+  state.tradeBuf = new Map();
+  state.sigSeen = new Set();
+  quantum?.reset(p.token.symbol);
   history.replaceState(null, "", `#pool=${p.pool}`);
   document.title = `${p.token.symbol} · PWE Terminal`;
   renderHead();
@@ -364,7 +378,12 @@ async function loadChart({ quiet = false } = {}) {
   ensureChart();
   if (!quiet) $("chart-status").textContent = "Loading chart…";
   try {
-    const rows = await api.ohlcv(p.pool, state.tf, p.side);
+    const rows = isTradeTf()
+      ? signals.candlesFromTrades(
+          [...state.tradeBuf.values()],
+          tradeTfSeconds(),
+        )
+      : await api.ohlcv(p.pool, state.tf, p.side);
     if (state.selected?.pool !== p.pool) return;
     candles.setData(
       rows.map(({ time, open, high, low, close }) => ({
@@ -382,10 +401,14 @@ async function loadChart({ quiet = false } = {}) {
         color: r.close >= r.open ? "#2dd4bf55" : "#f2545b55",
       })),
     );
+    chart.timeScale().applyOptions({ secondsVisible: isTradeTf() });
     if (!quiet) chart.timeScale().fitContent();
     $("chart-status").textContent = rows.length
-      ? `${state.tf} candles · USD`
-      : "No candles yet for this pair";
+      ? `${state.tf} candles · USD${isTradeTf() ? ` · built from ${state.tradeBuf.size} live trades, fills in as trades arrive` : ""}`
+      : isTradeTf()
+        ? `Collecting live trades for ${state.tf} candles. GeckoTerminal has no candles under 1m, so these build up as trades arrive.`
+        : "No candles yet for this pair";
+    runSignals(rows);
   } catch (err) {
     $("chart-status").textContent = err.message;
   }
@@ -395,8 +418,18 @@ async function loadTrades() {
   const p = state.selected;
   if (!p) return;
   try {
-    const list = await api.trades(p.pool, p.token.address);
+    const all = await api.trades(p.pool, p.token.address);
     if (state.selected?.pool !== p.pool) return;
+    for (const t of all) state.tradeBuf.set(t.id, t);
+    if (state.tradeBuf.size > 3000) {
+      const keep = [...state.tradeBuf.values()]
+        .sort((a, b) => Date.parse(b.time) - Date.parse(a.time))
+        .slice(0, 2000);
+      state.tradeBuf = new Map(keep.map((t) => [t.id, t]));
+    }
+    if (isTradeTf()) loadChart({ quiet: true });
+    feedQuantum();
+    const list = all.slice(0, 40);
     $("trades").innerHTML = list.length
       ? list
           .map(
@@ -410,6 +443,217 @@ async function loadTrades() {
   } catch {
     /* keep the last list */
   }
+}
+
+// Sub-minute time frames are built in the browser from the live trades feed,
+// because GeckoTerminal's candles start at 1 minute.
+const TRADE_TFS = { "1s": 1, "2s": 2, "5s": 5, "15s": 15, "30s": 30 };
+const isTradeTf = () => state.tf in TRADE_TFS;
+const tradeTfSeconds = () => TRADE_TFS[state.tf] || 5;
+
+// ---------- pullback signals ----------
+let zoneLines = [];
+let lastRows = [];
+let lastSignal = null;
+let lastSetup = null;
+let quantum = null;
+
+function feedQuantum() {
+  if (!quantum || !state.selected) return;
+  const c = state.selected.change;
+  quantum.update({
+    trades: [...state.tradeBuf.values()],
+    momentum: c.m5 ?? c.h1 ?? 0,
+    state: lastSetup ? { status: lastSetup.status } : { status: "idle" },
+  });
+}
+
+function runSignals(rows) {
+  lastRows = rows;
+  if (!candles) return;
+  for (const l of zoneLines) candles.removePriceLine(l);
+  zoneLines = [];
+  lastSignal = null;
+  lastSetup = null;
+  $("sig-buy").hidden = true;
+  if (!state.sig.on || !rows.length) {
+    candles.setMarkers([]);
+    $("sig-status").textContent = state.sig.on ? "" : "Signals off";
+    return;
+  }
+  const opts = {
+    impulsePct: Number(state.sig.impulsePct),
+    impulseWindow: Number(state.sig.impulseWindow),
+    atrPeriod: Number(state.sig.atrPeriod),
+    retraceMin: Number(state.sig.retraceMin),
+    retraceMax: Number(state.sig.retraceMax),
+  };
+  const setups = signals.detect(rows, opts);
+  const markers = [];
+  for (const st of setups) {
+    markers.push({
+      time: st.lowTime,
+      position: "belowBar",
+      color: "#86a19d",
+      shape: "circle",
+      text: "",
+    });
+    markers.push({
+      time: st.highTime,
+      position: "aboveBar",
+      color: "#f5c04a",
+      shape: "arrowDown",
+      text: `+${st.movePct.toFixed(0)}%`,
+    });
+    if (st.signal)
+      markers.push({
+        time: st.signal.time,
+        position: "belowBar",
+        color: "#2dd4bf",
+        shape: "arrowUp",
+        text: "BUY",
+      });
+  }
+  markers.sort((a, b) => a.time - b.time);
+  candles.setMarkers(markers);
+  const last = setups[setups.length - 1];
+  lastSetup = last || null;
+  feedQuantum();
+  if (!last) {
+    $("sig-status").textContent =
+      `Watching for a ${opts.impulsePct}% impulse in ${opts.impulseWindow} candles`;
+    return;
+  }
+  if (last.status !== "cancelled") {
+    const line = (price, title) =>
+      candles.createPriceLine({
+        price,
+        color: "#f5c04a",
+        lineWidth: 1,
+        lineStyle: 2,
+        axisLabelVisible: true,
+        title,
+      });
+    zoneLines = [
+      line(last.zoneTop, `${opts.retraceMin}%`),
+      line(last.zoneBottom, `${opts.retraceMax}%`),
+    ];
+    const range = last.high - last.low;
+    const pl = (price, color, lineWidth, lineStyle, title) =>
+      candles.createPriceLine({
+        price,
+        color,
+        lineWidth,
+        lineStyle,
+        axisLabelVisible: true,
+        title,
+      });
+    zoneLines.push(
+      pl(last.high - range * 0.5, "#e6f2f0", 1, 1, "50% resistance"),
+    );
+    if (last.signal)
+      zoneLines.push(
+        pl(last.signal.price, "#2dd4bf", 2, 0, "▲ ENTRY"),
+        pl(last.high - range * 0.786, "#f2545b", 1, 3, "Stop 78.6%"),
+        pl(last.high, "#f5c04a", 1, 3, "Target: top"),
+      );
+  }
+  const zone = `zone ${fmtPrice(last.zoneBottom)} to ${fmtPrice(last.zoneTop)}`;
+  const text = {
+    building: `Impulse +${last.movePct.toFixed(0)}% building, ATR still rising`,
+    waiting: `Impulse +${last.movePct.toFixed(0)}% topped at ${fmtPrice(last.high)}; waiting for pullback into ${zone}`,
+    cancelled: `Last setup cancelled: price closed below the ${opts.retraceMax}% level`,
+    signal: last.signal
+      ? `<b>BUY signal</b> · entry ${fmtPrice(last.signal.price)} · 50% ${fmtPrice(last.high - (last.high - last.low) / 2)} · stop ${fmtPrice(
+          last.high - (last.high - last.low) * 0.786,
+        )} · top ${fmtPrice(last.high)}`
+      : "",
+  }[last.status];
+  $("sig-status").innerHTML = text;
+  if (last.status === "signal") {
+    lastSignal = last;
+    $("sig-buy").hidden = false;
+    $("sig-buy").textContent = `Practice buy ${state.sig.size} ETH`;
+    maybeAutoBuy(last, rows);
+  }
+}
+
+// Paper only: buys once per new signal, and only if it is on one of the latest two candles.
+function maybeAutoBuy(setup, rows) {
+  const key = `${state.selected?.pool}:${setup.signal.time}`;
+  if (!state.sig.auto || state.sigSeen.has(key)) return;
+  state.sigSeen.add(key);
+  const recent = rows.slice(-2).some((r) => r.time === setup.signal.time);
+  if (recent) practiceBuyNow(state.sig.size, "Auto practice buy on signal");
+}
+
+async function practiceBuyNow(sizeEth, why = "Practice buy on signal") {
+  if (!state.selected) return;
+  if (!state.paper) setPractice(true);
+  setSide("buy");
+  $("amount").value = String(sizeEth);
+  state.sellRaw = null;
+  clearTimeout(quoteTimer);
+  await getQuote();
+  if (!state.quote) return toast("No quote for this trade right now", "error");
+  toast(why, "info");
+  await practiceTrade();
+}
+
+function bindSignals() {
+  const fields = {
+    "sig-impulse": "impulsePct",
+    "sig-window": "impulseWindow",
+    "sig-atr": "atrPeriod",
+    "sig-rmin": "retraceMin",
+    "sig-rmax": "retraceMax",
+    "sig-size": "size",
+  };
+  const show = () => {
+    for (const [id, key] of Object.entries(fields))
+      $(id).value = state.sig[key];
+    $("sig-on").checked = state.sig.on;
+    $("sig-auto").checked = state.sig.auto;
+  };
+  const save = () => {
+    store.set("pwe.signals", state.sig);
+    runSignals(lastRows);
+  };
+  show();
+  for (const [id, key] of Object.entries(fields))
+    $(id).addEventListener("change", () => {
+      const v = $(id).value.trim();
+      if (v === "" || !(Number(v) >= 0)) return show();
+      state.sig[key] = key === "size" ? v : Number(v);
+      if (state.sig.retraceMin > state.sig.retraceMax)
+        [state.sig.retraceMin, state.sig.retraceMax] = [
+          state.sig.retraceMax,
+          state.sig.retraceMin,
+        ];
+      show();
+      save();
+    });
+  $("sig-on").addEventListener("change", () => {
+    state.sig.on = $("sig-on").checked;
+    save();
+  });
+  $("sig-auto").addEventListener("change", () => {
+    state.sig.auto = $("sig-auto").checked;
+    if (state.sig.auto)
+      toast(
+        "Auto practice buy is on. It only uses the practice wallet.",
+        "info",
+      );
+    save();
+  });
+  $("sig-defaults").addEventListener("click", () => {
+    Object.assign(state.sig, signals.DEFAULTS);
+    show();
+    save();
+  });
+  $("sig-buy").addEventListener("click", () => {
+    if (lastSignal) practiceBuyNow(state.sig.size);
+  });
 }
 
 // ---------- trading ----------
@@ -973,6 +1217,7 @@ function bind() {
     $("tf")
       .querySelectorAll("button")
       .forEach((x) => x.classList.toggle("active", x === b));
+    if (isTradeTf()) loadTrades();
     loadChart();
   });
 
@@ -1053,6 +1298,21 @@ function every(ms, fn) {
 async function start() {
   discoverWallets();
   bind();
+  bindSignals();
+  quantum = new QuantumView($("quantum"));
+  quantum.start();
+  const setView = (v) => {
+    $("chart-area").className = `chart-area view-${v}`;
+    $("view")
+      .querySelectorAll("button")
+      .forEach((b) => b.classList.toggle("active", b.dataset.view === v));
+    store.set("pwe.view", v);
+  };
+  setView(store.get("pwe.view", "split"));
+  $("view").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-view]");
+    if (b) setView(b.dataset.view);
+  });
   if (state.paper) setPractice(true);
   renderTradeToken();
   await loadFeed();
@@ -1069,7 +1329,8 @@ async function start() {
   }
   every(REFRESH_MS.feed, () => loadFeed({ quiet: true }));
   every(REFRESH_MS.pool, refreshPool);
-  every(REFRESH_MS.trades, loadTrades);
+  every(REFRESH_MS.trades, () => !isTradeTf() && loadTrades());
+  every(REFRESH_MS.tradesFast, () => isTradeTf() && loadTrades());
   every(REFRESH_MS.chart, () => loadChart({ quiet: true }));
   every(REFRESH_MS.portfolio, loadPortfolio);
 

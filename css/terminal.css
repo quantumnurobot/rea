@@ -753,3 +753,103 @@ body.practice #connect {
 .holdings .hist-head {
   display: block;
 }
+.sig-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 0 14px 6px;
+}
+.sig-bar .check {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+}
+#sig-status b {
+  color: var(--gold);
+}
+.small-btn {
+  padding: 5px 10px;
+  font-size: 12px;
+}
+.sig-settings {
+  margin-left: auto;
+  position: relative;
+}
+.sig-settings summary {
+  cursor: pointer;
+  color: var(--teal);
+  list-style: none;
+}
+.sig-settings[open] .sig-grid {
+  position: absolute;
+  right: 0;
+  top: 24px;
+  z-index: 6;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px;
+  width: 300px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  box-shadow: 0 10px 30px #0009;
+}
+.sig-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+.sig-grid label.wide {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+.sig-grid input[type="number"] {
+  padding: 5px 7px;
+}
+.chart-area {
+  flex: 1 1 55%;
+  min-height: 280px;
+  margin: 0 6px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 6px;
+}
+.chart-area .chart {
+  min-height: 0;
+  margin: 0;
+}
+.quantum {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  border-radius: 8px;
+  display: block;
+}
+.chart-area.view-candles {
+  grid-template-columns: minmax(0, 1fr);
+}
+.chart-area.view-candles .quantum {
+  display: none;
+}
+.chart-area.view-quantum {
+  grid-template-columns: minmax(0, 1fr);
+}
+.chart-area.view-quantum .chart {
+  display: none;
+}
+.chart-bar {
+  flex-wrap: wrap;
+}
+@media (max-width: 760px) {
+  .chart-area.view-split {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 300px 260px;
+  }
+}
