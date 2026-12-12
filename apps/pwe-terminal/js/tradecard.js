@@ -139,7 +139,9 @@ export function raydiumFromApi(json) {
   return {
     type: pool.type || null,
     tvl: Number.isFinite(Number(pool.tvl)) ? Number(pool.tvl) : null,
-    volume24h: Number.isFinite(Number(pool.day?.volume)) ? Number(pool.day.volume) : null,
+    volume24h: Number.isFinite(Number(pool.day?.volume))
+      ? Number(pool.day.volume)
+      : null,
     burnPct: pool.burnPercent != null && Number.isFinite(burn) ? burn : null,
     openTime: Number.isFinite(open) && open > 0 ? open * 1000 : null,
     pools: Number(json?.data?.count) || 1,
@@ -158,7 +160,9 @@ export function raydiumFlags(r) {
     out.push({
       level: "ok",
       text: `Raydium${r.type ? ` ${r.type}` : ""} pool TVL $${Math.round(r.tvl).toLocaleString("en-US")}${
-        r.volume24h != null ? `, 24h volume $${Math.round(r.volume24h).toLocaleString("en-US")}` : ""
+        r.volume24h != null
+          ? `, 24h volume $${Math.round(r.volume24h).toLocaleString("en-US")}`
+          : ""
       }`,
     });
   return out;
@@ -204,7 +208,9 @@ async function fetchSafety(mint, chain) {
       fetch(
         `${RAYDIUM}/pools/info/mint?mint1=${encodeURIComponent(mint)}&poolType=all&poolSortField=liquidity&sortType=desc&pageSize=1&page=1`,
       )
-        .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`Raydium ${r.status}`))))
+        .then((r) =>
+          r.ok ? r.json() : Promise.reject(new Error(`Raydium ${r.status}`)),
+        )
         .then((j) => (v.raydium = raydiumFromApi(j)))
         .catch((e) => v.errors.push(e.message)),
     );
@@ -327,7 +333,10 @@ function render() {
       }
     : null;
   const flags = sf
-    ? [...safetyFlags(sf.jup || sf.gecko ? merged : null, p), ...raydiumFlags(sf.raydium)]
+    ? [
+        ...safetyFlags(sf.jup || sf.gecko ? merged : null, p),
+        ...raydiumFlags(sf.raydium),
+      ]
     : null;
   el("tc-safety").innerHTML = !flags
     ? `<li class="muted">Loading holders and authorities…</li>`

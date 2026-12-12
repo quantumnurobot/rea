@@ -181,7 +181,10 @@ export function rankProPicks(pairs, holdings = new Map(), opts = {}) {
     const fresh = held.some((h) => h.fresh);
     const bonus = Math.min(40, names.length * 25 + (fresh ? 15 : 0));
     const fs = fomoSignals(opts.fomo, mint, now);
-    const score = Math.min(100, Math.round(best.score * 0.6 + bonus + (fs?.bonus || 0)));
+    const score = Math.min(
+      100,
+      Math.round(best.score * 0.6 + bonus + (fs?.bonus || 0)),
+    );
     if (score < minScore) continue;
     const reasons = [];
     if (names.length)
@@ -226,7 +229,10 @@ export async function cachedHoldings(opts = {}) {
   holdCache.inflight ||= (
     opts.pros
       ? Promise.resolve(opts)
-      : loadFomo().then((f) => ({ ...opts, pros: [...allPros(), ...fomoPros(f)] }))
+      : loadFomo().then((f) => ({
+          ...opts,
+          pros: [...allPros(), ...fomoPros(f)],
+        }))
   )
     .then((o) => loadProHoldings(o))
     .then(

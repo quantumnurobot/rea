@@ -37,7 +37,11 @@ export function fmtAge(ms) {
 }
 
 const usd = (n) =>
-  n >= 1e6 ? `$${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `$${Math.round(n / 1e3)}k` : `$${Math.round(n)}`;
+  n >= 1e6
+    ? `$${(n / 1e6).toFixed(1)}M`
+    : n >= 1e3
+      ? `$${Math.round(n / 1e3)}k`
+      : `$${Math.round(n)}`;
 
 // Top FOMO traders as Pro picks wallets.
 export function fomoPros(snap) {
@@ -62,7 +66,8 @@ export function fomoSignals(snap, mint, now = Date.now()) {
   const age = fomoAgeMs(snap, now);
   const board = (snap.trending || []).find((t) => t.mint === mint) || null;
   const entry = (snap.entries || []).find((e) => e.mint === mint) || null;
-  if (!board && !entry) return { board: null, entry: null, age, bonus: 0, reasons: [] };
+  if (!board && !entry)
+    return { board: null, entry: null, age, bonus: 0, reasons: [] };
   const w = age < 3 * HOUR ? 1 : age < 12 * HOUR ? 0.4 : 0;
   let bonus = 0;
   const reasons = [];
@@ -73,8 +78,17 @@ export function fomoSignals(snap, mint, now = Date.now()) {
   if (entry) {
     bonus += Math.min(15, entry.traders.length * 5);
     reasons.push(
-      `${entry.traders.length} FOMO traders bought within ${entry.windowMin} min (${entry.traders.slice(0, 3).map((h) => `@${h}`).join(", ")})`,
+      `${entry.traders.length} FOMO traders bought within ${entry.windowMin} min (${entry.traders
+        .slice(0, 3)
+        .map((h) => `@${h}`)
+        .join(", ")})`,
     );
   }
-  return { board, entry, age, bonus: Math.round(bonus * w), reasons: reasons.map((r) => `${r}, snapshot ${fmtAge(age)}`) };
+  return {
+    board,
+    entry,
+    age,
+    bonus: Math.round(bonus * w),
+    reasons: reasons.map((r) => `${r}, snapshot ${fmtAge(age)}`),
+  };
 }
