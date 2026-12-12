@@ -1056,6 +1056,27 @@ async function main() {
   );
   console.log("sim preset", simPresets);
 
+  // Auto scan: with Auto on, the terminal opens screener coins by itself.
+  const startSym = await page.locator("#token-head").innerText();
+  await page.click("#auto-btn");
+  assert.ok(await page.locator("#scan-bar").isVisible(), "scan status shown");
+  await page.waitForFunction(
+    (s) => document.querySelector("#token-head").innerText !== s,
+    startSym,
+    { timeout: 15000 },
+  );
+  assert.match(
+    await page.locator("#scan-text").innerText(),
+    /practice wallet only/,
+  );
+  await page.click("#scan-stop");
+  assert.match(await page.locator("#scan-text").innerText(), /paused/);
+  await page.click("#auto-btn");
+  assert.ok(
+    await page.locator("#scan-bar").isHidden(),
+    "scan stops with Auto off",
+  );
+
   assert.deepEqual(errors, [], "no console errors");
   await browser.close();
   server.close();
