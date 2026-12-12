@@ -150,6 +150,15 @@
             ><button data-view="split" class="active">Split</button
             ><button data-view="quantum">Quantum</button>
           </div>
+          <button
+            id="bird-toggle"
+            class="btn icon small-btn"
+            type="button"
+            title="Hummingbird on the chart"
+            aria-pressed="true"
+          >
+            🐦
+          </button>
           <div id="ctype" class="tf" title="Chart type">
             <button data-ctype="candles" class="active">Candles</button
             ><button data-ctype="ha" title="Smoothed candles that show trend">
@@ -164,6 +173,12 @@
           <span id="chart-status" class="muted small"></span>
         </div>
         <div class="sig-bar">
+          <label class="small" title="Strategy preset"
+            ><select id="strategy" aria-label="Strategy">
+              <option value="hummingbird">🐦 PWE Hummingbird Hover</option>
+              <option value="custom">Custom settings</option>
+            </select></label
+          >
           <label class="check"
             ><input id="sig-on" type="checkbox" checked /> Pullback
             signals</label
@@ -337,6 +352,39 @@
             Practice mode: paper funds traded at live prices. Nothing is signed
             or sent to any chain, and network fees are not charged.
           </p>
+        </section>
+
+        <section id="strat" class="panel strat" aria-label="Strategy">
+          <div class="strat-head">
+            <h3>🐦 PWE Hummingbird Hover</h3>
+            <span class="muted small">strategy</span>
+          </div>
+          <p id="strat-phase" class="strat-phase">Open a coin.</p>
+          <p id="strat-note" class="small muted"></p>
+          <div id="strat-plan" class="strat-plan" hidden></div>
+          <button id="strat-buy" class="btn btn-buy wide" type="button" hidden>
+            🐦 Practice buy (Dart)
+          </button>
+          <ol id="strat-steps" class="strat-steps"></ol>
+          <details class="small">
+            <summary>How it works</summary>
+            <p>
+              Like a hummingbird: <b>scout</b> for a first push (50%+, or 100%+
+              on a new launch), let ATR max out to fix the <b>top</b>,
+              <b>hover</b> patiently while price pulls back into the 32.8% to
+              62.6% zone (50% is the key line), then <b>dart</b> in only when
+              other buyers confirm: a ⚡ Quantum flash (Renko reversal plus
+              Heikin Ashi), a green Heikin Ashi candle, or a volume injection.
+              Weak projects wait for a review together.
+            </p>
+            <p>
+              <b>Nectar:</b> TP1 halfway back to the top, TP2 the top, TP3 the
+              161.8% extension. Practice positions sell a third at each target,
+              the stop starts at the 78.6% level (or your stop-loss, whichever
+              is closer), moves to break even after TP1, then trails.
+            </p>
+            <p class="muted">For study and practice, not advice.</p>
+          </details>
         </section>
 
         <section class="panel launch" aria-label="Launch check">

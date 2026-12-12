@@ -1137,3 +1137,133 @@ body.flash-sell::after {
   width: 100%;
   margin-top: 4px;
 }
+
+/* Hummingbird sprite over the chart */
+.chart-area {
+  position: relative;
+}
+.hb-sprite {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 52px;
+  height: 40px;
+  z-index: 4;
+  pointer-events: none;
+  will-change: transform;
+  filter: drop-shadow(0 4px 6px #0009);
+}
+.hb-sprite img {
+  position: relative;
+  width: 52px;
+  height: auto;
+  z-index: 1;
+}
+/* Wings beat too fast to see: a soft green blur that flickers. */
+.hb-sprite .wing {
+  position: absolute;
+  left: 18px;
+  top: -6px;
+  width: 30px;
+  height: 20px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #9be7c4cc, #2dd4bf00 70%);
+  transform-origin: 50% 100%;
+  animation: wing-beat 0.09s linear infinite alternate;
+}
+.hb-sprite .w2 {
+  left: -2px;
+  top: 4px;
+  width: 30px;
+  height: 14px;
+  animation-delay: 0.045s;
+}
+.hb-sprite.darting img {
+  filter: drop-shadow(0 0 8px #2dd4bf);
+}
+@keyframes wing-beat {
+  from {
+    transform: rotate(-24deg) scaleY(1);
+    opacity: 0.85;
+  }
+  to {
+    transform: rotate(18deg) scaleY(0.55);
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hb-sprite .wing {
+    animation: none;
+    opacity: 0.4;
+  }
+}
+
+/* Strategy panel */
+.strat {
+  padding: 10px 12px;
+}
+.strat-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.strat-head h3 {
+  margin: 0;
+  font-size: 13px;
+}
+.strat-phase {
+  font-weight: 700;
+  margin: 6px 0 2px;
+}
+.strat-phase.dart {
+  color: var(--teal);
+}
+.strat-phase.review,
+.strat-phase.skip {
+  color: var(--gold);
+}
+.strat-steps {
+  list-style: none;
+  margin: 6px 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+}
+.strat-steps li {
+  display: grid;
+  grid-template-columns: 18px 1fr;
+  gap: 4px;
+}
+.strat-steps li.todo {
+  color: var(--muted);
+}
+.strat-steps small {
+  color: var(--muted);
+}
+.strat-plan {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(74px, 1fr));
+  gap: 4px;
+  font-size: 11px;
+  margin: 6px 0;
+}
+.strat-plan div {
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 4px;
+  text-align: center;
+}
+.strat-plan b {
+  display: block;
+  font-size: 11.5px;
+}
+.strat details summary {
+  cursor: pointer;
+  color: var(--teal);
+}
+.btn.off {
+  opacity: 0.45;
+}

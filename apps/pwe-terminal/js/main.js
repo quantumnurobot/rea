@@ -19,6 +19,8 @@ import { QuantumView } from "./quantum.js";
 import * as launch from "./launch.js";
 import * as sim from "./sim.js";
 import * as ct from "./charttypes.js";
+import * as strategy from "./strategy.js";
+import { Bird } from "./bird.js";
 import { sounds, isMuted, setMuted } from "./sound.js";
 import {
   formatUnits,
@@ -106,6 +108,8 @@ const state = {
   reviewed: store.get("pwe.reviewed", []), // token addresses reviewed together
   gate: null, // { token, total, needsReview } for the selected coin
   ctype: store.get("pwe.ctype", "candles"), // candles | ha | renko
+  strategy: store.get("pwe.strategy", "hummingbird"), // hummingbird | custom
+  birdOn: store.get("pwe.bird", true),
   stopCfg: {
     on: true,
     stopPct: 15,
@@ -407,6 +411,7 @@ async function selectPool(p) {
   state.tradeBuf = new Map();
   state.sigSeen = new Set();
   state.gate = null;
+  lastLaunch = null;
   clearLaunchLines();
   $("launch-score").textContent = "";
   $("launch-parts").innerHTML = "";
@@ -647,9 +652,12 @@ function mapMarkers(list) {
   return out.sort((a, b) => a.time - b.time);
 }
 
+let lastFlashes = [];
 function quantumFlashMarkers(rows) {
+  lastFlashes = [];
   if (!state.sig.flash || rows.length < 5) return [];
   const flashes = ct.quantumFlashes(rows, Number(state.sig.brickPct) || 0);
+  lastFlashes = flashes;
   const last = flashes[flashes.length - 1];
   if (last && rows.slice(-2).some((r) => r.time === last.time))
     announceFlash(last);
@@ -685,6 +693,144 @@ function announceFlash(f) {
   );
 }
 
+// ---------- PWE Hummingbird Hover strategy ----------
+let lastSetups = [];
+let lastLaunch = null; // { pool, ev, score }
+let lastPlan = null; // { pool, plan }
+let stratLines = [];
+let refreshSigUi = () => {};
+let refreshStopUi = () => {};
+let bird = null;
+
+function clearStratLines() {
+  if (candles) for (const l of stratLines) candles.removePriceLine(l);
+  stratLines = [];
+}
+
+function applyStrategyPreset() {
+  Object.assign(state.sig, strategy.PRESET.signals);
+  state.stopCfg = { ...state.stopCfg, ...strategy.PRESET.stops };
+  store.set("pwe.signals", state.sig);
+  store.set("pwe.stopcfg", state.stopCfg);
+  refreshSigUi();
+  refreshStopUi();
+}
+
+function runStrategy() {
+  const p = state.selected;
+  const on = state.strategy === "hummingbird";
+  $("strat").hidden = !on;
+  clearStratLines();
+  lastPlan = null;
+  if (!on || !p) return;
+  const rows = lastRows;
+  const L = lastLaunch?.pool === p.pool ? lastLaunch : null;
+  const r = strategy.hummingbird({
+    rows,
+    setups: lastSetups,
+    launch: L?.ev || null,
+    flashes: lastFlashes,
+    ha: rows.length ? ct.heikinAshi(rows.slice(-3)) : [],
+    score: L ? L.score : null,
+    reviewScore: state.launch.reviewScore,
+    reviewed: state.reviewed.includes(p.token.address),
+  });
+  $("strat-phase").textContent = r.title;
+  $("strat-phase").className = `strat-phase ${r.phase}`;
+  $("strat-note").textContent = r.note;
+  const icon = { done: "✅", wait: "⏳", fail: "❌", todo: "○" };
+  $("strat-steps").innerHTML = r.steps
+    .map(
+      (st) =>
+        `<li class="${st.state}"><span>${icon[st.state]}</span><span>${esc(st.label)}${st.note ? ` <small>· ${esc(st.note)}</small>` : ""}</span></li>`,
+    )
+    .join("");
+  $("strat-plan").hidden = !r.plan;
+  $("strat-buy").hidden = !r.buy;
+  $("strat-buy").textContent =
+    `🐦 Practice buy ${sizeFor(state.sig.size)} ${nativeSym()} (Dart)`;
+  if (!r.plan) return;
+  lastPlan = { pool: p.pool, plan: r.plan };
+  const P = r.plan;
+  $("strat-plan").innerHTML = [
+    ["Entry", P.entry],
+    ["Stop", P.stop],
+    ["TP1", P.tp1],
+    ["TP2", P.tp2],
+    ["TP3", P.tp3],
+  ]
+    .map(([k, v]) => `<div><small>${k}</small><b>${fmtPrice(v)}</b></div>`)
+    .join("");
+  if (candles) {
+    const pl = (price, color, title) =>
+      candles.createPriceLine({
+        price,
+        color,
+        lineWidth: 1,
+        lineStyle: 3,
+        axisLabelVisible: true,
+        title,
+      });
+    stratLines = [
+      pl(P.tp1, "#f9a8d4", "🌺 TP1"),
+      pl(P.tp2, "#f472b6", "🌺 TP2"),
+      pl(P.tp3, "#ec4899", "🌺 TP3"),
+    ];
+  }
+  if (r.buy) {
+    const key = `${p.pool}:dart:${P.entry}`;
+    if (!state.announced.has(key)) {
+      state.announced.add(key);
+      notify(`🐦 Hummingbird DART on ${p.token.symbol}: buy signal`, "signal");
+      quantum?.flash("buy", "🐦 DART");
+      const y = candles?.priceToCoordinate(P.entry);
+      if (Number.isFinite(y)) bird?.dart(y - 20);
+      if (state.sig.auto && !needsReview())
+        practiceBuyNow(
+          sizeFor(state.sig.size),
+          "Auto practice buy on Hummingbird dart",
+        );
+    }
+  }
+}
+
+function bindStrategy() {
+  if (store.get("pwe.strategy", null) === null) applyStrategyPreset();
+  $("strategy").value = state.strategy;
+  $("strategy").addEventListener("change", () => {
+    state.strategy = $("strategy").value;
+    store.set("pwe.strategy", state.strategy);
+    if (state.strategy === "hummingbird") {
+      applyStrategyPreset();
+      toast("🐦 PWE Hummingbird Hover preset applied", "soft");
+    }
+    runSignals(lastRows);
+    drawStopLine();
+  });
+  $("strat-buy").addEventListener("click", () =>
+    practiceBuyNow(sizeFor(state.sig.size), "Practice buy on Hummingbird dart"),
+  );
+  // The hummingbird hovers by the latest price.
+  bird = new Bird($("chart-area"), () => {
+    const last = lastRows[lastRows.length - 1];
+    const chartEl = $("chart");
+    if (!last || !candles || chartEl.offsetParent === null) return null;
+    const y = candles.priceToCoordinate(last.close);
+    return { x: chartEl.clientWidth - 140, y };
+  });
+  const showBird = () => {
+    bird.setEnabled(state.birdOn);
+    $("bird-toggle").setAttribute("aria-pressed", String(state.birdOn));
+    $("bird-toggle").classList.toggle("off", !state.birdOn);
+  };
+  showBird();
+  $("bird-toggle").addEventListener("click", () => {
+    state.birdOn = !state.birdOn;
+    store.set("pwe.bird", state.birdOn);
+    showBird();
+  });
+}
+
 // ---------- practice stop-loss with trailing stop ----------
 let stopLine = null;
 const stopId = (book, token) => `${book}|${token}`;
@@ -694,7 +840,9 @@ const saveStops = () => store.set("pwe.stops", state.stops);
 // follows the highest price at the trail % below it.
 function stopLevels(s) {
   const { stopPct, trailPct } = state.stopCfg;
-  const hard = s.entry * (1 - stopPct / 100);
+  let hard = s.entry * (1 - stopPct / 100);
+  if (s.planStop > 0) hard = Math.max(hard, s.planStop); // whichever is closer
+  if (s.tpHit > 0) hard = Math.max(hard, s.entry); // break even after TP1
   const trailOn = trailPct > 0 && s.peak >= s.entry * (1 + trailPct / 100);
   const trail = trailOn ? s.peak * (1 - trailPct / 100) : 0;
   return { level: Math.max(hard, trail), trailing: trail > hard };
@@ -720,6 +868,14 @@ function addStop(p) {
     liq: p.liquidity || 0,
     entry,
     peak: Math.max(state.stops[id]?.peak || 0, entry),
+    // Hummingbird targets: sell a third at TP1, TP2 and TP3.
+    ...(state.strategy === "hummingbird" && lastPlan?.pool === p.pool
+      ? {
+          tps: [lastPlan.plan.tp1, lastPlan.plan.tp2, lastPlan.plan.tp3],
+          planStop: lastPlan.plan.stop,
+          tpHit: state.stops[id]?.tpHit || 0,
+        }
+      : {}),
   };
   saveStops();
   drawStopLine();
@@ -774,6 +930,8 @@ async function checkStops({ simOnly = false } = {}) {
       if (px > s.peak) s.peak = px;
       const { level, trailing } = stopLevels(s);
       if (px <= level) await fireStop(s, trailing, px);
+      else if (s.tps && s.tpHit < 3 && px >= s.tps[s.tpHit])
+        await fireTarget(s, px);
     }
     saveStops();
     drawStopLine();
@@ -783,10 +941,20 @@ async function checkStops({ simOnly = false } = {}) {
 }
 
 // Sells the whole practice position at the current quote.
-async function fireStop(s, trailing, px) {
+// Take profit: a third of the position at TP1, half the rest at TP2, all at TP3.
+async function fireTarget(s, px) {
+  const n = s.tpHit;
+  const share = [3n, 2n, 1n][n];
+  s.tpHit = n + 1;
+  await fireStop(s, false, px, { share, label: `🌺 TP${n + 1} hit` });
+  if (s.tpHit < 3 && state.stops[stopId(s.book, s.token)]) saveStops();
+}
+
+async function fireStop(s, trailing, px, take = null) {
   paper.useBook(s.book, s.start);
   try {
-    const amountIn = paper.tokenBalance(s.token);
+    const held = paper.tokenBalance(s.token);
+    const amountIn = take ? held / take.share : held;
     if (amountIn > 0n) {
       let q;
       let decimals = 18;
@@ -815,7 +983,7 @@ async function fireStop(s, trailing, px) {
       });
       const pnl = res?.pnlUsd;
       notify(
-        `${trailing ? "🎯 Trailing stop" : "🛑 Stop-loss"} sold ${s.symbol}${
+        `${take ? take.label + ":" : trailing ? "🎯 Trailing stop" : "🛑 Stop-loss"} sold ${take && take.share > 1n ? `1/${take.share} of ` : ""}${s.symbol}${
           Number.isFinite(pnl)
             ? ` ${pnl >= 0 ? "+" : "−"}${fmtUsd(Math.abs(pnl))}`
             : ""
@@ -823,7 +991,8 @@ async function fireStop(s, trailing, px) {
         pnl > 0 ? "profit" : "loss",
       );
     }
-    delete state.stops[stopId(s.book, s.token)];
+    if (!take || paper.tokenBalance(s.token) === 0n)
+      delete state.stops[stopId(s.book, s.token)];
   } catch (err) {
     toast(`Stop on ${s.symbol} could not sell yet: ${err.message}`, "error");
   } finally {
@@ -834,11 +1003,11 @@ async function fireStop(s, trailing, px) {
 }
 
 function bindStops() {
-  const show = () => {
+  const show = (refreshStopUi = () => {
     $("stop-on").checked = state.stopCfg.on;
     $("stop-pct").value = state.stopCfg.stopPct;
     $("trail-pct").value = state.stopCfg.trailPct;
-  };
+  });
   show();
   const save = () => {
     store.set("pwe.stopcfg", state.stopCfg);
@@ -872,6 +1041,8 @@ function runSignals(rows) {
   if (!state.sig.on || !rows.length) {
     candles.setMarkers(mapMarkers(flashMarkers));
     $("sig-status").textContent = state.sig.on ? "" : "Signals off";
+    lastSetups = [];
+    runStrategy();
     return;
   }
   const opts = {
@@ -882,6 +1053,8 @@ function runSignals(rows) {
     retraceMax: Number(state.sig.retraceMax),
   };
   const setups = signals.detect(rows, opts);
+  lastSetups = setups;
+  queueMicrotask(runStrategy);
   const markers = [];
   for (const st of setups) {
     markers.push({
@@ -947,7 +1120,9 @@ function runSignals(rows) {
       zoneLines.push(
         pl(last.signal.price, "#2dd4bf", 2, 0, "▲ ENTRY"),
         pl(last.high - range * 0.786, "#f2545b", 1, 3, "Stop 78.6%"),
-        pl(last.high, "#f5c04a", 1, 3, "Target: top"),
+        ...(state.strategy === "hummingbird"
+          ? [] // TP2 marks the top in the Hummingbird strategy
+          : [pl(last.high, "#f5c04a", 1, 3, "Target: top")]),
       );
   }
   const zone = `zone ${fmtPrice(last.zoneBottom)} to ${fmtPrice(last.zoneTop)}`;
@@ -1020,13 +1195,13 @@ function bindSignals() {
     "sig-size": "size",
     "sig-brick": "brickPct",
   };
-  const show = () => {
+  const show = (refreshSigUi = () => {
     for (const [id, key] of Object.entries(fields))
       $(id).value = state.sig[key];
     $("sig-on").checked = state.sig.on;
     $("sig-auto").checked = state.sig.auto;
     $("sig-flash").checked = state.sig.flash;
-  };
+  });
   const save = () => {
     store.set("pwe.signals", state.sig);
     runSignals(lastRows);
@@ -1175,6 +1350,8 @@ async function runLaunch() {
       needsReview: score.total < L.reviewScore,
     };
     renderLaunch(p, ev, score);
+    lastLaunch = { pool: p.pool, ev, score: score.total };
+    runStrategy();
   } catch (err) {
     if (mine === launchToken) $("launch-state").textContent = err.message;
   }
@@ -2236,6 +2413,7 @@ async function start() {
   bindSignals();
   bindLaunch();
   bindStops();
+  bindStrategy();
   quantum = new QuantumView($("quantum"));
   quantum.start();
   const setView = (v) => {

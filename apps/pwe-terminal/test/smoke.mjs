@@ -717,6 +717,24 @@ async function main() {
     await page.locator("#launch-gate").isHidden(),
     "TKN3 has a full profile and passes the scorecard",
   );
+  // PWE Hummingbird Hover strategy panel, targets and the hummingbird sprite.
+  assert.ok(await page.locator("#strat").isVisible(), "strategy panel");
+  assert.ok((await page.locator("#strat-steps li").count()) >= 5);
+  assert.ok(
+    await page.locator("#strat-plan").isVisible(),
+    "entry/stop/TP plan",
+  );
+  assert.match(
+    await page.locator("#strat-plan").innerText(),
+    /TP1[\s\S]*TP2[\s\S]*TP3/,
+  );
+  assert.ok(
+    await page.locator(".hb-sprite").isVisible(),
+    "hummingbird on chart",
+  );
+  await page.click("#bird-toggle");
+  assert.ok(await page.locator(".hb-sprite").isHidden(), "bird can be hidden");
+  await page.click("#bird-toggle");
   assert.ok(
     (await page.locator("#quantum").boundingBox()).width > 100,
     "quantum view drawn in split mode",
