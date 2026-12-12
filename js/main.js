@@ -103,6 +103,7 @@ const state = {
     auto: false,
     size: "0.01",
     sizeSol: "0.2",
+    maxOpen: 3,
     flash: true,
     brickPct: 0,
     ...store.get("pwe.signals", {}),
@@ -285,12 +286,12 @@ function renderScan() {
   const p = state.selected;
   const left = Math.max(0, Math.round((scan.next - now) / 1000));
   let text;
-  if (open >= AUTO_MAX_OPEN)
-    text = `${open}/${AUTO_MAX_OPEN} practice positions open: watching them, no new buys`;
+  if (open >= autoMaxOpen())
+    text = `${open}/${autoMaxOpen()} practice positions open: watching them, no new buys`;
   else if (now < scan.pausedUntil)
     text = `paused ${Math.round((scan.pausedUntil - now) / 1000)} s (${scan.why})${p ? ` · on ${p.token.symbol}` : ""}`;
   else
-    text = `${p ? `checking ${p.token.symbol}` : "starting"} · ${scanCandidates().length} coins in the queue · next in ${left} s · ${open}/${AUTO_MAX_OPEN} positions open`;
+    text = `${p ? `checking ${p.token.symbol}` : "starting"} · ${scanCandidates().length} coins in the queue · next in ${left} s · ${open}/${autoMaxOpen()} positions open`;
   $("scan-text").textContent = `${text} · practice wallet only`;
 }
 
@@ -341,7 +342,7 @@ async function scanStep() {
     scan.next = now + SCAN_DWELL();
     return renderScan();
   }
-  if (open >= AUTO_MAX_OPEN) return renderScan();
+  if (open >= autoMaxOpen()) return renderScan();
   const list = (await scanQueue()).filter(
     (p) => p.pool !== state.selected?.pool,
   );
@@ -1549,6 +1550,60 @@ function runSophonics(eng = engine()) {
   };
 }
 
+// ---------- Low / Mid / Advanced profiles ----------
+state.profile = store.get("pwe.profile", null);
+function showProfile() {
+  const key = state.profile;
+  for (const b of $("profile").querySelectorAll("[data-profile]"))
+    b.classList.toggle("active", b.dataset.profile === key);
+  $("profile-note").textContent = key
+    ? `${strategy.PROFILES[key].label}: ${strategy.PROFILES[key].note}`
+    : "Custom settings. Pick Low, Mid or Advanced for a ready set.";
+}
+function applyProfile(key) {
+  const P = strategy.PROFILES[key];
+  if (!P) return;
+  Object.assign(state.sig, P.signals);
+  state.stopCfg = { ...state.stopCfg, ...P.stops };
+  state.mtf = P.mtf;
+  state.sophoRequire = P.sophoRequire;
+  state.profile = key;
+  store.set("pwe.signals", state.sig);
+  store.set("pwe.stopcfg", state.stopCfg);
+  store.set("pwe.mtf", state.mtf);
+  store.set("pwe.sophoRequire", state.sophoRequire);
+  store.set("pwe.profile", key);
+  $("mtf").value = state.mtf;
+  $("sopho-require").checked = state.sophoRequire;
+  refreshSigUi();
+  refreshStopUi();
+  showProfile();
+  toast(`⚙️ ${P.label} profile applied`, "soft");
+  if (state.mtf === "multi") loadMtf();
+  runSignals(lastRows);
+}
+function bindProfile() {
+  $("profile").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-profile]");
+    if (b) applyProfile(b.dataset.profile);
+  });
+  // Changing any setting by hand makes the profile "custom".
+  for (const id of [
+    "sig-settings",
+    "mtf",
+    "sopho-require",
+    "stop-pct",
+    "trail-pct",
+  ])
+    $(id).addEventListener("change", (e) => {
+      if (e.target.id === "sig-auto") return; // Auto on/off isn't a setting change
+      state.profile = null;
+      store.set("pwe.profile", null);
+      showProfile();
+    });
+  showProfile();
+}
+
 function bindMtf() {
   $("mtf").value = state.mtf;
   $("mtf").addEventListener("change", () => {
@@ -1914,7 +1969,8 @@ function maybeAutoBuy(setup, rows) {
   if (recent) practiceBuyNow(tradeSize(), "Auto practice buy on signal");
 }
 
-const AUTO_MAX_OPEN = 3; // auto buys stop at this many open practice positions
+// Auto buys stop at this many open practice positions (set by the profile).
+const autoMaxOpen = () => Number(state.sig.maxOpen) || 3;
 
 async function practiceBuyNow(sizeEth, why = "Practice buy on signal") {
   if (!state.selected) return;
@@ -1922,9 +1978,9 @@ async function practiceBuyNow(sizeEth, why = "Practice buy on signal") {
     if (!state.paper) setPractice(true);
     const open = paper.holdings().filter((h) => h.amount > 0n);
     if (open.some((h) => h.address === state.selected.token.address)) return; // already holding this coin
-    if (open.length >= AUTO_MAX_OPEN) {
+    if (open.length >= autoMaxOpen()) {
       notify(
-        `🤖 Auto skipped ${state.selected.token.symbol}: ${AUTO_MAX_OPEN} practice positions already open`,
+        `🤖 Auto skipped ${state.selected.token.symbol}: ${autoMaxOpen()} practice positions already open`,
         "review",
       );
       return;
@@ -3332,6 +3388,7 @@ async function start() {
   bindStrategy();
   bindSophonics();
   bindMtf();
+  bindProfile();
   bindJournal();
   bindFx();
   bindVoice();
