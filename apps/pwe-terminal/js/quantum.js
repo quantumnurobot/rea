@@ -20,6 +20,7 @@ export class QuantumView {
     this.buckets = [];
     this.momentum = 0;
     this.state = { status: "idle" };
+    this.signals = []; // latest buy/sell signals, newest last
     this.flow = { buys: 0, sells: 0, buyUsd: 0, sellUsd: 0 };
     this.phase = 0;
     this.orbit = 0;
@@ -51,6 +52,15 @@ export class QuantumView {
     this.flow = { buys: 0, sells: 0, buyUsd: 0, sellUsd: 0 };
     this.symbol = symbol || "";
     this.state = { status: "idle" };
+    this.signals = [];
+  }
+
+  // Buy and sell signals to show: [{ side: "buy"|"sell", label, price, time }]
+  // (time in unix seconds). The newest is drawn large, the rest as a list.
+  setSignals(list, fmtPrice = (v) => String(v)) {
+    this.signals = list.slice(-4);
+    this.fmtPrice = fmtPrice;
+    if (this.reduced || !this.running) this.draw(0);
   }
 
   // trades: [{ id, time, kind, usd }]; momentum: % change over 5 min;
@@ -340,6 +350,61 @@ export class QuantumView {
         cancelled: "Setup cancelled",
       }[st] || "";
     ctx.fillText(label, cx, h - 10);
+    this.drawSignals();
+  }
+
+  // Newest signal as a big badge (bottom left), earlier ones listed above it.
+  drawSignals() {
+    const { ctx, h } = this;
+    if (!this.signals.length) return;
+    const fp = this.fmtPrice || String;
+    const time = (t) =>
+      new Date(t * 1000).toLocaleTimeString([], {
+        hour: "numeric",
+        minute: "2-digit",
+        second: "2-digit",
+      });
+    const newest = this.signals[this.signals.length - 1];
+    const buy = newest.side === "buy";
+    const color = buy ? "#22c55e" : "#ef4444";
+    const text = `${buy ? "▲" : "▼"} ${newest.label}`;
+    ctx.font = "800 18px Inter, system-ui, sans-serif";
+    const tw = Math.max(ctx.measureText(text).width, 110) + 20;
+    const x = 10;
+    const y = h - 76;
+    ctx.globalAlpha = 0.85 + 0.15 * Math.sin(this.phase * 3);
+    ctx.fillStyle = color + "33";
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect?.(x, y, tw, 50, 8) ?? ctx.rect(x, y, tw, 50);
+    ctx.fill();
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.textAlign = "left";
+    ctx.fillStyle = color;
+    ctx.fillText(text, x + 10, y + 22);
+    ctx.font = "11px Inter, system-ui, sans-serif";
+    ctx.fillStyle = "#e6f2f0";
+    ctx.fillText(`${fp(newest.price)} · ${time(newest.time)}`, x + 10, y + 40);
+    // Earlier signals, on a dark backing so they read over the nodes.
+    ctx.font = "11px Inter, system-ui, sans-serif";
+    const earlier = this.signals.length - 1;
+    if (earlier > 0) {
+      ctx.fillStyle = "#0b1414d9";
+      ctx.fillRect(x - 2, y - 6 - earlier * 15 - 6, 230, earlier * 15 + 6);
+    }
+    this.signals
+      .slice(0, -1)
+      .reverse()
+      .forEach((sg, k) => {
+        ctx.fillStyle = sg.side === "buy" ? "#22c55e" : "#ef4444";
+        ctx.fillText(
+          `${sg.side === "buy" ? "▲" : "▼"} ${sg.label} ${fp(sg.price)} · ${time(sg.time)}`,
+          x + 2,
+          y - 8 - k * 15,
+        );
+      });
   }
 }
 

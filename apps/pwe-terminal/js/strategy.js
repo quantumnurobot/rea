@@ -33,11 +33,12 @@ export const PRESET = {
 };
 
 // Entry, stop and targets from a move's low/high and the entry price.
-export function planFor({ low, high, entry }) {
+export function planFor({ low, high, entry, time = null }) {
   const range = high - low;
   if (!(range > 0) || !(entry > 0)) return null;
   return {
     entry,
+    entryTime: time, // candle time (unix seconds) of the entry signal, or null while waiting
     stop: high - range * 0.786,
     tp1: entry + (high - entry) / 2,
     tp2: high,
@@ -50,6 +51,9 @@ export function planFor({ low, high, entry }) {
 // rows: candles (oldest first). setups: signals.detect(rows). launch: the
 // launch check result or null. flashes: Quantum flash events. ha: Heikin Ashi
 // candles. score: scorecard total or null. reviewed: ticked as reviewed.
+// Confluence score JEV Sophonics needs to tick its step.
+export const SOPHO_MIN = 50;
+
 export function hummingbird({
   rows = [],
   setups = [],
@@ -60,6 +64,7 @@ export function hummingbird({
   reviewScore = 60,
   reviewed = false,
   confirmCandles = PRESET.confirmCandles,
+  sopho = null, // JEV Sophonics: { score, hits, require } or null when off
 }) {
   const last = setups[setups.length - 1] || null;
   const launchSig = launch?.state === "signal" ? launch : null;
@@ -141,6 +146,16 @@ export function hummingbird({
       : `${score}/100${reviewed && score < reviewScore ? ", reviewed" : ""}`,
   );
 
+  // 6. Optional: JEV Sophonics geometric confluence.
+  const sophoOk = sopho ? sopho.score >= SOPHO_MIN : null;
+  const sophoBlocks = !!sopho?.require && sophoOk === false;
+  if (sopho)
+    step(
+      `JEV Sophonics: geometric confluence ${SOPHO_MIN}+${sopho.require ? "" : " (optional)"}`,
+      sophoOk ? "done" : sophoBlocks ? "wait" : "todo",
+      `${sopho.score}/100${sopho.hits.length ? ` · ${sopho.hits.join(", ")}` : ""}`,
+    );
+
   // Plan from the active move.
   let plan = null;
   if (launchSig)
@@ -148,12 +163,14 @@ export function hummingbird({
       low: launch.floor,
       high: launch.roof,
       entry: launchSig.injection.price,
+      time: launchSig.injection.time ?? null,
     });
   else if (last && (last.status === "signal" || last.status === "waiting"))
     plan = planFor({
       low: last.low,
       high: last.high,
       entry: last.signal?.price ?? (last.zoneTop + last.zoneBottom) / 2,
+      time: last.signal?.time ?? null,
     });
   else if (launchActive && launch.state !== "pushing")
     plan = planFor({
@@ -175,6 +192,11 @@ export function hummingbird({
     title = "⏸ Wait – review together";
     note =
       "The setup is ready but the project scorecard is weak. Look it over together first.";
+  } else if (inZone && confirm && sophoBlocks) {
+    phase = "hover-zone";
+    title = "📐 Waiting for geometry";
+    note =
+      "Confirmed, but JEV Sophonics is set to require geometric confluence at this price.";
   } else if (inZone && confirm) {
     phase = "dart";
     title = "🐦 Dart: BUY";
@@ -199,4 +221,60 @@ export function hummingbird({
     );
 
   return { name: NAME, phase, title, note, steps, plan, buy: phase === "dart" };
+}
+
+// One overall call from every signal on screen: LONG, WAIT or SELL, with the
+// reasons behind it. Each input adds or takes away points:
+//   strategy phase (dart +3, hovering in the zone +1, skip -2),
+//   the latest ⚡ flash within the last 3 candles (LONG +2, SHORT -2),
+//   the last two Heikin Ashi candles (green +1 each, red -1 each),
+//   5-minute momentum (over +5% +1, under -5% -1),
+//   JEV Sophonics confluence 50+ (+1), volume rising with a green candle (+1).
+// 3 or more is LONG, -2 or less is SELL, anything else WAIT. A weak project
+// scorecard turns a LONG into REVIEW. Not advice.
+export function overallCall({
+  phase = "scout",
+  flashes = [],
+  rows = [],
+  ha = [],
+  momentum = 0,
+  sophoScore = null,
+  volumeRising = false,
+}) {
+  const reasons = [];
+  let pts = 0;
+  const add = (n, why) => {
+    pts += n;
+    reasons.push({ n, why });
+  };
+  if (phase === "dart") add(3, "🐦 Hummingbird dart");
+  else if (phase === "hover-zone") add(1, "🌀 hovering in the buy zone");
+  else if (phase === "skip") add(-2, "⛔ closed below the zone");
+  const recent = new Set(rows.slice(-3).map((r) => r.time));
+  const flash = [...flashes].reverse().find((f) => recent.has(f.time));
+  if (flash)
+    add(
+      flash.side === "buy" ? 2 : -2,
+      flash.side === "buy" ? "⚡ LONG flash" : "⚡ SHORT flash",
+    );
+  for (const c of ha.slice(-2)) {
+    if (c.close > c.open) add(1, "green Heikin Ashi");
+    else if (c.close < c.open) add(-1, "red Heikin Ashi");
+  }
+  if (momentum > 5) add(1, `momentum +${momentum.toFixed(1)}%`);
+  else if (momentum < -5) add(-1, `momentum ${momentum.toFixed(1)}%`);
+  if (sophoScore !== null && sophoScore >= SOPHO_MIN)
+    add(1, `📐 confluence ${sophoScore}`);
+  const last = rows[rows.length - 1];
+  if (volumeRising && last && last.close > last.open)
+    add(1, "volume rising on a green candle");
+  let call = pts >= 3 ? "long" : pts <= -2 ? "sell" : "wait";
+  if (call === "long" && phase === "review") call = "review";
+  // Merge repeated reasons ("green Heikin Ashi" twice) and order by weight.
+  const merged = new Map();
+  for (const r of reasons) merged.set(r.why, (merged.get(r.why) || 0) + r.n);
+  const list = [...merged]
+    .map(([why, n]) => ({ why, n }))
+    .sort((a, b) => Math.abs(b.n) - Math.abs(a.n));
+  return { call, points: pts, reasons: list };
 }

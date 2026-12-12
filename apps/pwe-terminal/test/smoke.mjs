@@ -735,6 +735,71 @@ async function main() {
   await page.click("#bird-toggle");
   assert.ok(await page.locator(".hb-sprite").isHidden(), "bird can be hidden");
   await page.click("#bird-toggle");
+  // Buy/sell signals reach the Quantum view.
+  assert.ok(
+    Number(await page.locator("#quantum").getAttribute("data-signals")) > 0,
+    "Quantum view shows the buy signal",
+  );
+  // Adjustable splits: drag the side panel gutter and the trades row.
+  {
+    const side = page.locator(".side");
+    const before = (await side.boundingBox()).width;
+    const g = await page.locator('[data-split="side"]').boundingBox();
+    await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(g.x - 80, g.y + g.height / 2, { steps: 4 });
+    await page.mouse.up();
+    const after = (await side.boundingBox()).width;
+    assert.ok(after > before + 50, `side panel widened ${before} -> ${after}`);
+    assert.ok(
+      JSON.parse(await page.evaluate(() => localStorage.getItem("pwe.layout")))
+        .side > 0,
+      "split saved",
+    );
+    await page.dblclick('[data-split="side"]');
+    assert.ok(
+      Math.abs((await side.boundingBox()).width - before) < 3,
+      "double-click resets",
+    );
+    const tr = await page.locator('[data-split="trades"]').boundingBox();
+    const tBefore = (await page.locator(".trades-wrap").boundingBox()).height;
+    await page.mouse.move(tr.x + tr.width / 2, tr.y + 4);
+    await page.mouse.down();
+    await page.mouse.move(tr.x + tr.width / 2, tr.y + 64, { steps: 4 });
+    await page.mouse.up();
+    assert.ok(
+      (await page.locator(".trades-wrap").boundingBox()).height < tBefore - 40,
+      "trades row resized",
+    );
+    await page.dblclick('[data-split="trades"]');
+  }
+  // One overall call on the chart.
+  assert.ok(await page.locator("#pwe-call").isVisible(), "PWE Call on chart");
+  assert.match(
+    await page.locator("#pwe-call-v").innerText(),
+    /LONG|WAIT|SELL|REVIEW/,
+  );
+  // Big live price on the chart.
+  assert.ok(await page.locator("#live-price").isVisible(), "live price badge");
+  assert.match(await page.locator("#live-px").innerText(), /^\$/);
+  // JEV Sophonics panel, score and the optional strategy step.
+  assert.ok(await page.locator("#sopho").isVisible(), "Sophonics panel");
+  assert.match(await page.locator("#sopho-score").innerText(), /^\d+\/100$/);
+  assert.ok((await page.locator("#sopho-list dt").count()) >= 3);
+  assert.match(await page.locator("#strat-steps").innerText(), /JEV Sophonics/);
+  await page.click("#sopho-toggle");
+  assert.ok(await page.locator("#sopho").isHidden(), "Sophonics can be hidden");
+  assert.doesNotMatch(
+    await page.locator("#strat-steps").innerText(),
+    /JEV Sophonics/,
+  );
+  await page.click("#sopho-toggle");
+  await page.check("#sopho-require");
+  assert.match(
+    await page.locator("#strat-steps").innerText(),
+    /JEV Sophonics: geometric confluence 50\+ ·|JEV Sophonics: geometric confluence 50\+\n/,
+  );
+  await page.uncheck("#sopho-require");
   assert.ok(
     (await page.locator("#quantum").boundingBox()).width > 100,
     "quantum view drawn in split mode",

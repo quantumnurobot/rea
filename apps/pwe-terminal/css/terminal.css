@@ -176,8 +176,10 @@ input:focus {
 
 .layout {
   display: grid;
-  grid-template-columns: minmax(420px, 1.05fr) minmax(420px, 1.6fr) 320px;
-  gap: 10px;
+  grid-template-columns:
+    var(--feed-w, minmax(320px, 1.05fr)) 10px minmax(360px, 1.6fr)
+    10px var(--side-w, 320px);
+  gap: 0;
   padding: 10px;
   height: calc(100vh - 92px);
   min-height: 640px;
@@ -447,10 +449,10 @@ input:focus {
   margin: 0 6px;
 }
 .trades-wrap {
-  flex: 0 1 38%;
+  flex: 0 0 var(--trades-h, 38%);
   display: flex;
   flex-direction: column;
-  min-height: 140px;
+  min-height: 60px;
   border-top: 1px solid var(--line);
 }
 .trades-wrap h3 {
@@ -659,7 +661,11 @@ input:focus {
 @media (max-width: 1200px) {
   .layout {
     grid-template-columns: 1fr 1fr;
+    gap: 10px;
     height: auto;
+  }
+  .layout > .gutter {
+    display: none;
   }
   .side {
     grid-column: 1 / -1;
@@ -815,11 +821,11 @@ body.practice #connect {
 }
 .chart-area {
   flex: 1 1 55%;
-  min-height: 280px;
+  min-height: 180px;
   margin: 0 6px;
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-  gap: 6px;
+  grid-template-columns: minmax(0, var(--chart-pct, 60%)) 8px minmax(0, 1fr);
+  gap: 0;
 }
 .chart-area .chart {
   min-height: 0;
@@ -834,6 +840,10 @@ body.practice #connect {
 }
 .chart-area.view-candles {
   grid-template-columns: minmax(0, 1fr);
+}
+.chart-area.view-candles .gutter,
+.chart-area.view-quantum .gutter {
+  display: none;
 }
 .chart-area.view-candles .quantum {
   display: none;
@@ -1080,10 +1090,10 @@ body.flash-sell::after {
   animation: edge-flash 1.4s ease-out 2;
 }
 body.flash-buy::after {
-  box-shadow: inset 0 0 60px 12px #2dd4bfaa;
+  box-shadow: inset 0 0 60px 12px #22c55eaa;
 }
 body.flash-sell::after {
-  box-shadow: inset 0 0 60px 12px #f2545baa;
+  box-shadow: inset 0 0 60px 12px #ef4444aa;
 }
 @keyframes edge-flash {
   0% {
@@ -1266,4 +1276,200 @@ body.flash-sell::after {
 }
 .btn.off {
   opacity: 0.45;
+}
+
+/* JEV Sophonics panel */
+.sopho {
+  padding: 10px 12px;
+}
+.sopho-score {
+  font-weight: 700;
+  color: var(--muted);
+}
+.sopho-score.hot {
+  color: #a78bfa;
+}
+.sopho-meter {
+  height: 6px;
+  margin: 6px 0;
+  background: var(--panel-2);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.sopho-meter i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, #6366f1, #a78bfa, #f5c04a);
+  transition: width 0.4s;
+}
+.sopho-list {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 3px 10px;
+  margin: 6px 0;
+  font-size: 12px;
+}
+.sopho-list dt {
+  color: var(--muted);
+}
+.sopho-list dd {
+  margin: 0;
+  text-align: right;
+}
+.sopho details summary {
+  cursor: pointer;
+  color: var(--teal);
+}
+
+/* Big live price on the chart */
+.live-price {
+  position: absolute;
+  top: 8px;
+  left: 10px;
+  z-index: 4;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: #0b1414cc;
+  border: 1px solid var(--line);
+  pointer-events: none;
+}
+.live-price b {
+  font-size: 26px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text, #e6f2f0);
+  transition: color 0.3s;
+}
+.live-price.up b {
+  color: #22c55e;
+}
+.live-price.down b {
+  color: #ef4444;
+}
+.live-price span {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.live-price.up span {
+  color: #22c55e;
+}
+.live-price.down span {
+  color: #ef4444;
+}
+.chart-area.view-quantum .live-price {
+  display: none;
+}
+
+/* Overall call on the chart */
+.pwe-call {
+  position: absolute;
+  top: 60px;
+  left: 10px;
+  z-index: 4;
+  min-width: 150px;
+  max-width: 230px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #0b1414d9;
+  border: 2px solid var(--line);
+  pointer-events: none;
+}
+.pwe-call small {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+.pwe-call b {
+  display: block;
+  font-size: 22px;
+  line-height: 1.2;
+}
+.pwe-call ul {
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 11px;
+  color: var(--muted);
+}
+.pwe-call li.plus {
+  color: #22c55e;
+}
+.pwe-call li.minus {
+  color: #ef4444;
+}
+.pwe-call.long {
+  border-color: #22c55e;
+  box-shadow: 0 0 16px #22c55e55;
+}
+.pwe-call.long b {
+  color: #22c55e;
+}
+.pwe-call.sell {
+  border-color: #ef4444;
+  box-shadow: 0 0 16px #ef444455;
+}
+.pwe-call.sell b {
+  color: #ef4444;
+}
+.pwe-call.wait b,
+.pwe-call.review b {
+  color: var(--gold, #f5c04a);
+}
+.chart-area.view-quantum .pwe-call {
+  display: none;
+}
+
+/* Adjustable splits */
+.gutter {
+  position: relative;
+  touch-action: none;
+  z-index: 3;
+}
+.gutter::after {
+  content: "";
+  position: absolute;
+  border-radius: 2px;
+  background: transparent;
+  transition: background 0.15s;
+}
+.gutter-col {
+  cursor: col-resize;
+}
+.gutter-col::after {
+  top: 30%;
+  bottom: 30%;
+  left: calc(50% - 2px);
+  width: 4px;
+  background: #1d3331;
+}
+.gutter-row {
+  flex: 0 0 8px;
+  cursor: row-resize;
+}
+.gutter-row::after {
+  left: 40%;
+  right: 40%;
+  top: calc(50% - 2px);
+  height: 4px;
+  background: #1d3331;
+}
+.gutter:hover::after,
+.gutter:focus-visible::after,
+.gutter.dragging::after {
+  background: var(--teal);
+}
+.gutter:focus-visible {
+  outline: none;
+}
+body.resizing {
+  user-select: none;
+}
+body.resizing iframe,
+body.resizing canvas {
+  pointer-events: none;
 }

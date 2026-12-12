@@ -89,6 +89,7 @@ export function applyTrade({
     b.eth = (BigInt(b.eth) - amountIn).toString();
     h.amount = (held + amountOut).toString();
     h.costUsd += Number.isFinite(usdIn) ? usdIn : 0;
+    if (held === 0n || !h.openedAt) h.openedAt = new Date().toISOString();
   } else {
     if (amountIn > held)
       throw new Error(`Not enough practice ${symbol} for this trade`);

@@ -72,3 +72,61 @@ test("a close below the zone is a skip", () => {
     "skip",
   );
 });
+
+test("JEV Sophonics is optional unless required", () => {
+  const base = {
+    rows,
+    setups: [setup("signal")],
+    ha: [{ open: 1, close: 1.2, low: 1, high: 1.2 }],
+    score: 80,
+  };
+  assert.equal(hummingbird(base).steps.length, 6); // no Sophonics step when off
+  const weak = { score: 25, hits: ["Fib 61.8%"], require: false };
+  let r = hummingbird({ ...base, sopho: weak });
+  assert.equal(r.phase, "dart");
+  assert.equal(r.steps.find((s) => s.label.startsWith("JEV")).state, "todo");
+  r = hummingbird({ ...base, sopho: { ...weak, require: true } });
+  assert.equal(r.phase, "hover-zone");
+  assert.equal(r.buy, false);
+  r = hummingbird({ ...base, sopho: { score: 75, hits: [], require: true } });
+  assert.equal(r.phase, "dart");
+  assert.equal(r.steps.find((s) => s.label.startsWith("JEV")).state, "done");
+});
+
+test("the plan carries the entry signal's time", () => {
+  assert.equal(
+    planFor({ low: 1, high: 2, entry: 1.6, time: 42 }).entryTime,
+    42,
+  );
+  assert.equal(planFor({ low: 1, high: 2, entry: 1.6 }).entryTime, null);
+});
+
+test("overall call weighs every signal", async () => {
+  const { overallCall } = await import("../js/strategy.js");
+  const rows3 = [1, 2, 3].map((t) => ({ time: t, open: 1, close: 1.1 }));
+  const green = [
+    { open: 1, close: 1.1 },
+    { open: 1.1, close: 1.2 },
+  ];
+  const red = green.map((c) => ({ open: c.close, close: c.open }));
+  let r = overallCall({
+    phase: "dart",
+    rows: rows3,
+    ha: green,
+    flashes: [{ time: 3, side: "buy" }],
+  });
+  assert.equal(r.call, "long");
+  assert.equal(r.points, 7);
+  assert.equal(r.reasons.find((x) => x.why === "green Heikin Ashi").n, 2);
+  r = overallCall({
+    rows: rows3,
+    ha: red,
+    flashes: [{ time: 2, side: "sell" }],
+  });
+  assert.equal(r.call, "sell");
+  assert.equal(overallCall({ rows: rows3 }).call, "wait");
+  assert.equal(
+    overallCall({ phase: "review", rows: rows3, ha: green, momentum: 9 }).call,
+    "review",
+  );
+});

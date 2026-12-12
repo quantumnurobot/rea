@@ -20,7 +20,9 @@ import * as launch from "./launch.js";
 import * as sim from "./sim.js";
 import * as ct from "./charttypes.js";
 import * as strategy from "./strategy.js";
+import * as sophonics from "./sophonics.js";
 import { Bird } from "./bird.js";
+import { initSplits } from "./splits.js";
 import { sounds, isMuted, setMuted } from "./sound.js";
 import {
   formatUnits,
@@ -110,6 +112,8 @@ const state = {
   ctype: store.get("pwe.ctype", "candles"), // candles | ha | renko
   strategy: store.get("pwe.strategy", "hummingbird"), // hummingbird | custom
   birdOn: store.get("pwe.bird", true),
+  sophoOn: store.get("pwe.sopho", true), // JEV Sophonics overlay and panel
+  sophoRequire: store.get("pwe.sophoRequire", false), // darts need confluence
   stopCfg: {
     on: true,
     stopPct: 15,
@@ -407,6 +411,8 @@ function renderHead() {
 
 async function selectPool(p) {
   state.selected = p;
+  lastLivePx = null;
+  lastCall = null;
   syncBook();
   state.tradeBuf = new Map();
   state.sigSeen = new Set();
@@ -486,6 +492,7 @@ function ensureChart() {
       background: { color: "#0b1414" },
       textColor: "#9fb8b4",
       fontFamily: "Inter, system-ui, sans-serif",
+      fontSize: 13,
     },
     grid: { vertLines: { color: "#132322" }, horzLines: { color: "#132322" } },
     rightPriceScale: { borderColor: "#1d3331" },
@@ -502,6 +509,7 @@ function ensureChart() {
     borderVisible: false,
     wickUpColor: "#2dd4bf",
     wickDownColor: "#f2545b",
+    priceLineWidth: 2,
     priceFormat: {
       type: "custom",
       minMove: 1e-12,
@@ -515,6 +523,55 @@ function ensureChart() {
   chart
     .priceScale("vol")
     .applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
+  // JEV Sophonics: XABCD legs drawn over the candles.
+  sophoSeries = chart.addLineSeries({
+    color: "#a78bfa",
+    lineWidth: 2,
+    lineStyle: 0,
+    priceLineVisible: false,
+    lastValueVisible: false,
+    crosshairMarkerVisible: false,
+    autoscaleInfoProvider: () => null,
+    priceFormat: {
+      type: "custom",
+      minMove: 1e-12,
+      formatter: (v) => fmtPrice(v).replace("$", ""),
+    },
+  });
+}
+
+// Local clock time with seconds, e.g. 9:41:05 PM.
+const clock = (t) =>
+  new Date(t).toLocaleTimeString([], {
+    hour: "numeric",
+    minute: "2-digit",
+    second: "2-digit",
+  });
+
+// Big current price on the chart: green when the last tick went up, red when down,
+// with the change over the candles on screen.
+let lastLivePx = null;
+function showLivePrice(rows) {
+  const box = $("live-price");
+  const last = rows[rows.length - 1];
+  box.hidden = !last;
+  if (!last) return;
+  const px = last.close;
+  const first = rows[0].open || rows[0].close;
+  const chg = first > 0 ? ((px - first) / first) * 100 : 0;
+  $("live-px").textContent = fmtPrice(px);
+  $("live-chg").textContent =
+    `${chg >= 0 ? "+" : ""}${chg.toFixed(1)}% · ${state.tf}`;
+  const dir =
+    lastLivePx === null || px === lastLivePx
+      ? (box.dataset.dir ?? (chg >= 0 ? "up" : "down"))
+      : px > lastLivePx
+        ? "up"
+        : "down";
+  box.dataset.dir = dir;
+  box.classList.toggle("up", dir === "up");
+  box.classList.toggle("down", dir === "down");
+  lastLivePx = px;
 }
 
 async function loadChart({ quiet = false } = {}) {
@@ -567,6 +624,7 @@ async function loadChart({ quiet = false } = {}) {
       : isTradeTf()
         ? `Collecting live trades for ${state.tf} candles. GeckoTerminal has no candles under 1m, so these build up as trades arrive.`
         : "No candles yet for this pair";
+    showLivePrice(rows);
     runSignals(rows);
     drawStopLine();
   } catch (err) {
@@ -607,7 +665,7 @@ async function loadTrades() {
 
 // Sub-minute time frames are built in the browser from the live trades feed,
 // because GeckoTerminal's candles start at 1 minute.
-const TRADE_TFS = { "1s": 1, "2s": 2, "5s": 5, "15s": 15, "30s": 30 };
+const TRADE_TFS = { "1s": 1, "2s": 2, "3s": 3, "5s": 5, "15s": 15, "30s": 30 };
 const isTradeTf = () => state.tf in TRADE_TFS;
 const tradeTfSeconds = () => TRADE_TFS[state.tf] || 5;
 
@@ -652,6 +710,31 @@ function mapMarkers(list) {
   return out.sort((a, b) => a.time - b.time);
 }
 
+// Your own practice buys and sells on this coin, on the candle they filled in.
+function tradeMarkers(rows) {
+  const p = state.selected;
+  if (!p || !rows.length || !state.paper) return [];
+  const first = rows[0].time;
+  const out = [];
+  for (const t of paper.history()) {
+    if (t.token !== p.token.address) continue;
+    const ts = Math.floor(Date.parse(t.time) / 1000);
+    if (!(ts >= first)) continue;
+    let at = null;
+    for (const r of rows) if (r.time <= ts) at = r.time;
+    if (at === null) continue;
+    const buy = t.side === "buy";
+    out.push({
+      time: at,
+      position: buy ? "belowBar" : "aboveBar",
+      color: buy ? "#86efac" : "#fca5a5",
+      shape: "square",
+      text: buy ? "YOU BUY" : "YOU SELL",
+    });
+  }
+  return out;
+}
+
 let lastFlashes = [];
 function quantumFlashMarkers(rows) {
   lastFlashes = [];
@@ -661,13 +744,38 @@ function quantumFlashMarkers(rows) {
   const last = flashes[flashes.length - 1];
   if (last && rows.slice(-2).some((r) => r.time === last.time))
     announceFlash(last);
+  // Green LONG arrows under the candle, red SHORT arrows over it.
   return flashes.map((f) => ({
     time: f.time,
     position: f.side === "buy" ? "belowBar" : "aboveBar",
-    color: f.side === "buy" ? "#2dd4bf" : "#f2545b",
-    shape: "circle",
-    text: "⚡",
+    color: f.side === "buy" ? "#22c55e" : "#ef4444",
+    shape: f.side === "buy" ? "arrowUp" : "arrowDown",
+    size: 1.6,
+    text: f.side === "buy" ? "⚡ LONG · BUY" : "⚡ SHORT · SELL",
   }));
+}
+
+// The same buy and sell signals as on the chart, for the Quantum view.
+function feedQuantumSignals(setups) {
+  if (!quantum) return;
+  const list = [
+    ...lastFlashes.map((f) => ({
+      side: f.side,
+      label: f.side === "buy" ? "⚡ LONG" : "⚡ SHORT",
+      price: f.price,
+      time: f.time,
+    })),
+    ...setups
+      .filter((st) => st.signal)
+      .map((st) => ({
+        side: "buy",
+        label: "BUY",
+        price: st.signal.price,
+        time: st.signal.time,
+      })),
+  ].sort((a, b) => a.time - b.time);
+  quantum.setSignals(list, fmtPrice);
+  $("quantum").dataset.signals = String(list.length);
 }
 
 let flashTimer;
@@ -677,7 +785,7 @@ function announceFlash(f) {
   const key = `${p.pool}:q:${f.time}:${f.side}`;
   if (state.announced.has(key)) return;
   state.announced.add(key);
-  const label = f.side === "buy" ? "⚡ Q-BUY" : "⚡ Q-SELL";
+  const label = f.side === "buy" ? "⚡ LONG" : "⚡ SHORT";
   quantum?.flash(f.side, label);
   document.body.classList.remove("flash-buy", "flash-sell");
   void document.body.offsetWidth; // restart the animation
@@ -688,7 +796,9 @@ function announceFlash(f) {
     3000,
   );
   notify(
-    `⚡ Quantum ${f.side === "buy" ? "BUY" : "SELL"} flash on ${p.token.symbol}`,
+    f.side === "buy"
+      ? `🟢 ⚡ LONG flash on ${p.token.symbol}`
+      : `🔴 ⚡ SHORT flash on ${p.token.symbol}: sell signal`,
     f.side === "buy" ? "signal" : "sell",
   );
 }
@@ -722,7 +832,11 @@ function runStrategy() {
   $("strat").hidden = !on;
   clearStratLines();
   lastPlan = null;
-  if (!on || !p) return;
+  const sopho = runSophonics();
+  if (!on || !p) {
+    showCall("scout", sopho);
+    return;
+  }
   const rows = lastRows;
   const L = lastLaunch?.pool === p.pool ? lastLaunch : null;
   const r = strategy.hummingbird({
@@ -734,7 +848,9 @@ function runStrategy() {
     score: L ? L.score : null,
     reviewScore: state.launch.reviewScore,
     reviewed: state.reviewed.includes(p.token.address),
+    sopho,
   });
+  showCall(r.phase, sopho);
   $("strat-phase").textContent = r.title;
   $("strat-phase").className = `strat-phase ${r.phase}`;
   $("strat-note").textContent = r.note;
@@ -760,7 +876,12 @@ function runStrategy() {
     ["TP3", P.tp3],
   ]
     .map(([k, v]) => `<div><small>${k}</small><b>${fmtPrice(v)}</b></div>`)
-    .join("");
+    .join("")
+    .concat(
+      `<div class="entry-time"><small>Entry time</small><b>${
+        P.entryTime ? clock(P.entryTime * 1000) : "waiting"
+      }</b></div>`,
+    );
   if (candles) {
     const pl = (price, color, title) =>
       candles.createPriceLine({
@@ -828,6 +949,194 @@ function bindStrategy() {
     state.birdOn = !state.birdOn;
     store.set("pwe.bird", state.birdOn);
     showBird();
+  });
+}
+
+// ---------- PWE Call: one overall call from every signal ----------
+let lastCall = null;
+function showCall(phase, sopho) {
+  const p = state.selected;
+  const box = $("pwe-call");
+  const rows = lastRows;
+  box.hidden = !p || rows.length < 5;
+  if (box.hidden) return;
+  const c = p.change || {};
+  const r = strategy.overallCall({
+    phase,
+    flashes: lastFlashes,
+    rows,
+    ha: ct.heikinAshi(rows.slice(-4)).slice(-2),
+    momentum: Number(c.m5 ?? c.h1 ?? 0),
+    sophoScore: sopho ? sopho.score : null,
+    volumeRising: !!lastSopho?.volume?.rising,
+  });
+  const text = {
+    long: "🟢 LONG",
+    sell: "🔴 SELL",
+    wait: "⏳ WAIT",
+    review: "⏸ REVIEW",
+  }[r.call];
+  box.className = `pwe-call ${r.call}`;
+  $("pwe-call-v").textContent =
+    `${text} ${r.points >= 0 ? "+" : ""}${r.points}`;
+  $("pwe-call-why").innerHTML = r.reasons.length
+    ? r.reasons
+        .slice(0, 4)
+        .map(
+          (x) =>
+            `<li class="${x.n > 0 ? "plus" : "minus"}">${x.n > 0 ? "+" : ""}${x.n} ${esc(x.why)}</li>`,
+        )
+        .join("")
+    : `<li>No strong signals yet</li>`;
+  // Announce a change to LONG or SELL once per candle.
+  const key = `${p.pool}:${r.call}`;
+  if (lastCall && lastCall !== key && (r.call === "long" || r.call === "sell"))
+    notify(
+      `${text} call on ${p.token.symbol}: ${r.reasons
+        .slice(0, 2)
+        .map((x) => x.why)
+        .join(", ")}`,
+      r.call === "long" ? "signal" : "sell",
+    );
+  lastCall = key;
+}
+
+// ---------- JEV Sophonics: geometry of price, time and volume ----------
+let sophoLines = [];
+let sophoSeries = null;
+let lastSopho = null;
+
+function clearSophonics() {
+  if (candles) for (const l of sophoLines) candles.removePriceLine(l);
+  sophoLines = [];
+  sophoSeries?.setData([]);
+}
+
+// Analyse the candles, draw the overlay and fill the panel. Returns
+// { score, hits, require } for the strategy, or null when off.
+function runSophonics() {
+  clearSophonics();
+  const p = state.selected;
+  $("sopho").hidden = !state.sophoOn;
+  lastSopho = null;
+  if (!state.sophoOn || !p || lastRows.length < 10) {
+    $("sopho-score").textContent = "";
+    $("sopho-bar").style.width = "0";
+    $("sopho-hits").textContent = state.sophoOn
+      ? "Waiting for enough candles."
+      : "";
+    $("sopho-list").innerHTML = "";
+    return null;
+  }
+  const rows = lastRows;
+  const a = sophonics.analyze(rows);
+  lastSopho = a;
+  // Score at the pullback entry when there is one, else at the last price.
+  const sig = lastSetups[lastSetups.length - 1]?.signal;
+  const at = sig?.price ?? rows[rows.length - 1].close;
+  const c = a.confluence(at);
+  $("sopho-score").textContent = `${c.score}/100`;
+  $("sopho-score").classList.toggle("hot", c.score >= strategy.SOPHO_MIN);
+  $("sopho-bar").style.width = `${c.score}%`;
+  $("sopho-hits").textContent = c.hits.length
+    ? `Confluence at ${fmtPrice(at)}: ${c.hits.join(", ")}`
+    : `No geometric levels cluster near ${fmtPrice(at)} yet.`;
+  const pat = a.patterns[0];
+  const v = a.volume;
+  const fmtVol = (x) =>
+    x >= 1000 ? `${(x / 1000).toFixed(1)}K` : x.toFixed(0);
+  const rowsHtml = [
+    [
+      "Pattern",
+      pat
+        ? `${pat.bullish ? "Bullish" : "Bearish"} ${pat.name} ${pat.complete ? "complete" : "forming"}`
+        : "none",
+    ],
+    pat && ["PRZ", fmtPrice(pat.prz)],
+    pat && [
+      "Ratios",
+      `AB ${pat.ratios.ab.toFixed(3)} · BC ${pat.ratios.bc.toFixed(3)}${pat.ratios.ad ? ` · AD ${pat.ratios.ad.toFixed(3)}` : ""}`,
+    ],
+    a.abcd && [
+      "AB=CD",
+      `${fmtPrice(a.abcd.target)}${a.abcd.inBars ? ` in ~${a.abcd.inBars} bars` : ""}`,
+    ],
+    a.fib && [
+      "Fib 161.8%",
+      fmtPrice(a.fib.ext.find((f) => f.r === 1.618).price),
+    ],
+    a.timeZones && [
+      "Time zone",
+      a.timeZones.onZone
+        ? "on a Fibonacci bar now"
+        : a.timeZones.next
+          ? `next in ${a.timeZones.inBars} bars`
+          : "past 55 bars",
+    ],
+    a.gann && ["Gann 1x1", a.gann.above ? "price above" : "price below"],
+    a.profile && ["Volume POC", fmtPrice(a.profile.poc)],
+    a.profile && [
+      "Value area",
+      `${fmtPrice(a.profile.vaLow)} to ${fmtPrice(a.profile.vaHigh)}`,
+    ],
+    v && [
+      "Next candle vol",
+      `~${fmtVol(v.expected)} (${fmtVol(v.low)} to ${fmtVol(v.high)})${v.rising ? " ↑ rising" : v.falling ? " ↓ falling" : ""}`,
+    ],
+  ]
+    .filter(Boolean)
+    .map(([k, val]) => `<dt>${esc(k)}</dt><dd>${esc(val)}</dd>`)
+    .join("");
+  $("sopho-list").innerHTML = rowsHtml;
+  // Overlay.
+  if (candles) {
+    const pl = (price, color, title, lineStyle = 2) =>
+      Number.isFinite(price) &&
+      price > 0 &&
+      sophoLines.push(
+        candles.createPriceLine({
+          price,
+          color,
+          lineWidth: 1,
+          lineStyle,
+          axisLabelVisible: true,
+          title,
+        }),
+      );
+    if (pat)
+      pl(pat.prz, "#a78bfa", `📐 ${pat.name} ${pat.complete ? "D" : "PRZ"}`, 0);
+    if (a.abcd) pl(a.abcd.target, "#818cf8", "📐 AB=CD");
+    if (a.profile) pl(a.profile.poc, "#94a3b8", "📐 POC", 1);
+    if (a.fib)
+      pl(a.fib.ext.find((f) => f.r === 1.618).price, "#c4b5fd", "📐 161.8%", 3);
+    // The XABCD legs, or the last swings, as a polyline (not on Renko,
+    // whose bricks have their own times).
+    if (sophoSeries && !shownRenko) {
+      const pts = pat ? pat.points : a.pivots.slice(-5);
+      sophoSeries.setData(pts.map((q) => ({ time: q.time, value: q.price })));
+    }
+  }
+  return { score: c.score, hits: c.hits, require: state.sophoRequire };
+}
+
+function bindSophonics() {
+  const show = () => {
+    $("sopho-toggle").setAttribute("aria-pressed", String(state.sophoOn));
+    $("sopho-toggle").classList.toggle("off", !state.sophoOn);
+  };
+  show();
+  $("sopho-toggle").addEventListener("click", () => {
+    state.sophoOn = !state.sophoOn;
+    store.set("pwe.sopho", state.sophoOn);
+    show();
+    if (state.sophoOn) toast("📐 JEV Sophonics on", "soft");
+    runStrategy();
+  });
+  $("sopho-require").checked = state.sophoRequire;
+  $("sopho-require").addEventListener("change", () => {
+    state.sophoRequire = $("sopho-require").checked;
+    store.set("pwe.sophoRequire", state.sophoRequire);
+    runStrategy();
   });
 }
 
@@ -1037,9 +1346,10 @@ function runSignals(rows) {
   lastSignal = null;
   lastSetup = null;
   $("sig-buy").hidden = true;
-  const flashMarkers = quantumFlashMarkers(rows);
+  const flashMarkers = [...quantumFlashMarkers(rows), ...tradeMarkers(rows)];
   if (!state.sig.on || !rows.length) {
     candles.setMarkers(mapMarkers(flashMarkers));
+    feedQuantumSignals([]);
     $("sig-status").textContent = state.sig.on ? "" : "Signals off";
     lastSetups = [];
     runStrategy();
@@ -1081,6 +1391,7 @@ function runSignals(rows) {
       });
   }
   candles.setMarkers(mapMarkers([...markers, ...flashMarkers]));
+  feedQuantumSignals(setups);
   const last = setups[setups.length - 1];
   lastSetup = last || null;
   feedQuantum();
@@ -1901,7 +2212,7 @@ async function loadPaperPortfolio() {
     if (value) total += value;
     if (h.amount === 0n) continue;
     rows.push(
-      `<li data-token="${esc(h.address)}" tabindex="0"><b>${esc(h.symbol)}</b><span>${fmtAmount(amt)}</span><span>${fmtUsd(value)} <small class="${pctClass(unreal)}">${
+      `<li data-token="${esc(h.address)}" tabindex="0"><b>${esc(h.symbol)}${h.openedAt ? ` <small class="muted" title="Entry time">in ${clock(h.openedAt)}</small>` : ""}</b><span>${fmtAmount(amt)}</span><span>${fmtUsd(value)} <small class="${pctClass(unreal)}">${
         unreal === null
           ? ""
           : (unreal >= 0 ? "+" : "") + fmtUsd(unreal).replace("$-", "-$")
@@ -1915,7 +2226,7 @@ async function loadPaperPortfolio() {
       rows.push(
         `<li class="small hist"><span class="${t.side === "buy" ? "up" : "down"}">${t.side === "buy" ? "Buy" : "Sell"} ${esc(t.symbol)}</span><span>${fmtUsd(
           t.side === "buy" ? t.usdIn : t.usdOut,
-        )}</span><span class="muted">${fmtAge(t.time)} ago</span></li>`,
+        )}</span><span class="muted" title="${esc(fmtAge(t.time))} ago">${clock(t.time)}</span></li>`,
       );
   }
   $("holdings").innerHTML = rows.join("");
@@ -2414,6 +2725,8 @@ async function start() {
   bindLaunch();
   bindStops();
   bindStrategy();
+  bindSophonics();
+  initSplits();
   quantum = new QuantumView($("quantum"));
   quantum.start();
   const setView = (v) => {
