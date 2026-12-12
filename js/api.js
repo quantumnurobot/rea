@@ -1,6 +1,6 @@
 // Market data from the public GeckoTerminal API (no key; the free tier allows a few calls a minute, so calls are spaced out).
 
-import { API, CHAIN, QUOTE_TOKENS } from "./config.js";
+import { API, CHAIN, QUOTE_TOKENS, normAddr } from "./config.js";
 import { num } from "./format.js";
 
 const INCLUDE = "include=base_token,quote_token,dex";
@@ -57,7 +57,7 @@ export function normalizePool(pool, included = []) {
     const id = ref?.data?.id;
     const inc = id ? byId.get(id)?.attributes : null;
     return {
-      address: (inc?.address || idAddress(id) || "").toLowerCase(),
+      address: normAddr(inc?.address || idAddress(id) || ""),
       symbol: inc?.symbol || "?",
       name: inc?.name || "",
       image:
@@ -74,7 +74,7 @@ export function normalizePool(pool, included = []) {
   const tx = a.transactions || {};
   const vol = a.volume_usd || {};
   return {
-    pool: (a.address || idAddress(pool.id)).toLowerCase(),
+    pool: normAddr(a.address || idAddress(pool.id)),
     name: a.name || `${token.symbol} / ${pair.symbol}`,
     dex: rel.dex?.data?.id || "",
     flipped,
@@ -217,14 +217,24 @@ export async function tokenInfo(tokenAddress) {
   }
 }
 
+// Token decimals from GeckoTerminal (used for Solana mints).
+const decCache = new Map();
+export async function tokenDecimals(tokenAddress) {
+  if (decCache.has(tokenAddress)) return decCache.get(tokenAddress);
+  const json = await gecko(`/networks/${net()}/tokens/${tokenAddress}`);
+  const d = Number(json?.data?.attributes?.decimals);
+  if (!Number.isInteger(d)) throw new Error("Token decimals unknown");
+  decCache.set(tokenAddress, d);
+  return d;
+}
+
 export async function trades(poolAddress, tokenAddress) {
   const json = await gecko(`/networks/${net()}/pools/${poolAddress}/trades`);
   const list = Array.isArray(json?.data) ? json.data : [];
   return list.map((t) => {
     const a = t.attributes || {};
     // Gecko labels "buy"/"sell" from the base token's side; flip for quote coins.
-    const buyingToken =
-      (a.to_token_address || "").toLowerCase() === tokenAddress;
+    const buyingToken = normAddr(a.to_token_address || "") === tokenAddress;
     const kind = a.to_token_address ? (buyingToken ? "buy" : "sell") : a.kind;
     return {
       time: a.block_timestamp,
@@ -247,6 +257,6 @@ export async function tokenPrices(addresses) {
   );
   const raw = json?.data?.attributes?.token_prices || {};
   const out = {};
-  for (const [k, v] of Object.entries(raw)) out[k.toLowerCase()] = num(v);
+  for (const [k, v] of Object.entries(raw)) out[normAddr(k)] = num(v);
   return out;
 }

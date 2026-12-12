@@ -6,7 +6,7 @@
     <title>PWE Terminal</title>
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' https://api.geckoterminal.com https://api.dexscreener.com https://aggregator-api.kyberswap.com https://mainnet.base.org"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' https://api.geckoterminal.com https://api.dexscreener.com https://aggregator-api.kyberswap.com https://api.jup.ag https://mainnet.base.org"
     />
     <link rel="icon" href="assets/favicon-bird.png" type="image/png" />
     <link rel="stylesheet" href="css/terminal.css" />
@@ -23,8 +23,12 @@
             height="34"
         /></span>
         <span class="brand-name">PWE <b>Terminal</b></span>
-        <span class="chain-pill" id="chain-pill">Base</span>
+        <span class="chain-pill" id="chain-pill" hidden>Base</span>
       </a>
+      <div id="chain" class="chain-switch" role="group" aria-label="Chain">
+        <button type="button" data-chain="base">Base</button
+        ><button type="button" data-chain="solana">Solana</button>
+      </div>
       <form id="search-form" class="search" role="search">
         <input
           id="search"
@@ -315,9 +319,23 @@
             Select a token
           </button>
           <p id="trade-status" class="small" role="status"></p>
+          <details id="jup-box" class="small jup-box" hidden>
+            <summary>Solana swaps: Jupiter API key (optional)</summary>
+            <p class="muted">
+              Real Solana swaps go through Jupiter and work without a key at a
+              low rate. For more, paste a free key from portal.jup.ag. It is
+              kept only in this browser and sent only to api.jup.ag.
+            </p>
+            <input
+              id="jup-key"
+              type="password"
+              autocomplete="off"
+              placeholder="Jupiter API key"
+            />
+          </details>
           <p id="practice-note" class="practice-note small" hidden>
-            Practice mode: paper funds traded at live quotes. Nothing is signed
-            or sent to Base, and network fees are not charged.
+            Practice mode: paper funds traded at live prices. Nothing is signed
+            or sent to any chain, and network fees are not charged.
           </p>
         </section>
 

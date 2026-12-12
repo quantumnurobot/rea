@@ -1,7 +1,7 @@
 // Swaps through the KyberSwap aggregator API, which routes across Base DEXes
 // (Uniswap, Aerodrome and others). The wallet signs every transaction.
 
-import { API, CHAIN, NATIVE, TRADING } from "./config.js";
+import { API, BASE, NATIVE, TRADING } from "./config.js";
 import { encodeApprove, isAddress, toHexQuantity } from "./abi.js";
 import {
   sendTransaction,
@@ -30,7 +30,7 @@ export async function quote({ tokenIn, tokenOut, amountIn }) {
     ...feeParams(),
   });
   const res = await fetch(
-    `${API.kyber}/${CHAIN.kyberChain}/api/v1/routes?${params}`,
+    `${API.kyber}/${BASE.kyberChain}/api/v1/routes?${params}`,
     { headers },
   );
   const json = await res.json().catch(() => ({}));
@@ -62,7 +62,7 @@ export async function quote({ tokenIn, tokenOut, amountIn }) {
 
 export async function buildSwap(q, slippageBps) {
   const res = await fetch(
-    `${API.kyber}/${CHAIN.kyberChain}/api/v1/route/build`,
+    `${API.kyber}/${BASE.kyberChain}/api/v1/route/build`,
     {
       method: "POST",
       headers: { ...headers, "Content-Type": "application/json" },

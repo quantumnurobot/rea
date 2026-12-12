@@ -1103,3 +1103,37 @@ body.flash-sell::after {
     opacity: 0.6;
   }
 }
+
+/* Base / Solana switch */
+.chain-switch {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-left: -8px;
+}
+.chain-switch button {
+  background: transparent;
+  border: 0;
+  color: var(--muted);
+  padding: 4px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.chain-switch button.active[data-chain="base"] {
+  background: #0052ff;
+  color: #fff;
+}
+.chain-switch button.active[data-chain="solana"] {
+  background: linear-gradient(90deg, #9945ff, #14f195);
+  color: #0b0b0b;
+  font-weight: 700;
+}
+.jup-box summary {
+  cursor: pointer;
+  color: var(--teal);
+}
+.jup-box input {
+  width: 100%;
+  margin-top: 4px;
+}
