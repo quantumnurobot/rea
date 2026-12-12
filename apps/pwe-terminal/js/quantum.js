@@ -97,6 +97,15 @@ export class QuantumView {
     if (this.reduced) this.draw(0);
   }
 
+  // A bright burst for a Quantum flash signal ("buy" teal, "sell" red).
+  flash(side, label = "") {
+    this.flashT = 1;
+    this.flashColor = side === "sell" ? "#f2545b" : "#2dd4bf";
+    this.flashLabel = label;
+    this.shock = 1;
+    if (this.reduced) this.draw(0);
+  }
+
   spawn(t) {
     const angle = Math.random() * Math.PI * 2;
     const size = Math.min(9, 2 + Math.log10(Math.max(1, t.usd || 1)) * 1.6);
@@ -229,8 +238,23 @@ export class QuantumView {
       ctx.stroke();
       ctx.shadowBlur = 0;
     }
+    if (this.flashT > 0) {
+      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 1.2);
+      g.addColorStop(0, this.flashColor);
+      g.addColorStop(1, "transparent");
+      ctx.globalAlpha = this.flashT * 0.45;
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, this.w, this.h);
+      ctx.globalAlpha = Math.min(1, this.flashT * 1.5);
+      ctx.fillStyle = this.flashColor;
+      ctx.font = "700 15px Inter, system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(this.flashLabel, cx, cy - R * 0.45);
+      ctx.globalAlpha = 1;
+      this.flashT = Math.max(0, this.flashT - 0.006 * (dt || 16));
+    }
     if (this.shock > 0) {
-      ctx.strokeStyle = TEAL;
+      ctx.strokeStyle = this.flashT > 0 ? this.flashColor : TEAL;
       ctx.globalAlpha = this.shock;
       ctx.lineWidth = 2;
       ctx.beginPath();

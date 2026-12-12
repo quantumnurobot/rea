@@ -8,13 +8,20 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' https://api.geckoterminal.com https://api.dexscreener.com https://aggregator-api.kyberswap.com https://mainnet.base.org"
     />
-    <link rel="icon" href="assets/mark.svg" type="image/svg+xml" />
+    <link rel="icon" href="assets/favicon-bird.png" type="image/png" />
     <link rel="stylesheet" href="css/terminal.css" />
   </head>
   <body>
     <header class="topbar">
       <a class="brand" href="./" aria-label="PWE Terminal home">
-        <img src="assets/mark.svg" alt="" width="28" height="28" />
+        <span class="bird-wrap" aria-hidden="true"
+          ><img
+            class="bird"
+            src="assets/hummingbird.png"
+            alt=""
+            width="44"
+            height="34"
+        /></span>
         <span class="brand-name">PWE <b>Terminal</b></span>
         <span class="chain-pill" id="chain-pill">Base</span>
       </a>
@@ -135,9 +142,20 @@
             ><button data-tf="1d">1d</button>
           </div>
           <div id="view" class="tf" title="Chart view">
-            <button data-view="candles">Candles</button
+            <button data-view="candles">Chart</button
             ><button data-view="split" class="active">Split</button
             ><button data-view="quantum">Quantum</button>
+          </div>
+          <div id="ctype" class="tf" title="Chart type">
+            <button data-ctype="candles" class="active">Candles</button
+            ><button data-ctype="ha" title="Smoothed candles that show trend">
+              Heikin Ashi</button
+            ><button
+              data-ctype="renko"
+              title="Bricks that ignore time and noise"
+            >
+              Renko
+            </button>
           </div>
           <span id="chart-status" class="muted small"></span>
         </div>
@@ -199,6 +217,17 @@
                   step="0.001"
               /></label>
               <label class="check wide"
+                ><input id="sig-flash" type="checkbox" /> ⚡ Quantum flashes
+                (Renko reversal + Heikin Ashi)</label
+              >
+              <label
+                >Renko brick (% of price, 0 = 3%)<input
+                  id="sig-brick"
+                  type="number"
+                  min="0"
+                  step="0.5"
+              /></label>
+              <label class="check wide"
                 ><input id="sig-auto" type="checkbox" /> Auto practice buy on
                 new signals (paper only)</label
               >
@@ -249,6 +278,32 @@
             />
           </label>
           <div id="presets" class="presets"></div>
+          <div class="stop-row small" title="Practice positions only">
+            <label class="check"
+              ><input id="stop-on" type="checkbox" /> 🛑 Stop-loss on practice
+              buys</label
+            >
+            <label
+              >Stop
+              <input
+                id="stop-pct"
+                type="number"
+                min="1"
+                max="90"
+                step="1"
+              />%</label
+            >
+            <label
+              >Trail
+              <input
+                id="trail-pct"
+                type="number"
+                min="0"
+                max="90"
+                step="1"
+              />%</label
+            >
+          </div>
           <div id="balance-line" class="muted small"></div>
           <dl id="quote" class="quote"></dl>
           <button

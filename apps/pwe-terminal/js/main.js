@@ -13,6 +13,7 @@ import * as signals from "./signals.js";
 import { QuantumView } from "./quantum.js";
 import * as launch from "./launch.js";
 import * as sim from "./sim.js";
+import * as ct from "./charttypes.js";
 import { sounds, isMuted, setMuted } from "./sound.js";
 import {
   formatUnits,
@@ -67,6 +68,8 @@ const state = {
     on: true,
     auto: false,
     size: "0.01",
+    flash: true,
+    brickPct: 0,
     ...store.get("pwe.signals", {}),
   },
   sigSeen: new Set(), // signals already acted on
@@ -75,6 +78,14 @@ const state = {
   launchLines: store.get("pwe.launchLines", true),
   reviewed: store.get("pwe.reviewed", []), // token addresses reviewed together
   gate: null, // { token, total, needsReview } for the selected coin
+  ctype: store.get("pwe.ctype", "candles"), // candles | ha | renko
+  stopCfg: {
+    on: true,
+    stopPct: 15,
+    trailPct: 10,
+    ...store.get("pwe.stopcfg", {}),
+  },
+  stops: store.get("pwe.stops", {}), // "book|token" -> practice stop
   paper: store.get("pwe.practice", false), // practice wallet on
   source: store.get("pwe.source", "gecko"), // "gecko" | "dexscreener"
   feedPools: [],
@@ -461,8 +472,22 @@ async function loadChart({ quiet = false } = {}) {
         )
       : await data().ohlcv(p.pool, state.tf, p.side);
     if (state.selected?.pool !== p.pool) return;
+    // Renko reads best from every trade price: older history comes from the
+    // candles, the recent part from the live trades (1-second steps).
+    const renkoSrc = state.ctype === "renko" ? renkoSource(rows) : rows;
+    const brick =
+      state.ctype === "renko"
+        ? ct.brickSize(renkoSrc, Number(state.sig.brickPct) || 3)
+        : 0;
+    const shown =
+      state.ctype === "ha"
+        ? ct.heikinAshi(rows)
+        : state.ctype === "renko"
+          ? ct.renko(renkoSrc, brick)
+          : rows;
+    shownRenko = state.ctype === "renko" ? shown : null;
     candles.setData(
-      rows.map(({ time, open, high, low, close }) => ({
+      shown.map(({ time, open, high, low, close }) => ({
         time,
         open,
         high,
@@ -471,7 +496,7 @@ async function loadChart({ quiet = false } = {}) {
       })),
     );
     volumes.setData(
-      rows.map((r) => ({
+      (state.ctype === "renko" ? [] : shown).map((r) => ({
         time: r.time,
         value: r.volume,
         color: r.close >= r.open ? "#2dd4bf55" : "#f2545b55",
@@ -480,11 +505,12 @@ async function loadChart({ quiet = false } = {}) {
     chart.timeScale().applyOptions({ secondsVisible: isTradeTf() });
     if (!quiet) chart.timeScale().fitContent();
     $("chart-status").textContent = rows.length
-      ? `${state.tf} candles · USD${isTradeTf() ? ` · built from ${state.tradeBuf.size} live trades, fills in as trades arrive` : ""}`
+      ? `${state.tf} ${state.ctype === "ha" ? "Heikin Ashi" : state.ctype === "renko" ? `Renko · brick ${fmtPrice(brick)}` : "candles"} · USD${isTradeTf() ? ` · built from ${state.tradeBuf.size} live trades, fills in as trades arrive` : ""}`
       : isTradeTf()
         ? `Collecting live trades for ${state.tf} candles. GeckoTerminal has no candles under 1m, so these build up as trades arrive.`
         : "No candles yet for this pair";
     runSignals(rows);
+    drawStopLine();
   } catch (err) {
     $("chart-status").textContent = err.message;
   }
@@ -544,6 +570,231 @@ function feedQuantum() {
   });
 }
 
+// ---------- chart types and Quantum flashes ----------
+function renkoSource(rows) {
+  if (state.tradeBuf.size < 20) return rows;
+  const ticks = signals.candlesFromTrades([...state.tradeBuf.values()], 1);
+  if (!ticks.length) return rows;
+  const first = ticks[0].time;
+  return [...rows.filter((r) => r.time < first), ...ticks];
+}
+let shownRenko = null; // bricks on screen when the chart type is Renko
+
+// Renko bricks have their own times: move each marker to the brick its candle made.
+function mapMarkers(list) {
+  let out = list;
+  if (shownRenko) {
+    out = [];
+    for (const m of list) {
+      let t = null;
+      for (const b of shownRenko) if (b.src <= m.time) t = b.time;
+      if (t !== null) out.push({ ...m, time: t });
+    }
+  }
+  return out.sort((a, b) => a.time - b.time);
+}
+
+function quantumFlashMarkers(rows) {
+  if (!state.sig.flash || rows.length < 5) return [];
+  const flashes = ct.quantumFlashes(rows, Number(state.sig.brickPct) || 0);
+  const last = flashes[flashes.length - 1];
+  if (last && rows.slice(-2).some((r) => r.time === last.time))
+    announceFlash(last);
+  return flashes.map((f) => ({
+    time: f.time,
+    position: f.side === "buy" ? "belowBar" : "aboveBar",
+    color: f.side === "buy" ? "#2dd4bf" : "#f2545b",
+    shape: "circle",
+    text: "⚡",
+  }));
+}
+
+let flashTimer;
+function announceFlash(f) {
+  const p = state.selected;
+  if (!p) return;
+  const key = `${p.pool}:q:${f.time}:${f.side}`;
+  if (state.announced.has(key)) return;
+  state.announced.add(key);
+  const label = f.side === "buy" ? "⚡ Q-BUY" : "⚡ Q-SELL";
+  quantum?.flash(f.side, label);
+  document.body.classList.remove("flash-buy", "flash-sell");
+  void document.body.offsetWidth; // restart the animation
+  document.body.classList.add(f.side === "buy" ? "flash-buy" : "flash-sell");
+  clearTimeout(flashTimer);
+  flashTimer = setTimeout(
+    () => document.body.classList.remove("flash-buy", "flash-sell"),
+    3000,
+  );
+  notify(
+    `⚡ Quantum ${f.side === "buy" ? "BUY" : "SELL"} flash on ${p.token.symbol}`,
+    f.side === "buy" ? "signal" : "sell",
+  );
+}
+
+// ---------- practice stop-loss with trailing stop ----------
+let stopLine = null;
+const stopId = (book, token) => `${book}|${token}`;
+const saveStops = () => store.set("pwe.stops", state.stops);
+
+// Hard stop below the entry; once price is up by the trail %, the stop
+// follows the highest price at the trail % below it.
+function stopLevels(s) {
+  const { stopPct, trailPct } = state.stopCfg;
+  const hard = s.entry * (1 - stopPct / 100);
+  const trailOn = trailPct > 0 && s.peak >= s.entry * (1 + trailPct / 100);
+  const trail = trailOn ? s.peak * (1 - trailPct / 100) : 0;
+  return { level: Math.max(hard, trail), trailing: trail > hard };
+}
+
+function addStop(p) {
+  if (!state.stopCfg.on) return;
+  const book = paper.bookKey();
+  const h = paper.holdings().find((x) => x.address === p.token.address);
+  if (!h || h.amount === 0n) return;
+  const qty = Number(h.amount) / 10 ** h.decimals;
+  const entry = qty > 0 && h.costUsd > 0 ? h.costUsd / qty : p.priceUsd;
+  if (!(entry > 0)) return;
+  const id = stopId(book, p.token.address);
+  state.stops[id] = {
+    book,
+    start: paper.startAmount(),
+    token: p.token.address,
+    pool: p.pool,
+    symbol: p.token.symbol,
+    sim: !!p.sim,
+    entry,
+    peak: Math.max(state.stops[id]?.peak || 0, entry),
+  };
+  saveStops();
+  drawStopLine();
+}
+
+function dropStopIfFlat(token) {
+  if (paper.tokenBalance(token) === 0n) {
+    delete state.stops[stopId(paper.bookKey(), token)];
+    saveStops();
+  }
+  drawStopLine();
+}
+
+function drawStopLine() {
+  if (!candles) return;
+  if (stopLine) candles.removePriceLine(stopLine);
+  stopLine = null;
+  const p = state.selected;
+  if (!p || !state.paper) return;
+  const s = state.stops[stopId(paper.bookKey(), p.token.address)];
+  if (!s) return;
+  const { level, trailing } = stopLevels(s);
+  stopLine = candles.createPriceLine({
+    price: level,
+    color: trailing ? "#f5c04a" : "#f2545b",
+    lineWidth: 2,
+    lineStyle: 2,
+    axisLabelVisible: true,
+    title: trailing
+      ? `🎯 Trail stop ${state.stopCfg.trailPct}%`
+      : `🛑 Stop −${state.stopCfg.stopPct}%`,
+  });
+}
+
+let checkingStops = false;
+async function checkStops({ simOnly = false } = {}) {
+  const list = Object.values(state.stops).filter((s) => !simOnly || s.sim);
+  if (!list.length || checkingStops) return;
+  checkingStops = true;
+  try {
+    const simT = list.filter((s) => s.sim).map((s) => s.token);
+    const liveT = list.filter((s) => !s.sim).map((s) => s.token);
+    const prices = {
+      ...(simT.length ? await sim.tokenPrices(simT) : {}),
+      ...(liveT.length ? await api.tokenPrices(liveT).catch(() => ({})) : {}),
+    };
+    for (const s of list) {
+      const px = prices[s.token];
+      if (!(px > 0)) continue;
+      if (px > s.peak) s.peak = px;
+      const { level, trailing } = stopLevels(s);
+      if (px <= level) await fireStop(s, trailing);
+    }
+    saveStops();
+    drawStopLine();
+  } finally {
+    checkingStops = false;
+  }
+}
+
+// Sells the whole practice position at the current quote.
+async function fireStop(s, trailing) {
+  paper.useBook(s.book, s.start);
+  try {
+    const amountIn = paper.tokenBalance(s.token);
+    if (amountIn > 0n) {
+      let q;
+      let decimals = 18;
+      if (s.sim) q = sim.quote({ side: "sell", pool: s.pool, amountIn });
+      else {
+        decimals = await tokenDecimals(s.token);
+        q = await quote({ tokenIn: s.token, tokenOut: NATIVE, amountIn });
+      }
+      const res = paper.applyTrade({
+        side: "sell",
+        token: s.token,
+        symbol: s.symbol,
+        decimals,
+        amountIn,
+        amountOut: q.amountOut,
+        usdIn: q.amountInUsd,
+        usdOut: q.amountOutUsd,
+      });
+      const pnl = res?.pnlUsd;
+      notify(
+        `${trailing ? "🎯 Trailing stop" : "🛑 Stop-loss"} sold ${s.symbol}${
+          Number.isFinite(pnl)
+            ? ` ${pnl >= 0 ? "+" : "−"}${fmtUsd(Math.abs(pnl))}`
+            : ""
+        }`,
+        pnl > 0 ? "profit" : "loss",
+      );
+    }
+    delete state.stops[stopId(s.book, s.token)];
+  } catch (err) {
+    toast(`Stop on ${s.symbol} could not sell yet: ${err.message}`, "error");
+  } finally {
+    syncBook();
+    refreshTokenBalance();
+    loadPortfolio();
+  }
+}
+
+function bindStops() {
+  const show = () => {
+    $("stop-on").checked = state.stopCfg.on;
+    $("stop-pct").value = state.stopCfg.stopPct;
+    $("trail-pct").value = state.stopCfg.trailPct;
+  };
+  show();
+  const save = () => {
+    store.set("pwe.stopcfg", state.stopCfg);
+    drawStopLine();
+  };
+  $("stop-on").addEventListener("change", () => {
+    state.stopCfg.on = $("stop-on").checked;
+    save();
+  });
+  for (const [id, key] of [
+    ["stop-pct", "stopPct"],
+    ["trail-pct", "trailPct"],
+  ])
+    $(id).addEventListener("change", () => {
+      const v = Number($(id).value);
+      if (!(v >= 0 && v < 100) || (key === "stopPct" && v < 1)) return show();
+      state.stopCfg[key] = v;
+      save();
+    });
+}
+
 function runSignals(rows) {
   lastRows = rows;
   if (!candles) return;
@@ -552,8 +803,9 @@ function runSignals(rows) {
   lastSignal = null;
   lastSetup = null;
   $("sig-buy").hidden = true;
+  const flashMarkers = quantumFlashMarkers(rows);
   if (!state.sig.on || !rows.length) {
-    candles.setMarkers([]);
+    candles.setMarkers(mapMarkers(flashMarkers));
     $("sig-status").textContent = state.sig.on ? "" : "Signals off";
     return;
   }
@@ -590,8 +842,7 @@ function runSignals(rows) {
         text: "BUY",
       });
   }
-  markers.sort((a, b) => a.time - b.time);
-  candles.setMarkers(markers);
+  candles.setMarkers(mapMarkers([...markers, ...flashMarkers]));
   const last = setups[setups.length - 1];
   lastSetup = last || null;
   feedQuantum();
@@ -702,12 +953,14 @@ function bindSignals() {
     "sig-rmin": "retraceMin",
     "sig-rmax": "retraceMax",
     "sig-size": "size",
+    "sig-brick": "brickPct",
   };
   const show = () => {
     for (const [id, key] of Object.entries(fields))
       $(id).value = state.sig[key];
     $("sig-on").checked = state.sig.on;
     $("sig-auto").checked = state.sig.auto;
+    $("sig-flash").checked = state.sig.flash;
   };
   const save = () => {
     store.set("pwe.signals", state.sig);
@@ -731,6 +984,11 @@ function bindSignals() {
     state.sig.on = $("sig-on").checked;
     save();
   });
+  $("sig-flash").addEventListener("change", () => {
+    state.sig.flash = $("sig-flash").checked;
+    save();
+  });
+  $("sig-brick").addEventListener("change", () => loadChart({ quiet: true }));
   $("sig-auto").addEventListener("change", () => {
     state.sig.auto = $("sig-auto").checked;
     if (state.sig.auto)
@@ -1275,6 +1533,8 @@ async function practiceTrade() {
       usdIn: q.amountInUsd,
       usdOut: q.amountOutUsd,
     });
+    if (state.side === "buy") addStop(p);
+    else dropStopIfFlat(p.token.address);
     if (state.side === "buy")
       notify(
         `🟢 Practice buy: ${p.token.symbol} for ${formatUnits(q.amountIn, 18, 6)} ${nativeSym()}`,
@@ -1734,6 +1994,7 @@ async function start() {
   bind();
   bindSignals();
   bindLaunch();
+  bindStops();
   quantum = new QuantumView($("quantum"));
   quantum.start();
   const setView = (v) => {
@@ -1744,6 +2005,20 @@ async function start() {
     store.set("pwe.view", v);
   };
   setView(store.get("pwe.view", "split"));
+  const setCtype = (v) => {
+    state.ctype = v;
+    store.set("pwe.ctype", v);
+    $("ctype")
+      .querySelectorAll("button")
+      .forEach((b) => b.classList.toggle("active", b.dataset.ctype === v));
+  };
+  setCtype(state.ctype);
+  $("ctype").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-ctype]");
+    if (!b) return;
+    setCtype(b.dataset.ctype);
+    loadChart();
+  });
   $("view").addEventListener("click", (e) => {
     const b = e.target.closest("[data-view]");
     if (b) setView(b.dataset.view);
@@ -1777,6 +2052,8 @@ async function start() {
     if (!isTradeTf()) loadTrades();
   });
   every(10_000, () => isSim() && runLaunch());
+  every(5_000, () => checkStops({ simOnly: true }));
+  every(REFRESH_MS.portfolio, () => checkStops());
   every(10_000, () => isSim() && state.paper && loadPortfolio());
   every(REFRESH_MS.portfolio, loadPortfolio);
 

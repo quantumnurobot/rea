@@ -667,6 +667,16 @@ async function main() {
       document.querySelector("#chart-status").textContent,
     ),
   );
+  // Chart types.
+  await page.click("#ctype [data-ctype='ha']");
+  await page.waitForFunction(() =>
+    /Heikin Ashi/.test(document.querySelector("#chart-status").textContent),
+  );
+  await page.click("#ctype [data-ctype='renko']");
+  await page.waitForFunction(() =>
+    /Renko · brick/.test(document.querySelector("#chart-status").textContent),
+  );
+  await page.click("#ctype [data-ctype='candles']");
   await page.click("#tf [data-tf='30m']");
   await page.waitForFunction(() =>
     document
@@ -708,6 +718,16 @@ async function main() {
     Object.keys(localStorage).filter((k) => k.startsWith("pwe.paper.sim.")),
   );
   assert.equal(simBook.length, 1, "simulator uses its own practice book");
+  assert.equal(
+    await page.evaluate(
+      () =>
+        Object.keys(JSON.parse(localStorage.getItem("pwe.stops"))).filter((k) =>
+          k.startsWith("pwe.paper.sim."),
+        ).length,
+    ),
+    1,
+    "practice buy gets a stop-loss",
+  );
   if (process.argv[2])
     await page.screenshot({
       path: process.argv[2].replace(/\.png$/, "-simulator.png"),
@@ -728,6 +748,16 @@ async function main() {
     { timeout: 5000 },
   );
   assert.equal(sent.length, 1, "simulator sends nothing to the wallet");
+  assert.equal(
+    await page.evaluate(
+      () =>
+        Object.keys(JSON.parse(localStorage.getItem("pwe.stops"))).filter((k) =>
+          k.startsWith("pwe.paper.sim."),
+        ).length,
+    ),
+    0,
+    "stop removed once the position is sold",
+  );
   console.log("sim preset", simPresets);
 
   assert.deepEqual(errors, [], "no console errors");
