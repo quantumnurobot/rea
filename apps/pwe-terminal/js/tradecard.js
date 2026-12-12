@@ -215,6 +215,25 @@ export function agentLines(agents, guard, pool, now = Date.now()) {
   return out;
 }
 
+// Rug gate verdict (pwe:rug) -> card lines: the verdict first, then every
+// failed check, unknown check and passed check.
+export function rugLines(rug, alarm) {
+  const out = [];
+  if (alarm) out.push({ level: "bad", text: `🚨 Rug-watch sold: ${alarm}` });
+  if (!rug) return out;
+  const secs = Number.isFinite(rug.ms) ? ` in ${(rug.ms / 1000).toFixed(1)} s` : "";
+  out.push({
+    level: rug.pass ? "ok" : "bad",
+    text: `${rug.pass ? "✅ Rug gate passed" : "⛔ Rug gate blocked"}${secs}${
+      rug.sources?.length ? ` (${rug.sources.join(", ")})` : ""
+    }`,
+  });
+  for (const f of rug.fails || []) out.push({ level: "bad", text: `⛔ ${f}` });
+  for (const u of rug.unknown || []) out.push({ level: "warn", text: `❔ ${u}` });
+  for (const o of rug.ok || []) out.push({ level: "ok", text: `✅ ${o}` });
+  return out;
+}
+
 // ---- data ------------------------------------------------------------------
 
 const safetyCache = new Map();
@@ -280,6 +299,7 @@ const S = {
   held: null,
   bought: null,
   agents: null,
+  rugAlarm: null,
   guard: null,
 };
 
@@ -381,13 +401,16 @@ function render() {
         ),
       }
     : null;
+  const rugHtml = rugLines(rugByPool.get(p.pool) || null, S.rugAlarm)
+    .map((l) => `<li class="${l.level}">${esc(l.text)}</li>`)
+    .join("");
   const flags = sf
     ? [
         ...safetyFlags(sf.jup || sf.gecko ? merged : null, p),
         ...raydiumFlags(sf.raydium),
       ]
     : null;
-  el("tc-safety").innerHTML = !flags
+  el("tc-safety").innerHTML = rugHtml + (!flags
     ? `<li class="muted">Loading holders and authorities…</li>`
     : flags
         .map(
@@ -395,7 +418,7 @@ function render() {
             `<li class="${f.level}">${f.level === "ok" ? "✅" : f.level === "warn" ? "⚠️" : "⛔"} ${esc(f.text)}</li>`,
         )
         .join("") +
-      `<li class="muted small">Snipers and bundlers: not available in the browser. Ask Claude to run a StalkChain check on ${sym}.</li>`;
+      `<li class="muted small">Snipers and bundlers: not available in the browser. Ask Claude to run a StalkChain check on ${sym}.</li>`);
 
   // AI Agents (Base snipe mode).
   const abox = el("tc-agents");
@@ -450,6 +473,7 @@ function onSelect(e) {
     S.result = null;
     S.safety = null;
     S.bought = null;
+    S.rugAlarm = null;
   }
   S.chain =
     p?.chain ||
@@ -489,6 +513,19 @@ function onAgents(e) {
   render();
 }
 
+const rugByPool = new Map();
+function onRug(e) {
+  const d = e.detail || {};
+  if (d.alarm) {
+    if (String(d.token || "").toLowerCase() === String(S.pool?.token?.address || "").toLowerCase())
+      S.rugAlarm = d.alarm;
+  } else if (d.pool) {
+    rugByPool.set(d.pool.pool, d);
+    if (rugByPool.size > 200) rugByPool.delete(rugByPool.keys().next().value);
+  }
+  render();
+}
+
 function onBuy(e) {
   if (e.detail?.pool?.pool === S.pool?.pool)
     ((S.bought = Date.now()), render());
@@ -500,5 +537,6 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
   window.addEventListener("pwe:scan", onScan);
   window.addEventListener("pwe:buy", onBuy);
   window.addEventListener("pwe:agents", onAgents);
+  window.addEventListener("pwe:rug", onRug);
   setInterval(renderClock, 1000);
 }

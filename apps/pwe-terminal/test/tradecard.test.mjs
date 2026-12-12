@@ -89,3 +89,15 @@ test("agent lines show the armed token, dev wallets, guard and events", () => {
   assert.equal(lines.length, 4);
   assert.deepEqual(tc.agentLines(null, null, {}), []);
 });
+
+test("rug gate verdict lists fails, unknowns and passes", () => {
+  const lines = tc.rugLines(
+    { pass: false, fails: ["honeypot: sells fail"], unknown: ["LP lock unknown"], ok: ["tax 0.0%"], ms: 1234, sources: ["honeypot.is"] },
+    null,
+  );
+  assert.equal(lines[0].level, "bad");
+  assert.match(lines[0].text, /Rug gate blocked in 1.2 s \(honeypot.is\)/);
+  assert.deepEqual(lines.slice(1).map((l) => l.level), ["bad", "warn", "ok"]);
+  assert.equal(tc.rugLines(null, "LP pulled")[0].text, "🚨 Rug-watch sold: LP pulled");
+  assert.deepEqual(tc.rugLines(null, null), []);
+});
