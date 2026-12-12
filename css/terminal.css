@@ -1789,3 +1789,41 @@ body.scanning {
   list-style: none;
   padding-left: 4px;
 }
+
+/* 🎯 PWE AI Agents snipe panel */
+.agents textarea {
+  width: 100%;
+  font:
+    12px ui-monospace,
+    monospace;
+  background: #061010;
+  color: inherit;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 4px 6px;
+  resize: vertical;
+}
+.agents label.wide {
+  display: block;
+  margin: 6px 0;
+  font-size: 12px;
+}
+.agents-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 10px;
+  font-size: 12px;
+}
+.agents-grid input {
+  width: 100%;
+}
+.agents-log li.buy {
+  color: var(--up, #2dd4bf);
+}
+.agents-log li.block,
+.agents-log li.error {
+  color: var(--down, #f2545b);
+}
+.agents details {
+  margin-top: 8px;
+}

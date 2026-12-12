@@ -6,7 +6,7 @@
     <title>PWE Terminal</title>
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' https://api.geckoterminal.com https://api.dexscreener.com https://aggregator-api.kyberswap.com https://api.jup.ag https://api-v3.raydium.io https://mainnet.base.org"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' https://api.geckoterminal.com https://api.dexscreener.com https://aggregator-api.kyberswap.com https://api.jup.ag https://api-v3.raydium.io https://base.blockscout.com https://api.honeypot.is https://api.gopluslabs.io https://mainnet.base.org"
     />
     <link rel="icon" href="assets/favicon-bird.png" type="image/png" />
     <link rel="stylesheet" href="css/terminal.css" />
@@ -521,6 +521,98 @@
             Practice only. Data: DEX Screener, Jupiter, GeckoTerminal, Raydium;
             FOMO and pro records from StalkChain.
           </p>
+        </section>
+        <section
+          id="agents"
+          class="panel agents"
+          aria-label="PWE AI Agents snipe"
+          hidden
+        >
+          <div class="strat-head">
+            <h3>🎯 PWE AI Agents snipe</h3>
+            <span class="small muted">practice wallet only · Base</span>
+          </div>
+          <p id="agents-state" class="small"></p>
+          <h4>Armed</h4>
+          <ul id="agents-armed" class="tc-list"></ul>
+          <h4>Agent log</h4>
+          <ul id="agents-log" class="tc-list agents-log"></ul>
+          <details>
+            <summary>Watch lists and exits</summary>
+            <label class="wide"
+              >Operators (one per line:
+              0xWallet:0.03-0.26:fresh:sprayer)<textarea
+                id="ag-ops"
+                rows="3"
+                spellcheck="false"
+              ></textarea>
+            </label>
+            <label class="wide"
+              >Deployers (wallets that deploy tokens directly)<textarea
+                id="ag-deps"
+                rows="2"
+                spellcheck="false"
+              ></textarea>
+            </label>
+            <label class="wide"
+              >Tokens announced early<textarea
+                id="ag-tokens"
+                rows="2"
+                spellcheck="false"
+              ></textarea>
+            </label>
+            <label class="wide"
+              >Exclude (PWE coins are always excluded)<textarea
+                id="ag-exclude"
+                rows="2"
+                spellcheck="false"
+              ></textarea>
+            </label>
+            <div class="agents-grid">
+              <label
+                >Take profit %<input id="ag-tp" type="number" min="0"
+              /></label>
+              <label
+                >Drawdown arms at +%<input id="ag-arm" type="number" min="0"
+              /></label>
+              <label
+                >Drawdown from peak %<input id="ag-dd" type="number" min="0"
+              /></label>
+              <label
+                >Stop loss %<input id="ag-sl" type="number" min="0"
+              /></label>
+              <label
+                >Max hold seconds<input id="ag-hold" type="number" min="0"
+              /></label>
+              <label
+                >Max buy/sell tax %<input id="ag-tax" type="number" min="0"
+              /></label>
+              <label
+                >Scout: pools under (min)<input
+                  id="ag-age"
+                  type="number"
+                  min="1"
+              /></label>
+            </div>
+            <label class="check wide"
+              ><input id="ag-scout" type="checkbox" /> Launch Scout: paper-snipe
+              fresh launches when no play is armed</label
+            >
+            <button id="ag-reset" class="btn small-btn" type="button">
+              Playbook defaults (TP 150 · DD 100/25 · SL 40 · 600 s)
+            </button>
+          </details>
+          <details>
+            <summary>Risk notes and what runs here</summary>
+            <ul id="agents-risk" class="tc-list"></ul>
+            <p class="small muted">
+              One practice buy per token. Safety Guard: honeypot.is + GoPlus,
+              taxes capped. Funding Tracker reads Base through Blockscout every
+              20 s, so it sees launches seconds to minutes late. The browser
+              can't race bots on Base (no public mempool, 200 ms blocks): real
+              snipes need the local PWE AI Agents in dry-run first.
+            </p>
+          </details>
         </section>
         <section id="strat" class="panel strat" aria-label="Strategy">
           <div class="strat-head">
