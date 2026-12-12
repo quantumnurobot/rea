@@ -229,6 +229,102 @@ function winBurst() {
   setTimeout(() => box.remove(), 3200);
 }
 
+// ---------- auto scan: Auto mode works through the screener by itself ----------
+// Each candidate opens on the chart for a while so the whole check runs on it:
+// launch scorecard, Multi-level, Hummingbird Hover. A dart buys with the
+// practice wallet only (see practiceBuyNow's limits).
+const SCAN_DWELL = () => (isSim() ? 15_000 : 45_000);
+const SCAN_MIN_LIQ = 5_000;
+const scan = { idx: 0, next: 0, pausedUntil: 0, why: "", seen: new Map() };
+
+function scanCandidates() {
+  const held = new Set(
+    paper
+      .holdings()
+      .filter((h) => h.amount > 0n)
+      .map((h) => h.address),
+  );
+  return state.feedPools
+    .filter(
+      (p) =>
+        !p.placeholder &&
+        (p.liquidity ?? 0) >= SCAN_MIN_LIQ &&
+        (p.change?.m5 ?? 0) > 0 &&
+        !held.has(p.token.address),
+    )
+    .sort(
+      (a, b) =>
+        // Least recently checked first, then the strongest 5-minute move.
+        (scan.seen.get(a.pool) || 0) - (scan.seen.get(b.pool) || 0) ||
+        (b.change?.m5 ?? 0) - (a.change?.m5 ?? 0),
+    );
+}
+
+function scanPause(why, ms = 120_000) {
+  if (!state.sig.auto) return;
+  scan.pausedUntil = Date.now() + ms;
+  scan.why = why;
+  renderScan();
+}
+
+function renderScan() {
+  const on = !!state.sig.auto;
+  $("scan-bar").hidden = !on;
+  document.body.classList.toggle("scanning", on);
+  if (!on) return;
+  const open = paper.holdings().filter((h) => h.amount > 0n).length;
+  const now = Date.now();
+  const p = state.selected;
+  const left = Math.max(0, Math.round((scan.next - now) / 1000));
+  let text;
+  if (open >= AUTO_MAX_OPEN)
+    text = `${open}/${AUTO_MAX_OPEN} practice positions open: watching them, no new buys`;
+  else if (now < scan.pausedUntil)
+    text = `paused ${Math.round((scan.pausedUntil - now) / 1000)} s (${scan.why})${p ? ` · on ${p.token.symbol}` : ""}`;
+  else
+    text = `${p ? `checking ${p.token.symbol}` : "starting"} · ${scanCandidates().length} coins in the queue · next in ${left} s · ${open}/${AUTO_MAX_OPEN} positions open`;
+  $("scan-text").textContent = `${text} · practice wallet only`;
+}
+
+function scanTick() {
+  if (!state.sig.auto) return renderScan();
+  const now = Date.now();
+  if (now < scan.pausedUntil || now < scan.next) return renderScan();
+  const open = paper.holdings().filter((h) => h.amount > 0n).length;
+  // A coin at a dart, or one in the zone, gets more time before moving on.
+  const phase = $("strat-phase").className;
+  if (/hover-zone|dart/.test(phase) && scan.extra !== state.selected?.pool) {
+    scan.extra = state.selected?.pool;
+    scan.next = now + SCAN_DWELL();
+    return renderScan();
+  }
+  if (open >= AUTO_MAX_OPEN) return renderScan();
+  const list = scanCandidates().filter((p) => p.pool !== state.selected?.pool);
+  if (!list.length) {
+    scan.next = now + 10_000;
+    return renderScan();
+  }
+  const p = list[0];
+  scan.seen.set(p.pool, now);
+  scan.next = now + SCAN_DWELL();
+  scan.extra = null;
+  selectPool(p);
+  renderScan();
+}
+
+function bindScan() {
+  $("scan-skip").addEventListener("click", () => {
+    scan.pausedUntil = 0;
+    scan.next = 0;
+    scanTick();
+  });
+  $("scan-stop").addEventListener("click", () =>
+    scanPause("staying on this coin", 10 * 60_000),
+  );
+  setInterval(scanTick, 1000);
+  renderScan();
+}
+
 // ---------- forex market sessions ----------
 let fxPrev = null;
 function renderFx() {
@@ -1767,8 +1863,22 @@ function maybeAutoBuy(setup, rows) {
     practiceBuyNow(sizeFor(state.sig.size), "Auto practice buy on signal");
 }
 
+const AUTO_MAX_OPEN = 3; // auto buys stop at this many open practice positions
+
 async function practiceBuyNow(sizeEth, why = "Practice buy on signal") {
   if (!state.selected) return;
+  if (why.startsWith("Auto")) {
+    if (!state.paper) setPractice(true);
+    const open = paper.holdings().filter((h) => h.amount > 0n);
+    if (open.some((h) => h.address === state.selected.token.address)) return; // already holding this coin
+    if (open.length >= AUTO_MAX_OPEN) {
+      notify(
+        `🤖 Auto skipped ${state.selected.token.symbol}: ${AUTO_MAX_OPEN} practice positions already open`,
+        "review",
+      );
+      return;
+    }
+  }
   if (needsReview()) {
     notify(
       `⏸ ${state.selected.token.symbol} scored ${state.gate.total}/100: wait, let's review it together before buying`,
@@ -1844,11 +1954,14 @@ function bindSignals() {
     if (on) {
       // Auto buys only ever use the practice wallet.
       if (!state.paper) setPractice(true);
+      scan.pausedUntil = 0;
+      scan.next = Date.now() + 3000;
       notify(
-        "🤖 Auto practice buying on. Practice wallet only, nothing real is traded.",
+        "🤖 Auto on: scanning the screener for setups. Practice wallet only, nothing real is traded.",
         "signal",
       );
     } else toast("🤖 Auto practice buying off", "soft");
+    renderScan();
     save();
   };
   $("sig-auto").addEventListener("change", () =>
@@ -3023,7 +3136,10 @@ function bind() {
     const row = e.target.closest("[data-pool]");
     if (row) {
       const p = state.feedPools.find((x) => x.pool === row.dataset.pool);
-      if (p) selectPool(p);
+      if (p) {
+        scanPause("you opened a coin");
+        selectPool(p);
+      }
     }
   };
   $("feed-list").addEventListener("click", pick);
@@ -3168,6 +3284,7 @@ async function start() {
   bindJournal();
   bindFx();
   bindVoice();
+  bindScan();
   initSplits();
   quantum = new QuantumView($("quantum"));
   quantum.start();

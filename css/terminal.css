@@ -181,7 +181,7 @@ input:focus {
     10px var(--side-w, 320px);
   gap: 0;
   padding: 10px;
-  height: calc(100vh - 122px);
+  height: calc(100vh - 122px - var(--scan-h, 0px));
   min-height: 640px;
 }
 .panel {
@@ -1670,4 +1670,21 @@ body.resizing canvas {
 }
 .auto-btn.on b {
   color: #22c55e;
+}
+
+/* Auto scan status */
+.scan-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 16px;
+  font-size: 12px;
+  border-bottom: 1px solid var(--line);
+  background: #0a1a14;
+  color: #b7f7d0;
+  white-space: nowrap;
+  overflow-x: auto;
+}
+body.scanning {
+  --scan-h: 27px;
 }
