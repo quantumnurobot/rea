@@ -837,18 +837,24 @@ function runStrategy() {
   $("strat").hidden = !on;
   clearStratLines();
   lastPlan = null;
-  const sopho = runSophonics();
+  const eng = engine();
+  const sopho = runSophonics(eng);
   if (!on || !p) {
-    showCall("scout", sopho);
+    showCall("scout", sopho, eng);
+    // Custom strategy in Multi-level mode: auto buys on 5m pullback signals,
+    // only while the longer timeframes trend up.
+    const last = eng.setups[eng.setups.length - 1];
+    if (p && eng.fixed && last?.signal && lastMtf?.agree === "up")
+      maybeAutoBuy(last, eng.rows);
     return;
   }
-  const rows = lastRows;
+  const rows = eng.rows;
   const L = lastLaunch?.pool === p.pool ? lastLaunch : null;
   const r = strategy.hummingbird({
     rows,
-    setups: lastSetups,
+    setups: eng.setups,
     launch: L?.ev || null,
-    flashes: lastFlashes,
+    flashes: eng.flashes,
     ha: rows.length ? ct.heikinAshi(rows.slice(-3)) : [],
     score: L ? L.score : null,
     reviewScore: state.launch.reviewScore,
@@ -860,8 +866,8 @@ function runStrategy() {
         : { agree: "none", up: 0, total: 0, doubles: 0 }
       : null,
   });
-  showCall(r.phase, sopho);
-  $("strat-phase").textContent = r.title;
+  showCall(r.phase, sopho, eng);
+  $("strat-phase").textContent = eng.fixed ? `${r.title} · 5m` : r.title;
   $("strat-phase").className = `strat-phase ${r.phase}`;
   $("strat-note").textContent = r.note;
   const icon = { done: "✅", wait: "⏳", fail: "❌", todo: "○" };
@@ -964,16 +970,16 @@ function bindStrategy() {
 
 // ---------- PWE Call: one overall call from every signal ----------
 let lastCall = null;
-function showCall(phase, sopho) {
+function showCall(phase, sopho, eng = engine()) {
   const p = state.selected;
   const box = $("pwe-call");
-  const rows = lastRows;
+  const rows = eng.rows;
   box.hidden = !p || rows.length < 5;
   if (box.hidden) return;
   const c = p.change || {};
   const r = strategy.overallCall({
     phase,
-    flashes: lastFlashes,
+    flashes: eng.flashes,
     rows,
     ha: ct.heikinAshi(rows.slice(-4)).slice(-2),
     momentum: Number(c.m5 ?? c.h1 ?? 0),
@@ -1017,6 +1023,43 @@ function showCall(phase, sopho) {
       r.call === "long" ? "signal" : "sell",
     );
   lastCall = key;
+}
+
+const sigOpts = () => ({
+  impulsePct: Number(state.sig.impulsePct),
+  impulseWindow: Number(state.sig.impulseWindow),
+  atrPeriod: Number(state.sig.atrPeriod),
+  retraceMin: Number(state.sig.retraceMin),
+  retraceMax: Number(state.sig.retraceMax),
+});
+
+// What the strategy and auto trading read. In Multi-level mode that is always
+// the 5m candles (with 15m, 30m and 1h as the gate), so panning, zooming or
+// switching the chart's timeframe or type changes nothing. In Single mode it
+// is the chart's own timeframe.
+function engine() {
+  const p = state.selected;
+  const f5 =
+    mtfOn() && p && mtfFrames?.pool === p.pool
+      ? mtfFrames.frames[0].rows
+      : null;
+  if (!f5 || f5.length < 6)
+    return {
+      rows: lastRows,
+      setups: lastSetups,
+      flashes: lastFlashes,
+      fixed: false,
+      tf: state.tf,
+    };
+  return {
+    rows: f5,
+    setups: state.sig.on ? signals.detect(f5, sigOpts()) : [],
+    flashes: state.sig.flash
+      ? ct.quantumFlashes(f5, Number(state.sig.brickPct) || 0)
+      : [],
+    fixed: true,
+    tf: "5m",
+  };
 }
 
 // ---------- Multi-level: 5m, 15m, 30m and 1h candles ----------
@@ -1072,19 +1115,19 @@ function clearSophonics() {
 
 // Analyse the candles, draw the overlay and fill the panel. Returns
 // { score, hits, require } for the strategy, or null when off.
-function runSophonics() {
+function runSophonics(eng = engine()) {
   clearSophonics();
   const p = state.selected;
   $("sopho").hidden = !state.sophoOn;
   lastSopho = null;
   lastMtf =
-    mtfOn() && p && mtfFrames?.pool === p.pool && lastRows.length
+    mtfOn() && p && mtfFrames?.pool === p.pool && eng.rows.length
       ? sophonics.multiLevel(
           mtfFrames.frames,
-          lastRows[lastRows.length - 1].close,
+          eng.rows[eng.rows.length - 1].close,
         )
       : null;
-  if (!state.sophoOn || !p || lastRows.length < 10) {
+  if (!state.sophoOn || !p || eng.rows.length < 10) {
     $("sopho-score").textContent = "";
     $("sopho-bar").style.width = "0";
     $("sopho-hits").textContent = state.sophoOn
@@ -1093,14 +1136,14 @@ function runSophonics() {
     $("sopho-list").innerHTML = "";
     return null;
   }
-  const rows = lastRows;
+  const rows = eng.rows;
   const a = sophonics.analyze(rows);
   lastSopho = a;
   // Score at the pullback entry when there is one, else at the last price.
-  const sig = lastSetups[lastSetups.length - 1]?.signal;
+  const sig = eng.setups[eng.setups.length - 1]?.signal;
   const at = sig?.price ?? rows[rows.length - 1].close;
   const c = a.confluence(at);
-  $("sopho-score").textContent = `${c.score}/100`;
+  $("sopho-score").textContent = `${c.score}/100${eng.fixed ? " · 5m" : ""}`;
   $("sopho-score").classList.toggle("hot", c.score >= strategy.SOPHO_MIN);
   $("sopho-bar").style.width = `${c.score}%`;
   $("sopho-hits").textContent = c.hits.length
@@ -1214,7 +1257,7 @@ function runSophonics() {
       pl(d.price, "#facc15", `📐×${d.tfs.length} ${d.tfs.join("+")}`, 0);
     // The XABCD legs, or the last swings, as a polyline (not on Renko,
     // whose bricks have their own times).
-    if (sophoSeries && !shownRenko) {
+    if (sophoSeries && !shownRenko && (!eng.fixed || state.tf === "5m")) {
       const pts = pat ? pat.points : a.pivots.slice(-5);
       sophoSeries.setData(pts.map((q) => ({ time: q.time, value: q.price })));
     }
@@ -1476,13 +1519,7 @@ function runSignals(rows) {
     runStrategy();
     return;
   }
-  const opts = {
-    impulsePct: Number(state.sig.impulsePct),
-    impulseWindow: Number(state.sig.impulseWindow),
-    atrPeriod: Number(state.sig.atrPeriod),
-    retraceMin: Number(state.sig.retraceMin),
-    retraceMax: Number(state.sig.retraceMax),
-  };
+  const opts = sigOpts();
   const setups = signals.detect(rows, opts);
   lastSetups = setups;
   queueMicrotask(runStrategy);
@@ -1583,7 +1620,9 @@ function runSignals(rows) {
         "signal",
       );
     }
-    maybeAutoBuy(last, rows);
+    // In Multi-level mode auto buys come from the fixed 5m engine, never from
+    // whatever timeframe the chart happens to show.
+    if (!mtfOn()) maybeAutoBuy(last, rows);
   }
 }
 
