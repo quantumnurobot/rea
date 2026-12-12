@@ -571,6 +571,15 @@
             <ol id="mtf-frames" class="mtf-frames"></ol>
             <p id="mtf-doubles" class="small muted"></p>
           </div>
+          <div class="flip-box">
+            <button id="sopho-flip-run" type="button" class="btn small">
+              🔁 Flip test
+            </button>
+            <span id="sopho-flip-verdict" class="small muted"
+              >Checks the levels follow the candles</span
+            >
+          </div>
+          <ul id="sopho-flip" class="flip-list small" hidden></ul>
           <label class="check small"
             ><input id="sopho-require" type="checkbox" /> Hummingbird darts only
             with geometric confluence (50+)</label
@@ -593,6 +602,14 @@
               <b>double solution</b>. In this mode the Hummingbird only darts,
               and the PWE Call only says LONG, when at least 3 of the 4
               timeframes trend up.
+            </p>
+            <p>
+              The <b>flip test</b> nudges the last swing 10% further and
+              checks that the Fibonacci and Gann levels move by exactly the
+              right amount, then flattens a candle inside the leg and checks
+              they stay put. It also shows how much the confluence score
+              changes. It tests that the drawing is consistent, not that price
+              will respect the levels.
             </p>
             <p>
               The <b>confluence score</b> counts how many of these line up near
