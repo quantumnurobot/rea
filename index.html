@@ -122,6 +122,15 @@
         </div>
         <ol id="feed-list" class="feed-list"></ol>
       </section>
+      <div
+        class="gutter gutter-col"
+        data-split="feed"
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="Resize the coin list"
+        title="Drag to resize · double-click to reset"
+        tabindex="0"
+      ></div>
 
       <section class="panel center" aria-label="Chart">
         <div id="token-head" class="token-head">
@@ -135,6 +144,7 @@
           <div id="tf" class="tf">
             <button data-tf="1s" title="Built from live trades">1s</button
             ><button data-tf="2s" title="Built from live trades">2s</button
+            ><button data-tf="3s" title="Built from live trades">3s</button
             ><button data-tf="5s" title="Built from live trades">5s</button
             ><button data-tf="15s" title="Built from live trades">15s</button
             ><button data-tf="30s" title="Built from live trades">30s</button
@@ -158,6 +168,15 @@
             aria-pressed="true"
           >
             🐦
+          </button>
+          <button
+            id="sopho-toggle"
+            class="btn icon small-btn"
+            type="button"
+            title="JEV Sophonics: harmonic patterns, Fibonacci, AB=CD and volume geometry on the chart"
+            aria-pressed="true"
+          >
+            📐
           </button>
           <div id="ctype" class="tf" title="Chart type">
             <button data-ctype="candles" class="active">Candles</button
@@ -258,12 +277,37 @@
         </div>
         <div id="chart-area" class="chart-area view-split">
           <div id="chart" class="chart"></div>
+          <div id="pwe-call" class="pwe-call" role="status" hidden>
+            <small>PWE CALL · not advice</small><b id="pwe-call-v"></b>
+            <ul id="pwe-call-why"></ul>
+          </div>
+          <div id="live-price" class="live-price" aria-live="off" hidden>
+            <b id="live-px"></b><span id="live-chg"></span>
+          </div>
+          <div
+            class="gutter gutter-col"
+            data-split="quantum"
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="Resize chart and Quantum view"
+            title="Drag to resize · double-click to reset"
+            tabindex="0"
+          ></div>
           <canvas
             id="quantum"
             class="quantum"
             aria-label="Quantum node view of live buy and sell flow"
           ></canvas>
         </div>
+        <div
+          class="gutter gutter-row"
+          data-split="trades"
+          role="separator"
+          aria-orientation="horizontal"
+          aria-label="Resize chart and recent trades"
+          title="Drag to resize · double-click to reset"
+          tabindex="0"
+        ></div>
         <div class="trades-wrap">
           <h3>Recent trades</h3>
           <div class="trades-head">
@@ -274,6 +318,15 @@
         </div>
       </section>
 
+      <div
+        class="gutter gutter-col"
+        data-split="side"
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="Resize the side panel"
+        title="Drag to resize · double-click to reset"
+        tabindex="0"
+      ></div>
       <aside class="side">
         <section class="panel trade" aria-label="Trade">
           <div class="seg">
@@ -384,6 +437,41 @@
               is closer), moves to break even after TP1, then trails.
             </p>
             <p class="muted">For study and practice, not advice.</p>
+          </details>
+        </section>
+
+        <section id="sopho" class="panel sopho" aria-label="JEV Sophonics">
+          <div class="strat-head">
+            <h3>📐 JEV Sophonics</h3>
+            <span id="sopho-score" class="sopho-score"></span>
+          </div>
+          <div class="sopho-meter"><i id="sopho-bar"></i></div>
+          <p id="sopho-hits" class="small muted">Open a coin.</p>
+          <dl id="sopho-list" class="sopho-list"></dl>
+          <label class="check small"
+            ><input id="sopho-require" type="checkbox" /> Hummingbird darts only
+            with geometric confluence (50+)</label
+          >
+          <details class="small">
+            <summary>How it works</summary>
+            <p>
+              JEV Sophonics reads the geometry of price, time and volume. It
+              finds swing pivots, harmonic <b>XABCD</b> patterns (Gartley, Bat,
+              Butterfly, Crab) and the price zone where a forming pattern would
+              complete (PRZ), Fibonacci retracements, extensions and
+              <b>time zones</b>, <b>AB=CD</b> symmetry, the Gann 1x1 angle, and
+              a <b>volume profile</b> (point of control and 70% value area) with
+              an expected volume range for the next candle.
+            </p>
+            <p>
+              The <b>confluence score</b> counts how many of these line up near
+              the price: 25 points per level within 2%, a Fibonacci time zone,
+              or heavy traded volume there.
+            </p>
+            <p class="muted">
+              Geometric analysis of past candles, not a prediction. For study
+              and practice, not advice.
+            </p>
           </details>
         </section>
 
