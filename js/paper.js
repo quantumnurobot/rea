@@ -25,6 +25,7 @@ function blank(startEth = START) {
     startEth: String(startEth),
     tokens: {},
     history: [],
+    closed: [], // trade journal: every sell, with entry, exit and P&L
     createdAt: new Date().toISOString(),
   };
 }
@@ -65,6 +66,21 @@ export const holdings = () =>
     amount: BigInt(h.amount),
   }));
 export const history = () => load().history;
+export const closed = () => load().closed || [];
+
+// Journal totals: realized P&L, wins, losses and win rate over closed trades.
+export function journalStats(list = closed()) {
+  const done = list.filter((t) => Number.isFinite(t.pnlUsd));
+  const realized = done.reduce((s, t) => s + t.pnlUsd, 0);
+  const wins = done.filter((t) => t.pnlUsd > 0).length;
+  return {
+    count: done.length,
+    realized,
+    wins,
+    losses: done.length - wins,
+    winRate: done.length ? (wins / done.length) * 100 : null,
+  };
+}
 
 // Applies a quoted swap to the paper book. side is "buy" (ETH -> token) or "sell".
 export function applyTrade({
@@ -102,6 +118,25 @@ export function applyTrade({
     b.eth = (BigInt(b.eth) + amountOut).toString();
     const pnl = (Number.isFinite(usdOut) ? usdOut : 0) - costOut;
     h.realizedUsd = (h.realizedUsd || 0) + pnl;
+    // Journal: entry price is the average cost, exit the price of this sale.
+    const units = Number(amountIn) / 10 ** (decimals ?? h.decimals ?? 18);
+    b.closed = b.closed || [];
+    b.closed.unshift({
+      token,
+      symbol,
+      openedAt: h.openedAt || null,
+      closedAt: new Date().toISOString(),
+      entryPx: units > 0 ? costOut / units : null,
+      exitPx: units > 0 && Number.isFinite(usdOut) ? usdOut / units : null,
+      costUsd: costOut,
+      usdOut: Number.isFinite(usdOut) ? usdOut : null,
+      pnlUsd: Number.isFinite(usdOut) ? pnl : null,
+      pnlPct:
+        Number.isFinite(usdOut) && costOut > 0 ? (pnl / costOut) * 100 : null,
+      partial: BigInt(h.amount) > 0n,
+    });
+    b.closed = b.closed.slice(0, 300);
+    if (BigInt(h.amount) === 0n) delete h.openedAt;
     result = {
       pnlUsd: Number.isFinite(usdOut) ? pnl : null,
       pnlPct:

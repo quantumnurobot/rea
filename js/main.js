@@ -114,6 +114,7 @@ const state = {
   birdOn: store.get("pwe.bird", true),
   sophoOn: store.get("pwe.sopho", true), // JEV Sophonics overlay and panel
   sophoRequire: store.get("pwe.sophoRequire", false), // darts need confluence
+  mtf: store.get("pwe.mtf", "multi"), // "multi": confirm on 5m-1h; "single": this chart
   stopCfg: {
     on: true,
     stopPct: 15,
@@ -440,6 +441,10 @@ async function selectPool(p) {
   refreshTokenBalance();
   crossCheck();
   runLaunch();
+  mtfFrames = null;
+  // Let the chart, trades and launch check load first; then the longer timeframes.
+  mtfAfter = Date.now() + (isSim() ? 500 : 8_000);
+  setTimeout(loadMtf, isSim() ? 600 : 8_100);
 }
 
 // Shows the same pool's numbers from the other data source, so the two can be compared.
@@ -849,6 +854,11 @@ function runStrategy() {
     reviewScore: state.launch.reviewScore,
     reviewed: state.reviewed.includes(p.token.address),
     sopho,
+    mtf: mtfOn()
+      ? lastMtf
+        ? { ...lastMtf, doubles: lastMtf.doubles.length }
+        : { agree: "none", up: 0, total: 0, doubles: 0 }
+      : null,
   });
   showCall(r.phase, sopho);
   $("strat-phase").textContent = r.title;
@@ -969,6 +979,14 @@ function showCall(phase, sopho) {
     momentum: Number(c.m5 ?? c.h1 ?? 0),
     sophoScore: sopho ? sopho.score : null,
     volumeRising: !!lastSopho?.volume?.rising,
+    mtf: mtfOn()
+      ? lastMtf
+        ? {
+            ...lastMtf,
+            nearDoubles: lastMtf.doubles.filter((d) => d.near).length,
+          }
+        : { agree: "none", up: 0, down: 0, total: 0 }
+      : null,
   });
   const text = {
     long: "🟢 LONG",
@@ -1001,6 +1019,46 @@ function showCall(phase, sopho) {
   lastCall = key;
 }
 
+// ---------- Multi-level: 5m, 15m, 30m and 1h candles ----------
+let mtfFrames = null; // { pool, frames: [{ tf, w, rows }] }
+let lastMtf = null;
+const mtfOn = () => state.mtf === "multi";
+
+let mtfAfter = 0; // no multi-level requests before this time (just after a coin opens)
+async function loadMtf() {
+  const p = state.selected;
+  if (!p || !mtfOn() || Date.now() < mtfAfter) return;
+  // Two requests at most: 5m (or the chart's own candles) and 15m; 30m and 1h
+  // are built from the 15m candles, to stay well inside the data rate limit.
+  const ttl = isSim() ? 15_000 : 120_000;
+  const get = (tf) =>
+    tf === state.tf && lastRows.length
+      ? Promise.resolve(lastRows)
+      : cached(`mtf:${p.pool}:${tf}`, ttl, () =>
+          data().ohlcv(p.pool, tf, p.side),
+        );
+  let m5 = [];
+  let m15 = [];
+  try {
+    m5 = await get("5m");
+    m15 = await get("15m");
+  } catch {
+    /* keep what loaded; the next run retries */
+  }
+  if (state.selected?.pool !== p.pool) return;
+  const rows = {
+    "5m": m5,
+    "15m": m15,
+    "30m": api.mergeCandles(m15, 1800),
+    "1h": api.mergeCandles(m15, 3600),
+  };
+  mtfFrames = {
+    pool: p.pool,
+    frames: sophonics.MTF_LADDER.map((f) => ({ ...f, rows: rows[f.tf] || [] })),
+  };
+  runStrategy();
+}
+
 // ---------- JEV Sophonics: geometry of price, time and volume ----------
 let sophoLines = [];
 let sophoSeries = null;
@@ -1019,6 +1077,13 @@ function runSophonics() {
   const p = state.selected;
   $("sopho").hidden = !state.sophoOn;
   lastSopho = null;
+  lastMtf =
+    mtfOn() && p && mtfFrames?.pool === p.pool && lastRows.length
+      ? sophonics.multiLevel(
+          mtfFrames.frames,
+          lastRows[lastRows.length - 1].close,
+        )
+      : null;
   if (!state.sophoOn || !p || lastRows.length < 10) {
     $("sopho-score").textContent = "";
     $("sopho-bar").style.width = "0";
@@ -1088,6 +1153,42 @@ function runSophonics() {
     .map(([k, val]) => `<dt>${esc(k)}</dt><dd>${esc(val)}</dd>`)
     .join("");
   $("sopho-list").innerHTML = rowsHtml;
+  // Multi-level.
+  lastMtf =
+    mtfOn() && mtfFrames?.pool === p.pool
+      ? sophonics.multiLevel(mtfFrames.frames, at)
+      : null;
+  $("mtf-box").hidden = !mtfOn();
+  if (mtfOn()) {
+    const M = lastMtf;
+    $("mtf-score").textContent = M
+      ? `${M.up}/${M.total} up · score ${M.score}`
+      : "loading…";
+    $("mtf-frames").innerHTML = (M ? M.frames : sophonics.MTF_LADDER)
+      .map(
+        (f) =>
+          `<li class="${f.trend || ""}"><b>${esc(f.tf)}</b> ×${f.w}<small>${
+            f.trend === "up"
+              ? "▲ up"
+              : f.trend === "down"
+                ? "▼ down"
+                : f.trend === "flat"
+                  ? "– flat"
+                  : M
+                    ? "few candles"
+                    : "…"
+          }</small></li>`,
+      )
+      .join("");
+    $("mtf-doubles").textContent = M?.doubles.length
+      ? `Double solutions: ${M.doubles
+          .slice(0, 3)
+          .map((d) => `${fmtPrice(d.price)} (${d.tfs.join("+")})`)
+          .join(", ")}`
+      : M
+        ? "No double solutions yet."
+        : "";
+  }
   // Overlay.
   if (candles) {
     const pl = (price, color, title, lineStyle = 2) =>
@@ -1109,6 +1210,8 @@ function runSophonics() {
     if (a.profile) pl(a.profile.poc, "#94a3b8", "📐 POC", 1);
     if (a.fib)
       pl(a.fib.ext.find((f) => f.r === 1.618).price, "#c4b5fd", "📐 161.8%", 3);
+    for (const d of lastMtf?.doubles.slice(0, 2) || [])
+      pl(d.price, "#facc15", `📐×${d.tfs.length} ${d.tfs.join("+")}`, 0);
     // The XABCD legs, or the last swings, as a polyline (not on Renko,
     // whose bricks have their own times).
     if (sophoSeries && !shownRenko) {
@@ -1116,7 +1219,25 @@ function runSophonics() {
       sophoSeries.setData(pts.map((q) => ({ time: q.time, value: q.price })));
     }
   }
-  return { score: c.score, hits: c.hits, require: state.sophoRequire };
+  return {
+    score: c.score,
+    hits: c.hits,
+    require: state.sophoRequire,
+  };
+}
+
+function bindMtf() {
+  $("mtf").value = state.mtf;
+  $("mtf").addEventListener("change", () => {
+    state.mtf = $("mtf").value;
+    store.set("pwe.mtf", state.mtf);
+    if (mtfOn()) {
+      toast("🪜 Multi-level: confirming on 5m, 15m, 30m and 1h", "soft");
+      // Longer view: leave the seconds charts for 5m.
+      if (isTradeTf()) $("tf").querySelector('[data-tf="5m"]')?.click();
+      loadMtf();
+    } else runStrategy();
+  });
 }
 
 function bindSophonics() {
@@ -1562,6 +1683,7 @@ function bindSignals() {
 // ---------- launch strategy ----------
 let launchLines = [];
 let launchToken = 0;
+let launchBusy = null; // pool whose launch check is running
 function clearLaunchLines() {
   if (candles) for (const l of launchLines) candles.removePriceLine(l);
   launchLines = [];
@@ -1604,6 +1726,10 @@ function launchContext() {
 async function runLaunch() {
   const p = state.selected;
   if (!p) return;
+  // One check at a time per coin: when market data is slow, a refresh must not
+  // keep replacing a check that hasn't finished yet.
+  if (launchBusy === p.pool) return;
+  launchBusy = p.pool;
   const mine = ++launchToken;
   const L = state.launch;
   try {
@@ -1665,6 +1791,8 @@ async function runLaunch() {
     runStrategy();
   } catch (err) {
     if (mine === launchToken) $("launch-state").textContent = err.message;
+  } finally {
+    if (launchBusy === p.pool) launchBusy = null;
   }
 }
 
@@ -2177,12 +2305,117 @@ function setPractice(on) {
   document.body.classList.toggle("practice", on);
   $("practice-note").hidden = !on;
   $("paper-reset").hidden = !on;
+  $("journal").hidden = !on;
   resetTradeInputs();
   renderTradeToken();
   onWalletChange();
 }
 
 // Practice portfolio: paper holdings valued at live prices, with profit and loss.
+// ---------- practice journal: open and closed trades with P&L ----------
+let journalTab = "open";
+let lastJournal = null; // { prices, totalPnl } from the last portfolio load
+const signedUsd = (v) =>
+  v === null || !Number.isFinite(v)
+    ? "–"
+    : (v >= 0 ? "+" : "") + fmtUsd(v).replace("$-", "-$");
+const stamp = (t) =>
+  t
+    ? new Date(t).toLocaleString([], {
+        month: "numeric",
+        day: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+        second: "2-digit",
+      })
+    : "–";
+
+function renderJournal(prices, totalPnl) {
+  lastJournal = { prices, totalPnl };
+  if (!state.paper) return;
+  const st = paper.journalStats();
+  const open = paper.holdings().filter((h) => h.amount > 0n);
+  const unreal = totalPnl - st.realized;
+  $("journal-sum").innerHTML = [
+    ["Total P&amp;L", signedUsd(totalPnl), "total", totalPnl],
+    ["Realized", signedUsd(st.realized), "", st.realized],
+    ["Open P&amp;L", signedUsd(unreal), "", unreal],
+    [
+      "Win rate",
+      st.winRate === null
+        ? "–"
+        : `${st.winRate.toFixed(0)}% (${st.wins}/${st.count})`,
+      "",
+      null,
+    ],
+  ]
+    .map(
+      ([k, v, cls, n]) =>
+        `<div class="${cls}"><small>${k}</small><b class="${n === null ? "" : pctClass(n)}">${v}</b></div>`,
+    )
+    .join("");
+  for (const b of document.querySelectorAll("#journal [data-jtab]"))
+    b.classList.toggle("active", b.dataset.jtab === journalTab);
+  if (journalTab === "open") {
+    $("journal-head").innerHTML =
+      "<tr><th>Coin · entry time</th><th>Entry</th><th>Now</th><th>P&amp;L</th></tr>";
+    $("journal-rows").innerHTML = open.length
+      ? open
+          .map((h) => {
+            const units = Number(h.amount) / 10 ** (h.decimals ?? 18);
+            const entry = units > 0 ? h.costUsd / units : null;
+            const px = prices[h.address] ?? null;
+            const value = px === null ? null : units * px;
+            const pl = value === null ? null : value - h.costUsd;
+            const pct =
+              pl === null || !(h.costUsd > 0) ? null : (pl / h.costUsd) * 100;
+            return `<tr><td>${esc(h.symbol)}<small>${stamp(h.openedAt)}</small></td><td>${entry === null ? "–" : fmtPrice(entry)}</td><td>${px === null ? "–" : fmtPrice(px)}</td><td class="${pctClass(pl)}">${signedUsd(pl)}<small>${pct === null ? "" : `${pct >= 0 ? "+" : ""}${pct.toFixed(1)}%`}</small></td></tr>`;
+          })
+          .join("")
+      : `<tr><td colspan="4" class="muted">No open practice trades.</td></tr>`;
+  } else {
+    const list = paper.closed().slice(0, 50);
+    $("journal-head").innerHTML =
+      "<tr><th>Coin · entry → closed</th><th>Entry</th><th>Exit</th><th>P&amp;L</th></tr>";
+    $("journal-rows").innerHTML = list.length
+      ? list
+          .map(
+            (t) =>
+              `<tr><td>${esc(t.symbol)}${t.partial ? ' <small style="display:inline">part</small>' : ""}<small>${stamp(t.openedAt)} → ${stamp(t.closedAt)}</small></td><td>${t.entryPx === null ? "–" : fmtPrice(t.entryPx)}</td><td>${t.exitPx === null ? "–" : fmtPrice(t.exitPx)}</td><td class="${pctClass(t.pnlUsd)}">${signedUsd(t.pnlUsd)}<small>${t.pnlPct === null ? "" : `${t.pnlPct >= 0 ? "+" : ""}${t.pnlPct.toFixed(1)}%`}</small></td></tr>`,
+          )
+          .join("")
+      : `<tr><td colspan="4" class="muted">No closed practice trades yet.</td></tr>`;
+  }
+}
+
+function bindJournal() {
+  for (const b of document.querySelectorAll("#journal [data-jtab]"))
+    b.addEventListener("click", () => {
+      journalTab = b.dataset.jtab;
+      if (lastJournal) renderJournal(lastJournal.prices, lastJournal.totalPnl);
+    });
+  // Two clicks to reset, so a stray click doesn't wipe the journal.
+  let armed = null;
+  const btn = $("journal-reset");
+  btn.addEventListener("click", () => {
+    if (!armed) {
+      btn.textContent = "Click again to reset";
+      btn.classList.add("confirm");
+      armed = setTimeout(() => {
+        armed = null;
+        btn.textContent = "Reset";
+        btn.classList.remove("confirm");
+      }, 4000);
+      return;
+    }
+    clearTimeout(armed);
+    armed = null;
+    btn.textContent = "Reset";
+    btn.classList.remove("confirm");
+    $("paper-reset").click();
+  });
+}
+
 async function loadPaperPortfolio() {
   const weth = CHAIN.nativePriceToken;
   const held = paper.holdings();
@@ -2230,6 +2463,7 @@ async function loadPaperPortfolio() {
       );
   }
   $("holdings").innerHTML = rows.join("");
+  renderJournal(prices, pnl);
   $("portfolio-total").innerHTML =
     `${fmtUsd(total)} <small class="${pctClass(pnl)}">P&amp;L ${(pnl >= 0 ? "+" : "") + fmtUsd(pnl).replace("$-", "-$")}</small>`;
 }
@@ -2726,6 +2960,8 @@ async function start() {
   bindStops();
   bindStrategy();
   bindSophonics();
+  bindMtf();
+  bindJournal();
   initSplits();
   quantum = new QuantumView($("quantum"));
   quantum.start();
@@ -2776,6 +3012,7 @@ async function start() {
   every(REFRESH_MS.tradesFast, () => isTradeTf() && loadTrades());
   every(REFRESH_MS.chart, () => loadChart({ quiet: true }));
   every(REFRESH_MS.chart, runLaunch);
+  every(15_000, loadMtf); // cached: 15 s in the simulator, 2 min live
   // Simulated coins move fast: refresh them more often (no API limits).
   every(5_000, () => {
     if (!isSim()) return;

@@ -331,3 +331,104 @@ export function confluence(a, price, tolPct = 2) {
     hits.push("Heavy traded volume");
   return { score: Math.min(100, hits.length * 25), hits };
 }
+
+// ---------- Multi-level: the same geometry on longer timeframes ----------
+// Each timeframe's levels count more the longer it is (×1 to ×4). A level that
+// two or more timeframes find at the same price is a "double solution".
+export const MTF_LADDER = [
+  { tf: "5m", w: 1 },
+  { tf: "15m", w: 2 },
+  { tf: "30m", w: 3 },
+  { tf: "1h", w: 4 },
+];
+
+// Trend of one timeframe: the last close against the average of the last 10
+// closes, confirmed by the last candle's direction. "up", "down" or "flat".
+export function trendOf(rows) {
+  if (rows.length < 3) return null;
+  const last = rows[rows.length - 1];
+  const tail = rows.slice(-10);
+  const avg = tail.reduce((s, r) => s + r.close, 0) / tail.length;
+  const above = last.close > avg * 1.002;
+  const below = last.close < avg * 0.998;
+  const green = last.close >= last.open;
+  if (above && green) return "up";
+  if (below && !green) return "down";
+  return "flat";
+}
+
+// frames: [{ tf, w, rows }]. price: where to measure (entry or last price).
+export function multiLevel(frames, price, tolPct = 2) {
+  const out = {
+    frames: [],
+    hits: [],
+    doubles: [],
+    score: 0,
+    up: 0,
+    down: 0,
+    total: 0,
+    agree: "none",
+  };
+  if (!(price > 0)) return out;
+  const all = [];
+  for (const { tf, w, rows } of frames) {
+    const trend = trendOf(rows || []);
+    const a = rows && rows.length >= 10 ? analyze(rows, { price }) : null;
+    const levels = a ? a.levels : [];
+    out.frames.push({
+      tf,
+      w,
+      trend,
+      candles: rows?.length || 0,
+      levels: levels.length,
+    });
+    if (trend) {
+      out.total++;
+      if (trend === "up") out.up++;
+      if (trend === "down") out.down++;
+    }
+    for (const l of levels) {
+      all.push({ ...l, tf, w });
+      if ((Math.abs(l.price - price) / price) * 100 <= tolPct)
+        out.hits.push({ label: l.label, tf, w, price: l.price });
+    }
+  }
+  // Double solutions: levels from different timeframes within tolPct of each other.
+  const used = new Set();
+  for (let i = 0; i < all.length; i++) {
+    if (used.has(i)) continue;
+    const group = [all[i]];
+    for (let j = i + 1; j < all.length; j++) {
+      if (used.has(j)) continue;
+      if (
+        (Math.abs(all[j].price - all[i].price) / all[i].price) * 100 <=
+        tolPct
+      ) {
+        group.push(all[j]);
+        used.add(j);
+      }
+    }
+    const tfs = [...new Set(group.map((g) => g.tf))];
+    if (tfs.length >= 2) {
+      const p =
+        group.reduce((s, g) => s + g.price * g.w, 0) /
+        group.reduce((s, g) => s + g.w, 0);
+      out.doubles.push({
+        price: p,
+        tfs,
+        weight: group.reduce((s, g) => s + g.w, 0),
+        label: [...new Set(group.map((g) => g.label))].slice(0, 2).join(" + "),
+        near: (Math.abs(p - price) / price) * 100 <= tolPct,
+      });
+    }
+  }
+  out.doubles.sort((x, y) => y.weight - x.weight);
+  const hitPts = out.hits.reduce((s, h) => s + 8 * h.w, 0);
+  const dblPts = out.doubles.filter((d) => d.near).length * 20;
+  out.score = Math.min(100, Math.round(hitPts + dblPts));
+  if (out.total >= 2) {
+    const need = Math.ceil(out.total * 0.75);
+    out.agree = out.up >= need ? "up" : out.down >= need ? "down" : "mixed";
+  }
+  return out;
+}

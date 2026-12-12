@@ -65,6 +65,7 @@ export function hummingbird({
   reviewed = false,
   confirmCandles = PRESET.confirmCandles,
   sopho = null, // JEV Sophonics: { score, hits, require } or null when off
+  mtf = null, // multi-level: { agree, up, total, doubles, score } or null when off
 }) {
   const last = setups[setups.length - 1] || null;
   const launchSig = launch?.state === "signal" ? launch : null;
@@ -156,6 +157,18 @@ export function hummingbird({
       `${sopho.score}/100${sopho.hits.length ? ` · ${sopho.hits.join(", ")}` : ""}`,
     );
 
+  // 7. Multi-level: longer timeframes must agree (only when that mode is on).
+  const mtfOk = mtf ? mtf.agree === "up" : null;
+  const mtfBlocks = mtf ? !mtfOk : false;
+  if (mtf)
+    step(
+      "Multi-level: 5m ×1 · 15m ×2 · 30m ×3 · 1h ×4 trend up (3 of 4)",
+      mtfOk ? "done" : mtf.agree === "down" ? "fail" : "wait",
+      mtf.total < 2
+        ? "not enough history on the longer timeframes yet"
+        : `${mtf.up}/${mtf.total} up${mtf.doubles ? ` · ${mtf.doubles} double solution${mtf.doubles === 1 ? "" : "s"}` : ""}`,
+    );
+
   // Plan from the active move.
   let plan = null;
   if (launchSig)
@@ -192,6 +205,11 @@ export function hummingbird({
     title = "⏸ Wait – review together";
     note =
       "The setup is ready but the project scorecard is weak. Look it over together first.";
+  } else if (inZone && confirm && mtfBlocks) {
+    phase = "hover-zone";
+    title = "🪜 Waiting for the longer timeframes";
+    note =
+      "Confirmed on this chart, but 5m to 1h don't agree yet. Multi-level mode waits for them.";
   } else if (inZone && confirm && sophoBlocks) {
     phase = "hover-zone";
     title = "📐 Waiting for geometry";
@@ -240,6 +258,7 @@ export function overallCall({
   momentum = 0,
   sophoScore = null,
   volumeRising = false,
+  mtf = null, // multi-level result, or null when off
 }) {
   const reasons = [];
   let pts = 0;
@@ -268,7 +287,14 @@ export function overallCall({
   const last = rows[rows.length - 1];
   if (volumeRising && last && last.close > last.open)
     add(1, "volume rising on a green candle");
+  if (mtf?.agree === "up")
+    add(2, `🪜 longer timeframes up ${mtf.up}/${mtf.total}`);
+  else if (mtf?.agree === "down")
+    add(-2, `🪜 longer timeframes down ${mtf.down}/${mtf.total}`);
+  if (mtf?.nearDoubles) add(1, "📐 double solution at this price");
   let call = pts >= 3 ? "long" : pts <= -2 ? "sell" : "wait";
+  // In multi-level mode a LONG needs the longer timeframes on side.
+  if (call === "long" && mtf && mtf.agree !== "up") call = "wait";
   if (call === "long" && phase === "review") call = "review";
   // Merge repeated reasons ("green Heikin Ashi" twice) and order by weight.
   const merged = new Map();
