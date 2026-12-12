@@ -1831,15 +1831,31 @@ function bindSignals() {
     save();
   });
   $("sig-brick").addEventListener("change", () => loadChart({ quiet: true }));
-  $("sig-auto").addEventListener("change", () => {
-    state.sig.auto = $("sig-auto").checked;
-    if (state.sig.auto)
-      toast(
-        "Auto practice buy is on. It only uses the practice wallet.",
-        "info",
+  const showAuto = () => {
+    const b = $("auto-btn");
+    b.classList.toggle("on", !!state.sig.auto);
+    b.setAttribute("aria-pressed", String(!!state.sig.auto));
+    b.querySelector("b").textContent = state.sig.auto ? "ON" : "OFF";
+    $("sig-auto").checked = !!state.sig.auto;
+  };
+  const setAuto = (on) => {
+    state.sig.auto = on;
+    showAuto();
+    if (on) {
+      // Auto buys only ever use the practice wallet.
+      if (!state.paper) setPractice(true);
+      notify(
+        "🤖 Auto practice buying on. Practice wallet only, nothing real is traded.",
+        "signal",
       );
+    } else toast("🤖 Auto practice buying off", "soft");
     save();
-  });
+  };
+  $("sig-auto").addEventListener("change", () =>
+    setAuto($("sig-auto").checked),
+  );
+  $("auto-btn").addEventListener("click", () => setAuto(!state.sig.auto));
+  showAuto();
   $("sig-defaults").addEventListener("click", () => {
     Object.assign(state.sig, signals.DEFAULTS);
     show();

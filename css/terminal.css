@@ -1658,3 +1658,16 @@ body.resizing canvas {
     display: none;
   }
 }
+
+/* Auto practice button */
+.auto-btn b {
+  margin-left: 2px;
+  color: var(--muted);
+}
+.auto-btn.on {
+  border-color: #22c55e;
+  box-shadow: 0 0 10px #22c55e55;
+}
+.auto-btn.on b {
+  color: #22c55e;
+}
