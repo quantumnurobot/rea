@@ -24,6 +24,8 @@ export const PROS = [
     name: "Orangie",
     style: "swing",
     wallets: ["83b2LMf12aLec92kur3duRA8VvUkLaXUtML31aCcZNCM"],
+    // StalkChain wallet decode, 28 days to 2026-12-05.
+    record: "43 trades, 60% wins, -$99k over 28 days; no proven edge (StalkChain, Dec 2026)",
   },
   {
     id: "cupsey",
@@ -33,6 +35,8 @@ export const PROS = [
       "suqh5sHtr8HyJ7q8scBimULPkPpA557prMG47xCHQfK",
       "2fg5QD1eD7rzNNCsvnhmXFm5hqNgwTTG8p7kQ6f3rx6f",
     ],
+    // StalkChain wallet decode of suqh…, 29 days to 2026-11-17.
+    record: "589 trades, 41% wins, -$4.1k over 29 days; picks no better than random (StalkChain, Nov 2026)",
   },
 ];
 
@@ -192,6 +196,16 @@ export async function walletMints(wallet, fetchFn = fetch) {
   return mints;
 }
 
+let holdCache = { at: 0, value: null, inflight: null };
+// loadProHoldings() result, reused for up to 2 minutes.
+export async function cachedHoldings(opts = {}) {
+  if (holdCache.value && Date.now() - holdCache.at < 120_000) return holdCache.value;
+  holdCache.inflight ||= loadProHoldings(opts)
+    .then((v) => (holdCache = { at: Date.now(), value: v, inflight: null }).value)
+    .finally(() => (holdCache.inflight = null));
+  return holdCache.inflight;
+}
+
 // Map(mint -> [{ pro, name, fresh }]). "fresh" = not in this wallet at the
 // previous check (in this browser), so it is a recent buy.
 export async function loadProHoldings({ fetchFn = fetch, pros = allPros() } = {}) {
@@ -208,7 +222,7 @@ export async function loadProHoldings({ fetchFn = fetch, pros = allPros() } = {}
         for (const m of mints) {
           const fresh = before ? !before.has(m) : false;
           if (!out.has(m)) out.set(m, []);
-          out.get(m).push({ pro: pro.id, name: pro.name, fresh, walletSize: mints.size });
+          out.get(m).push({ pro: pro.id, name: pro.name, wallet: w, fresh, walletSize: mints.size });
         }
       } catch (e) {
         errors.push(`${pro.name}: ${e.message}`);
@@ -260,7 +274,9 @@ export async function proPicks(screenerPairs = [], opts = {}) {
   const { fetchFn = fetch } = opts;
   if (CHAIN.key !== "solana")
     return { picks: [], errors: ["Pro picks follows Solana wallets: switch the chain to Solana"], held: 0 };
-  const { holdings, errors } = await loadProHoldings({ fetchFn });
+  const { holdings, errors } = opts.fetchFn
+    ? await loadProHoldings({ fetchFn })
+    : await cachedHoldings();
   let heldPairs = [];
   try {
     heldPairs = await holdingPairs(holdings, fetchFn);

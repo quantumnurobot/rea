@@ -1,0 +1,296 @@
+// Trade analysis card: everything behind the coin on the chart, shown before
+// any auto practice buy. Why it was picked, which pros hold it (and their
+// recent records), token safety, the Hummingbird checklist, and a running
+// clock: time since launch, time in the current phase, and when Auto moves on.
+//
+// Fed by window events from main.js: pwe:select { pool }, pwe:strategy
+// { pool, result, fixed }, pwe:scan { on, next, pausedUntil, mode } and
+// pwe:buy { pool, reason }. The entry moment can't be predicted: the
+// hummingbird only buys when price darts out of the pullback zone.
+
+import { API } from "./config.js";
+import { PROS, cachedHoldings } from "./propicks.js";
+
+// ---- pure helpers (tested) -------------------------------------------------
+
+export function fmtDuration(ms) {
+  if (!Number.isFinite(ms) || ms < 0) return "–";
+  const s = Math.floor(ms / 1000);
+  const d = Math.floor(s / 86400);
+  const hh = String(Math.floor((s % 86400) / 3600)).padStart(2, "0");
+  const mm = String(Math.floor((s % 3600) / 60)).padStart(2, "0");
+  const ss = String(s % 60).padStart(2, "0");
+  if (d) return `${d}d ${hh}:${mm}:${ss}`;
+  return s >= 3600 ? `${hh}:${mm}:${ss}` : `${mm}:${ss}`;
+}
+
+const pct = (v) => (v == null || !Number.isFinite(Number(v)) ? null : Number(v));
+
+// Jupiter Tokens v2 search item -> safety facts. Missing fields stay null.
+export function safetyFromJupiter(t) {
+  if (!t || typeof t !== "object") return null;
+  const a = t.audit || {};
+  return {
+    holders: Number.isFinite(t.holderCount) ? t.holderCount : null,
+    top10: pct(a.topHoldersPercentage),
+    dev: pct(a.devBalancePercentage),
+    devMints: Number.isFinite(a.devMints) ? a.devMints : null,
+    mintOff: typeof a.mintAuthorityDisabled === "boolean" ? a.mintAuthorityDisabled : null,
+    freezeOff: typeof a.freezeAuthorityDisabled === "boolean" ? a.freezeAuthorityDisabled : null,
+    organic: pct(t.organicScore),
+    organicLabel: t.organicScoreLabel || null,
+    launchpad: t.launchpad || null,
+    createdAt: t.firstPool?.createdAt || t.createdAt || null,
+    verified: !!t.isVerified,
+  };
+}
+
+// GeckoTerminal token info -> extra facts (holders split, GT score).
+export function safetyFromGecko(json) {
+  const at = json?.data?.attributes;
+  if (!at) return null;
+  const d = at.holders?.distribution_percentage || {};
+  return {
+    holders: Number.isFinite(Number(at.holders?.count)) ? Number(at.holders.count) : null,
+    top10: pct(d.top_10),
+    gtScore: pct(at.gt_score),
+  };
+}
+
+// Plain warnings from the safety facts. Each { level: "ok"|"warn"|"bad", text }.
+export function safetyFlags(s, pool = {}) {
+  const out = [];
+  if (!s) return [{ level: "warn", text: "Safety data unavailable for this coin" }];
+  if (s.mintOff === false) out.push({ level: "bad", text: "Mint authority is ON: more coins can be printed" });
+  else if (s.mintOff) out.push({ level: "ok", text: "Mint authority off" });
+  if (s.freezeOff === false) out.push({ level: "bad", text: "Freeze authority is ON: wallets can be frozen" });
+  else if (s.freezeOff) out.push({ level: "ok", text: "Freeze authority off" });
+  if (s.top10 != null)
+    out.push({
+      level: s.top10 > 40 ? "bad" : s.top10 > 25 ? "warn" : "ok",
+      text: `Top 10 holders own ${s.top10.toFixed(1)}%`,
+    });
+  if (s.dev != null)
+    out.push({
+      level: s.dev > 10 ? "bad" : s.dev > 3 ? "warn" : "ok",
+      text: `Developer holds ${s.dev.toFixed(1)}%`,
+    });
+  if (s.devMints != null && s.devMints > 20)
+    out.push({ level: "warn", text: `Developer launched ${s.devMints} coins (serial launcher)` });
+  if (s.holders != null)
+    out.push({ level: s.holders < 200 ? "warn" : "ok", text: `${s.holders.toLocaleString("en-US")} holders` });
+  if (s.organic != null)
+    out.push({
+      level: s.organic < 30 ? "warn" : "ok",
+      text: `Organic activity score ${Math.round(s.organic)}${s.organicLabel ? ` (${s.organicLabel})` : ""}`,
+    });
+  const liq = pool.liquidity, cap = pool.marketCap;
+  if (liq != null && cap)
+    out.push({
+      level: liq / cap < 0.03 ? "warn" : "ok",
+      text: `Liquidity $${Math.round(liq).toLocaleString("en-US")} (${((liq / cap) * 100).toFixed(1)}% of cap)`,
+    });
+  return out;
+}
+
+const WAIT_TEXT = {
+  scout: "waiting for a first push",
+  push: "push building, waiting for the top",
+  hover: "waiting for the pullback zone",
+  "hover-zone": "in the zone, waiting for buyers to confirm",
+  dart: "dart: practice buy signal now",
+  review: "paused for review (weak scorecard)",
+  skip: "skipped: price fell through the zone",
+};
+export const waitText = (phase) => WAIT_TEXT[phase] || "watching";
+
+// ---- data ------------------------------------------------------------------
+
+const safetyCache = new Map();
+async function fetchSafety(mint, chain) {
+  const key = `${chain}:${mint}`;
+  const hit = safetyCache.get(key);
+  if (hit && Date.now() - hit.at < 120_000) return hit.v;
+  const v = { jup: null, gecko: null, errors: [] };
+  const jobs = [];
+  if (chain === "solana")
+    jobs.push(
+      fetch(`${API.jupiter}/tokens/v2/search?query=${encodeURIComponent(mint)}`)
+        .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`Jupiter ${r.status}`))))
+        .then((j) => {
+          const item = (Array.isArray(j) ? j : []).find((x) => x?.id === mint);
+          v.jup = safetyFromJupiter(item);
+        })
+        .catch((e) => v.errors.push(e.message)),
+    );
+  jobs.push(
+    fetch(`${API.gecko}/networks/${chain}/tokens/${mint}/info`, { headers: { Accept: "application/json" } })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`GeckoTerminal ${r.status}`))))
+      .then((j) => (v.gecko = safetyFromGecko(j)))
+      .catch((e) => v.errors.push(e.message)),
+  );
+  await Promise.all(jobs);
+  safetyCache.set(key, { at: Date.now(), v });
+  return v;
+}
+
+// ---- view ------------------------------------------------------------------
+
+const S = {
+  pool: null,
+  chain: "base",
+  selectedAt: 0,
+  phase: null,
+  phaseAt: 0,
+  result: null,
+  scan: null,
+  safety: null,
+  held: null,
+  bought: null,
+};
+
+const esc = (x) =>
+  String(x ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const short = (a) => (a ? `${a.slice(0, 4)}…${a.slice(-4)}` : "");
+const el = (id) => (typeof document === "undefined" ? null : document.getElementById(id));
+
+function launchedAt() {
+  const t = S.safety?.jup?.createdAt || S.pool?.createdAt;
+  const ms = t ? Date.parse(t) : NaN;
+  return Number.isFinite(ms) ? ms : null;
+}
+
+function renderClock() {
+  const box = el("tc-clock");
+  if (!box || !S.pool) return;
+  const now = Date.now();
+  const launch = launchedAt();
+  const rows = [
+    `<div><small>🕒 Since launch</small><b>${launch ? fmtDuration(now - launch) : "unknown"}</b></div>`,
+    `<div><small>⏱ ${esc(S.phase ? waitText(S.phase) : "loading the chart")}</small><b>${fmtDuration(now - (S.phaseAt || S.selectedAt))}</b></div>`,
+  ];
+  if (S.scan?.on) {
+    const until = Math.max(S.scan.next || 0, S.scan.pausedUntil || 0);
+    rows.push(
+      `<div><small>🔎 Auto moves on in</small><b>${until > now ? fmtDuration(until - now) : "now"}</b></div>`,
+    );
+  }
+  if (S.bought) rows.push(`<div><small>🐦 Practice bought</small><b>${fmtDuration(now - S.bought)} ago</b></div>`);
+  box.innerHTML = rows.join("");
+}
+
+function render() {
+  const card = el("trade-card");
+  if (!card) return;
+  const p = S.pool;
+  card.hidden = !p;
+  if (!p) return;
+  const pick = p.proPick;
+  const sym = esc(p.token?.symbol || "?");
+  el("tc-title").textContent = `🧾 Trade analysis · ${p.token?.symbol || "?"}`;
+  el("tc-source").textContent = pick
+    ? `⭐ Pro pick ${pick.score}/100`
+    : S.scan?.on
+      ? "🔎 Strategy scan"
+      : "Opened by you";
+
+  // Why picked.
+  const why = [];
+  if (pick) why.push(...pick.reasons);
+  else if (S.scan?.on)
+    why.push(`In the screener with $${Math.round(p.liquidity || 0).toLocaleString("en-US")} liquidity and rising 5-minute price`);
+  else why.push("You opened this coin");
+  el("tc-why").innerHTML = why.map((w) => `<li>${esc(w)}</li>`).join("");
+
+  // Pros.
+  const mint = p.token?.address;
+  const held = S.held?.holdings?.get(mint) || [];
+  if (S.chain !== "solana") el("tc-pros").innerHTML = `<li class="muted">Pro wallets are tracked on Solana only</li>`;
+  else if (!S.held) el("tc-pros").innerHTML = `<li class="muted">Checking pro wallets…</li>`;
+  else if (!held.length) el("tc-pros").innerHTML = `<li class="muted">No tracked pro wallet holds ${sym} right now</li>`;
+  else
+    el("tc-pros").innerHTML = held
+      .map((h) => {
+        const pro = PROS.find((x) => x.id === h.pro);
+        return `<li><b>${esc(h.name)}</b> ${h.fresh ? "🆕 just bought" : "holds"} · wallet <code>${esc(short(h.wallet))}</code>${
+          pro?.record ? `<br><small class="muted">Record: ${esc(pro.record)}</small>` : ""
+        }</li>`;
+      })
+      .join("");
+
+  // Safety.
+  const sf = S.safety;
+  const merged = sf
+    ? { ...(sf.gecko || {}), ...Object.fromEntries(Object.entries(sf.jup || {}).filter(([, v]) => v != null)) }
+    : null;
+  const flags = sf ? safetyFlags(sf.jup || sf.gecko ? merged : null, p) : null;
+  el("tc-safety").innerHTML = !flags
+    ? `<li class="muted">Loading holders and authorities…</li>`
+    : flags
+        .map((f) => `<li class="${f.level}">${f.level === "ok" ? "✅" : f.level === "warn" ? "⚠️" : "⛔"} ${esc(f.text)}</li>`)
+        .join("") +
+      `<li class="muted small">Snipers and bundlers: not available in the browser. Ask Claude to run a StalkChain check on ${sym}.</li>`;
+
+  // Strategy.
+  const r = S.result;
+  const icon = { done: "✅", wait: "⏳", fail: "❌", todo: "○" };
+  if (!r) el("tc-strat").innerHTML = `<p class="muted small">Hummingbird Hover isn't running on this coin yet.</p>`;
+  else {
+    const done = r.steps.filter((s) => s.state === "done").length;
+    el("tc-strat").innerHTML =
+      `<p><b>${esc(r.title)}</b> · ${done}/${r.steps.length} steps done</p><ol class="tc-steps">${r.steps
+        .map((s) => `<li class="${s.state}">${icon[s.state] || "○"} ${esc(s.label)}${s.note ? ` <small>· ${esc(s.note)}</small>` : ""}</li>`)
+        .join("")}</ol>`;
+  }
+  renderClock();
+}
+
+function onSelect(e) {
+  const p = e.detail?.pool || null;
+  const same = p && S.pool && p.pool === S.pool.pool;
+  S.pool = p;
+  if (!same) {
+    S.selectedAt = Date.now();
+    S.phase = null;
+    S.phaseAt = 0;
+    S.result = null;
+    S.safety = null;
+    S.bought = null;
+  }
+  S.chain = p?.chain || (p?.token?.address && !p.token.address.startsWith("0x") ? "solana" : "base");
+  render();
+  if (!p || same) return;
+  const mint = p.token?.address;
+  fetchSafety(mint, S.chain).then((v) => {
+    if (S.pool?.token?.address === mint) (S.safety = v), render();
+  });
+  if (S.chain === "solana")
+    cachedHoldings()
+      .then((h) => ((S.held = h), render()))
+      .catch(() => {});
+}
+
+function onStrategy(e) {
+  const { pool, result } = e.detail || {};
+  if (!pool || pool.pool !== S.pool?.pool) return;
+  S.result = result || null;
+  const ph = result?.phase || null;
+  if (ph !== S.phase) (S.phase = ph), (S.phaseAt = Date.now());
+  render();
+}
+
+function onScan(e) {
+  S.scan = e.detail || null;
+}
+
+function onBuy(e) {
+  if (e.detail?.pool?.pool === S.pool?.pool) (S.bought = Date.now()), render();
+}
+
+if (typeof window !== "undefined" && typeof document !== "undefined") {
+  window.addEventListener("pwe:select", onSelect);
+  window.addEventListener("pwe:strategy", onStrategy);
+  window.addEventListener("pwe:scan", onScan);
+  window.addEventListener("pwe:buy", onBuy);
+  setInterval(renderClock, 1000);
+}

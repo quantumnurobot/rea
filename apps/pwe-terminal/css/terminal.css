@@ -1710,3 +1710,79 @@ body.scanning {
   box-shadow: 0 0 0 2px var(--gold, #f5c04a);
   transition: box-shadow 0.3s;
 }
+
+/* Trade analysis card */
+.trade-card h4 {
+  margin: 10px 0 4px;
+  font-size: 12px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.tc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.tc-head h3 {
+  margin: 0;
+  font-size: 14px;
+}
+.tc-badge {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #1a2a12;
+  color: var(--gold);
+  white-space: nowrap;
+}
+.tc-clock {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 6px;
+  margin: 8px 0 4px;
+}
+.tc-clock div {
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 4px 8px;
+}
+.tc-clock small {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+}
+.tc-clock b {
+  font-variant-numeric: tabular-nums;
+  font-size: 15px;
+  color: var(--teal);
+}
+.tc-list {
+  margin: 0;
+  padding-left: 16px;
+  font-size: 12px;
+}
+.tc-list li {
+  margin: 2px 0;
+}
+.tc-list li.bad {
+  color: var(--red);
+}
+.tc-list li.warn {
+  color: var(--gold);
+}
+.tc-steps {
+  margin: 0;
+  padding-left: 4px;
+  list-style: none;
+  font-size: 12px;
+}
+.tc-steps li.todo {
+  color: var(--muted);
+}
+#tc-safety {
+  list-style: none;
+  padding-left: 4px;
+}
