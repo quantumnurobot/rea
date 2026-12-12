@@ -353,6 +353,7 @@ async function main() {
             : { status: "Failed", error: "bad tx" },
       });
     }
+    if (u.pathname === "/tokens/v2/search") return r.fulfill({ json: [] });
     if (u.pathname.startsWith("/ultra/v1/holdings/"))
       return r.fulfill({
         json: { amount: "2000000000", tokens: {} },

@@ -247,15 +247,13 @@ export async function loadProHoldings({
         for (const m of mints) {
           const fresh = before ? !before.has(m) : false;
           if (!out.has(m)) out.set(m, []);
-          out
-            .get(m)
-            .push({
-              pro: pro.id,
-              name: pro.name,
-              wallet: w,
-              fresh,
-              walletSize: mints.size,
-            });
+          out.get(m).push({
+            pro: pro.id,
+            name: pro.name,
+            wallet: w,
+            fresh,
+            walletSize: mints.size,
+          });
         }
       } catch (e) {
         errors.push(`${pro.name}: ${e.message}`);
