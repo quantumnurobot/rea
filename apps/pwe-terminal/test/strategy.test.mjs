@@ -172,3 +172,26 @@ test("multi-level mode waits for the longer timeframes", async () => {
     8,
   );
 });
+
+test("profiles step from conservative to aggressive", async () => {
+  const { PROFILES } = await import("../js/strategy.js");
+  const { low, mid, advanced } = PROFILES;
+  assert.ok(low.signals.impulsePct > mid.signals.impulsePct);
+  assert.ok(mid.signals.impulsePct > advanced.signals.impulsePct);
+  assert.ok(
+    +low.signals.size < +mid.signals.size &&
+      +mid.signals.size < +advanced.signals.size,
+  );
+  assert.ok(
+    low.stops.stopPct < mid.stops.stopPct &&
+      mid.stops.stopPct < advanced.stops.stopPct,
+  );
+  assert.ok(
+    low.signals.maxOpen <= mid.signals.maxOpen &&
+      mid.signals.maxOpen <= advanced.signals.maxOpen,
+  );
+  for (const p of Object.values(PROFILES)) {
+    assert.ok(p.signals.retraceMin < p.signals.retraceMax);
+    assert.doesNotMatch(p.note, /win rate|guarantee/i);
+  }
+});
