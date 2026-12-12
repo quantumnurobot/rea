@@ -805,7 +805,10 @@ async function main() {
   assert.match(await page.locator("#live-px").innerText(), /^\$/);
   // JEV Sophonics panel, score and the optional strategy step.
   assert.ok(await page.locator("#sopho").isVisible(), "Sophonics panel");
-  assert.match(await page.locator("#sopho-score").innerText(), /^\d+\/100$/);
+  assert.match(
+    await page.locator("#sopho-score").innerText(),
+    /^\d+\/100( · 5m)?$/,
+  );
   assert.ok((await page.locator("#sopho-list dt").count()) >= 3);
   assert.match(await page.locator("#strat-steps").innerText(), /JEV Sophonics/);
   await page.click("#sopho-toggle");
