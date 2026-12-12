@@ -24,6 +24,9 @@ export const PROS = [
     name: "Orangie",
     style: "swing",
     wallets: ["83b2LMf12aLec92kur3duRA8VvUkLaXUtML31aCcZNCM"],
+    // StalkChain wallet decode, 28 days to 2026-12-05.
+    record:
+      "43 trades, 60% wins, -$99k over 28 days; no proven edge (StalkChain, Dec 2026)",
   },
   {
     id: "cupsey",
@@ -33,6 +36,9 @@ export const PROS = [
       "suqh5sHtr8HyJ7q8scBimULPkPpA557prMG47xCHQfK",
       "2fg5QD1eD7rzNNCsvnhmXFm5hqNgwTTG8p7kQ6f3rx6f",
     ],
+    // StalkChain wallet decode of suqh…, 29 days to 2026-11-17.
+    record:
+      "589 trades, 41% wins, -$4.1k over 29 days; picks no better than random (StalkChain, Nov 2026)",
   },
 ];
 
@@ -74,7 +80,8 @@ const isSolAddr = (a) => /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a);
 export const extraPros = () =>
   readJson(STORE_EXTRA, []).filter((p) => isSolAddr(p?.wallet));
 export function addPro(name, wallet, style = "swing") {
-  if (!isSolAddr(wallet)) throw new Error("That is not a Solana wallet address");
+  if (!isSolAddr(wallet))
+    throw new Error("That is not a Solana wallet address");
   const list = extraPros().filter((p) => p.wallet !== wallet);
   list.push({ name: String(name || "Custom").slice(0, 24), wallet, style });
   store()?.setItem(STORE_EXTRA, JSON.stringify(list));
@@ -106,19 +113,23 @@ export function swingFit(pair, now = Date.now()) {
   const why = [];
   let s = 0;
   const cap = pair.marketCap;
-  if (between(cap, 150e3, 2.5e6)) (s += 30), why.push("cap in the $150k-$2.5M sweet spot");
-  else if (between(cap, 30e3, 10e6)) (s += 12), why.push("cap in swing range");
+  if (between(cap, 150e3, 2.5e6))
+    ((s += 30), why.push("cap in the $150k-$2.5M sweet spot"));
+  else if (between(cap, 30e3, 10e6))
+    ((s += 12), why.push("cap in swing range"));
   const age = ageMin(pair, now);
-  if (age != null && age >= 24 * 60) (s += 15), why.push("over a day old");
+  if (age != null && age >= 24 * 60) ((s += 15), why.push("over a day old"));
   else if (age != null && age >= 60) s += 8;
   const liq = pair.liquidity ?? 0;
-  if (liq >= 25e3) (s += 15), why.push("liquidity over $25k");
+  if (liq >= 25e3) ((s += 15), why.push("liquidity over $25k"));
   else if (liq >= 10e3) s += 6;
   const h1 = pair.txns?.h1 || {};
-  if (h1.buys > h1.sells && h1.buys >= 20) (s += 15), why.push("more buys than sells this hour");
-  if ((pair.volume?.h24 ?? 0) >= 50e3) (s += 10), why.push("$50k+ 24h volume");
+  if (h1.buys > h1.sells && h1.buys >= 20)
+    ((s += 15), why.push("more buys than sells this hour"));
+  if ((pair.volume?.h24 ?? 0) >= 50e3)
+    ((s += 10), why.push("$50k+ 24h volume"));
   const ch = pair.change?.h1;
-  if (between(ch, -15, 40)) (s += 15), why.push("not chasing a spike");
+  if (between(ch, -15, 40)) ((s += 15), why.push("not chasing a spike"));
   else if (ch != null && ch > 100) s -= 15;
   return { score: Math.max(0, Math.min(100, s)), why };
 }
@@ -128,13 +139,14 @@ export function scalpFit(pair, now = Date.now()) {
   const why = [];
   let s = 0;
   const age = ageMin(pair, now);
-  if (age != null && age <= 40) (s += 30), why.push("under 40 minutes old");
+  if (age != null && age <= 40) ((s += 30), why.push("under 40 minutes old"));
   else if (age != null && age <= 180) s += 10;
-  if (between(pair.marketCap, 3.5e3, 60e3)) (s += 25), why.push("cap under $60k");
+  if (between(pair.marketCap, 3.5e3, 60e3))
+    ((s += 25), why.push("cap under $60k"));
   const m5 = pair.txns?.m5 || {};
-  if (m5.buys + m5.sells >= 50) (s += 15), why.push("busy last 5 minutes");
+  if (m5.buys + m5.sells >= 50) ((s += 15), why.push("busy last 5 minutes"));
   if (m5.sells ? m5.buys / m5.sells >= 1.2 : m5.buys >= 10)
-    (s += 15), why.push("buyers ahead of sellers");
+    ((s += 15), why.push("buyers ahead of sellers"));
   if ((pair.liquidity ?? 0) >= 5e3) s += 5;
   if ((pair.change?.m5 ?? 0) > 0) s += 10;
   return { score: Math.max(0, Math.min(100, s)), why };
@@ -143,7 +155,12 @@ export function scalpFit(pair, now = Date.now()) {
 // holdings: Map(mint -> [{ pro, name, fresh }]) from loadProHoldings().
 // Returns [{ pair, score, style, pros, reasons }] best first.
 export function rankProPicks(pairs, holdings = new Map(), opts = {}) {
-  const { minScore = 45, minLiquidity = 5e3, maxCap = 50e6, now = Date.now() } = opts;
+  const {
+    minScore = 45,
+    minLiquidity = 5e3,
+    maxCap = 50e6,
+    now = Date.now(),
+  } = opts;
   const seen = new Set();
   const out = [];
   for (const pair of pairs || []) {
@@ -156,7 +173,8 @@ export function rankProPicks(pairs, holdings = new Map(), opts = {}) {
     if (pair.marketCap != null && pair.liquidity > pair.marketCap) continue;
     const sw = swingFit(pair, now);
     const sc = scalpFit(pair, now);
-    const best = sw.score >= sc.score ? { k: "swing", ...sw } : { k: "scalp", ...sc };
+    const best =
+      sw.score >= sc.score ? { k: "swing", ...sw } : { k: "scalp", ...sc };
     const held = holdings.get(mint) || [];
     const names = [...new Set(held.map((h) => h.name))];
     const fresh = held.some((h) => h.fresh);
@@ -165,8 +183,12 @@ export function rankProPicks(pairs, holdings = new Map(), opts = {}) {
     if (score < minScore) continue;
     const reasons = [];
     if (names.length)
-      reasons.push(`${fresh ? "just bought by" : "held by"} ${names.join(" + ")}`);
-    reasons.push(`${STYLES[best.k].label}: ${best.why.slice(0, 3).join(", ") || "weak fit"}`);
+      reasons.push(
+        `${fresh ? "just bought by" : "held by"} ${names.join(" + ")}`,
+      );
+    reasons.push(
+      `${STYLES[best.k].label}: ${best.why.slice(0, 3).join(", ") || "weak fit"}`,
+    );
     out.push({ pair, score, style: best.k, pros: names, fresh, reasons });
   }
   return out.sort((a, b) => b.score - a.score);
@@ -181,7 +203,8 @@ export async function walletMints(wallet, fetchFn = fetch) {
   const res = await fetchFn(`${API.jupiter}/ultra/v1/holdings/${wallet}`, {
     headers: { Accept: "application/json" },
   });
-  if (res.status === 429) throw new Error("Jupiter rate limit, try again shortly");
+  if (res.status === 429)
+    throw new Error("Jupiter rate limit, try again shortly");
   if (!res.ok) throw new Error(`Jupiter holdings error ${res.status}`);
   const json = await res.json();
   const mints = new Set();
@@ -192,9 +215,25 @@ export async function walletMints(wallet, fetchFn = fetch) {
   return mints;
 }
 
+let holdCache = { at: 0, value: null, inflight: null };
+// loadProHoldings() result, reused for up to 2 minutes.
+export async function cachedHoldings(opts = {}) {
+  if (holdCache.value && Date.now() - holdCache.at < 120_000)
+    return holdCache.value;
+  holdCache.inflight ||= loadProHoldings(opts)
+    .then(
+      (v) => (holdCache = { at: Date.now(), value: v, inflight: null }).value,
+    )
+    .finally(() => (holdCache.inflight = null));
+  return holdCache.inflight;
+}
+
 // Map(mint -> [{ pro, name, fresh }]). "fresh" = not in this wallet at the
 // previous check (in this browser), so it is a recent buy.
-export async function loadProHoldings({ fetchFn = fetch, pros = allPros() } = {}) {
+export async function loadProHoldings({
+  fetchFn = fetch,
+  pros = allPros(),
+} = {}) {
   const prev = readJson(STORE_SEEN, {});
   const next = {};
   const out = new Map();
@@ -208,7 +247,13 @@ export async function loadProHoldings({ fetchFn = fetch, pros = allPros() } = {}
         for (const m of mints) {
           const fresh = before ? !before.has(m) : false;
           if (!out.has(m)) out.set(m, []);
-          out.get(m).push({ pro: pro.id, name: pro.name, fresh, walletSize: mints.size });
+          out.get(m).push({
+            pro: pro.id,
+            name: pro.name,
+            wallet: w,
+            fresh,
+            walletSize: mints.size,
+          });
         }
       } catch (e) {
         errors.push(`${pro.name}: ${e.message}`);
@@ -223,10 +268,15 @@ export async function loadProHoldings({ fetchFn = fetch, pros = allPros() } = {}
 // Which held mints are worth a price lookup. Busy scalp wallets hold
 // thousands of dead coins, so for them only fresh buys count; small wallets
 // are looked up in full. Fresh buys first, most pros first.
-export function mintsToLookUp(holdings, { limit = 120, fullWalletMax = 150 } = {}) {
+export function mintsToLookUp(
+  holdings,
+  { limit = 120, fullWalletMax = 150 } = {},
+) {
   const rank = (hs) => (hs.some((h) => h.fresh) ? 100 : 0) + hs.length;
   return [...holdings.entries()]
-    .filter(([, hs]) => hs.some((h) => h.fresh || h.walletSize <= fullWalletMax))
+    .filter(([, hs]) =>
+      hs.some((h) => h.fresh || h.walletSize <= fullWalletMax),
+    )
     .sort((a, b) => rank(b[1]) - rank(a[1]))
     .map(([m]) => m)
     .slice(0, limit);
@@ -248,7 +298,8 @@ export async function holdingPairs(holdings, fetchFn = fetch, opts = {}) {
       const n = normalizePair(p);
       if (n.flipped || !holdings.has(n.token.address)) continue;
       const cur = best.get(n.token.address);
-      if (!cur || (n.liquidity ?? 0) > (cur.liquidity ?? 0)) best.set(n.token.address, n);
+      if (!cur || (n.liquidity ?? 0) > (cur.liquidity ?? 0))
+        best.set(n.token.address, n);
     }
   }
   return [...best.values()];
@@ -259,8 +310,14 @@ export async function holdingPairs(holdings, fetchFn = fetch, opts = {}) {
 export async function proPicks(screenerPairs = [], opts = {}) {
   const { fetchFn = fetch } = opts;
   if (CHAIN.key !== "solana")
-    return { picks: [], errors: ["Pro picks follows Solana wallets: switch the chain to Solana"], held: 0 };
-  const { holdings, errors } = await loadProHoldings({ fetchFn });
+    return {
+      picks: [],
+      errors: ["Pro picks follows Solana wallets: switch the chain to Solana"],
+      held: 0,
+    };
+  const { holdings, errors } = opts.fetchFn
+    ? await loadProHoldings({ fetchFn })
+    : await cachedHoldings();
   let heldPairs = [];
   try {
     heldPairs = await holdingPairs(holdings, fetchFn);

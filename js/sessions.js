@@ -108,3 +108,60 @@ export function fmtIn(msLeft) {
   const mm = m % 60;
   return d ? `${d}d ${h}h` : h ? `${h}h ${mm}m` : `${mm}m`;
 }
+
+// PWE Hub: the terminal's home clock is Los Angeles (Pacific time, with
+// daylight saving handled by the browser's time zone data).
+export const HUB = {
+  name: "PWE Hub · Los Angeles",
+  short: "LA",
+  tz: "America/Los_Angeles",
+};
+
+const clockFmts = new Map();
+function clockFmt(tz, opts) {
+  const key = tz + JSON.stringify(opts);
+  let f = clockFmts.get(key);
+  if (!f) {
+    f = new Intl.DateTimeFormat("en-US", { timeZone: tz, ...opts });
+    clockFmts.set(key, f);
+  }
+  return f;
+}
+
+// "06:05:09 PST" style clock in a time zone (24-hour, with the zone's
+// abbreviation, which flips between PST and PDT on its own).
+export function clockIn(ms, tz = HUB.tz) {
+  const p = Object.fromEntries(
+    clockFmt(tz, {
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hourCycle: "h23",
+      timeZoneName: "short",
+    })
+      .formatToParts(new Date(ms))
+      .map((x) => [x.type, x.value]),
+  );
+  return `${p.hour}:${p.minute}:${p.second} ${p.timeZoneName}`;
+}
+
+// "Mon 6:00 PM" in a time zone, for session open and close times.
+export function timeIn(ms, tz = HUB.tz) {
+  return clockFmt(tz, {
+    weekday: "short",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(new Date(ms));
+}
+
+// The next time the session opens and the next time it closes, as instants.
+export function nextEdges(s, ms) {
+  const first = untilChange(s, ms);
+  if (first === null) return { openAt: null, closeAt: null };
+  const a = ms + first;
+  const second = untilChange(s, a);
+  const b = second === null ? null : a + second;
+  return sessionOpen(s, ms)
+    ? { closeAt: a, openAt: b }
+    : { openAt: a, closeAt: b };
+}

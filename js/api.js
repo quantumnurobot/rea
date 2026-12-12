@@ -28,20 +28,38 @@ export class ApiError extends Error {
   }
 }
 
-async function gecko(path) {
-  return throttled(async () => {
-    const res = await fetch(`${API.gecko}${path}`, {
+// One GeckoTerminal request. Its rate-limit (429) replies carry no CORS
+// header, so the browser reports them as a network error ("Failed to fetch"):
+// treat that the same as a 429, cool down, and try once more.
+async function geckoFetch(path) {
+  try {
+    return await fetch(`${API.gecko}${path}`, {
       headers: { Accept: "application/json;version=20230302" },
     });
-    if (res.status === 429) {
-      coolUntil = Date.now() + 15_000;
-      throw new ApiError("Market data rate limit hit, retrying shortly", 429);
-    }
-    if (res.status === 404) return { data: [] };
-    if (!res.ok)
-      throw new ApiError(`Market data error ${res.status}`, res.status);
-    return res.json();
-  });
+  } catch {
+    coolUntil = Date.now() + 15_000;
+    return null;
+  }
+}
+
+async function gecko(path, retry = true) {
+  const res = await throttled(() => geckoFetch(path));
+  if (!res) {
+    if (retry) return gecko(path, false);
+    throw new ApiError("Market data busy, retrying shortly", 429);
+  }
+  return readGecko(res);
+}
+
+function readGecko(res) {
+  if (res.status === 429) {
+    coolUntil = Date.now() + 15_000;
+    throw new ApiError("Market data rate limit hit, retrying shortly", 429);
+  }
+  if (res.status === 404) return { data: [] };
+  if (!res.ok)
+    throw new ApiError(`Market data error ${res.status}`, res.status);
+  return res.json();
 }
 
 const net = () => CHAIN.geckoNetwork;

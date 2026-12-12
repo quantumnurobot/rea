@@ -96,6 +96,11 @@
 
     <div id="fx-bar" class="fx-bar" aria-label="Forex market sessions">
       <b>🌐 <span id="fx-utc">UTC</span></b>
+      <b
+        class="fx-hub"
+        title="PWE Hub clock, Los Angeles (Pacific time, daylight saving handled)"
+        >🐦 <span id="fx-hub">PWE Hub · Los Angeles</span></b
+      >
       <span id="fx-list" class="fx-list"></span>
       <span id="fx-overlap" class="fx-overlap"></span>
     </div>
@@ -321,6 +326,15 @@
                   min="0"
                   step="0.01"
               /></label>
+              <label
+                title="Coin name behind the chart: green when long, red when short. 0 hides it."
+                >Watermark opacity %<input
+                  id="wm-opacity"
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="5"
+              /></label>
               <label class="check wide"
                 ><input id="sig-flash" type="checkbox" /> ⚡ Quantum flashes
                 (Renko reversal + Heikin Ashi)</label
@@ -478,6 +492,34 @@
           </p>
         </section>
 
+        <section
+          id="trade-card"
+          class="panel trade-card"
+          aria-label="Trade analysis"
+          hidden
+        >
+          <div class="tc-head">
+            <h3 id="tc-title">🧾 Trade analysis</h3>
+            <span id="tc-source" class="tc-badge"></span>
+          </div>
+          <div id="tc-clock" class="tc-clock" aria-live="off"></div>
+          <p class="small muted">
+            Entry time can't be predicted: the hummingbird buys only when price
+            darts up out of the pullback zone.
+          </p>
+          <h4>Why this coin</h4>
+          <ul id="tc-why" class="tc-list"></ul>
+          <h4>Pro wallets</h4>
+          <ul id="tc-pros" class="tc-list"></ul>
+          <h4>Safety</h4>
+          <ul id="tc-safety" class="tc-list"></ul>
+          <h4>Hummingbird checklist</h4>
+          <div id="tc-strat"></div>
+          <p class="small muted">
+            Practice only. Data: DEX Screener, Jupiter, GeckoTerminal; pro
+            records from StalkChain.
+          </p>
+        </section>
         <section id="strat" class="panel strat" aria-label="Strategy">
           <div class="strat-head">
             <h3>🐦 PWE Hummingbird Hover</h3>
