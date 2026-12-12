@@ -1026,3 +1026,80 @@ body.practice #connect {
   max-height: none;
   overflow: visible;
 }
+
+/* Hummingbird logo, hovering calmly */
+.bird-wrap {
+  display: inline-block;
+  width: 44px;
+  height: 34px;
+}
+.bird {
+  display: block;
+  width: 44px;
+  height: auto;
+  filter: drop-shadow(0 3px 4px #0008);
+  animation: bird-hover 3.6s ease-in-out infinite;
+  transform-origin: 60% 50%;
+}
+@keyframes bird-hover {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(-4px) rotate(1.5deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bird {
+    animation: none;
+  }
+}
+
+/* Stop-loss and trailing stop */
+.stop-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  align-items: center;
+  color: var(--muted);
+}
+.stop-row input[type="number"] {
+  width: 52px;
+  padding: 3px 5px;
+}
+
+/* Quantum flash: a soft glow around the screen edge */
+body.flash-buy::after,
+body.flash-sell::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 50;
+  animation: edge-flash 1.4s ease-out 2;
+}
+body.flash-buy::after {
+  box-shadow: inset 0 0 60px 12px #2dd4bfaa;
+}
+body.flash-sell::after {
+  box-shadow: inset 0 0 60px 12px #f2545baa;
+}
+@keyframes edge-flash {
+  0% {
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.flash-buy::after,
+  body.flash-sell::after {
+    animation: none;
+    opacity: 0.6;
+  }
+}

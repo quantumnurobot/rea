@@ -126,3 +126,4 @@ export function applyTrade({
   save();
   return result;
 }
+export const bookKey = () => KEY;
