@@ -1,12 +1,22 @@
 // Practice wallet: paper funds traded against live quotes. Nothing is signed or
 // sent to the chain; balances live in this browser's localStorage only.
 
-const KEY = "pwe.paper";
+let KEY = "pwe.paper";
 export const START_ETH = "1"; // starting paper balance in ETH
+let START = START_ETH;
+
+// Separate books: the live Base practice wallet, and one per simulator chain.
+export function useBook(key, start = START_ETH) {
+  if (key === KEY) return;
+  KEY = key;
+  START = String(start);
+  book = null;
+}
+export const startAmount = () => START;
 
 const WEI = 10n ** 18n;
 
-function blank(startEth = START_ETH) {
+function blank(startEth = START) {
   const [w, f = ""] = String(startEth).split(".");
   const wei =
     BigInt(w || "0") * WEI + BigInt((f + "0".repeat(18)).slice(0, 18) || "0");
@@ -39,7 +49,7 @@ function save() {
   }
 }
 
-export function reset(startEth = START_ETH) {
+export function reset(startEth = START) {
   book = blank(startEth);
   save();
   return book;
@@ -68,6 +78,7 @@ export function applyTrade({
   usdOut,
 }) {
   const b = load();
+  let result = { pnlUsd: null, pnlPct: null };
   amountIn = BigInt(amountIn);
   amountOut = BigInt(amountOut);
   const h = b.tokens[token] || { amount: "0", decimals, symbol, costUsd: 0 };
@@ -88,8 +99,13 @@ export function applyTrade({
     h.amount = (held - amountIn).toString();
     h.costUsd -= costOut;
     b.eth = (BigInt(b.eth) + amountOut).toString();
-    h.realizedUsd =
-      (h.realizedUsd || 0) + ((Number.isFinite(usdOut) ? usdOut : 0) - costOut);
+    const pnl = (Number.isFinite(usdOut) ? usdOut : 0) - costOut;
+    h.realizedUsd = (h.realizedUsd || 0) + pnl;
+    result = {
+      pnlUsd: Number.isFinite(usdOut) ? pnl : null,
+      pnlPct:
+        Number.isFinite(usdOut) && costOut > 0 ? (pnl / costOut) * 100 : null,
+    };
   }
   h.symbol = symbol;
   h.decimals = decimals;
@@ -108,5 +124,5 @@ export function applyTrade({
   });
   b.history = b.history.slice(0, 200);
   save();
-  return b;
+  return result;
 }

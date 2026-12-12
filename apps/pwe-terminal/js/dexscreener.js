@@ -64,6 +64,10 @@ export function normalizePair(p) {
   return {
     source: "dexscreener",
     pool: lower(p.pairAddress),
+    // Project links the team published on DEX Screener (used by the launch scorecard).
+    links: flipped
+      ? null
+      : { websites: p.info?.websites || [], socials: p.info?.socials || [] },
     name: `${token.symbol} / ${pair.symbol}`,
     dex: p.dexId || "",
     flipped,

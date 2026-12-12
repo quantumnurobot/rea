@@ -853,3 +853,176 @@ body.practice #connect {
     grid-template-rows: 300px 260px;
   }
 }
+
+/* Mute toggle */
+.btn.icon {
+  padding: 6px 10px;
+  font-size: 15px;
+  line-height: 1;
+}
+
+/* Soft emoji notifications */
+.toast.soft {
+  border-left-color: var(--gold);
+  background: color-mix(in srgb, var(--panel-2) 88%, var(--teal));
+  font-size: 13px;
+  animation: toast-in 0.25s ease-out;
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast.soft {
+    animation: none;
+  }
+}
+
+/* Launch check */
+.launch {
+  padding: 10px 12px;
+  max-height: 46vh;
+  overflow: auto;
+  flex-shrink: 0;
+}
+.launch-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.launch-head h3 {
+  margin: 0;
+  font-size: 13px;
+}
+.launch-score {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.launch-score.ok {
+  color: var(--teal);
+}
+.launch-score.low {
+  color: var(--gold);
+}
+#launch-state {
+  margin: 6px 0;
+}
+.launch-gate {
+  border: 1px solid var(--gold);
+  border-radius: 8px;
+  padding: 8px;
+  margin: 6px 0;
+  display: grid;
+  gap: 4px;
+  color: var(--text);
+}
+.launch-gate b {
+  color: var(--gold);
+}
+.launch-parts {
+  list-style: none;
+  margin: 6px 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.lp-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+}
+.launch-parts .bar {
+  height: 5px;
+  background: var(--line);
+  border-radius: 3px;
+  overflow: hidden;
+  margin: 2px 0;
+}
+.launch-parts .bar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--teal), var(--gold));
+}
+.launch-desc:empty {
+  display: none;
+}
+.launch-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 6px 0;
+}
+.launch .sig-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 8px 0;
+}
+.launch details summary {
+  cursor: pointer;
+  color: var(--teal);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* Launch simulator */
+.sim-banner {
+  background: linear-gradient(90deg, #3b2a06, #0f2a28);
+  border-bottom: 1px solid var(--gold);
+  color: var(--text);
+  padding: 6px 14px;
+  font-size: 12.5px;
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.sim-banner b {
+  color: var(--gold);
+}
+.sim-tag {
+  background: var(--gold);
+  color: #1a1203;
+  font-weight: 700;
+  font-size: 10.5px;
+  border-radius: 4px;
+  padding: 1px 6px;
+  letter-spacing: 0.03em;
+}
+.chain-tag {
+  font-style: normal;
+  font-size: 9.5px;
+  font-weight: 700;
+  border-radius: 3px;
+  padding: 0 4px;
+  margin-right: 4px;
+}
+.chain-tag.solana {
+  background: #9945ff33;
+  color: #c9a7ff;
+}
+.chain-tag.base {
+  background: #0052ff33;
+  color: #8fb3ff;
+}
+
+/* The side column scrolls as one, so the launch check and portfolio both fit. */
+.side {
+  overflow-y: auto;
+}
+.side > .panel {
+  flex-shrink: 0;
+}
+.side .portfolio {
+  flex: none;
+  min-height: 160px;
+}
+.side .launch {
+  max-height: none;
+  overflow: visible;
+}

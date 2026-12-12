@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as abi from "../js/abi.js";
 import * as fmt from "../js/format.js";
+import { mergeCandles } from "../js/api.js";
 
 const A = "0x1111111111111111111111111111111111111111";
 const B = "0x2222222222222222222222222222222222222222";
@@ -70,4 +71,27 @@ test("price, usd, pct and age formatting", () => {
   assert.equal(fmt.fmtAge("2026-12-04T11:59:30Z", now), "30s");
   assert.equal(fmt.fmtAge("2026-12-04T09:00:00Z", now), "3h");
   assert.equal(fmt.fmtAge("2026-11-30T12:00:00Z", now), "4d");
+});
+
+test("30m candles merge pairs of 15m candles", () => {
+  const c = (time, o, h, l, cl, v) => ({
+    time,
+    open: o,
+    high: h,
+    low: l,
+    close: cl,
+    volume: v,
+  });
+  const out = mergeCandles(
+    [
+      c(1800, 1, 2, 0.5, 1.5, 10),
+      c(2700, 1.5, 3, 1, 2, 5),
+      c(3600, 2, 2.5, 1.8, 2.2, 7),
+    ],
+    1800,
+  );
+  assert.deepEqual(out, [
+    c(1800, 1, 3, 0.5, 2, 15),
+    c(3600, 2, 2.5, 1.8, 2.2, 7),
+  ]);
 });

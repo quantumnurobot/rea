@@ -156,6 +156,27 @@ function geckoResponse(url) {
     );
   if (path.includes("/token_price/"))
     return { data: { attributes: { token_prices: { [WETH]: "3500" } } } };
+  const info = path.match(/\/tokens\/(0x[0-9a-f]{40})\/info$/);
+  if (info)
+    return info[1] === hex40(0x1003)
+      ? {
+          data: {
+            attributes: {
+              description: "TKN3 is a community meme about ".repeat(8),
+              websites: ["https://tkn3.example"],
+              twitter_handle: "tkn3",
+              telegram_handle: "tkn3",
+              categories: ["Meme"],
+              gt_score: 80,
+              holders: {
+                count: 2500,
+                distribution_percentage: { top_10: "25" },
+              },
+              is_honeypot: false,
+            },
+          },
+        }
+      : { data: {} };
   if (path.includes("/tokens/")) return list;
   return { data: [] };
 }
@@ -533,9 +554,44 @@ async function main() {
     String(10n ** 18n),
   );
 
-  // Pullback signal on TKN3: BUY marker, entry line, one-click practice buy.
+  // Launch check: TKN0 has no published profile, so it waits for a review.
   await page.selectOption("#source", "gecko");
   await page.waitForSelector("#feed-list .row");
+  await page.locator("#feed-list .row", { hasText: "TKN0" }).click();
+  await page.waitForFunction(
+    () => /\/100$/.test(document.querySelector("#launch-score").textContent),
+    null,
+    { timeout: 15000 },
+  );
+  assert.ok(await page.locator("#launch-gate").isVisible(), "review gate");
+  assert.equal(await page.locator("#launch-parts li").count(), 4);
+  assert.match(
+    await page.locator("#launch-missing").innerText(),
+    /X follower counts/,
+  );
+  assert.ok((await page.locator("#launch-state").innerText()).length > 5);
+  await page.check("#launch-reviewed");
+  assert.deepEqual(
+    await page.evaluate(() => JSON.parse(localStorage.getItem("pwe.reviewed"))),
+    ["0x0000000000000000000000000000000000001000"],
+  );
+  // Launch scan tab lists new launches only.
+  await page.click(".tab[data-feed='launch']");
+  await page.waitForFunction(() =>
+    document
+      .querySelector("#feed-status")
+      .textContent.includes("launches under 24h"),
+  );
+  assert.ok((await page.locator("#feed-list .row").count()) > 0);
+  // Mute toggle is remembered.
+  await page.click("#mute");
+  assert.equal(
+    await page.evaluate(() => localStorage.getItem("pwe.muted")),
+    "1",
+  );
+  await page.click("#mute");
+
+  // Pullback signal on TKN3: BUY marker, entry line, one-click practice buy.
   await page.locator("#feed-list .row", { hasText: "TKN3" }).click();
   await page
     .waitForFunction(
@@ -562,6 +618,20 @@ async function main() {
     /entry .*50% .*stop .*top/,
   );
   assert.ok(await page.locator("#sig-buy").isVisible());
+  await page
+    .waitForFunction(
+      () => /\/100$/.test(document.querySelector("#launch-score").textContent),
+      null,
+      { timeout: 60000 },
+    )
+    .catch(async (e) => {
+      console.log("launch:", await page.locator("#launch-state").innerText());
+      throw e;
+    });
+  assert.ok(
+    await page.locator("#launch-gate").isHidden(),
+    "TKN3 has a full profile and passes the scorecard",
+  );
   assert.ok(
     (await page.locator("#quantum").boundingBox()).width > 100,
     "quantum view drawn in split mode",
@@ -575,6 +645,12 @@ async function main() {
     () => JSON.parse(localStorage.getItem("pwe.paper")).history.length === 1,
   );
   assert.equal(sent.length, 1, "signal practice buy sends nothing");
+  assert.ok(
+    await page
+      .locator(".toast.soft", { hasText: "Practice buy: TKN3" })
+      .count(),
+    "emoji notification after a practice buy",
+  );
   // Thresholds are adjustable: a 150% impulse rule finds nothing here.
   await page.locator("#sig-settings summary").click();
   await page.fill("#sig-impulse", "150");
@@ -591,9 +667,68 @@ async function main() {
       document.querySelector("#chart-status").textContent,
     ),
   );
+  await page.click("#tf [data-tf='30m']");
+  await page.waitForFunction(() =>
+    document
+      .querySelector("#chart-status")
+      .textContent.startsWith("30m candles"),
+  );
   await page.click("#tf [data-tf='5m']");
   await page.click("#view [data-view='quantum']");
   assert.ok(await page.locator("#chart").isHidden());
+
+  // Launch simulator: works with no market data at all.
+  await page.goto(`http://127.0.0.1:${port}/?sim=1`);
+  await page.waitForSelector("#feed-list .row .chain-tag");
+  assert.ok(await page.locator("#sim-banner").isVisible(), "sim banner");
+  assert.ok(
+    (await page.locator("#feed-list .row").count()) >= 8,
+    "simulated launches listed",
+  );
+  await page.locator("#feed-list .row").first().click();
+  await page.waitForFunction(() =>
+    /candles/.test(document.querySelector("#chart-status").textContent),
+  );
+  assert.match(await page.locator("#xsrc").innerText(), /SIMULATED/);
+  await page.waitForFunction(() =>
+    /\/100$/.test(document.querySelector("#launch-score").textContent),
+  );
+  const simPresets = await page.locator("#presets button").first().innerText();
+  await page.locator("#presets button").first().click();
+  await page.waitForFunction(() =>
+    /^Practice buy /.test(document.querySelector("#trade-btn").textContent),
+  );
+  await page.click("#trade-btn");
+  await page.waitForFunction(() =>
+    document
+      .querySelector("#trade-status")
+      .textContent.startsWith("Practice trade filled"),
+  );
+  const simBook = await page.evaluate(() =>
+    Object.keys(localStorage).filter((k) => k.startsWith("pwe.paper.sim.")),
+  );
+  assert.equal(simBook.length, 1, "simulator uses its own practice book");
+  if (process.argv[2])
+    await page.screenshot({
+      path: process.argv[2].replace(/\.png$/, "-simulator.png"),
+    });
+  await page.click("#side-sell");
+  await page.click("#presets [data-pct='100']");
+  await page.waitForFunction(() =>
+    /^Practice sell /.test(document.querySelector("#trade-btn").textContent),
+  );
+  await page.click("#trade-btn");
+  await page.waitForFunction(
+    () =>
+      document.querySelectorAll(".toast.soft").length > 0 &&
+      [...document.querySelectorAll(".toast")].some((t) =>
+        t.textContent.includes("was a simulated"),
+      ),
+    null,
+    { timeout: 5000 },
+  );
+  assert.equal(sent.length, 1, "simulator sends nothing to the wallet");
+  console.log("sim preset", simPresets);
 
   assert.deepEqual(errors, [], "no console errors");
   await browser.close();

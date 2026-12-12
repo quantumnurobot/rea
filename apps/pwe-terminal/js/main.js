@@ -11,6 +11,9 @@ import * as dexscreener from "./dexscreener.js";
 import * as paper from "./paper.js";
 import * as signals from "./signals.js";
 import { QuantumView } from "./quantum.js";
+import * as launch from "./launch.js";
+import * as sim from "./sim.js";
+import { sounds, isMuted, setMuted } from "./sound.js";
 import {
   formatUnits,
   isAddress,
@@ -67,6 +70,11 @@ const state = {
     ...store.get("pwe.signals", {}),
   },
   sigSeen: new Set(), // signals already acted on
+  announced: new Set(), // signals already announced with a sound and toast
+  launch: { ...launch.LAUNCH_DEFAULTS, ...store.get("pwe.launch", {}) },
+  launchLines: store.get("pwe.launchLines", true),
+  reviewed: store.get("pwe.reviewed", []), // token addresses reviewed together
+  gate: null, // { token, total, needsReview } for the selected coin
   paper: store.get("pwe.practice", false), // practice wallet on
   source: store.get("pwe.source", "gecko"), // "gecko" | "dexscreener"
   feedPools: [],
@@ -86,8 +94,30 @@ const state = {
 const SOURCES = {
   gecko: { name: "GeckoTerminal", mod: api },
   dexscreener: { name: "DEX Screener", mod: dexscreener },
+  sim: { name: "Simulated launches", mod: sim },
 };
 const market = () => (SOURCES[state.source] || SOURCES.gecko).mod;
+// Launch simulator: practice-only coins generated in the browser.
+const isSim = () => state.source === "sim";
+const data = () => (isSim() ? sim : api); // candles, trades, token info
+const simChain = () => state.selected?.chain || "solana";
+// The coin you pay with: ETH on Base live; SOL or ETH in the simulator.
+const nativeSym = () =>
+  isSim() ? sim.NATIVE[simChain()].symbol : CHAIN.nativeSymbol;
+const nativeLabel = () =>
+  isSim() ? `${nativeSym()} (sim)` : `${CHAIN.nativeSymbol} on ${CHAIN.name}`;
+// Practice sizes are set in ETH; Solana sims use about the same dollar size in SOL.
+const sizeFor = (ethSize) =>
+  isSim() && simChain() === "solana"
+    ? String(+(Number(ethSize) * 20).toFixed(4))
+    : String(ethSize);
+const decOf = (token) => (isSim() ? Promise.resolve(18) : tokenDecimals(token));
+function syncBook() {
+  if (isSim()) {
+    const ch = simChain();
+    paper.useBook(`pwe.paper.sim.${ch}`, sim.NATIVE[ch].start);
+  } else paper.useBook("pwe.paper", paper.START_ETH);
+}
 
 // ---------- toasts ----------
 function toast(message, kind = "info", link) {
@@ -102,6 +132,22 @@ function toast(message, kind = "info", link) {
   setTimeout(() => el.remove(), kind === "error" ? 9000 : 6000);
 }
 
+// A soft notification with a sound cue: tells what just happened.
+function notify(message, sound, link) {
+  toast(message, "soft", link);
+  sounds[sound]?.();
+}
+
+// Small time-based cache so repeated checks don't use up the free API limits.
+const cacheMap = new Map();
+async function cached(key, ms, fn) {
+  const hit = cacheMap.get(key);
+  if (hit && Date.now() - hit.t < ms) return hit.v;
+  const v = await fn();
+  cacheMap.set(key, { t: Date.now(), v });
+  return v;
+}
+
 // ---------- feed ----------
 function feedRow(p) {
   const img = safeImageUrl(p.token.image);
@@ -114,7 +160,7 @@ function feedRow(p) {
       <span><b>${esc(p.token.symbol)}</b><small>${esc(p.token.name || p.name)} · ${esc(p.pair.symbol)}</small></span>
       <button class="star${watched ? " on" : ""}" data-star="${esc(p.pool)}" title="Watchlist" aria-label="Toggle watchlist">★</button>
     </span>
-    <span>${fmtAge(p.createdAt)}</span>
+    <span>${p.sim ? `<i class="chain-tag ${p.chain}">${p.chain === "solana" ? "SOL" : "BASE"}</i>` : ""}${fmtAge(p.createdAt)}</span>
     <span>${fmtUsd(p.liquidity)}</span>
     <span>${fmtUsd(p.marketCap)}</span>
     <span title="${tx1h} trades in the last hour">${fmtUsd(p.volume.h1)}</span>
@@ -157,14 +203,27 @@ async function loadFeed({ quiet = false } = {}) {
     else if (state.feed === "watch")
       pools = await market().getPools(state.watch.map((w) => w.pool));
     else if (state.feed === "pwe") pools = await loadPweCoins();
+    else if (state.feed === "launch")
+      pools = launchScan(await market().newPools());
     else return; // search results stay until the user picks another tab
     if (mine !== feedToken) return;
     state.feedPools = pools;
     renderFeed();
-    $("feed-status").textContent = `Updated ${new Date().toLocaleTimeString()}`;
+    $("feed-status").textContent =
+      state.feed === "launch"
+        ? `${pools.length} launches under ${state.launch.maxAgeHours}h, biggest first push first. Open a coin for the full launch check.`
+        : `Updated ${new Date().toLocaleTimeString()}`;
   } catch (err) {
     if (mine === feedToken) $("feed-status").textContent = err.message;
   }
+}
+
+// New launches inside the launch window, strongest first push (1h change) first.
+function launchScan(pools) {
+  const maxMs = state.launch.maxAgeHours * 3.6e6;
+  return pools
+    .filter((p) => p.createdAt && Date.now() - Date.parse(p.createdAt) <= maxMs)
+    .sort((a, b) => (b.change.h1 ?? -1e9) - (a.change.h1 ?? -1e9));
 }
 
 async function loadPweCoins() {
@@ -243,9 +302,13 @@ function renderHead() {
           <button class="star${watched ? " on" : ""}" data-star="${esc(p.pool)}" aria-label="Toggle watchlist">★</button></h2>
         <div class="addr">
           <button class="link" data-copy="${esc(p.token.address)}" title="Copy token address">${esc(shortAddr(p.token.address))} ⧉</button>
-          <a href="${CHAIN.explorer}/token/${esc(p.token.address)}" target="_blank" rel="noopener">Basescan</a>
+          ${
+            p.sim
+              ? `<span class="sim-tag">SIMULATED · ${p.chain === "solana" ? "Solana" : "Base"}</span>`
+              : `<a href="${CHAIN.explorer}/token/${esc(p.token.address)}" target="_blank" rel="noopener">Basescan</a>
           <a href="https://www.geckoterminal.com/${CHAIN.geckoNetwork}/pools/${esc(p.pool)}" target="_blank" rel="noopener">GeckoTerminal</a>
-          <a href="https://dexscreener.com/${CHAIN.dexscreenerChain}/${esc(p.pool)}" target="_blank" rel="noopener">DEX Screener</a>
+          <a href="https://dexscreener.com/${CHAIN.dexscreenerChain}/${esc(p.pool)}" target="_blank" rel="noopener">DEX Screener</a>`
+          }
           <span class="muted">${esc(p.dex)} · ${esc(p.token.symbol)}/${esc(p.pair.symbol)}</span>
         </div>
       </div>
@@ -280,8 +343,16 @@ function renderHead() {
 
 async function selectPool(p) {
   state.selected = p;
+  syncBook();
   state.tradeBuf = new Map();
   state.sigSeen = new Set();
+  state.gate = null;
+  clearLaunchLines();
+  $("launch-score").textContent = "";
+  $("launch-parts").innerHTML = "";
+  $("launch-gate").hidden = true;
+  $("launch-buy").hidden = true;
+  $("launch-state").textContent = "Checking the launch…";
   quantum?.reset(p.token.symbol);
   history.replaceState(null, "", `#pool=${p.pool}`);
   document.title = `${p.token.symbol} · PWE Terminal`;
@@ -293,6 +364,7 @@ async function selectPool(p) {
   loadTrades();
   refreshTokenBalance();
   crossCheck();
+  runLaunch();
 }
 
 // Shows the same pool's numbers from the other data source, so the two can be compared.
@@ -300,6 +372,10 @@ async function crossCheck() {
   const p = state.selected;
   const el = $("xsrc");
   if (!p) return;
+  if (p.sim) {
+    el.innerHTML = `<span class="sim-tag">SIMULATED</span> Practice coin on ${p.chain === "solana" ? "Solana" : "Base"} (sim). Not a real token; trades use the ${esc(nativeSym())} practice wallet.`;
+    return;
+  }
   const otherKey = state.source === "dexscreener" ? "gecko" : "dexscreener";
   const other = SOURCES[otherKey];
   el.textContent = `Checking ${other.name}…`;
@@ -383,7 +459,7 @@ async function loadChart({ quiet = false } = {}) {
           [...state.tradeBuf.values()],
           tradeTfSeconds(),
         )
-      : await api.ohlcv(p.pool, state.tf, p.side);
+      : await data().ohlcv(p.pool, state.tf, p.side);
     if (state.selected?.pool !== p.pool) return;
     candles.setData(
       rows.map(({ time, open, high, low, close }) => ({
@@ -418,7 +494,7 @@ async function loadTrades() {
   const p = state.selected;
   if (!p) return;
   try {
-    const all = await api.trades(p.pool, p.token.address);
+    const all = await data().trades(p.pool, p.token.address);
     if (state.selected?.pool !== p.pool) return;
     for (const t of all) state.tradeBuf.set(t.id, t);
     if (state.tradeBuf.size > 3000) {
@@ -573,7 +649,17 @@ function runSignals(rows) {
   if (last.status === "signal") {
     lastSignal = last;
     $("sig-buy").hidden = false;
-    $("sig-buy").textContent = `Practice buy ${state.sig.size} ETH`;
+    $("sig-buy").textContent =
+      `Practice buy ${sizeFor(state.sig.size)} ${nativeSym()}`;
+    const key = `${state.selected?.pool}:${last.signal.time}`;
+    const fresh = rows.slice(-2).some((r) => r.time === last.signal.time);
+    if (fresh && !state.announced.has(key)) {
+      state.announced.add(key);
+      notify(
+        `📈 Pullback BUY signal on ${state.selected.token.symbol}`,
+        "signal",
+      );
+    }
     maybeAutoBuy(last, rows);
   }
 }
@@ -584,11 +670,19 @@ function maybeAutoBuy(setup, rows) {
   if (!state.sig.auto || state.sigSeen.has(key)) return;
   state.sigSeen.add(key);
   const recent = rows.slice(-2).some((r) => r.time === setup.signal.time);
-  if (recent) practiceBuyNow(state.sig.size, "Auto practice buy on signal");
+  if (recent)
+    practiceBuyNow(sizeFor(state.sig.size), "Auto practice buy on signal");
 }
 
 async function practiceBuyNow(sizeEth, why = "Practice buy on signal") {
   if (!state.selected) return;
+  if (needsReview()) {
+    notify(
+      `⏸ ${state.selected.token.symbol} scored ${state.gate.total}/100: wait, let's review it together before buying`,
+      "review",
+    );
+    return;
+  }
   if (!state.paper) setPractice(true);
   setSide("buy");
   $("amount").value = String(sizeEth);
@@ -652,7 +746,271 @@ function bindSignals() {
     save();
   });
   $("sig-buy").addEventListener("click", () => {
-    if (lastSignal) practiceBuyNow(state.sig.size);
+    if (lastSignal) practiceBuyNow(sizeFor(state.sig.size));
+  });
+}
+
+// ---------- launch strategy ----------
+let launchLines = [];
+let launchToken = 0;
+function clearLaunchLines() {
+  if (candles) for (const l of launchLines) candles.removePriceLine(l);
+  launchLines = [];
+}
+
+const needsReview = () =>
+  !!state.gate?.needsReview && !state.reviewed.includes(state.gate.token);
+
+// Buys and sells in the live trades over the last minute.
+function flowLastMinute() {
+  const since = Date.now() - 60_000;
+  const flow = { buys: 0, sells: 0 };
+  for (const t of state.tradeBuf.values())
+    if (Date.parse(t.time) >= since)
+      flow[t.kind === "buy" ? "buys" : "sells"]++;
+  return flow;
+}
+
+// Which pools are trending (GeckoTerminal) and which tokens are boosted (DEX Screener).
+function launchContext() {
+  if (isSim())
+    return cached("launch-ctx-sim", 30_000, async () => ({
+      trending: new Set(
+        (await sim.trendingPools()).slice(0, 5).map((p) => p.pool),
+      ),
+      boosted: new Set(),
+    }));
+  return cached("launch-ctx", 300_000, async () => {
+    const [tr, bo] = await Promise.all([
+      api.trendingPools().catch(() => []),
+      dexscreener.trendingPools().catch(() => []),
+    ]);
+    return {
+      trending: new Set(tr.map((p) => p.pool)),
+      boosted: new Set(bo.map((p) => p.token.address)),
+    };
+  });
+}
+
+async function runLaunch() {
+  const p = state.selected;
+  if (!p) return;
+  const mine = ++launchToken;
+  const L = state.launch;
+  try {
+    const [info, ctx] = await Promise.all([
+      cached(`info:${p.token.address}`, 600_000, () =>
+        data().tokenInfo(p.token.address),
+      ).catch(() => null),
+      launchContext(),
+    ]);
+    let links = p.links || null;
+    if (!links && !p.sim)
+      links = await cached(`links:${p.pool}`, 600_000, async () => {
+        const q = await dexscreener.getPool(p.pool);
+        return q?.links || null;
+      }).catch(() => null);
+    const score = launch.scoreNarrative({
+      info,
+      links,
+      pool: p,
+      ctx: {
+        trending: ctx.trending.has(p.pool),
+        boosted: ctx.boosted.has(p.token.address),
+      },
+    });
+    const ageMin = p.createdAt
+      ? (Date.now() - Date.parse(p.createdAt)) / 60_000
+      : null;
+    let ev;
+    if (ageMin === null)
+      ev = { state: "unknown", note: "Launch time is unknown for this pair" };
+    else if (ageMin > L.maxAgeHours * 60)
+      ev = {
+        state: "too-old",
+        note: `Launched ${fmtAge(p.createdAt)} ago, outside the ${L.maxAgeHours}h launch window`,
+      };
+    else {
+      // 300 one-minute candles cover about 5 hours; after that use 5-minute candles.
+      const label = ageMin <= 290 ? "1m" : "5m";
+      const rows = await cached(
+        `lc:${p.pool}:${label}`,
+        p.sim ? 5_000 : 30_000,
+        () => data().ohlcv(p.pool, label, p.side),
+      );
+      const since = Date.parse(p.createdAt) / 1000 - 300;
+      ev = launch.evaluateLaunch(
+        rows.filter((r) => r.time >= since),
+        L,
+        flowLastMinute(),
+      );
+    }
+    if (mine !== launchToken || state.selected?.pool !== p.pool) return;
+    state.gate = {
+      token: p.token.address,
+      total: score.total,
+      needsReview: score.total < L.reviewScore,
+    };
+    renderLaunch(p, ev, score);
+  } catch (err) {
+    if (mine === launchToken) $("launch-state").textContent = err.message;
+  }
+}
+
+const LAUNCH_ICONS = {
+  "too-new": "⏳",
+  "no-push": "➖",
+  pushing: "⏫",
+  "broke-floor": "⛔",
+  waiting: "⏳",
+  zone: "👀",
+  signal: "🚀",
+  "too-old": "🕰",
+  unknown: "❔",
+};
+
+function renderLaunch(p, ev, score) {
+  const gated = needsReview();
+  $("launch-score").textContent = `${score.total}/100`;
+  $("launch-score").className =
+    `launch-score ${score.total >= state.launch.reviewScore ? "ok" : "low"}`;
+  $("launch-parts").innerHTML = score.parts
+    .map(
+      (
+        part,
+      ) => `<li><div class="lp-head"><span>${esc(part.name)}</span><b>${part.score}/25</b></div>
+      <div class="bar"><i style="width:${(part.score / 25) * 100}%"></i></div>
+      <small class="muted">${esc(part.notes.join(" · "))}</small></li>`,
+    )
+    .join("");
+  $("launch-desc").textContent = score.description
+    ? score.description.length > 280
+      ? score.description.slice(0, 280) + "…"
+      : score.description
+    : "";
+  $("launch-missing").textContent = score.missing.join("; ");
+  $("launch-gate").hidden = !state.gate.needsReview;
+  $("launch-gate-why").textContent =
+    `Scorecard ${score.total}/100 is under ${state.launch.reviewScore}. Look it over together before any buy.`;
+  $("launch-reviewed").checked = state.reviewed.includes(p.token.address);
+
+  let text = `${LAUNCH_ICONS[ev.state] || ""} ${ev.note}`;
+  if (Number.isFinite(ev.roof))
+    text += ` · roof ${fmtPrice(ev.roof)} · floor ${fmtPrice(ev.floor)} · first push +${ev.pushPct.toFixed(0)}%`;
+  $("launch-state").textContent = text;
+
+  const isSignal = ev.state === "signal";
+  $("launch-buy").hidden = !isSignal || gated;
+  $("launch-buy").textContent =
+    `🚀 Practice buy ${sizeFor(state.sig.size)} ${nativeSym()}`;
+  if (isSignal) {
+    const key = `launch:${p.pool}:${ev.injection.time}`;
+    if (!state.announced.has(key)) {
+      state.announced.add(key);
+      if (gated)
+        notify(
+          `⏸ Buyer injection on ${p.token.symbol}, but it scored ${score.total}/100: let's review it together first`,
+          "review",
+        );
+      else
+        notify(
+          `🚀 Buyer injection on ${p.token.symbol} in the patience zone`,
+          "signal",
+        );
+    }
+  }
+
+  clearLaunchLines();
+  if (state.launchLines && candles && Number.isFinite(ev.roof)) {
+    const pl = (price, color, style, title) =>
+      candles.createPriceLine({
+        price,
+        color,
+        lineWidth: 1,
+        lineStyle: style,
+        axisLabelVisible: true,
+        title,
+      });
+    launchLines = [
+      pl(ev.roof, "#f2545b", 0, "Roof / resistance"),
+      pl(ev.floor, "#2dd4bf", 0, "Floor / support"),
+      pl(
+        ev.zoneTop,
+        "#c084fc",
+        2,
+        `Patience zone ${state.launch.zoneFromPct}%`,
+      ),
+    ];
+  }
+}
+
+function bindLaunch() {
+  const fields = {
+    "l-age": "maxAgeHours",
+    "l-push": "minPushPct",
+    "l-from": "zoneFromPct",
+    "l-to": "zoneToPct",
+    "l-mult": "injectionMult",
+    "l-review": "reviewScore",
+  };
+  const show = () => {
+    for (const [id, key] of Object.entries(fields))
+      $(id).value = state.launch[key];
+    $("launch-lines").checked = state.launchLines;
+  };
+  const save = () => {
+    store.set("pwe.launch", state.launch);
+    cacheMap.forEach((_, k) => k.startsWith("lc:") && cacheMap.delete(k));
+    runLaunch();
+    if (state.feed === "launch") loadFeed();
+  };
+  show();
+  for (const [id, key] of Object.entries(fields))
+    $(id).addEventListener("change", () => {
+      const v = Number($(id).value);
+      if (!(v >= 0)) return show();
+      state.launch[key] = v;
+      if (state.launch.zoneFromPct > state.launch.zoneToPct)
+        [state.launch.zoneFromPct, state.launch.zoneToPct] = [
+          state.launch.zoneToPct,
+          state.launch.zoneFromPct,
+        ];
+      show();
+      save();
+    });
+  $("l-defaults").addEventListener("click", () => {
+    state.launch = { ...launch.LAUNCH_DEFAULTS };
+    show();
+    save();
+  });
+  $("launch-lines").addEventListener("change", () => {
+    state.launchLines = $("launch-lines").checked;
+    store.set("pwe.launchLines", state.launchLines);
+    runLaunch();
+  });
+  $("launch-reviewed").addEventListener("change", () => {
+    const tok = state.gate?.token;
+    if (!tok) return;
+    state.reviewed = state.reviewed.filter((t) => t !== tok);
+    if ($("launch-reviewed").checked) state.reviewed.push(tok);
+    store.set("pwe.reviewed", state.reviewed);
+    runLaunch();
+  });
+  $("launch-buy").addEventListener("click", () =>
+    practiceBuyNow(sizeFor(state.sig.size), "Practice buy on buyer injection"),
+  );
+
+  const mute = $("mute");
+  const showMute = () => {
+    mute.textContent = isMuted() ? "🔇" : "🔊";
+    mute.title = isMuted() ? "Sounds off" : "Sounds on";
+    mute.setAttribute("aria-pressed", String(!isMuted()));
+  };
+  showMute();
+  mute.addEventListener("click", () => {
+    setMuted(!isMuted());
+    showMute();
+    if (!isMuted()) sounds.buy();
   });
 }
 
@@ -664,11 +1022,12 @@ function renderTradeToken() {
     : "No token selected";
   $("amount-label").textContent =
     state.side === "buy"
-      ? `Amount (${CHAIN.nativeSymbol})`
+      ? `Amount (${nativeLabel()})`
       : `Amount (${p ? p.token.symbol : "token"})`;
   $("presets").innerHTML =
     state.side === "buy"
       ? TRADING.buyPresetsEth
+          .map((v) => sizeFor(v))
           .map((v) => `<button type="button" data-preset="${v}">${v}</button>`)
           .join("")
       : TRADING.sellPresetsPct
@@ -735,7 +1094,7 @@ async function refreshTokenBalance() {
     const token = state.selected.token.address;
     state.tokenBal = paper.tokenBalance(token);
     try {
-      state.tokenDec = await tokenDecimals(token);
+      state.tokenDec = await decOf(token);
     } catch {
       /* shown as unknown */
     }
@@ -767,7 +1126,7 @@ function renderBalanceLine() {
     el.textContent =
       ethBal === null
         ? ""
-        : `Balance: ${formatUnits(ethBal, 18, 5)} ${CHAIN.nativeSymbol}`;
+        : `Balance: ${formatUnits(ethBal, 18, 5)} ${nativeLabel()}`;
   else if (state.tokenBal !== null && state.tokenDec !== null && state.selected)
     el.textContent = `Balance: ${fmtAmount(formatUnits(state.tokenBal, state.tokenDec, 6))} ${state.selected.token.symbol}`;
   else el.textContent = "";
@@ -797,7 +1156,7 @@ async function getQuote() {
       tokenIn = NATIVE;
       tokenOut = p.token.address;
     } else {
-      const dec = state.tokenDec ?? (await tokenDecimals(p.token.address));
+      const dec = state.tokenDec ?? (await decOf(p.token.address));
       state.tokenDec = dec;
       amountIn = state.sellRaw ?? parseUnits(text, dec);
       tokenIn = p.token.address;
@@ -806,14 +1165,16 @@ async function getQuote() {
     if (amountIn <= 0n) return;
     $("quote").innerHTML =
       `<dt>Quote</dt><dd class="muted">Finding best route…</dd>`;
-    const q = await quote({ tokenIn, tokenOut, amountIn });
+    const q = p.sim
+      ? sim.quote({ side: state.side, pool: p.pool, amountIn })
+      : await quote({ tokenIn, tokenOut, amountIn });
     if (mine !== quoteSeq) return;
     const outDec =
       state.side === "buy"
-        ? (state.tokenDec ?? (await tokenDecimals(p.token.address)))
+        ? (state.tokenDec ?? (await decOf(p.token.address)))
         : 18;
     state.tokenDec = state.side === "buy" ? outDec : state.tokenDec;
-    const outSym = state.side === "buy" ? p.token.symbol : CHAIN.nativeSymbol;
+    const outSym = state.side === "buy" ? p.token.symbol : nativeSym();
     const minRecv = minOut(q.amountOut, state.slippageBps);
     const impactWarn =
       q.impactPct !== null && q.impactPct > RISK.highPriceImpactPct;
@@ -862,9 +1223,11 @@ async function onTradeClick() {
       state.slippageBps,
       (msg) => (status.textContent = msg),
     );
-    toast(
-      `${state.side === "buy" ? "Bought" : "Sold"} ${state.selected.token.symbol}`,
-      "ok",
+    notify(
+      state.side === "buy"
+        ? `🟢 Bought ${state.selected.token.symbol}`
+        : `🟠 Sold ${state.selected.token.symbol}`,
+      state.side === "buy" ? "buy" : "sell",
       `${CHAIN.explorer}/tx/${hash}`,
     );
     const tok = state.selected.token.address;
@@ -901,8 +1264,8 @@ async function practiceTrade() {
   state.busy = true;
   updateTradeButton();
   try {
-    const decimals = state.tokenDec ?? (await tokenDecimals(p.token.address));
-    paper.applyTrade({
+    const decimals = state.tokenDec ?? (await decOf(p.token.address));
+    const res = paper.applyTrade({
       side: state.side,
       token: p.token.address,
       symbol: p.token.symbol,
@@ -912,13 +1275,33 @@ async function practiceTrade() {
       usdIn: q.amountInUsd,
       usdOut: q.amountOutUsd,
     });
-    toast(
-      `Practice ${state.side === "buy" ? "buy" : "sell"} filled: ${p.token.symbol} at the live quote`,
-      "ok",
-    );
+    if (state.side === "buy")
+      notify(
+        `🟢 Practice buy: ${p.token.symbol} for ${formatUnits(q.amountIn, 18, 6)} ${nativeSym()}`,
+        "buy",
+      );
+    else if (res?.pnlUsd > 0)
+      notify(
+        `💰 Sold ${p.token.symbol} +${fmtUsd(res.pnlUsd)}${res.pnlPct !== null ? ` (${fmtPct(res.pnlPct)})` : ""} profit 🎉`,
+        "profit",
+      );
+    else if (res?.pnlUsd < 0)
+      notify(
+        `🔴 Sold ${p.token.symbol} −${fmtUsd(-res.pnlUsd)}${res.pnlPct !== null ? ` (${fmtPct(res.pnlPct)})` : ""}`,
+        "loss",
+      );
+    else notify(`🟠 Practice sell: ${p.token.symbol}`, "sell");
+    if (p.sim && state.side === "sell") {
+      const what = sim.reveal(p.token.address);
+      if (what)
+        setTimeout(
+          () => toast(`🎓 ${p.token.symbol} was a simulated ${what}`, "soft"),
+          900,
+        );
+    }
     resetTradeInputs();
     $("trade-status").textContent =
-      "Practice trade filled. Nothing was sent to Base.";
+      `Practice trade filled. Nothing was sent to ${isSim() ? "any chain" : CHAIN.name}.`;
     refreshTokenBalance();
     loadPortfolio();
   } catch (err) {
@@ -945,16 +1328,21 @@ function setPractice(on) {
 async function loadPaperPortfolio() {
   const weth = "0x4200000000000000000000000000000000000006";
   const held = paper.holdings();
-  const prices = await api
-    .tokenPrices([weth, ...held.map((h) => h.address)])
-    .catch(() => ({}));
+  const prices = isSim()
+    ? {
+        ...(await sim.tokenPrices(held.map((h) => h.address))),
+        [weth]: sim.NATIVE[simChain()].usd,
+      }
+    : await api
+        .tokenPrices([weth, ...held.map((h) => h.address)])
+        .catch(() => ({}));
   if (!state.paper) return;
   const ethAmt = formatUnits(paper.ethBalance(), 18, 6);
   const ethPrice = prices[weth] ?? null;
   let total = ethPrice === null ? 0 : parseFloat(ethAmt) * ethPrice;
   let pnl = 0;
   const rows = [
-    `<li><b>${CHAIN.nativeSymbol} <small class="muted">practice</small></b><span>${fmtAmount(ethAmt)}</span><span>${fmtUsd(ethPrice === null ? null : parseFloat(ethAmt) * ethPrice)}</span></li>`,
+    `<li><b>${esc(nativeLabel())} <small class="muted">practice</small></b><span>${fmtAmount(ethAmt)}</span><span>${fmtUsd(ethPrice === null ? null : parseFloat(ethAmt) * ethPrice)}</span></li>`,
   ];
   // Re-read: a trade may have filled while prices were loading.
   for (const h of paper.holdings()) {
@@ -991,7 +1379,7 @@ async function loadPaperPortfolio() {
 // ---------- wallet & portfolio ----------
 function openWalletPicker() {
   const list = listWallets();
-  const practice = `<li><button class="btn wide btn-gold" data-practice="1">Practice wallet (${paper.START_ETH} ETH paper funds)</button></li>`;
+  const practice = `<li><button class="btn wide btn-gold" data-practice="1">Practice wallet (${paper.START_ETH} ${CHAIN.nativeSymbol} on ${CHAIN.name}, paper funds)</button></li>`;
   $("wallet-list").innerHTML =
     practice +
     (list.length
@@ -1101,7 +1489,7 @@ async function loadPortfolio() {
     ]);
     const rows = [
       {
-        sym: CHAIN.nativeSymbol,
+        sym: `${CHAIN.nativeSymbol} on ${CHAIN.name}`,
         amount: formatUnits(eth, 18, 6),
         price: prices[weth] ?? null,
         token: null,
@@ -1137,6 +1525,31 @@ function onWalletChange() {
   refreshTokenBalance();
 }
 
+// Simulator mode: banner, practice wallet forced on, separate paper books.
+function applySourceMode() {
+  const on = isSim();
+  document.body.classList.toggle("sim", on);
+  $("chain-pill").textContent = on ? "Solana + Base (sim)" : "Base";
+  $("sim-banner").hidden = !on;
+  if (on) {
+    const s = sim.info();
+    const end = new Date(s.end * 1000);
+    $("sim-when").textContent =
+      `New launches arrive every 2 to 4 minutes until ${end.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.`;
+    if (state.selected && !state.selected.sim) {
+      state.selected = null;
+      $("token-head").innerHTML = "";
+    }
+  } else if (state.selected?.sim) state.selected = null;
+  syncBook();
+  if (on && !state.paper) setPractice(true);
+  else {
+    renderTradeToken();
+    renderBalanceLine();
+    loadPortfolio();
+  }
+}
+
 // ---------- wiring ----------
 function bind() {
   document.querySelectorAll(".tab").forEach((tab) =>
@@ -1155,6 +1568,7 @@ function bind() {
   $("source").addEventListener("change", () => {
     state.source = $("source").value;
     store.set("pwe.source", state.source);
+    applySourceMode();
     if (state.feed === "search") state.feed = "new";
     document
       .querySelectorAll(".tab")
@@ -1170,6 +1584,14 @@ function bind() {
     }
   });
   $("f-hide-flat").addEventListener("change", renderFeed);
+  $("sim-restart").addEventListener("click", () => {
+    sim.restart();
+    state.selected = null;
+    $("token-head").innerHTML = "";
+    applySourceMode();
+    loadFeed();
+    toast("🎮 New 2-hour simulator session started", "soft");
+  });
 
   const pick = (e) => {
     const star = e.target.closest("[data-star]");
@@ -1269,12 +1691,20 @@ function bind() {
 
   $("paper-reset").addEventListener("click", () => {
     paper.reset();
-    toast(`Practice wallet reset to ${paper.START_ETH} ETH`, "ok");
+    toast(
+      `Practice wallet reset to ${paper.startAmount()} ${nativeSym()}`,
+      "ok",
+    );
     refreshTokenBalance();
     loadPortfolio();
   });
   $("connect").addEventListener("click", () => {
-    if (state.paper) {
+    if (isSim()) {
+      toast(
+        "The simulator uses practice wallets only. Pick GeckoTerminal or DEX Screener as the source to trade for real.",
+        "info",
+      );
+    } else if (state.paper) {
       setPractice(false);
       toast("Practice mode off", "info");
     } else if (!wallet.connected) openWalletPicker();
@@ -1296,9 +1726,14 @@ function every(ms, fn) {
 }
 
 async function start() {
+  if (/[?&#]sim(=1)?\b/.test(location.search + location.hash)) {
+    state.source = "sim";
+    store.set("pwe.source", "sim");
+  }
   discoverWallets();
   bind();
   bindSignals();
+  bindLaunch();
   quantum = new QuantumView($("quantum"));
   quantum.start();
   const setView = (v) => {
@@ -1313,6 +1748,7 @@ async function start() {
     const b = e.target.closest("[data-view]");
     if (b) setView(b.dataset.view);
   });
+  applySourceMode();
   if (state.paper) setPractice(true);
   renderTradeToken();
   await loadFeed();
@@ -1332,6 +1768,16 @@ async function start() {
   every(REFRESH_MS.trades, () => !isTradeTf() && loadTrades());
   every(REFRESH_MS.tradesFast, () => isTradeTf() && loadTrades());
   every(REFRESH_MS.chart, () => loadChart({ quiet: true }));
+  every(REFRESH_MS.chart, runLaunch);
+  // Simulated coins move fast: refresh them more often (no API limits).
+  every(5_000, () => {
+    if (!isSim()) return;
+    refreshPool();
+    loadChart({ quiet: true });
+    if (!isTradeTf()) loadTrades();
+  });
+  every(10_000, () => isSim() && runLaunch());
+  every(10_000, () => isSim() && state.paper && loadPortfolio());
   every(REFRESH_MS.portfolio, loadPortfolio);
 
   // Reconnect silently if the wallet already trusts this site.
