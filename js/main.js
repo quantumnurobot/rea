@@ -23,6 +23,7 @@ import * as strategy from "./strategy.js";
 import * as sophonics from "./sophonics.js";
 import { Bird } from "./bird.js";
 import { initSplits } from "./splits.js";
+import { SCAN_SOURCES, registerScanSource } from "./scansources.js";
 import { sounds, isMuted, setMuted } from "./sound.js";
 import { say, setVoice, voiceOn, voiceAvailable } from "./voice.js";
 import * as fx from "./sessions.js";
@@ -101,6 +102,7 @@ const state = {
     on: true,
     auto: false,
     size: "0.01",
+    sizeSol: "0.2",
     flash: true,
     brickPct: 0,
     ...store.get("pwe.signals", {}),
@@ -176,6 +178,12 @@ const sizeFor = (ethSize) =>
   (isSim() && simChain() === "solana") || isSol()
     ? String(+(Number(ethSize) * 20).toFixed(4))
     : String(ethSize);
+// Practice size for signal and auto buys, in the selected coin's own coin:
+// ETH on Base, SOL on Solana (each set in Settings).
+const tradeSize = () =>
+  (isSim() && simChain() === "solana") || isSol()
+    ? String(state.sig.sizeSol ?? +(Number(state.sig.size) * 20).toFixed(4))
+    : String(state.sig.size);
 const decOf = (token) =>
   isSim() || (isSol() && state.paper)
     ? Promise.resolve(18)
@@ -286,7 +294,42 @@ function renderScan() {
   $("scan-text").textContent = `${text} · practice wallet only`;
 }
 
-function scanTick() {
+// Candidate sources (js/scansources.js); the default is this strategy scan.
+registerScanSource("strategy", "Strategy scan (this list)", () =>
+  scanCandidates(),
+);
+state.scanMode = store.get("pwe.scanMode", "strategy");
+async function scanQueue() {
+  const src = SCAN_SOURCES[state.scanMode] || SCAN_SOURCES.strategy;
+  try {
+    const held = new Set(
+      paper
+        .holdings()
+        .filter((h) => h.amount > 0n)
+        .map((h) => h.address),
+    );
+    const list = await src.list({
+      pools: state.feedPools,
+      chain: CHAIN.key,
+      isSim: isSim(),
+    });
+    return (list || []).filter((p) => p?.pool && !held.has(p.token?.address));
+  } catch {
+    return scanCandidates();
+  }
+}
+
+async function scanTick() {
+  if (scan.busy) return;
+  scan.busy = true;
+  try {
+    await scanStep();
+  } finally {
+    scan.busy = false;
+  }
+}
+
+async function scanStep() {
   if (!state.sig.auto) return renderScan();
   const now = Date.now();
   if (now < scan.pausedUntil || now < scan.next) return renderScan();
@@ -299,7 +342,9 @@ function scanTick() {
     return renderScan();
   }
   if (open >= AUTO_MAX_OPEN) return renderScan();
-  const list = scanCandidates().filter((p) => p.pool !== state.selected?.pool);
+  const list = (await scanQueue()).filter(
+    (p) => p.pool !== state.selected?.pool,
+  );
   if (!list.length) {
     scan.next = now + 10_000;
     return renderScan();
@@ -313,6 +358,17 @@ function scanTick() {
 }
 
 function bindScan() {
+  const sel = $("scan-mode");
+  sel.innerHTML = Object.entries(SCAN_SOURCES)
+    .map(([k, v]) => `<option value="${esc(k)}">${esc(v.label)}</option>`)
+    .join("");
+  if (!SCAN_SOURCES[state.scanMode]) state.scanMode = "strategy";
+  sel.value = state.scanMode;
+  sel.addEventListener("change", () => {
+    state.scanMode = sel.value;
+    store.set("pwe.scanMode", state.scanMode);
+    scan.next = 0;
+  });
   $("scan-skip").addEventListener("click", () => {
     scan.pausedUntil = 0;
     scan.next = 0;
@@ -1101,7 +1157,7 @@ function runStrategy() {
   $("strat-plan").hidden = !r.plan;
   $("strat-buy").hidden = !r.buy;
   $("strat-buy").textContent =
-    `🐦 Practice buy ${sizeFor(state.sig.size)} ${nativeSym()} (Dart)`;
+    `🐦 Practice buy ${tradeSize()} ${nativeSym()} (Dart)`;
   if (!r.plan) return;
   lastPlan = { pool: p.pool, plan: r.plan };
   const P = r.plan;
@@ -1144,10 +1200,7 @@ function runStrategy() {
       const y = candles?.priceToCoordinate(P.entry);
       if (Number.isFinite(y)) bird?.dart(y - 20);
       if (state.sig.auto && !needsReview())
-        practiceBuyNow(
-          sizeFor(state.sig.size),
-          "Auto practice buy on Hummingbird dart",
-        );
+        practiceBuyNow(tradeSize(), "Auto practice buy on Hummingbird dart");
     }
   }
 }
@@ -1166,7 +1219,7 @@ function bindStrategy() {
     drawStopLine();
   });
   $("strat-buy").addEventListener("click", () =>
-    practiceBuyNow(sizeFor(state.sig.size), "Practice buy on Hummingbird dart"),
+    practiceBuyNow(tradeSize(), "Practice buy on Hummingbird dart"),
   );
   // The hummingbird hovers by the latest price.
   bird = new Bird($("chart-area"), () => {
@@ -1836,8 +1889,7 @@ function runSignals(rows) {
   if (last.status === "signal") {
     lastSignal = last;
     $("sig-buy").hidden = false;
-    $("sig-buy").textContent =
-      `Practice buy ${sizeFor(state.sig.size)} ${nativeSym()}`;
+    $("sig-buy").textContent = `Practice buy ${tradeSize()} ${nativeSym()}`;
     const key = `${state.selected?.pool}:${last.signal.time}`;
     const fresh = rows.slice(-2).some((r) => r.time === last.signal.time);
     if (fresh && !state.announced.has(key)) {
@@ -1859,8 +1911,7 @@ function maybeAutoBuy(setup, rows) {
   if (!state.sig.auto || state.sigSeen.has(key)) return;
   state.sigSeen.add(key);
   const recent = rows.slice(-2).some((r) => r.time === setup.signal.time);
-  if (recent)
-    practiceBuyNow(sizeFor(state.sig.size), "Auto practice buy on signal");
+  if (recent) practiceBuyNow(tradeSize(), "Auto practice buy on signal");
 }
 
 const AUTO_MAX_OPEN = 3; // auto buys stop at this many open practice positions
@@ -1905,6 +1956,7 @@ function bindSignals() {
     "sig-rmin": "retraceMin",
     "sig-rmax": "retraceMax",
     "sig-size": "size",
+    "sig-size-sol": "sizeSol",
     "sig-brick": "brickPct",
   };
   const show = (refreshSigUi = () => {
@@ -1975,7 +2027,7 @@ function bindSignals() {
     save();
   });
   $("sig-buy").addEventListener("click", () => {
-    if (lastSignal) practiceBuyNow(sizeFor(state.sig.size));
+    if (lastSignal) practiceBuyNow(tradeSize());
   });
 }
 
@@ -2139,8 +2191,7 @@ function renderLaunch(p, ev, score) {
 
   const isSignal = ev.state === "signal";
   $("launch-buy").hidden = !isSignal || gated;
-  $("launch-buy").textContent =
-    `🚀 Practice buy ${sizeFor(state.sig.size)} ${nativeSym()}`;
+  $("launch-buy").textContent = `🚀 Practice buy ${tradeSize()} ${nativeSym()}`;
   if (isSignal) {
     const key = `launch:${p.pool}:${ev.injection.time}`;
     if (!state.announced.has(key)) {
@@ -2235,7 +2286,7 @@ function bindLaunch() {
     runLaunch();
   });
   $("launch-buy").addEventListener("click", () =>
-    practiceBuyNow(sizeFor(state.sig.size), "Practice buy on buyer injection"),
+    practiceBuyNow(tradeSize(), "Practice buy on buyer injection"),
   );
 
   const mute = $("mute");
