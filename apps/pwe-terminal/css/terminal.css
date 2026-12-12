@@ -1694,3 +1694,19 @@ body.scanning {
   max-width: 520px;
   white-space: normal;
 }
+
+/* Practice P&L on the top bar */
+.pnl-pill b {
+  margin-left: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.pnl-pill b.up {
+  color: #22c55e;
+}
+.pnl-pill b.down {
+  color: #ef4444;
+}
+.journal.flash {
+  box-shadow: 0 0 0 2px var(--gold, #f5c04a);
+  transition: box-shadow 0.3s;
+}

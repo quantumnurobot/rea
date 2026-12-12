@@ -632,6 +632,8 @@ async function main() {
   assert.equal(after.history.length, 2);
   assert.equal(sent.length, 1, "practice trades send nothing to the wallet");
   // Practice journal: the open trade, the closed half, totals, two-click reset.
+  assert.ok(await page.locator("#pnl-pill").isVisible(), "P&L on the top bar");
+  assert.match(await page.locator("#pnl-pill-v").innerText(), /\$/);
   assert.ok(await page.locator("#journal").isVisible(), "journal shown");
   await page.waitForFunction(() =>
     document.querySelector("#journal-rows").textContent.includes("TKN0"),
