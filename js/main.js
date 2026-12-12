@@ -196,6 +196,20 @@ const simChain = () => state.selected?.chain || "solana";
 const isSol = () => !isSim() && CHAIN.key === "solana";
 // Raw decimals of the coin you pay with: real SOL has 9; paper books use 18.
 const nativeDec = () => (isSol() && !state.paper ? SOLANA.nativeDecimals : 18);
+let ethUsdCache = { t: 0, v: null };
+// ETH in USD on Base, for practice estimates (WETH price, cached a minute).
+async function baseEthUsd() {
+  if (Date.now() - ethUsdCache.t < 60_000 && ethUsdCache.v)
+    return ethUsdCache.v;
+  const weth = "0x4200000000000000000000000000000000000006";
+  let v = (await api.tokenPrices([weth]).catch(() => ({})))[weth];
+  if (!(v > 0)) {
+    const pools = await dexscreener.tokenPools(weth).catch(() => []);
+    v = pools.find((x) => x.token.address === weth)?.priceUsd;
+  }
+  ethUsdCache = { t: Date.now(), v: v || ethUsdCache.v };
+  return ethUsdCache.v;
+}
 let solUsdCache = { t: 0, v: null };
 async function solUsd() {
   if (Date.now() - solUsdCache.t < 60_000 && solUsdCache.v)
@@ -2437,8 +2451,21 @@ async function fireStop(s, trailing, px, take = null) {
           amountIn,
         });
       else {
-        decimals = await tokenDecimals(s.token);
-        q = await quote({ tokenIn: s.token, tokenOut: NATIVE, amountIn });
+        decimals = await tokenDecimals(s.token).catch(() => 18);
+        q = await quote({ tokenIn: s.token, tokenOut: NATIVE, amountIn }).catch(
+          async (err) => {
+            // No aggregator route (brand-new pool): estimate the practice fill.
+            const ethUsd = await baseEthUsd();
+            if (!(px > 0 && ethUsd > 0)) throw err;
+            return sim.estimateQuote({
+              side: "sell",
+              priceUsd: px,
+              liquidity: s.liqNow ?? s.liq,
+              nativeUsd: ethUsd,
+              amountIn,
+            });
+          },
+        );
       }
       const res = paper.applyTrade({
         side: "sell",
@@ -3235,11 +3262,32 @@ async function getQuote() {
         slippageBps: state.slippageBps,
         taker: solWallet.address,
       });
-    else q = await quote({ tokenIn, tokenOut, amountIn });
+    else
+      q = await quote({ tokenIn, tokenOut, amountIn }).catch(async (err) => {
+        // Brand-new pools often have no aggregator route yet. For practice,
+        // estimate the fill from the pool's price and liquidity instead.
+        if (!state.paper || !(p.priceUsd > 0)) throw err;
+        const ethUsd = await baseEthUsd();
+        if (!(ethUsd > 0)) throw err;
+        return {
+          ...sim.estimateQuote({
+            side: state.side,
+            priceUsd: p.priceUsd,
+            liquidity: p.liquidity,
+            nativeUsd: ethUsd,
+            amountIn,
+          }),
+          estimated: true,
+        };
+      });
     if (mine !== quoteSeq) return;
     const outDec =
       state.side === "buy"
-        ? (state.tokenDec ?? (await decOf(p.token.address)))
+        ? (state.tokenDec ??
+          (await decOf(p.token.address).catch((err) => {
+            if (q.estimated) return 18;
+            throw err;
+          })))
         : nativeDec();
     if (q.sol && q.amountOutUsd === null) {
       // Jupiter may leave out USD values: work them out from live prices.
@@ -3261,6 +3309,7 @@ async function getQuote() {
       <dt>Minimum after ${(state.slippageBps / 100).toFixed(1)}% slippage</dt><dd>${fmtAmount(formatUnits(minRecv, outDec, 8))} ${esc(outSym)}</dd>
       <dt>Price impact</dt><dd class="${impactWarn ? "down" : ""}">${q.impactPct === null ? "–" : q.impactPct.toFixed(2) + "%"}</dd>
       <dt>Network fee</dt><dd>${fmtUsd(q.gasUsd)}</dd>
+      ${q.estimated ? `<dt>Route</dt><dd class="muted">practice estimate from pool price and liquidity (no DEX route yet)</dd>` : ""}
       ${TRADING.feeBps && isAddress(TRADING.feeReceiver) ? `<dt>Platform fee</dt><dd>${(TRADING.feeBps / 100).toFixed(2)}%</dd>` : ""}`;
   } catch (err) {
     if (mine === quoteSeq)
