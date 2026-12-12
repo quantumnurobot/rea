@@ -14,6 +14,7 @@
 
 import { API, CHAIN } from "./config.js";
 import { normalizePair } from "./dexscreener.js";
+import { fomoPros, fomoSignals, loadFomo } from "./fomo.js";
 
 // Wallet labels come from public trackers and on-chain analysis, not from the
 // traders themselves. Traders often use several wallets, and a public wallet
@@ -179,7 +180,11 @@ export function rankProPicks(pairs, holdings = new Map(), opts = {}) {
     const names = [...new Set(held.map((h) => h.name))];
     const fresh = held.some((h) => h.fresh);
     const bonus = Math.min(40, names.length * 25 + (fresh ? 15 : 0));
-    const score = Math.round(best.score * 0.6 + bonus);
+    const fs = fomoSignals(opts.fomo, mint, now);
+    const score = Math.min(
+      100,
+      Math.round(best.score * 0.6 + bonus + (fs?.bonus || 0)),
+    );
     if (score < minScore) continue;
     const reasons = [];
     if (names.length)
@@ -189,6 +194,7 @@ export function rankProPicks(pairs, holdings = new Map(), opts = {}) {
     reasons.push(
       `${STYLES[best.k].label}: ${best.why.slice(0, 3).join(", ") || "weak fit"}`,
     );
+    if (fs?.reasons.length) reasons.push(...fs.reasons);
     out.push({ pair, score, style: best.k, pros: names, fresh, reasons });
   }
   return out.sort((a, b) => b.score - a.score);
@@ -220,7 +226,15 @@ let holdCache = { at: 0, value: null, inflight: null };
 export async function cachedHoldings(opts = {}) {
   if (holdCache.value && Date.now() - holdCache.at < 120_000)
     return holdCache.value;
-  holdCache.inflight ||= loadProHoldings(opts)
+  holdCache.inflight ||= (
+    opts.pros
+      ? Promise.resolve(opts)
+      : loadFomo().then((f) => ({
+          ...opts,
+          pros: [...allPros(), ...fomoPros(f)],
+        }))
+  )
+    .then((o) => loadProHoldings(o))
     .then(
       (v) => (holdCache = { at: Date.now(), value: v, inflight: null }).value,
     )
@@ -249,6 +263,8 @@ export async function loadProHoldings({
           if (!out.has(m)) out.set(m, []);
           out.get(m).push({
             pro: pro.id,
+            record: pro.record || null,
+            fomo: !!pro.fomo,
             name: pro.name,
             wallet: w,
             fresh,
@@ -315,15 +331,20 @@ export async function proPicks(screenerPairs = [], opts = {}) {
       errors: ["Pro picks follows Solana wallets: switch the chain to Solana"],
       held: 0,
     };
+  const fomo = opts.fetchFn ? opts.fomo || null : await loadFomo();
+  const pros = [...allPros(), ...fomoPros(fomo)];
   const { holdings, errors } = opts.fetchFn
-    ? await loadProHoldings({ fetchFn })
-    : await cachedHoldings();
+    ? await loadProHoldings({ fetchFn, pros })
+    : await cachedHoldings({ pros });
   let heldPairs = [];
   try {
     heldPairs = await holdingPairs(holdings, fetchFn);
   } catch (e) {
     errors.push(`DEX Screener: ${e.message}`);
   }
-  const picks = rankProPicks([...heldPairs, ...screenerPairs], holdings, opts);
+  const picks = rankProPicks([...heldPairs, ...screenerPairs], holdings, {
+    ...opts,
+    fomo,
+  });
   return { picks, errors, held: holdings.size };
 }

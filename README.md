@@ -52,11 +52,14 @@ The Auto scan bar has a mode menu. **Strategy scan** works through the screener 
 - **Pro holdings:** coins held by the public wallets labelled Orangie (`83b2…CNM`) and Cupsey (`suqh…QfK`, `2fg5…x6f`), read from Jupiter's keyless holdings endpoint. A coin that appeared since the last check counts as a fresh buy and scores higher. Busy scalp wallets hold thousands of dead coins, so only their fresh buys are looked up.
 - **Pro style:** how well a coin fits the entry rules those wallets used on chain in Nov–Dec 2026. Orangie-style swing: $150k–$2.5M cap, over a day old, deep liquidity, buyers ahead. Cupsey-style scalp: under 40 minutes old, under $60k cap, busy and buyer-led.
 
+- **FOMO:** the top FOMO traders of the last 30 days are followed the same way (their proven Solana wallets, read live). The FOMO trending board and coins several FOMO traders bought together add points while fresh. FOMO has no public browser API, so Claude saves these from the StalkChain connector into `data/fomo.json` (ask Claude to refresh it); their weight fades after 3 hours and stops after 12.
+- **Raydium:** the Trade analysis card shows the coin's Raydium pool, its TVL and 24h volume, and how much of its LP is burned, from Raydium's public API v3.
+
 Wallet labels come from public trackers, not from the traders. Their recent public records were mixed to negative, and copying a public wallet can make you the exit for side wallets, so a pro pick is a lead to check, not a signal to follow. Add your own wallets with `addPro(name, wallet, "swing"|"scalp")` from `js/propicks.js`. Practice wallet only.
 
 ## Live site
 
-Published on GitHub Pages at https://quantumnurobot.github.io/rea/ from the `gh-pages` branch, which holds a copy of `index.html`, `css/`, `js/`, `assets/` and `vendor/` from this folder. To update it, copy those into the `gh-pages` branch and push.
+Published on GitHub Pages at https://quantumnurobot.github.io/rea/ from the `gh-pages` branch, which holds a copy of `index.html`, `css/`, `js/`, `assets/`, `data/` and `vendor/` from this folder. To update it, copy those into the `gh-pages` branch and push.
 
 ## Run it
 
