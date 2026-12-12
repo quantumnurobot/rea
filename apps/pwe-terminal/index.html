@@ -1,0 +1,950 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PWE Terminal</title>
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' https://api.geckoterminal.com https://api.dexscreener.com https://aggregator-api.kyberswap.com https://api.jup.ag https://api-v3.raydium.io https://base.blockscout.com https://api.honeypot.is https://api.gopluslabs.io https://mainnet.base.org"
+    />
+    <link rel="icon" href="assets/favicon-bird.png" type="image/png" />
+    <link rel="stylesheet" href="css/terminal.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="PWE Terminal home">
+        <span class="bird-wrap" aria-hidden="true"
+          ><img
+            class="bird"
+            src="assets/hummingbird.png"
+            alt=""
+            width="44"
+            height="34"
+        /></span>
+        <span class="brand-name">PWE <b>Terminal</b></span>
+        <span class="chain-pill" id="chain-pill" hidden>Base</span>
+      </a>
+      <div id="chain" class="chain-switch" role="group" aria-label="Chain">
+        <button type="button" data-chain="base">Base</button
+        ><button type="button" data-chain="solana">Solana</button>
+      </div>
+      <form id="search-form" class="search" role="search">
+        <input
+          id="search"
+          type="search"
+          placeholder="Search token name, symbol or paste a 0x address"
+          autocomplete="off"
+        />
+      </form>
+      <div class="top-actions">
+        <label
+          class="slippage"
+          title="Maximum price movement you accept on a swap"
+        >
+          Slippage
+          <input
+            id="slippage"
+            type="number"
+            min="0.1"
+            max="20"
+            step="0.1"
+            value="1"
+          />%
+        </label>
+        <button
+          id="mute"
+          class="btn icon"
+          type="button"
+          aria-label="Toggle sounds"
+        >
+          🔊
+        </button>
+        <button
+          id="pnl-pill"
+          class="btn pnl-pill"
+          type="button"
+          title="Practice P&L: click to open the practice journal"
+          hidden
+        >
+          📒 P&amp;L <b id="pnl-pill-v">$0.00</b>
+        </button>
+        <button
+          id="auto-btn"
+          class="btn auto-btn"
+          type="button"
+          title="Auto practice buys on new signals and Hummingbird darts. Practice wallet only, never a real wallet."
+          aria-pressed="false"
+        >
+          🤖 Auto <b>OFF</b>
+        </button>
+        <button
+          id="voice"
+          class="btn icon"
+          type="button"
+          aria-label="Spoken call-outs"
+          title="Spoken call-outs (muted with the sound)"
+          aria-pressed="true"
+        >
+          🗣️
+        </button>
+        <button id="connect" class="btn btn-gold" type="button">
+          Connect wallet
+        </button>
+      </div>
+    </header>
+
+    <div id="fx-bar" class="fx-bar" aria-label="Forex market sessions">
+      <b>🌐 <span id="fx-utc">UTC</span></b>
+      <b
+        class="fx-hub"
+        title="PWE Hub clock, Los Angeles (Pacific time, daylight saving handled)"
+        >🐦 <span id="fx-hub">PWE Hub · Los Angeles</span></b
+      >
+      <span id="fx-list" class="fx-list"></span>
+      <span id="fx-overlap" class="fx-overlap"></span>
+    </div>
+
+    <div id="scan-bar" class="scan-bar" role="status" hidden>
+      <b>🔎 Auto scan</b> <span id="scan-text"></span>
+      <select id="scan-mode" class="small" aria-label="Where Auto finds coins">
+        <option value="strategy">Strategy scan (this list)</option>
+      </select>
+      <span
+        id="scan-feeds"
+        class="scan-feeds small"
+        title="Auto picks coins from every list you tick"
+      ></span>
+      <span id="pro-why" class="small"></span>
+      <button id="scan-skip" class="link small" type="button">Next coin</button>
+      <button id="scan-stop" class="link small" type="button">
+        Stay on this coin
+      </button>
+    </div>
+
+    <div id="sim-banner" class="sim-banner" role="status" hidden>
+      <b>🎮 Launch simulator</b> Simulated Solana and Base launches for
+      practice. These are not real coins and nothing is sent to any chain.
+      <span id="sim-when"></span>
+      <button id="sim-restart" class="link" type="button">
+        Start a new 2-hour session
+      </button>
+    </div>
+    <main class="layout">
+      <section class="panel feed" aria-label="Pairs">
+        <nav class="tabs" role="tablist">
+          <button class="tab active" data-feed="new" role="tab">
+            New pairs
+          </button>
+          <button class="tab" data-feed="trending" role="tab">Trending</button>
+          <button
+            class="tab"
+            data-feed="launch"
+            role="tab"
+            title="New launches with a first push"
+          >
+            Launch scan
+          </button>
+          <button class="tab" data-feed="pwe" role="tab">PWE coins</button>
+          <button class="tab" data-feed="watch" role="tab">Watchlist</button>
+        </nav>
+        <div class="feed-filters">
+          <label
+            ><input
+              id="f-minliq"
+              type="number"
+              min="0"
+              step="1000"
+              placeholder="Min liquidity $"
+          /></label>
+          <label class="check"
+            ><input id="f-hide-flat" type="checkbox" /> Hide idle</label
+          >
+          <label
+            class="source"
+            title="Where the pair list and token stats come from"
+            >Data
+            <select id="source">
+              <option value="gecko">GeckoTerminal</option>
+              <option value="dexscreener">DEX Screener</option>
+              <option value="sim">🎮 Simulated launches (practice)</option>
+            </select></label
+          >
+          <span id="feed-status" class="muted small"></span>
+        </div>
+        <div class="feed-head">
+          <span>Token</span><span>Age</span><span>Liq</span><span>MCap</span
+          ><span>Vol 1h</span><span>5m</span><span>1h</span>
+        </div>
+        <ol id="feed-list" class="feed-list"></ol>
+      </section>
+      <div
+        class="gutter gutter-col"
+        data-split="feed"
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="Resize the coin list"
+        title="Drag to resize · double-click to reset"
+        tabindex="0"
+      ></div>
+
+      <section class="panel center" aria-label="Chart">
+        <div id="token-head" class="token-head">
+          <div class="empty">
+            Pick a pair from the list or search for a token.
+          </div>
+        </div>
+        <div id="xsrc" class="xsrc small"></div>
+        <div id="risk" class="risk" hidden></div>
+        <div class="chart-bar">
+          <div id="tf" class="tf">
+            <button data-tf="1s" title="Built from live trades">1s</button
+            ><button data-tf="2s" title="Built from live trades">2s</button
+            ><button data-tf="3s" title="Built from live trades">3s</button
+            ><button data-tf="5s" title="Built from live trades">5s</button
+            ><button data-tf="15s" title="Built from live trades">15s</button
+            ><button data-tf="30s" title="Built from live trades">30s</button
+            ><button data-tf="1m">1m</button
+            ><button data-tf="5m" class="active">5m</button
+            ><button data-tf="15m">15m</button
+            ><button data-tf="30m" title="Two 15m candles merged">30m</button
+            ><button data-tf="1h">1h</button><button data-tf="4h">4h</button
+            ><button data-tf="1d">1d</button>
+          </div>
+          <div id="view" class="tf" title="Chart view">
+            <button data-view="candles">Chart</button
+            ><button data-view="split" class="active">Split</button
+            ><button data-view="quantum">Quantum</button>
+          </div>
+          <button
+            id="bird-toggle"
+            class="btn icon small-btn"
+            type="button"
+            title="Hummingbird on the chart"
+            aria-pressed="true"
+          >
+            🐦
+          </button>
+          <button
+            id="sopho-toggle"
+            class="btn icon small-btn"
+            type="button"
+            title="JEV Sophonics: harmonic patterns, Fibonacci, AB=CD and volume geometry on the chart"
+            aria-pressed="true"
+          >
+            📐
+          </button>
+          <div id="ctype" class="tf" title="Chart type">
+            <button data-ctype="candles" class="active">Candles</button
+            ><button data-ctype="ha" title="Smoothed candles that show trend">
+              Heikin Ashi</button
+            ><button
+              data-ctype="renko"
+              title="Bricks that ignore time and noise"
+            >
+              Renko
+            </button>
+          </div>
+          <span id="chart-status" class="muted small"></span>
+        </div>
+        <div class="sig-bar">
+          <label class="small" title="Strategy preset"
+            ><select id="strategy" aria-label="Strategy">
+              <option value="hummingbird">🐦 PWE Hummingbird Hover</option>
+              <option value="custom">Custom settings</option>
+            </select></label
+          >
+          <label
+            class="small"
+            title="Which timeframes the auto strategy confirms on"
+            ><select id="mtf" aria-label="Timeframes for the strategy">
+              <option value="multi">🪜 Multi-level 5m·15m·30m·1h</option>
+              <option value="single">Single timeframe (this chart)</option>
+            </select></label
+          >
+          <label class="check"
+            ><input id="sig-on" type="checkbox" checked /> Pullback
+            signals</label
+          >
+          <span id="sig-status" class="muted small"></span>
+          <button
+            id="sig-buy"
+            class="btn btn-buy small-btn"
+            type="button"
+            hidden
+          >
+            Practice buy
+          </button>
+          <div id="profile" class="tf" title="One-click setting profiles">
+            <button data-profile="low">Low</button
+            ><button data-profile="mid">Mid</button
+            ><button data-profile="advanced">Advanced</button>
+          </div>
+          <details id="sig-settings" class="sig-settings">
+            <summary>Settings</summary>
+            <p id="profile-note" class="small muted profile-note"></p>
+            <div class="sig-grid">
+              <label
+                >Impulse rise %<input
+                  id="sig-impulse"
+                  type="number"
+                  min="1"
+                  step="1"
+              /></label>
+              <label
+                >Look-back candles<input
+                  id="sig-window"
+                  type="number"
+                  min="2"
+                  step="1"
+              /></label>
+              <label
+                >ATR period<input id="sig-atr" type="number" min="2" step="1"
+              /></label>
+              <label
+                >Zone from %<input
+                  id="sig-rmin"
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="0.1"
+              /></label>
+              <label
+                >Zone to %<input
+                  id="sig-rmax"
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="0.1"
+              /></label>
+              <label
+                >Practice size ETH<input
+                  id="sig-size"
+                  type="number"
+                  min="0"
+                  step="0.001"
+              /></label>
+              <label
+                >Practice size SOL<input
+                  id="sig-size-sol"
+                  type="number"
+                  min="0"
+                  step="0.01"
+              /></label>
+              <fieldset class="rug-set wide">
+                <legend>🛡 Rug guard (all auto buys, practice)</legend>
+                <label class="check"
+                  ><input id="rug-on" type="checkbox" /> Rug gate before every
+                  auto buy + rug-watch exits</label
+                >
+                <label class="check"
+                  ><input id="rug-strict" type="checkbox" /> Strict: also block
+                  when LP burn/lock can't be checked</label
+                >
+                <label
+                  >Top-10 holders max %<input
+                    id="rug-top10"
+                    type="number"
+                    min="0"
+                    max="100"
+                /></label>
+                <label
+                  >Dev holds max %<input
+                    id="rug-dev"
+                    type="number"
+                    min="0"
+                    max="100"
+                /></label>
+                <label
+                  >LP burned/locked min %<input
+                    id="rug-lp"
+                    type="number"
+                    min="0"
+                    max="100"
+                /></label>
+                <label
+                  >Rug-watch: liquidity drop exit %<input
+                    id="rug-liq"
+                    type="number"
+                    min="0"
+                    max="100"
+                /></label>
+              </fieldset>
+              <label
+                title="Coin name behind the chart: green when long, red when short. 0 hides it."
+                >Watermark opacity %<input
+                  id="wm-opacity"
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="5"
+              /></label>
+              <label class="check wide"
+                ><input id="sig-flash" type="checkbox" /> ⚡ Quantum flashes
+                (Renko reversal + Heikin Ashi)</label
+              >
+              <label
+                >Renko brick (% of price, 0 = 3%)<input
+                  id="sig-brick"
+                  type="number"
+                  min="0"
+                  step="0.5"
+              /></label>
+              <label class="check wide"
+                ><input id="sig-auto" type="checkbox" /> Auto practice buy on
+                new signals (paper only)</label
+              >
+              <button id="sig-defaults" class="link small" type="button">
+                Reset to defaults
+              </button>
+            </div>
+          </details>
+        </div>
+        <div id="chart-area" class="chart-area view-split">
+          <div
+            id="chart"
+            class="chart"
+            title="Drag to move in any direction · double-click to fit"
+          ></div>
+          <div id="pwe-call" class="pwe-call" role="status" hidden>
+            <small>PWE CALL · not advice</small><b id="pwe-call-v"></b>
+            <ul id="pwe-call-why"></ul>
+          </div>
+          <div id="live-price" class="live-price" aria-live="off" hidden>
+            <b id="live-px"></b><span id="live-chg"></span>
+          </div>
+          <div
+            class="gutter gutter-col"
+            data-split="quantum"
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="Resize chart and Quantum view"
+            title="Drag to resize · double-click to reset"
+            tabindex="0"
+          ></div>
+          <canvas
+            id="quantum"
+            class="quantum"
+            aria-label="Quantum node view of live buy and sell flow"
+          ></canvas>
+        </div>
+        <div
+          class="gutter gutter-row"
+          data-split="trades"
+          role="separator"
+          aria-orientation="horizontal"
+          aria-label="Resize chart and recent trades"
+          title="Drag to resize · double-click to reset"
+          tabindex="0"
+        ></div>
+        <div class="trades-wrap">
+          <h3>Recent trades</h3>
+          <div class="trades-head">
+            <span>Age</span><span>Type</span><span>USD</span><span>Amount</span
+            ><span>Wallet</span>
+          </div>
+          <ol id="trades" class="trades"></ol>
+        </div>
+      </section>
+
+      <div
+        class="gutter gutter-col"
+        data-split="side"
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="Resize the side panel"
+        title="Drag to resize · double-click to reset"
+        tabindex="0"
+      ></div>
+      <aside class="side">
+        <section class="panel trade" aria-label="Trade">
+          <div class="seg">
+            <button id="side-buy" class="seg-btn buy active" type="button">
+              Buy
+            </button>
+            <button id="side-sell" class="seg-btn sell" type="button">
+              Sell
+            </button>
+          </div>
+          <div id="trade-token" class="trade-token muted">
+            No token selected
+          </div>
+          <label class="amount">
+            <span id="amount-label">Amount (ETH)</span>
+            <input
+              id="amount"
+              inputmode="decimal"
+              placeholder="0.0"
+              autocomplete="off"
+            />
+          </label>
+          <div id="presets" class="presets"></div>
+          <div class="stop-row small" title="Practice positions only">
+            <label class="check"
+              ><input id="stop-on" type="checkbox" /> 🛑 Stop-loss on practice
+              buys</label
+            >
+            <label
+              >Stop
+              <input
+                id="stop-pct"
+                type="number"
+                min="1"
+                max="90"
+                step="1"
+              />%</label
+            >
+            <label
+              >Trail
+              <input
+                id="trail-pct"
+                type="number"
+                min="0"
+                max="90"
+                step="1"
+              />%</label
+            >
+          </div>
+          <div id="balance-line" class="muted small"></div>
+          <dl id="quote" class="quote"></dl>
+          <button
+            id="trade-btn"
+            class="btn btn-buy wide"
+            type="button"
+            disabled
+          >
+            Select a token
+          </button>
+          <p id="trade-status" class="small" role="status"></p>
+          <details id="jup-box" class="small jup-box" hidden>
+            <summary>Solana swaps: Jupiter API key (optional)</summary>
+            <p class="muted">
+              Real Solana swaps go through Jupiter and work without a key at a
+              low rate. For more, paste a free key from portal.jup.ag. It is
+              kept only in this browser and sent only to api.jup.ag.
+            </p>
+            <input
+              id="jup-key"
+              type="password"
+              autocomplete="off"
+              placeholder="Jupiter API key"
+            />
+          </details>
+          <p id="practice-note" class="practice-note small" hidden>
+            Practice mode: paper funds traded at live prices. Nothing is signed
+            or sent to any chain, and network fees are not charged.
+          </p>
+        </section>
+
+        <section
+          id="trade-card"
+          class="panel trade-card"
+          aria-label="Trade analysis"
+          hidden
+        >
+          <div class="tc-head">
+            <h3 id="tc-title">🧾 Trade analysis</h3>
+            <span id="tc-source" class="tc-badge"></span>
+          </div>
+          <div id="tc-clock" class="tc-clock" aria-live="off"></div>
+          <p class="small muted">
+            Entry time can't be predicted: the hummingbird buys only when price
+            darts up out of the pullback zone.
+          </p>
+          <h4>Why this coin</h4>
+          <ul id="tc-why" class="tc-list"></ul>
+          <h4>Pro wallets</h4>
+          <ul id="tc-pros" class="tc-list"></ul>
+          <h4 id="tc-agents-h" hidden>AI Agents</h4>
+          <ul id="tc-agents" class="tc-list" hidden></ul>
+          <h4>FOMO</h4>
+          <ul id="tc-fomo" class="tc-list"></ul>
+          <h4>Safety</h4>
+          <ul id="tc-safety" class="tc-list"></ul>
+          <h4>Hummingbird checklist</h4>
+          <div id="tc-strat"></div>
+          <p class="small muted">
+            Practice only. Data: DEX Screener, Jupiter, GeckoTerminal, Raydium;
+            FOMO and pro records from StalkChain.
+          </p>
+        </section>
+        <section
+          id="agents"
+          class="panel agents"
+          aria-label="PWE AI Agents snipe"
+          hidden
+        >
+          <div class="strat-head">
+            <h3>🎯 PWE AI Agents snipe</h3>
+            <span class="small muted">practice wallet only · Base</span>
+          </div>
+          <p id="agents-state" class="small"></p>
+          <div
+            id="agents-live"
+            class="small agents-live"
+            aria-live="polite"
+          ></div>
+          <h4>Armed</h4>
+          <ul id="agents-armed" class="tc-list"></ul>
+          <h4>Agent log</h4>
+          <ul id="agents-log" class="tc-list agents-log"></ul>
+          <details>
+            <summary>Watch lists and exits</summary>
+            <label class="wide"
+              >Operators (one per line:
+              0xWallet:0.03-0.26:fresh:sprayer)<textarea
+                id="ag-ops"
+                rows="3"
+                spellcheck="false"
+              ></textarea>
+            </label>
+            <label class="wide"
+              >Deployers (wallets that deploy tokens directly)<textarea
+                id="ag-deps"
+                rows="2"
+                spellcheck="false"
+              ></textarea>
+            </label>
+            <label class="wide"
+              >Tokens announced early<textarea
+                id="ag-tokens"
+                rows="2"
+                spellcheck="false"
+              ></textarea>
+            </label>
+            <label class="wide"
+              >Exclude (PWE coins are always excluded)<textarea
+                id="ag-exclude"
+                rows="2"
+                spellcheck="false"
+              ></textarea>
+            </label>
+            <div class="agents-grid">
+              <label
+                >Take profit %<input id="ag-tp" type="number" min="0"
+              /></label>
+              <label
+                >Drawdown arms at +%<input id="ag-arm" type="number" min="0"
+              /></label>
+              <label
+                >Drawdown from peak %<input id="ag-dd" type="number" min="0"
+              /></label>
+              <label
+                >Stop loss %<input id="ag-sl" type="number" min="0"
+              /></label>
+              <label
+                >Max hold seconds<input id="ag-hold" type="number" min="0"
+              /></label>
+              <label
+                >Max buy/sell tax %<input id="ag-tax" type="number" min="0"
+              /></label>
+              <label
+                >Scout: pools under (min)<input
+                  id="ag-age"
+                  type="number"
+                  min="1"
+              /></label>
+            </div>
+            <label class="check wide"
+              ><input id="ag-scout" type="checkbox" /> Launch Scout: paper-snipe
+              fresh launches when no play is armed</label
+            >
+            <button id="ag-reset" class="btn small-btn" type="button">
+              Playbook defaults (TP 150 · DD 100/25 · SL 40 · 600 s)
+            </button>
+          </details>
+          <details>
+            <summary>Risk notes and what runs here</summary>
+            <ul id="agents-risk" class="tc-list"></ul>
+            <p class="small muted">
+              One practice buy per token. Safety Guard: honeypot.is + GoPlus,
+              taxes capped. Funding Tracker reads Base through Blockscout every
+              20 s, so it sees launches seconds to minutes late. The browser
+              can't race bots on Base (no public mempool, 200 ms blocks): real
+              snipes need the local PWE AI Agents in dry-run first.
+            </p>
+          </details>
+        </section>
+        <section id="strat" class="panel strat" aria-label="Strategy">
+          <div class="strat-head">
+            <h3>🐦 PWE Hummingbird Hover</h3>
+            <span class="muted small">strategy</span>
+          </div>
+          <p id="strat-phase" class="strat-phase">Open a coin.</p>
+          <p id="strat-note" class="small muted"></p>
+          <div id="strat-plan" class="strat-plan" hidden></div>
+          <button id="strat-buy" class="btn btn-buy wide" type="button" hidden>
+            🐦 Practice buy (Dart)
+          </button>
+          <ol id="strat-steps" class="strat-steps"></ol>
+          <details class="small">
+            <summary>How it works</summary>
+            <p>
+              Like a hummingbird: <b>scout</b> for a first push (50%+, or 100%+
+              on a new launch), let ATR max out to fix the <b>top</b>,
+              <b>hover</b> patiently while price pulls back into the 32.8% to
+              62.6% zone (50% is the key line), then <b>dart</b> in only when
+              other buyers confirm: a ⚡ Quantum flash (Renko reversal plus
+              Heikin Ashi), a green Heikin Ashi candle, or a volume injection.
+              Weak projects wait for a review together.
+            </p>
+            <p>
+              <b>Nectar:</b> TP1 halfway back to the top, TP2 the top, TP3 the
+              161.8% extension. Practice positions sell a third at each target,
+              the stop starts at the 78.6% level (or your stop-loss, whichever
+              is closer), moves to break even after TP1, then trails.
+            </p>
+            <p class="muted">For study and practice, not advice.</p>
+          </details>
+        </section>
+
+        <section id="sopho" class="panel sopho" aria-label="JEV Sophonics">
+          <div class="strat-head">
+            <h3>📐 JEV Sophonics</h3>
+            <span id="sopho-score" class="sopho-score"></span>
+          </div>
+          <div class="sopho-meter"><i id="sopho-bar"></i></div>
+          <p id="sopho-hits" class="small muted">Open a coin.</p>
+          <dl id="sopho-list" class="sopho-list"></dl>
+          <div id="mtf-box" class="mtf-box" hidden>
+            <div class="mtf-head">
+              <b>🪜 Multi-level</b
+              ><span id="mtf-score" class="muted small"></span>
+            </div>
+            <ol id="mtf-frames" class="mtf-frames"></ol>
+            <p id="mtf-doubles" class="small muted"></p>
+          </div>
+          <div class="flip-box">
+            <button id="sopho-flip-run" type="button" class="btn small">
+              🔁 Flip test
+            </button>
+            <span id="sopho-flip-verdict" class="small muted"
+              >Checks the levels follow the candles</span
+            >
+          </div>
+          <ul id="sopho-flip" class="flip-list small" hidden></ul>
+          <label class="check small"
+            ><input id="sopho-require" type="checkbox" /> Hummingbird darts only
+            with geometric confluence (50+)</label
+          >
+          <details class="small">
+            <summary>How it works</summary>
+            <p>
+              JEV Sophonics reads the geometry of price, time and volume. It
+              finds swing pivots, harmonic <b>XABCD</b> patterns (Gartley, Bat,
+              Butterfly, Crab) and the price zone where a forming pattern would
+              complete (PRZ), Fibonacci retracements, extensions and
+              <b>time zones</b>, <b>AB=CD</b> symmetry, the Gann 1x1 angle, and
+              a <b>volume profile</b> (point of control and 70% value area) with
+              an expected volume range for the next candle.
+            </p>
+            <p>
+              <b>Multi-level</b> runs the same geometry on 5m, 15m, 30m and 1h
+              candles and weights each by its length (×1, ×2, ×3, ×4). A level
+              two or more timeframes find at the same price is a
+              <b>double solution</b>. In this mode the Hummingbird only darts,
+              and the PWE Call only says LONG, when at least 3 of the 4
+              timeframes trend up.
+            </p>
+            <p>
+              The <b>flip test</b> nudges the last swing 10% further and checks
+              that the Fibonacci and Gann levels move by exactly the right
+              amount, then flattens a candle inside the leg and checks they stay
+              put. It also shows how much the confluence score changes. It tests
+              that the drawing is consistent, not that price will respect the
+              levels.
+            </p>
+            <p>
+              The <b>confluence score</b> counts how many of these line up near
+              the price: 25 points per level within 2%, a Fibonacci time zone,
+              or heavy traded volume there.
+            </p>
+            <p class="muted">
+              Geometric analysis of past candles, not a prediction. For study
+              and practice, not advice.
+            </p>
+          </details>
+        </section>
+
+        <section class="panel launch" aria-label="Launch check">
+          <div class="launch-head">
+            <h3>🚀 Launch check</h3>
+            <span id="launch-score" class="launch-score"></span>
+          </div>
+          <p id="launch-state" class="small" role="status">
+            Open a coin to check its launch.
+          </p>
+          <div id="launch-gate" class="launch-gate small" hidden>
+            <b>⏸ Wait – review together</b>
+            <span id="launch-gate-why"></span>
+            <label class="check"
+              ><input id="launch-reviewed" type="checkbox" /> We reviewed it
+              together</label
+            >
+          </div>
+          <ol id="launch-parts" class="launch-parts"></ol>
+          <p id="launch-desc" class="small muted launch-desc"></p>
+          <div class="launch-actions">
+            <label class="check small"
+              ><input id="launch-lines" type="checkbox" checked /> Roof and
+              floor on chart</label
+            >
+            <button id="launch-buy" class="btn btn-buy" type="button" hidden>
+              🚀 Practice buy
+            </button>
+          </div>
+          <details id="launch-settings" class="small">
+            <summary>Strategy settings</summary>
+            <div class="sig-grid">
+              <label
+                >Launch window (hours)<input
+                  id="l-age"
+                  type="number"
+                  min="1"
+                  step="1"
+              /></label>
+              <label
+                >First push at least (%)<input
+                  id="l-push"
+                  type="number"
+                  min="0"
+                  step="10"
+              /></label>
+              <label
+                >Zone starts at pullback (%)<input
+                  id="l-from"
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="5"
+              /></label>
+              <label
+                >Zone ends at pullback (%)<input
+                  id="l-to"
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="5"
+              /></label>
+              <label
+                >Injection volume (x normal)<input
+                  id="l-mult"
+                  type="number"
+                  min="1"
+                  step="0.5"
+              /></label>
+              <label
+                >Review below score<input
+                  id="l-review"
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="5"
+              /></label>
+            </div>
+            <button id="l-defaults" class="link small" type="button">
+              Reset to defaults
+            </button>
+          </details>
+          <p class="small muted">
+            Not in free public data: <span id="launch-missing"></span>. Check
+            those yourself on X, Telegram and Discord. Practice only, not
+            advice.
+          </p>
+        </section>
+
+        <section class="panel portfolio" aria-label="Portfolio">
+          <div class="portfolio-head">
+            <h3>Portfolio</h3>
+            <span id="portfolio-total" class="muted"></span>
+            <button id="paper-reset" class="link small" type="button" hidden>
+              Reset practice funds
+            </button>
+          </div>
+          <ol id="holdings" class="holdings">
+            <li class="muted small">Connect a wallet to see your holdings.</li>
+          </ol>
+        </section>
+
+        <section
+          id="journal"
+          class="panel journal"
+          aria-label="Practice journal"
+          hidden
+        >
+          <div class="portfolio-head">
+            <h3>📒 Practice journal</h3>
+            <button id="journal-reset" class="btn small-btn" type="button">
+              Reset
+            </button>
+          </div>
+          <div id="journal-sum" class="journal-sum"></div>
+          <div class="seg small-seg" role="tablist">
+            <button
+              id="journal-tab-open"
+              class="seg-btn active"
+              type="button"
+              data-jtab="open"
+            >
+              Open
+            </button>
+            <button
+              id="journal-tab-closed"
+              class="seg-btn"
+              type="button"
+              data-jtab="closed"
+            >
+              Closed
+            </button>
+          </div>
+          <table class="journal-table">
+            <thead id="journal-head"></thead>
+            <tbody id="journal-rows"></tbody>
+          </table>
+          <p class="muted small">
+            Practice trades with paper funds. Reset starts a fresh balance and
+            clears this journal.
+          </p>
+        </section>
+      </aside>
+    </main>
+
+    <footer class="foot small muted">
+      PWE Terminal is self-custody software: your wallet holds your keys and
+      signs every trade. New tokens are high risk and can lose all value;
+      nothing here is investment advice. Market data:
+      <a href="https://www.geckoterminal.com" target="_blank" rel="noopener"
+        >GeckoTerminal</a
+      >
+      and
+      <a href="https://dexscreener.com" target="_blank" rel="noopener"
+        >DEX Screener</a
+      >. Swaps routed by
+      <a href="https://kyberswap.com" target="_blank" rel="noopener"
+        >KyberSwap</a
+      >. Charts by
+      <a
+        href="https://www.tradingview.com/lightweight-charts/"
+        target="_blank"
+        rel="noopener"
+        >TradingView Lightweight Charts</a
+      >.
+    </footer>
+
+    <div id="wallet-picker" class="modal" hidden>
+      <div class="modal-card">
+        <h3>Connect a wallet</h3>
+        <ul id="wallet-list"></ul>
+        <p class="small muted">
+          No wallet listed? Install MetaMask, Coinbase Wallet or Rabby in this
+          browser and reload.
+        </p>
+        <button id="wallet-close" class="btn" type="button">Close</button>
+      </div>
+    </div>
+    <div id="toasts" class="toasts" aria-live="polite"></div>
+
+    <script src="vendor/lightweight-charts.standalone.production.js"></script>
+    <script type="module" src="js/main.js"></script>
+  </body>
+</html>
