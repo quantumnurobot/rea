@@ -186,7 +186,7 @@ export async function ohlcv(poolAddress, label, side = "base") {
 export async function trades(poolAddress, tokenAddress) {
   const json = await gecko(`/networks/${net()}/pools/${poolAddress}/trades`);
   const list = Array.isArray(json?.data) ? json.data : [];
-  return list.slice(0, 40).map((t) => {
+  return list.map((t) => {
     const a = t.attributes || {};
     // Gecko labels "buy"/"sell" from the base token's side; flip for quote coins.
     const buyingToken =
@@ -199,6 +199,9 @@ export async function trades(poolAddress, tokenAddress) {
       amount: buyingToken ? a.to_token_amount : a.from_token_amount,
       wallet: a.tx_from_address || "",
       tx: a.tx_hash || "",
+      id: t.id || `${a.tx_hash}-${a.from_token_amount}-${a.to_token_amount}`,
+      // USD price of the coin in this trade, used to build 5-second candles.
+      priceUsd: num(buyingToken ? a.price_to_in_usd : a.price_from_in_usd),
     };
   });
 }

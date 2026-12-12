@@ -97,14 +97,98 @@
         <div id="risk" class="risk" hidden></div>
         <div class="chart-bar">
           <div id="tf" class="tf">
-            <button data-tf="1m">1m</button
+            <button data-tf="1s" title="Built from live trades">1s</button
+            ><button data-tf="2s" title="Built from live trades">2s</button
+            ><button data-tf="5s" title="Built from live trades">5s</button
+            ><button data-tf="15s" title="Built from live trades">15s</button
+            ><button data-tf="30s" title="Built from live trades">30s</button
+            ><button data-tf="1m">1m</button
             ><button data-tf="5m" class="active">5m</button
             ><button data-tf="15m">15m</button><button data-tf="1h">1h</button
             ><button data-tf="4h">4h</button><button data-tf="1d">1d</button>
           </div>
+          <div id="view" class="tf" title="Chart view">
+            <button data-view="candles">Candles</button
+            ><button data-view="split" class="active">Split</button
+            ><button data-view="quantum">Quantum</button>
+          </div>
           <span id="chart-status" class="muted small"></span>
         </div>
-        <div id="chart" class="chart"></div>
+        <div class="sig-bar">
+          <label class="check"
+            ><input id="sig-on" type="checkbox" checked /> Pullback
+            signals</label
+          >
+          <span id="sig-status" class="muted small"></span>
+          <button
+            id="sig-buy"
+            class="btn btn-buy small-btn"
+            type="button"
+            hidden
+          >
+            Practice buy
+          </button>
+          <details id="sig-settings" class="sig-settings">
+            <summary>Settings</summary>
+            <div class="sig-grid">
+              <label
+                >Impulse rise %<input
+                  id="sig-impulse"
+                  type="number"
+                  min="1"
+                  step="1"
+              /></label>
+              <label
+                >Look-back candles<input
+                  id="sig-window"
+                  type="number"
+                  min="2"
+                  step="1"
+              /></label>
+              <label
+                >ATR period<input id="sig-atr" type="number" min="2" step="1"
+              /></label>
+              <label
+                >Zone from %<input
+                  id="sig-rmin"
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="0.1"
+              /></label>
+              <label
+                >Zone to %<input
+                  id="sig-rmax"
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="0.1"
+              /></label>
+              <label
+                >Practice size ETH<input
+                  id="sig-size"
+                  type="number"
+                  min="0"
+                  step="0.001"
+              /></label>
+              <label class="check wide"
+                ><input id="sig-auto" type="checkbox" /> Auto practice buy on
+                new signals (paper only)</label
+              >
+              <button id="sig-defaults" class="link small" type="button">
+                Reset to defaults
+              </button>
+            </div>
+          </details>
+        </div>
+        <div id="chart-area" class="chart-area view-split">
+          <div id="chart" class="chart"></div>
+          <canvas
+            id="quantum"
+            class="quantum"
+            aria-label="Quantum node view of live buy and sell flow"
+          ></canvas>
+        </div>
         <div class="trades-wrap">
           <h3>Recent trades</h3>
           <div class="trades-head">

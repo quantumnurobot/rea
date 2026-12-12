@@ -94,6 +94,31 @@ function geckoResponse(url) {
     path.startsWith("/search/")
   )
     return list;
+  if (path.includes(`/pools/${hex40(0x9003)}/ohlcv/`)) {
+    // TKN3: flat, a +100% burst, ATR peak, then a pullback into the zone.
+    const shape = [
+      ...Array.from({ length: 40 }, () => [1, 1.01, 0.99, 1]),
+      [1, 1.3, 1, 1.28],
+      [1.28, 1.7, 1.27, 1.68],
+      [1.68, 2, 1.66, 1.95],
+      [1.95, 1.96, 1.9, 1.92],
+      [1.92, 1.93, 1.75, 1.78],
+      [1.78, 1.8, 1.6, 1.65],
+      [1.65, 1.7, 1.6, 1.68],
+    ];
+    const t0 = Math.floor(now / 1000) - shape.length * 300;
+    const rows = shape
+      .map(([o, h, l, c], k) => [
+        t0 + k * 300,
+        o * 1e-6,
+        h * 1e-6,
+        l * 1e-6,
+        c * 1e-6,
+        1000,
+      ])
+      .reverse();
+    return { data: { attributes: { ohlcv_list: rows } } };
+  }
   if (/\/pools\/0x[0-9a-f]{40}\/ohlcv\//.test(path)) {
     const rows = Array.from({ length: 120 }, (_, k) => {
       const t = Math.floor(now / 1000) - (120 - k) * 300;
@@ -112,6 +137,8 @@ function geckoResponse(url) {
           volume_in_usd: String(100 + k),
           from_token_amount: "0.03",
           to_token_amount: "25000",
+          price_to_in_usd: k % 2 ? "3500" : "0.0000012",
+          price_from_in_usd: k % 2 ? "0.0000012" : "3500",
           to_token_address: k % 2 ? WETH : hex40(0x1000),
           tx_from_address: ACCOUNT,
           tx_hash: "0x" + "ab".repeat(32),
@@ -505,6 +532,68 @@ async function main() {
     ),
     String(10n ** 18n),
   );
+
+  // Pullback signal on TKN3: BUY marker, entry line, one-click practice buy.
+  await page.selectOption("#source", "gecko");
+  await page.waitForSelector("#feed-list .row");
+  await page.locator("#feed-list .row", { hasText: "TKN3" }).click();
+  await page
+    .waitForFunction(
+      () =>
+        document
+          .querySelector("#sig-status")
+          .textContent.includes("BUY signal"),
+      null,
+      { timeout: 8000 },
+    )
+    .catch(async (e) => {
+      console.log(
+        "sig:",
+        await page.locator("#sig-status").innerText(),
+        "|",
+        await page.locator("#chart-status").innerText(),
+        "|",
+        await page.locator(".th-main h2").innerText(),
+      );
+      throw e;
+    });
+  assert.match(
+    await page.locator("#sig-status").innerText(),
+    /entry .*50% .*stop .*top/,
+  );
+  assert.ok(await page.locator("#sig-buy").isVisible());
+  assert.ok(
+    (await page.locator("#quantum").boundingBox()).width > 100,
+    "quantum view drawn in split mode",
+  );
+  if (process.argv[2])
+    await page.screenshot({
+      path: process.argv[2].replace(/\.png$/, "-signal.png"),
+    });
+  await page.click("#sig-buy");
+  await page.waitForFunction(
+    () => JSON.parse(localStorage.getItem("pwe.paper")).history.length === 1,
+  );
+  assert.equal(sent.length, 1, "signal practice buy sends nothing");
+  // Thresholds are adjustable: a 150% impulse rule finds nothing here.
+  await page.locator("#sig-settings summary").click();
+  await page.fill("#sig-impulse", "150");
+  await page.dispatchEvent("#sig-impulse", "change");
+  await page.waitForFunction(() =>
+    document
+      .querySelector("#sig-status")
+      .textContent.startsWith("Watching for a 150%"),
+  );
+  // Sub-minute time frames come from the trades feed.
+  await page.click("#tf [data-tf='2s']");
+  await page.waitForFunction(() =>
+    /2s candles .*live trades/.test(
+      document.querySelector("#chart-status").textContent,
+    ),
+  );
+  await page.click("#tf [data-tf='5m']");
+  await page.click("#view [data-view='quantum']");
+  assert.ok(await page.locator("#chart").isHidden());
 
   assert.deepEqual(errors, [], "no console errors");
   await browser.close();

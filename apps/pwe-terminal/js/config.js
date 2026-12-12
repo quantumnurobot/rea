@@ -62,6 +62,7 @@ export const REFRESH_MS = {
   feed: 20_000,
   pool: 15_000,
   trades: 12_000,
+  tradesFast: 6_000, // while the 5s chart is shown
   chart: 30_000,
   portfolio: 30_000,
 };
