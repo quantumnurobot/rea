@@ -23,6 +23,7 @@ import * as sim from "./sim.js";
 import * as ct from "./charttypes.js";
 import * as strategy from "./strategy.js";
 import * as sophonics from "./sophonics.js";
+import { flipTest } from "./sophoflip.js";
 import { Bird } from "./bird.js";
 import { initSplits } from "./splits.js";
 import { SCAN_SOURCES, registerScanSource } from "./scansources.js";
@@ -2186,6 +2187,27 @@ function applyProfile(key) {
   store.set("pwe.sophoRequire", state.sophoRequire);
   store.set("pwe.profile", key);
   $("mtf").value = state.mtf;
+  $("sopho-flip-run").addEventListener("click", () => {
+    const eng = engine();
+    const sig = eng.setups[eng.setups.length - 1]?.signal;
+    const r = flipTest(eng.rows || [], { price: sig?.price });
+    const v = $("sopho-flip-verdict");
+    v.classList.toggle("ok", r.ok === true);
+    v.classList.toggle("bad", r.ok === false);
+    v.textContent =
+      r.ok === null
+        ? r.reason
+        : `${r.passed}/${r.total} checks passed${r.ok ? "" : " · fragile here"}${eng.fixed ? " · 5m" : ""}`;
+    $("sopho-flip").hidden = !r.checks.length;
+    $("sopho-flip").innerHTML = r.checks
+      .map(
+        (c) =>
+          `<li class="${c.pass === true ? "ok" : c.pass === false ? "bad" : ""}"><b>${
+            c.pass === true ? "✓" : c.pass === false ? "✗" : "ℹ"
+          } ${esc(c.name)}</b> ${esc(c.detail)}</li>`,
+      )
+      .join("");
+  });
   $("sopho-require").checked = state.sophoRequire;
   refreshSigUi();
   refreshStopUi();

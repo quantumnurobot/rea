@@ -901,6 +901,13 @@ async function main() {
     /^\d+\/100( · 5m)?$/,
   );
   assert.ok((await page.locator("#sopho-list dt").count()) >= 3);
+  // Flip test: a verdict and one line per check.
+  await page.click("#sopho-flip-run");
+  const flipVerdict = await page.locator("#sopho-flip-verdict").innerText();
+  assert.match(flipVerdict, /checks passed|swing leg|candles/, flipVerdict);
+  if (/checks passed/.test(flipVerdict))
+    assert.equal(await page.locator("#sopho-flip li").count(), 3);
+  console.log("flip test:", flipVerdict);
   assert.match(await page.locator("#strat-steps").innerText(), /JEV Sophonics/);
   await page.click("#sopho-toggle");
   assert.ok(await page.locator("#sopho").isHidden(), "Sophonics can be hidden");

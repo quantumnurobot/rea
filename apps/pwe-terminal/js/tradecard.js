@@ -178,7 +178,9 @@ export function agentLines(agents, guard, pool, now = Date.now()) {
     const ms = now - (typeof t === "number" ? t : Date.parse(t));
     return Number.isFinite(ms) ? `${fmtDuration(ms)} ago` : "";
   };
-  const armed = (agents.armed || []).find((a) => String(a.token || "").toLowerCase() === tok);
+  const armed = (agents.armed || []).find(
+    (a) => String(a.token || "").toLowerCase() === tok,
+  );
   if (armed)
     out.push({
       level: "ok",
@@ -199,12 +201,17 @@ export function agentLines(agents, guard, pool, now = Date.now()) {
     out.push({
       level: guard.pass ? "ok" : "bad",
       text: `🛡 Guard ${guard.pass ? "passed" : "blocked"}${taxes}${
-        !guard.pass && guard.reasons?.length ? `: ${guard.reasons.slice(0, 2).join("; ")}` : ""
+        !guard.pass && guard.reasons?.length
+          ? `: ${guard.reasons.slice(0, 2).join("; ")}`
+          : ""
       }`,
     });
   }
   for (const ev of (agents.events || []).slice(0, 3))
-    out.push({ level: "muted", text: `${ev.text || ev.kind} ${ago(ev.at)}`.trim() });
+    out.push({
+      level: "muted",
+      text: `${ev.text || ev.kind} ${ago(ev.at)}`.trim(),
+    });
   return out;
 }
 

@@ -61,7 +61,14 @@ test("agent lines show the armed token, dev wallets, guard and events", () => {
   const now = Date.parse("2026-12-12T15:00:00Z");
   const lines = tc.agentLines(
     {
-      armed: [{ token: "0xABC", why: "dev wallet funded by operator", by: "Funding Tracker", at: now - 65_000 }],
+      armed: [
+        {
+          token: "0xABC",
+          why: "dev wallet funded by operator",
+          by: "Funding Tracker",
+          at: now - 65_000,
+        },
+      ],
       devs: [{ wallet: "0xdev", label: "dev-1", eth: 0.5, at: now - 120_000 }],
       events: [{ at: now - 5_000, kind: "guard", text: "🛡 Guard checking X…" }],
     },
@@ -69,8 +76,14 @@ test("agent lines show the armed token, dev wallets, guard and events", () => {
     { token: { address: "0xabc" } },
     now,
   );
-  assert.match(lines[0].text, /Armed token: dev wallet funded by operator \(by Funding Tracker\) 01:05 ago/);
-  assert.match(lines[1].text, /1 armed dev wallet, latest dev-1 funded 0.5 ETH 02:00 ago/);
+  assert.match(
+    lines[0].text,
+    /Armed token: dev wallet funded by operator \(by Funding Tracker\) 01:05 ago/,
+  );
+  assert.match(
+    lines[1].text,
+    /1 armed dev wallet, latest dev-1 funded 0.5 ETH 02:00 ago/,
+  );
   assert.equal(lines[2].level, "bad");
   assert.match(lines[2].text, /blocked · tax 0% buy \/ 99% sell: honeypot/);
   assert.equal(lines.length, 4);
