@@ -794,6 +794,19 @@ async function main() {
     );
     await page.dblclick('[data-split="trades"]');
   }
+  // Chart: drag down moves the view, double-click fits it back.
+  {
+    const cb = await page.locator("#chart").boundingBox();
+    const at = [cb.x + cb.width * 0.4, cb.y + cb.height * 0.5];
+    const before = await page.locator("#chart").screenshot();
+    await page.mouse.move(...at);
+    await page.mouse.down();
+    await page.mouse.move(at[0], at[1] + 80, { steps: 5 });
+    await page.mouse.up();
+    const moved = await page.locator("#chart").screenshot();
+    assert.ok(!before.equals(moved), "chart moves when dragged");
+    await page.mouse.dblclick(...at);
+  }
   // One overall call on the chart.
   assert.ok(await page.locator("#pwe-call").isVisible(), "PWE Call on chart");
   assert.match(

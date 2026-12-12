@@ -509,6 +509,9 @@ function ensureChart() {
     crosshair: { mode: 0 },
   });
   candles = chart.addCandlestickSeries({
+    // A dragged (manual) price range when the chart has been moved up or down.
+    autoscaleInfoProvider: (orig) =>
+      priceView ? { priceRange: { ...priceView } } : orig(),
     upColor: "#2dd4bf",
     downColor: "#f2545b",
     borderVisible: false,
@@ -528,6 +531,7 @@ function ensureChart() {
   chart
     .priceScale("vol")
     .applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
+  bindChartMouse();
   // JEV Sophonics: XABCD legs drawn over the candles.
   sophoSeries = chart.addLineSeries({
     color: "#a78bfa",
@@ -579,6 +583,51 @@ function showLivePrice(rows) {
   lastLivePx = px;
 }
 
+// ---------- chart mouse: drag in any direction, double-click to fit ----------
+let priceView = null; // { minValue, maxValue } while dragged vertically
+
+function fitChart() {
+  priceView = null;
+  chart.priceScale("right").applyOptions({
+    autoScale: true,
+    scaleMargins: { top: 0.2, bottom: 0.1 },
+  });
+  chart.timeScale().fitContent();
+  candles.applyOptions({}); // re-run autoscale with the full range
+}
+
+function bindChartMouse() {
+  const el = $("chart");
+  let drag = null;
+  el.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    const paneW = chart.timeScale().width();
+    const r = el.getBoundingClientRect();
+    if (e.clientX - r.left > paneW) return; // the price axis keeps its own drag-to-scale
+    const h = el.clientHeight - chart.timeScale().height();
+    const top = candles.coordinateToPrice(0);
+    const bottom = candles.coordinateToPrice(h);
+    if (!Number.isFinite(top) || !Number.isFinite(bottom) || h <= 0) return;
+    drag = { y: e.clientY, top, bottom, h };
+  });
+  // Horizontal panning is the chart's own; this adds the vertical part.
+  window.addEventListener("pointermove", (e) => {
+    if (!drag || !(e.buttons & 1)) return;
+    const dy = e.clientY - drag.y;
+    if (Math.abs(dy) < 2 && !priceView) return;
+    const shift = ((drag.top - drag.bottom) * dy) / drag.h;
+    if (!priceView)
+      // The dragged range already includes the margins; don't add them twice.
+      chart
+        .priceScale("right")
+        .applyOptions({ scaleMargins: { top: 0, bottom: 0 } });
+    priceView = { minValue: drag.bottom + shift, maxValue: drag.top + shift };
+    candles.applyOptions({});
+  });
+  window.addEventListener("pointerup", () => (drag = null));
+  el.addEventListener("dblclick", fitChart);
+}
+
 async function loadChart({ quiet = false } = {}) {
   const p = state.selected;
   if (!p) return;
@@ -623,7 +672,7 @@ async function loadChart({ quiet = false } = {}) {
       })),
     );
     chart.timeScale().applyOptions({ secondsVisible: isTradeTf() });
-    if (!quiet) chart.timeScale().fitContent();
+    if (!quiet) fitChart();
     $("chart-status").textContent = rows.length
       ? `${state.tf} ${state.ctype === "ha" ? "Heikin Ashi" : state.ctype === "renko" ? `Renko · brick ${fmtPrice(brick)}` : "candles"} · USD${isTradeTf() ? ` · built from ${state.tradeBuf.size} live trades, fills in as trades arrive` : ""}`
       : isTradeTf()
