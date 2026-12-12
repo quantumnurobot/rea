@@ -1827,3 +1827,57 @@ body.scanning {
 .agents details {
   margin-top: 8px;
 }
+.agents-live {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 8px;
+  margin: 6px 0;
+  background: #061010;
+  line-height: 1.5;
+}
+.scan-feeds {
+  display: inline-flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.scan-feeds label {
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+}
+.rug-set {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 8px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 10px;
+  font-size: 12px;
+}
+.rug-set legend {
+  padding: 0 4px;
+}
+.rug-set .check {
+  grid-column: 1 / -1;
+}
+body.rug-alarm::after {
+  content: "🚨 RUG-WATCH: practice position sold";
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font:
+    800 42px/1 system-ui,
+    sans-serif;
+  color: #fff;
+  background: rgba(190, 20, 30, 0.35);
+  pointer-events: none;
+  z-index: 9999;
+  animation: rug-flash 0.5s steps(2) 8;
+}
+@keyframes rug-flash {
+  50% {
+    background: rgba(190, 20, 30, 0.1);
+  }
+}

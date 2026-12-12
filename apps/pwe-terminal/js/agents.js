@@ -20,7 +20,7 @@ export const AGENT_DEFAULTS = {
   maxBuyTaxPct: 10,
   maxSellTaxPct: 10,
   scout: true, // paper-snipe fresh launches when no play is armed
-  scoutMaxAgeMin: 10,
+  scoutMaxAgeMin: 30,
   scoutMinLiqUsd: 3000,
 };
 

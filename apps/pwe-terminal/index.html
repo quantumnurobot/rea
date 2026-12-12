@@ -110,6 +110,11 @@
       <select id="scan-mode" class="small" aria-label="Where Auto finds coins">
         <option value="strategy">Strategy scan (this list)</option>
       </select>
+      <span
+        id="scan-feeds"
+        class="scan-feeds small"
+        title="Auto picks coins from every list you tick"
+      ></span>
       <span id="pro-why" class="small"></span>
       <button id="scan-skip" class="link small" type="button">Next coin</button>
       <button id="scan-stop" class="link small" type="button">
@@ -326,6 +331,45 @@
                   min="0"
                   step="0.01"
               /></label>
+              <fieldset class="rug-set wide">
+                <legend>🛡 Rug guard (all auto buys, practice)</legend>
+                <label class="check"
+                  ><input id="rug-on" type="checkbox" /> Rug gate before every
+                  auto buy + rug-watch exits</label
+                >
+                <label class="check"
+                  ><input id="rug-strict" type="checkbox" /> Strict: also block
+                  when LP burn/lock can't be checked</label
+                >
+                <label
+                  >Top-10 holders max %<input
+                    id="rug-top10"
+                    type="number"
+                    min="0"
+                    max="100"
+                /></label>
+                <label
+                  >Dev holds max %<input
+                    id="rug-dev"
+                    type="number"
+                    min="0"
+                    max="100"
+                /></label>
+                <label
+                  >LP burned/locked min %<input
+                    id="rug-lp"
+                    type="number"
+                    min="0"
+                    max="100"
+                /></label>
+                <label
+                  >Rug-watch: liquidity drop exit %<input
+                    id="rug-liq"
+                    type="number"
+                    min="0"
+                    max="100"
+                /></label>
+              </fieldset>
               <label
                 title="Coin name behind the chart: green when long, red when short. 0 hides it."
                 >Watermark opacity %<input
@@ -533,6 +577,11 @@
             <span class="small muted">practice wallet only · Base</span>
           </div>
           <p id="agents-state" class="small"></p>
+          <div
+            id="agents-live"
+            class="small agents-live"
+            aria-live="polite"
+          ></div>
           <h4>Armed</h4>
           <ul id="agents-armed" class="tc-list"></ul>
           <h4>Agent log</h4>

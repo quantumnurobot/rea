@@ -334,6 +334,44 @@ async function main() {
 
   // Fake Jupiter Swap API v2 (Solana).
   const jupCalls = [];
+  await page.route("https://api.gopluslabs.io/**", (r) => {
+    const t = (
+      new URL(r.request().url()).searchParams.get("contract_addresses") || ""
+    ).toLowerCase();
+    return r.fulfill({
+      json: {
+        code: 1,
+        result: {
+          [t]: {
+            is_honeypot: "0",
+            is_mintable: "0",
+            buy_tax: "0",
+            sell_tax: "0",
+            creator_percent: "0.01",
+            lp_holders: [
+              {
+                address: "0x000000000000000000000000000000000000dead",
+                percent: "1",
+              },
+            ],
+            holders: [{ address: "0x1", percent: "0.05" }],
+          },
+        },
+      },
+    });
+  });
+  await page.route("https://api.honeypot.is/**", (r) =>
+    r.fulfill({
+      json: {
+        simulationSuccess: true,
+        honeypotResult: { isHoneypot: false },
+        simulationResult: { buyTax: 0, sellTax: 0 },
+      },
+    }),
+  );
+  await page.route("https://base.blockscout.com/**", (r) =>
+    r.fulfill({ json: { items: [] } }),
+  );
   await page.route("https://api.jup.ag/**", async (r) => {
     const u = new URL(r.request().url());
     jupCalls.push(u.pathname);
@@ -1118,6 +1156,19 @@ async function main() {
     { timeout: 30000 },
   );
   const agentLog = await page.locator("#agents-log").innerText();
+  if (/Practice snipe/.test(agentLog))
+    assert.ok(
+      await page.evaluate(
+        () =>
+          Object.keys(JSON.parse(localStorage.getItem("pwe.rugwatch") || "{}"))
+            .length > 0,
+      ),
+      "rug-watch guards the snipe",
+    );
+  assert.match(
+    await page.locator("#agents-live").innerText(),
+    /Last check|running|Auto/,
+  );
   console.log("agents log:", agentLog.split("\n")[0]);
   assert.equal(await page.locator("#ag-tp").inputValue(), "150");
   await page.selectOption("#scan-mode", "strategy");
