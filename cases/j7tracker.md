@@ -15,13 +15,13 @@ posts from X, Telegram, Truth Social, YouTube and other sites in one feed, sends
 fast alerts (web app and a browser extension), and offers deploy, snipe, buy,
 sell and multi-wallet "bundle" actions through its web UI and an HTTP API.
 
-| Part | Where | In scope |
-| --- | --- | --- |
-| Public docs | <https://docs.j7tracker.io> | Yes, read only |
-| Web app feed, alerts, coin view | <https://j7tracker.io>, the user's own account | Yes, observe behaviour only |
-| Browser extension | Firefox add-ons listing | Later, observe only |
-| Deploy, snipe, bundle actions | Web app and API | **No.** Do not run them |
-| Server-side code, private API internals | j7tracker.io servers | **No** |
+| Part                                    | Where                                          | In scope                    |
+| --------------------------------------- | ---------------------------------------------- | --------------------------- |
+| Public docs                             | <https://docs.j7tracker.io>                    | Yes, read only              |
+| Web app feed, alerts, coin view         | <https://j7tracker.io>, the user's own account | Yes, observe behaviour only |
+| Browser extension                       | Firefox add-ons listing                        | Later, observe only         |
+| Deploy, snipe, bundle actions           | Web app and API                                | **No.** Do not run them     |
+| Server-side code, private API internals | j7tracker.io servers                           | **No**                      |
 
 Third-party summary used at intake: <https://xanguard.tech/blog/j7tracker-alternative/>
 (a competitor's review; treat its claims as unverified).
