@@ -104,6 +104,12 @@ export function buyerFacts(trades = []) {
       : null,
     sameSizeShare: buys.length ? sameSize / buys.length : null,
     topBuyers: ranked.slice(0, 12).map(([w]) => w),
+    topList: ranked.slice(0, 8).map(([wallet, e]) => ({
+      wallet,
+      buys: e.n,
+      usd: e.usd,
+      sold: sells.some((t) => t.wallet.toLowerCase() === wallet),
+    })),
   };
 }
 
@@ -162,7 +168,8 @@ export function jupBuyerFacts(jup) {
 }
 
 // facts: { buyers, fresh, jupBuyers, project, market:{ liquidity, holders, sells } }
-export function researchScore(facts = {}) {
+// quick: list check without the buyer wallets (project + market, scaled to 100).
+export function researchScore(facts = {}, { quick = false } = {}) {
   const { buyers, fresh, jupBuyers, project, market = {} } = facts;
   const parts = [];
   const unknown = [];
@@ -271,6 +278,14 @@ export function researchScore(facts = {}) {
     });
   }
 
+  if (quick) {
+    const kept = parts.filter((p) => p.key !== "buyers");
+    const got = kept.reduce((s, p) => s + p.score, 0);
+    const max = kept.reduce((s, p) => s + p.max, 0);
+    const total = Math.round((got / max) * 100);
+    const verdict = total >= 60 ? "real" : total >= 40 ? "mixed" : "gibberish";
+    return { total, verdict, parts: kept, unknown, quick: true, features: {} };
+  }
   const total = parts.reduce((s, p) => s + p.score, 0);
   const verdict = total >= 60 ? "real" : total >= 40 ? "mixed" : "gibberish";
   return { total, verdict, parts, unknown, features: researchFeatures(facts) };
@@ -330,6 +345,72 @@ export async function walletTxCounts(
   );
   return out;
 }
+
+// Live pulse meters, each −1 … +1 with a label.
+// pool: { volume:{h1,h24}, change:{m5,h1}, txns:{h1:{buys,sells}} };
+// rows: chart candles; flow: { buys, sells } in the last minute.
+export function pulse({
+  pool = null,
+  rows = [],
+  flow = null,
+  atrFn = null,
+} = {}) {
+  const out = {};
+  const h1 = num(pool?.volume?.h1);
+  const h24 = num(pool?.volume?.h24);
+  if (h1 !== null && h24) {
+    const r = h1 / (h24 / 24);
+    out.volume = {
+      v: clamp(Math.log2(Math.max(r, 0.01)) / 2, -1, 1),
+      label: `${r.toFixed(1)}× the day's hourly average`,
+    };
+  }
+  const m5 = num(pool?.change?.m5);
+  const c1 = num(pool?.change?.h1);
+  if (m5 !== null || c1 !== null) {
+    const v = clamp(((m5 ?? 0) / 15 + (c1 ?? 0) / 40) / 2, -1, 1);
+    out.momentum = {
+      v,
+      label: `${m5 === null ? "–" : `${m5 > 0 ? "+" : ""}${m5.toFixed(1)}%`} 5m · ${c1 === null ? "–" : `${c1 > 0 ? "+" : ""}${c1.toFixed(1)}%`} 1h`,
+    };
+  }
+  let b = flow?.buys || 0;
+  let sl = flow?.sells || 0;
+  let win = "last minute";
+  if (b + sl < 3) {
+    b = num(pool?.txns?.h1?.buys) || 0;
+    sl = num(pool?.txns?.h1?.sells) || 0;
+    win = "last hour";
+  }
+  if (b + sl > 0) {
+    const v = (b - sl) / (b + sl);
+    out.longShort = {
+      v,
+      label: `${v >= 0.1 ? "LONG" : v <= -0.1 ? "SHORT" : "EVEN"} · ${Math.round((b / (b + sl)) * 100)}% buys (${b}/${b + sl}, ${win})`,
+    };
+  }
+  if (atrFn && rows.length >= 30) {
+    const a = atrFn(rows, 14);
+    const now = a[a.length - 1];
+    const before = a[a.length - 15];
+    if (now && before) {
+      const ch = now / before - 1;
+      out.atr = {
+        v: clamp(ch, -1, 1),
+        label: `ATR ${ch >= 0 ? "+" : ""}${Math.round(ch * 100)}% over 14 candles: ${ch > 0.1 ? "rising, bigger swings" : ch < -0.1 ? "falling, calmer" : "steady"}`,
+      };
+    }
+  }
+  return out;
+}
+export const PULSE = [
+  ["volume", "📊 Volume"],
+  ["momentum", "🚀 Momentum"],
+  ["longShort", "⚖️ Long / short"],
+  ["atr", "📏 ATR"],
+];
+
+export const VERDICT_ICON = { real: "✅", mixed: "⚠️", gibberish: "⛔" };
 
 export const VERDICT_TEXT = {
   real: "✅ Looks real",

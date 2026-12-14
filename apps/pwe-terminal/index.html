@@ -70,6 +70,14 @@
           📒 P&amp;L <b id="pnl-pill-v">$0.00</b>
         </button>
         <button
+          id="top-chart-full"
+          class="btn"
+          type="button"
+          title="Show only the chart, full page (F to toggle, Esc to exit)"
+        >
+          ⛶ Chart only
+        </button>
+        <button
           id="auto-btn"
           class="btn auto-btn"
           type="button"
@@ -173,8 +181,12 @@
           <span id="feed-status" class="muted small"></span>
         </div>
         <div class="feed-head">
-          <span>Token</span><span>Age</span><span>Liq</span><span>MCap</span
-          ><span>Vol 1h</span><span>5m</span><span>1h</span>
+          <span>Token</span
+          ><span
+            title="Research: ✅ Real · ⚠️ Mixed · ⛔ Gibberish. ~ = quick check from website, socials and market; open the coin for the full check with buyer wallets"
+            >Check</span
+          ><span>Age</span><span>Liq</span><span>MCap</span><span>Vol 1h</span
+          ><span>5m</span><span>1h</span>
         </div>
         <ol id="feed-list" class="feed-list"></ol>
       </section>
@@ -214,7 +226,13 @@
           <div id="view" class="tf" title="Chart view">
             <button data-view="candles">Chart</button
             ><button data-view="split" class="active">Split</button
-            ><button data-view="quantum">Quantum</button>
+            ><button data-view="quantum">Quantum</button
+            ><button
+              data-view="erp"
+              title="ERP view: how price moved after each PWE entry (winners, all, losers)"
+            >
+              ERP
+            </button>
           </div>
           <button
             id="bird-toggle"
@@ -247,10 +265,10 @@
             id="chart-full"
             class="btn icon small-btn"
             type="button"
-            title="Full page chart (Esc to exit)"
+            title="Full page chart (F to toggle, Esc to exit)"
             aria-pressed="false"
           >
-            ⛶ Full
+            ⛶ Full chart
           </button>
           <div id="ctype" class="tf" title="Chart type">
             <button data-ctype="candles" class="active">Candles</button
@@ -452,6 +470,10 @@
             class="quantum"
             aria-label="Quantum node view of live buy and sell flow"
           ></canvas>
+          <div id="erp-view" class="erp-view">
+            <canvas id="erp-view-canvas" aria-label="ERP view"></canvas>
+            <p id="erp-view-note" class="small muted"></p>
+          </div>
         </div>
         <div
           class="gutter gutter-row"
@@ -886,6 +908,13 @@
           <div class="mood-top">
             <b id="research-score" class="mood-score">–</b>
             <span id="research-verdict" class="mood-regime"></span>
+          </div>
+          <div id="who" class="who">
+            <div id="who-head" class="who-head"></div>
+            <ul id="who-pulse" class="mood-feats small who-pulse"></ul>
+            <h4 class="small">👥 Who's buying (top wallets by buy volume)</h4>
+            <ol id="who-list" class="who-list small"></ol>
+            <p id="who-note" class="small muted"></p>
           </div>
           <ol id="research-parts" class="launch-parts"></ol>
           <p id="research-links" class="small research-links"></p>

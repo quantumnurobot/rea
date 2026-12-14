@@ -1170,6 +1170,41 @@ async function main() {
     console.log("paper short: opened and covered");
   } else console.log("paper short: box hidden, skipped");
 
+  // ✅/⚠️/⛔ research badges fill in the coin list.
+  await page.waitForFunction(
+    () => document.querySelectorAll("#feed-list .rb:not(.muted)").length >= 2,
+    null,
+    { timeout: 15000 },
+  );
+  console.log(
+    "list badges:",
+    (await page.locator("#feed-list .rb:not(.muted)").allInnerTexts())
+      .slice(0, 5)
+      .join(" | "),
+  );
+
+  // 👥 Who's buying: logo, pulse meters and top buyer wallets.
+  await page.waitForFunction(
+    () => document.querySelectorAll("#who-pulse li").length === 4,
+    null,
+    { timeout: 10000 },
+  );
+  console.log(
+    "who:",
+    (await page.locator("#who-pulse small").allInnerTexts()).join(" | "),
+    "|",
+    await page.locator("#who-list li").count(),
+    "buyers",
+  );
+  // 📈 ERP as a chart view.
+  await page.click("#view [data-view='erp']");
+  assert.ok(await page.locator("#erp-view-canvas").isVisible(), "ERP view");
+  assert.ok(
+    !(await page.locator("#chart").isVisible()),
+    "chart hidden in ERP view",
+  );
+  await page.click("#view [data-view='split']");
+
   // 🔎 Research card scores the selected coin.
   await page.waitForFunction(
     () =>
@@ -1193,6 +1228,16 @@ async function main() {
     "full page chart",
   );
   await page.keyboard.press("Escape");
+  await page
+    .locator("body")
+    .click({ position: { x: 5, y: 5 } })
+    .catch(() => {});
+  await page.keyboard.press("f");
+  assert.ok(
+    await page.locator("#chart-area.fullpage").isVisible(),
+    "F opens the full page chart",
+  );
+  await page.click("#chart-full-exit");
   assert.equal(
     await page.locator(".fullpage").count(),
     0,

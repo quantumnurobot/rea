@@ -100,3 +100,56 @@ test("wallet tx counts read Blockscout counters", async () => {
   });
   assert.deepEqual(c, [3, 250]);
 });
+
+test("quick list check scores without buyer wallets", () => {
+  const r = R.researchScore(
+    {
+      project: R.projectFacts({
+        info: {
+          websites: ["https://coin.xyz"],
+          twitter_handle: "c",
+          description: "x".repeat(150),
+        },
+      }),
+      market: { liquidity: 60000, sells: 3 },
+    },
+    { quick: true },
+  );
+  assert.equal(r.quick, true);
+  assert.ok(!r.parts.some((p) => p.key === "buyers"));
+  assert.ok(r.total >= 60 && r.verdict === "real");
+});
+
+test("pulse meters: volume, momentum, long/short and ATR", async () => {
+  const { atr } = await import("../js/signals.js");
+  const rows = Array.from({ length: 40 }, (_, i) => {
+    const r = i < 25 ? 1 : 4; // swings get bigger
+    return { time: i, open: 100, high: 100 + r, low: 100 - r, close: 100 };
+  });
+  const pu = R.pulse({
+    pool: {
+      volume: { h1: 200, h24: 2400 },
+      change: { m5: 10, h1: 20 },
+      txns: { h1: { buys: 30, sells: 10 } },
+    },
+    rows,
+    flow: { buys: 1, sells: 0 },
+    atrFn: atr,
+  });
+  assert.equal(pu.volume.v, 0.5); // 2× the hourly average
+  assert.ok(pu.momentum.v > 0);
+  assert.match(pu.longShort.label, /^LONG · 75% buys .*last hour/);
+  assert.match(pu.atr.label, /rising/);
+  const bf = R.buyerFacts([
+    { wallet: "0xA", kind: "buy", usd: 50 },
+    { wallet: "0xa", kind: "buy", usd: 20 },
+    { wallet: "0xb", kind: "buy", usd: 10 },
+    { wallet: "0xA", kind: "sell", usd: 5 },
+  ]);
+  assert.deepEqual(bf.topList[0], {
+    wallet: "0xa",
+    buys: 2,
+    usd: 70,
+    sold: true,
+  });
+});
