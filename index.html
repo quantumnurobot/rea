@@ -428,6 +428,16 @@
                 /></label>
               </fieldset>
               <label
+                class="wide"
+                title="Voice for spoken call-outs. Natural voices are listed first."
+                >🗣 Call-out voice<span class="voice-pick-row"
+                  ><select id="voice-pick" aria-label="Call-out voice"></select
+                  ><button id="voice-test" class="btn small-btn" type="button">
+                    ▶ Test
+                  </button></span
+                ></label
+              >
+              <label
                 title="Coin name behind the chart: green when long, red when short. 0 hides it."
                 >Watermark opacity %<input
                   id="wm-opacity"
@@ -470,6 +480,15 @@
             class="chart"
             title="Drag to move in any direction · double-click to fit"
           ></div>
+          <button
+            id="chart-live"
+            class="chart-live"
+            type="button"
+            title="Go to the live price: newest candle, auto-scale, right side cleared"
+            aria-label="Go to the live price"
+          >
+            ◎
+          </button>
           <div id="pwe-call" class="pwe-call" role="status" hidden>
             <small>PWE CALL · not advice</small><b id="pwe-call-v"></b>
             <ul id="pwe-call-why"></ul>
