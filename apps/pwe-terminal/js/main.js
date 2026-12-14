@@ -376,12 +376,10 @@ function renderScan() {
   const p = state.selected;
   const left = Math.max(0, Math.round((scan.next - now) / 1000));
   let text;
-  if (open >= autoMaxOpen())
-    text = `${open}/${autoMaxOpen()} practice positions open: watching them, no new buys`;
-  else if (now < scan.pausedUntil)
+  if (now < scan.pausedUntil)
     text = `paused ${Math.round((scan.pausedUntil - now) / 1000)} s (${scan.why})${p ? ` · on ${p.token.symbol}` : ""}`;
   else
-    text = `${p ? `checking ${p.token.symbol}` : "starting"} · ${scanCandidates().length} coins in the queue · next in ${left} s · ${open}/${autoMaxOpen()} positions open`;
+    text = `${p ? `checking ${p.token.symbol}` : "starting"} · ${scanCandidates().length} coins in the queue · next in ${left} s · ${open}/${autoMaxOpen()} positions open${open >= autoMaxOpen() ? " (full: looking only, no new buys)" : ""}`;
   $("scan-text").textContent = `${text} · practice wallet only`;
 }
 
@@ -467,10 +465,22 @@ async function scanStep() {
     scan.next = now + SCAN_DWELL();
     return renderScan();
   }
-  if (open >= autoMaxOpen()) return renderScan();
-  const list = (await scanQueue()).filter(
-    (p) => p.pool !== state.selected?.pool,
-  );
+  // Full: keep moving through new coins to look, but buys stay blocked.
+  let list = (await scanQueue()).filter((p) => p.pool !== state.selected?.pool);
+  // Quiet market: nothing rising, so look at the other listed coins anyway
+  // (least recently checked first) instead of sitting on one coin.
+  if (!list.length && state.scanMode === "strategy")
+    list = state.feedPools
+      .filter(
+        (p) =>
+          !p.placeholder &&
+          !p.pweWatch &&
+          p.pool !== state.selected?.pool &&
+          (p.liquidity ?? 0) >= SCAN_MIN_LIQ,
+      )
+      .sort(
+        (a, b) => (scan.seen.get(a.pool) || 0) - (scan.seen.get(b.pool) || 0),
+      );
   if (!list.length) {
     scan.next = now + 10_000;
     return renderScan();
@@ -3596,6 +3606,8 @@ async function practiceBuyNow(
     const open = paper.holdings().filter((h) => h.amount > 0n);
     if (open.some((h) => h.address === state.selected.token.address)) return; // already holding this coin
     if (open.length >= autoMaxOpen()) {
+      if (Date.now() - (scan.fullNote || 0) < 120_000) return;
+      scan.fullNote = Date.now();
       notify(
         `🤖 Auto skipped ${state.selected.token.symbol}: ${autoMaxOpen()} practice positions already open`,
         "review",
