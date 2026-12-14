@@ -68,18 +68,127 @@ export const holdings = () =>
 export const history = () => load().history;
 export const closed = () => load().closed || [];
 
-// Journal totals: realized P&L, wins, losses and win rate over closed trades.
+// Groups journal rows into whole trades: every sell of one position (same coin,
+// same open time) counts once, so TP1/TP2/TP3 scale-outs are not three wins.
+// R = P&L ÷ the money at risk at the planned stop (cost × riskPct).
+export function positions(list = closed()) {
+  const byKey = new Map();
+  list.forEach((t, i) => {
+    const key = t.openedAt
+      ? `${t.side || "long"}|${t.token}|${t.openedAt}`
+      : `row${i}`;
+    const g = byKey.get(key) || {
+      token: t.token,
+      symbol: t.symbol,
+      side: t.side || "long",
+      openedAt: t.openedAt || null,
+      closedAt: t.closedAt,
+      pnlUsd: 0,
+      costUsd: 0,
+      sells: 0,
+      open: false,
+      preset: null,
+      presetLabel: null,
+      riskPct: null,
+      priced: true,
+    };
+    if (!Number.isFinite(t.pnlUsd)) g.priced = false;
+    g.pnlUsd += Number.isFinite(t.pnlUsd) ? t.pnlUsd : 0;
+    g.costUsd += Number.isFinite(t.costUsd) ? t.costUsd : 0;
+    g.sells += 1;
+    if (t.closedAt > g.closedAt) g.closedAt = t.closedAt;
+    g.preset = g.preset || t.preset || null;
+    g.presetLabel = g.presetLabel || t.presetLabel || null;
+    g.riskPct = g.riskPct ?? (t.riskPct > 0 ? t.riskPct : null);
+    byKey.set(key, g);
+  });
+  // The newest row of a position says whether it is still partly open.
+  for (const t of list) {
+    const key = t.openedAt
+      ? `${t.side || "long"}|${t.token}|${t.openedAt}`
+      : null;
+    const g = key && byKey.get(key);
+    if (g && g.newest === undefined) g.newest = t.partial === true;
+  }
+  return [...byKey.values()]
+    .filter((g) => g.priced)
+    .map(({ newest, ...g }) => ({
+      ...g,
+      open: newest === true,
+      r:
+        g.riskPct > 0 && g.costUsd > 0
+          ? g.pnlUsd / ((g.costUsd * g.riskPct) / 100)
+          : null,
+    }));
+}
+
+// Journal totals over whole trades (see positions()).
 export function journalStats(list = closed()) {
-  const done = list.filter((t) => Number.isFinite(t.pnlUsd));
-  const realized = done.reduce((s, t) => s + t.pnlUsd, 0);
-  const wins = done.filter((t) => t.pnlUsd > 0).length;
+  const done = positions(list).filter((g) => !g.open);
+  const realized = list.reduce(
+    (s, t) => s + (Number.isFinite(t.pnlUsd) ? t.pnlUsd : 0),
+    0,
+  );
+  const wins = done.filter((g) => g.pnlUsd > 0).length;
   return {
     count: done.length,
+    sells: list.filter((t) => Number.isFinite(t.pnlUsd)).length,
     realized,
     wins,
     losses: done.length - wins,
     winRate: done.length ? (wins / done.length) * 100 : null,
   };
+}
+
+// Per-strategy scorecard over finished trades: win rate, average R, average
+// P&L and progress toward the 200-trade proof gate. Not a forecast.
+export const PROOF_TRADES = 200;
+export function presetStats(list = closed()) {
+  const out = new Map();
+  for (const g of positions(list).filter((x) => !x.open)) {
+    const k = g.side === "short" ? "short" : g.preset || "untagged";
+    const st = out.get(k) || {
+      preset: k,
+      label:
+        k === "short"
+          ? "📉 Paper shorts"
+          : k === "untagged"
+            ? "Earlier trades (no strategy tag)"
+            : g.presetLabel || k,
+      count: 0,
+      wins: 0,
+      pnlUsd: 0,
+      rSum: 0,
+      rCount: 0,
+    };
+    st.count += 1;
+    if (g.pnlUsd > 0) st.wins += 1;
+    st.pnlUsd += g.pnlUsd;
+    if (Number.isFinite(g.r)) {
+      st.rSum += g.r;
+      st.rCount += 1;
+    }
+    out.set(k, st);
+  }
+  return [...out.values()]
+    .map((st) => ({
+      ...st,
+      winRate: (st.wins / st.count) * 100,
+      avgPnl: st.pnlUsd / st.count,
+      avgR: st.rCount ? st.rSum / st.rCount : null,
+      progress: Math.min(1, st.count / PROOF_TRADES),
+    }))
+    .sort((a, b) => b.count - a.count);
+}
+
+// Tags an open position with the strategy that bought it and the planned risk
+// (percent from entry to stop). Kept until the position is fully sold.
+export function tagPosition(token, tag) {
+  const b = load();
+  const h = b.tokens[token];
+  if (!h || BigInt(h.amount) === 0n) return;
+  h.tag = { ...(h.tag || {}), ...tag };
+  save();
 }
 
 // Applies a quoted swap to the paper book. side is "buy" (ETH -> token) or "sell".
@@ -134,9 +243,15 @@ export function applyTrade({
       pnlPct:
         Number.isFinite(usdOut) && costOut > 0 ? (pnl / costOut) * 100 : null,
       partial: BigInt(h.amount) > 0n,
+      preset: h.tag?.preset || null,
+      presetLabel: h.tag?.label || null,
+      riskPct: h.tag?.riskPct ?? null,
     });
     b.closed = b.closed.slice(0, 300);
-    if (BigInt(h.amount) === 0n) delete h.openedAt;
+    if (BigInt(h.amount) === 0n) {
+      delete h.openedAt;
+      delete h.tag;
+    }
     result = {
       pnlUsd: Number.isFinite(usdOut) ? pnl : null,
       pnlPct:
