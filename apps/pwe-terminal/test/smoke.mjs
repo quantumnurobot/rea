@@ -699,7 +699,10 @@ async function main() {
     await page.locator("#journal-rows").innerText(),
     /toward proof|No finished/,
   );
-  console.log("journal by strategy:", (await page.locator("#journal-rows").innerText()).split("\n")[0]);
+  console.log(
+    "journal by strategy:",
+    (await page.locator("#journal-rows").innerText()).split("\n")[0],
+  );
   await page.click("#journal-tab-closed");
   await page.click("#journal-reset");
   assert.match(await page.locator("#journal-reset").innerText(), /again/);
