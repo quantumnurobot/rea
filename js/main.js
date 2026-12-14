@@ -1047,6 +1047,7 @@ function feedRow(p) {
       <span><b>${esc(p.token.symbol)}</b><small>${esc(p.token.name || p.name)} · ${esc(p.pair.symbol)}</small></span>
       <button class="star${watched ? " on" : ""}" data-star="${esc(p.pool)}" title="Watchlist" aria-label="Toggle watchlist">★</button>
     </span>
+    <span class="rb-cell" data-rb="${esc(p.token.address)}">${researchBadge(p.token.address)}</span>
     <span>${p.sim ? `<i class="chain-tag ${p.chain}">${p.chain === "solana" ? "SOL" : "BASE"}</i>` : ""}${fmtAge(p.createdAt)}</span>
     <span>${fmtUsd(p.liquidity)}</span>
     <span>${fmtUsd(p.marketCap)}</span>
@@ -1832,6 +1833,52 @@ function bindMood() {
 const researchCache = new Map();
 let researchLast = null;
 const BLOCKSCOUT_BASE = "https://base.blockscout.com";
+const walletTxs = new Map(); // wallet -> transaction count (Base, Blockscout)
+
+// 👥 Who's buying: coin logo, live pulse meters and the top buyer wallets.
+function renderWho() {
+  const p = state.selected;
+  if (!p || !$("who")) return;
+  const img = safeImageUrl(p.token.image);
+  $("who-head").innerHTML =
+    `${img ? `<img src="${esc(img)}" alt="" />` : `<i class="ph">${esc(p.token.symbol.slice(0, 2))}</i>`}<span><b>${esc(p.token.symbol)}</b><small class="muted">${esc(p.token.name || "")}</small></span>`;
+  const pu = research.pulse({
+    pool: p,
+    rows: lastRows,
+    flow: flowLastMinute(),
+    atrFn: signals.atr,
+  });
+  $("who-pulse").innerHTML = research.PULSE.map(([k, label]) => {
+    const m = pu[k];
+    const v = m?.v;
+    const left = v == null ? 50 : v >= 0 ? 50 : 50 + v * 50;
+    const width = v == null ? 0 : Math.abs(v) * 50;
+    return `<li><span>${label}</span><span class="bar"><i style="left:${left}%;width:${width}%;background:${v >= 0 ? "#22e39a" : "#f2545b"}"></i></span><small class="muted">${esc(m?.label || "waiting for data")}</small></li>`;
+  }).join("");
+  const bf = research.buyerFacts([...state.tradeBuf.values()]);
+  const chain = p.sim ? null : CHAIN;
+  $("who-list").innerHTML = bf.topList.length
+    ? bf.topList
+        .map((b) => {
+          const txs = walletTxs.get(b.wallet);
+          const tag =
+            txs == null
+              ? ""
+              : txs <= 5
+                ? `<i class="who-tag fresh" title="${txs} transactions in total">fresh wallet</i>`
+                : `<i class="who-tag" title="${txs} transactions in total">${txs} txs</i>`;
+          const addr = esc(shortAddr(b.wallet));
+          const link = chain
+            ? `<a href="${chain.explorer}/${chain.key === "solana" ? "account" : "address"}/${esc(b.wallet)}" target="_blank" rel="noopener noreferrer">${addr}</a>`
+            : addr;
+          return `<li><span>${link} ${tag}${b.sold ? ' <i class="who-tag sold">sold some</i>' : ""}</span><span>${b.buys}×</span><b>${fmtUsd(b.usd)}</b></li>`;
+        })
+        .join("")
+    : `<li class="muted">No buys in the recent trades yet.</li>`;
+  $("who-note").textContent = bf.buys
+    ? `${bf.uniqueBuyers} wallets made ${bf.buys} buys in the last ${state.tradeBuf.size} trades. Wallet links open the explorer.`
+    : "";
+}
 
 async function jupToken(token) {
   return cached(`jup:${token}`, 300_000, async () => {
@@ -1868,13 +1915,16 @@ async function runResearch(p, { force = false } = {}) {
   let jup = null;
   if (!p.sim) {
     if (isSol()) jup = await jupToken(token);
-    else if (buyers.topBuyers.length)
-      fresh = research.freshFacts(
-        await research.walletTxCounts(buyers.topBuyers, {
-          base: BLOCKSCOUT_BASE,
-          n: state.research.walletSample,
-        }),
-      );
+    else if (buyers.topBuyers.length) {
+      const counts = await research.walletTxCounts(buyers.topBuyers, {
+        base: BLOCKSCOUT_BASE,
+        n: state.research.walletSample,
+      });
+      counts.forEach((c, i) => {
+        if (Number.isFinite(c)) walletTxs.set(buyers.topBuyers[i], c);
+      });
+      fresh = research.freshFacts(counts);
+    }
   }
   const facts = {
     buyers,
@@ -1900,6 +1950,7 @@ async function runResearch(p, { force = false } = {}) {
     researchLast = res;
     renderResearch();
   }
+  updateBadge(token);
   emit("research", { pool: p, ...res });
   return res;
 }
@@ -1968,6 +2019,72 @@ function renderResearch() {
     !!p && state.researched.includes(p.token.address);
 }
 
+// ✅ / ⚠️ / ⛔ badge for the coin list. Full research (opened coin) wins over the
+// quick list check (website, socials, market; no buyer wallets), marked "~".
+const quickRes = new Map(); // token -> quick research result + at
+function researchVerdict(token) {
+  const full = researchCache.get(token)?.res;
+  if (full) return full;
+  return quickRes.get(token) || null;
+}
+function researchBadge(token) {
+  const r = researchVerdict(token);
+  if (!r) return `<i class="rb muted" title="Research not run yet">…</i>`;
+  const kind = r.quick
+    ? "quick check: website, socials, market (open the coin for the full check incl. buyer wallets)"
+    : "full research incl. buyer wallets";
+  return `<i class="rb ${r.verdict}" title="${esc(`${research.VERDICT_TEXT[r.verdict]} · ${r.total}/100 · ${kind}`)}">${research.VERDICT_ICON[r.verdict]} ${r.quick ? "~" : ""}${r.total}</i>`;
+}
+function updateBadge(token) {
+  const html = researchBadge(token);
+  for (const el of document.querySelectorAll(".rb-cell"))
+    if (el.dataset.rb === token) el.innerHTML = html;
+}
+let quickBusy = false;
+async function quickResearchTick() {
+  if (quickBusy) return;
+  const p = state.feedPools.find(
+    (x) =>
+      !x.placeholder &&
+      x.token &&
+      !researchCache.has(x.token.address) &&
+      !(Date.now() - (quickRes.get(x.token.address)?.at || 0) < 600_000),
+  );
+  if (!p) return;
+  quickBusy = true;
+  const tok = p.token.address;
+  try {
+    // Simulated coins carry their own info; for live coins only DEX Screener is
+    // asked, so the list check never queues behind GeckoTerminal's rate limit.
+    const info = p.sim
+      ? await cached(`info:${tok}`, 600_000, () => data().tokenInfo(tok)).catch(
+          () => null,
+        )
+      : null;
+    let links = p.links || null;
+    if (!links && !p.sim)
+      links = await cached(`links:${p.pool}`, 600_000, async () => {
+        const q = await dexscreener.getPool(p.pool);
+        return q?.links || null;
+      }).catch(() => null);
+    const r = research.researchScore(
+      {
+        project: research.projectFacts({ info, links }),
+        market: {
+          liquidity: p.liquidity,
+          holders: info?.holders?.count ?? null,
+          sells: p.txns?.h24?.sells,
+        },
+      },
+      { quick: true },
+    );
+    quickRes.set(tok, { ...r, at: Date.now() });
+    updateBadge(tok);
+  } finally {
+    quickBusy = false;
+  }
+}
+
 // Remember the research features when a practice position opens.
 function researchRemember(token) {
   const r = researchCache.get(token)?.res;
@@ -2025,6 +2142,8 @@ function bindResearch() {
   });
   researchStudy();
   renderResearch();
+  setInterval(renderWho, 3_000);
+  setInterval(() => quickResearchTick().catch(() => {}), isSim() ? 500 : 2_500);
 }
 
 // ---------- 📉 paper shorts (practice only) ----------
@@ -2153,12 +2272,13 @@ function bindShorts() {
 let lastErp = null;
 function renderErp() {
   const on = state.erp.on;
+  const inView = $("chart-area").classList.contains("view-erp");
   $("erp").hidden = !on;
   $("erp-toggle").setAttribute("aria-pressed", String(on));
   $("erp-toggle").classList.toggle("off", !on);
   $("erp-window").textContent = state.erp.window;
   const p = state.selected;
-  if (!on || !p) return;
+  if ((!on && !inView) || !p) return;
   const rows = lastRows;
   const entries = erp.erpEntries(rows, {
     setups: lastSetups,
@@ -2169,10 +2289,19 @@ function renderErp() {
   lastErp = r;
   $("erp-coin").textContent =
     `${p.token.symbol} · ${state.tf}${p.sim ? " · simulated" : ""}`;
-  erp.drawErp($("erp-canvas"), r, {
-    tfLabel: state.tf,
-    window: state.erp.window,
-  });
+  if (on)
+    erp.drawErp($("erp-canvas"), r, {
+      tfLabel: state.tf,
+      window: state.erp.window,
+    });
+  if (inView) {
+    erp.drawErp($("erp-view-canvas"), r, {
+      tfLabel: state.tf,
+      window: state.erp.window,
+    });
+    $("erp-view-note").textContent =
+      `📈 ERP · ${p.token.symbol} · ${state.tf} · ${r.n} entries (${state.erp.entries === "signals" ? "PWE signals" : "every candle"}) · window ${state.erp.window} candles · past moves, not a forecast. Settings are in the 📈 ERP panel.`;
+  }
   $("erp-note").textContent = !rows.length
     ? "Waiting for candles."
     : r.n < 5 && state.erp.entries === "signals"
@@ -2206,9 +2335,24 @@ function bindFullpage() {
   $("erp-full").addEventListener("click", () =>
     setFullpage("erp", !$("erp").classList.contains("fullpage")),
   );
+  $("top-chart-full").addEventListener("click", () =>
+    setFullpage("chart-area", !$("chart-area").classList.contains("fullpage")),
+  );
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && document.querySelector(".fullpage"))
       setFullpage("", false);
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || "");
+    if (
+      !typing &&
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !e.altKey &&
+      (e.key === "f" || e.key === "F")
+    )
+      setFullpage(
+        "chart-area",
+        !$("chart-area").classList.contains("fullpage"),
+      );
   });
 }
 
@@ -4790,6 +4934,7 @@ async function start() {
       .querySelectorAll("button")
       .forEach((b) => b.classList.toggle("active", b.dataset.view === v));
     store.set("pwe.view", v);
+    requestAnimationFrame(renderErp);
   };
   setView(store.get("pwe.view", "split"));
   const setCtype = (v) => {

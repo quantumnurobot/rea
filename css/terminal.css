@@ -245,7 +245,7 @@ input:focus {
   grid-template-columns: minmax(
       150px,
       2.4fr
-    ) 0.6fr 0.9fr 0.9fr 0.9fr 0.7fr 0.7fr;
+    ) 0.75fr 0.6fr 0.9fr 0.9fr 0.9fr 0.7fr 0.7fr;
   gap: 6px;
   align-items: center;
 }
@@ -2054,4 +2054,114 @@ body.rug-alarm::after {
   gap: 0.8rem;
   flex-wrap: wrap;
   margin: 0.3rem 0;
+}
+
+/* Research badge in the coin list */
+.rb {
+  font-style: normal;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.rb.real {
+  color: #22e39a;
+}
+.rb.mixed {
+  color: #f5c542;
+}
+.rb.gibberish {
+  color: #f2545b;
+}
+
+/* 👥 Who's buying */
+.who-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 0 6px;
+}
+.who-head img,
+.who-head .ph {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.who-head .ph {
+  display: grid;
+  place-items: center;
+  background: var(--panel-2);
+  font-style: normal;
+}
+.who-head span {
+  display: flex;
+  flex-direction: column;
+}
+.who-head b {
+  font-size: 18px;
+}
+.who-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.who-list li {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 8px;
+  padding: 2px 0;
+  border-bottom: 1px solid #12201f;
+}
+.who-list a {
+  color: #4fd1ff;
+}
+.who-tag {
+  font-style: normal;
+  font-size: 10px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--panel-2);
+  color: var(--muted);
+}
+.who-tag.fresh {
+  color: #f5c542;
+}
+.who-tag.sold {
+  color: #f2545b;
+}
+.who h4 {
+  margin: 6px 0 2px;
+}
+
+/* 📈 ERP view inside the chart area */
+.erp-view {
+  display: none;
+  min-height: 0;
+  flex-direction: column;
+}
+.erp-view canvas {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  display: block;
+}
+.erp-view p {
+  margin: 4px 6px;
+}
+.chart-area.view-erp {
+  grid-template-columns: minmax(0, 1fr);
+}
+.chart-area.view-erp .chart,
+.chart-area.view-erp .quantum,
+.chart-area.view-erp .gutter,
+.chart-area.view-erp .pwe-call {
+  display: none;
+}
+.chart-area.view-erp .erp-view {
+  display: flex;
+}
+.chart-area:not(.view-erp) .erp-view {
+  display: none;
+}
+.chart-area.view-erp .live-price {
+  display: none;
 }
