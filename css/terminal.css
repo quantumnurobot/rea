@@ -2165,3 +2165,21 @@ body.rug-alarm::after {
 .chart-area.view-erp .live-price {
   display: none;
 }
+
+/* ↕ Sortable coin-list headers */
+.feed-head [data-sort] {
+  cursor: pointer;
+  user-select: none;
+}
+.feed-head [data-sort]:hover {
+  color: var(--text, #e6f2f0);
+}
+.feed-head .sorted {
+  color: #2dd4bf;
+}
+.feed-head .sorted[data-dir="desc"]::after {
+  content: " ▼";
+}
+.feed-head .sorted[data-dir="asc"]::after {
+  content: " ▲";
+}
