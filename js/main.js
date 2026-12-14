@@ -27,6 +27,7 @@ import { flipTest } from "./sophoflip.js";
 import { Bird, birdMomentum } from "./bird.js";
 import * as upnext from "./upnext.js";
 import * as draw from "./draw.js";
+import * as hotkeys from "./hotkeys.js";
 import { initSplits } from "./splits.js";
 import { SCAN_SOURCES, registerScanSource } from "./scansources.js";
 import "./proscan.js";
@@ -1065,8 +1066,14 @@ function bindDraw() {
     if (e.key === "Escape" && drawState.tool !== "cursor")
       setDrawTool("cursor");
   });
-  if (window.ResizeObserver)
-    new ResizeObserver(() => drawRender()).observe($("chart"));
+  // On a very short chart the toolbars would cover the candles: they show
+  // again in full page (F) or when the chart is dragged taller.
+  const fitBars = () => {
+    $("chart-area").classList.toggle("short", $("chart").clientHeight < 240);
+    drawRender();
+  };
+  if (window.ResizeObserver) new ResizeObserver(fitBars).observe($("chart"));
+  fitBars();
   // Price scale and new candles move things: redraw a few times a second.
   setInterval(() => {
     drawLoad();
@@ -3171,18 +3178,95 @@ function bindFullpage() {
     if (e.key === "Escape" && document.querySelector(".fullpage"))
       setFullpage("", false);
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || "");
-    if (
-      !typing &&
-      !e.ctrlKey &&
-      !e.metaKey &&
-      !e.altKey &&
-      (e.key === "f" || e.key === "F")
-    )
+    if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
+    typedKey(e);
+  });
+}
+
+// ---------- ⌨️ Type-to-jump: "1m", "15s", "4h" or a coin's first letters ----------
+const typed = { buf: "", timer: null, hide: null, fullFlip: false };
+function typedHint(text, kind = "") {
+  const el = $("typed-hint");
+  el.hidden = !text;
+  el.className = `typed-hint ${kind}`;
+  el.textContent = text;
+}
+function typedApply(final) {
+  const r = hotkeys.resolveTyped(typed.buf, {
+    tfs: [...document.querySelectorAll("#tf [data-tf]")].map(
+      (b) => b.dataset.tf,
+    ),
+    coins: state.feedPools
+      .filter((p) => !p.placeholder && p.token)
+      .map((p) => ({
+        pool: p.pool,
+        symbol: p.token.symbol,
+        name: p.token.name,
+        liquidity: p.liquidity,
+      })),
+  });
+  if (r.kind === "coin" && typed.fullFlip) {
+    // "F" opened the full page, but the user is typing a coin: undo it.
+    setFullpage("chart-area", !$("chart-area").classList.contains("fullpage"));
+    typed.fullFlip = false;
+  }
+  if (!final) {
+    const show =
+      r.kind === "tf"
+        ? `⌨ ${typed.buf} → ${r.tf} chart`
+        : r.kind === "coin"
+          ? `⌨ ${typed.buf.toUpperCase()} → ${r.symbol}${r.more ? ` (+${r.more} more, keep typing)` : ""}`
+          : r.kind === "full"
+            ? ""
+            : r.kind === "partial"
+              ? `⌨ ${typed.buf}…`
+              : `⌨ ${typed.buf.toUpperCase()}: ${r.why || "no match"}`;
+    typedHint(show, r.kind);
+    return;
+  }
+  if (r.kind === "tf") $("tf").querySelector(`[data-tf="${r.tf}"]`)?.click();
+  else if (r.kind === "coin") {
+    const p = state.feedPools.find((x) => x.pool === r.pool);
+    if (p) {
+      scanPause("you opened a coin by typing");
+      selectPool(p);
+    }
+  }
+  typed.buf = "";
+  typed.fullFlip = false;
+  typed.hide = setTimeout(() => typedHint(""), r.kind === "none" ? 1200 : 400);
+}
+function typedKey(e) {
+  clearTimeout(typed.hide);
+  if (e.key === "Escape") {
+    typed.buf = "";
+    clearTimeout(typed.timer);
+    return typedHint("");
+  }
+  if (e.key === "Enter" && typed.buf) {
+    clearTimeout(typed.timer);
+    e.preventDefault();
+    return typedApply(true);
+  }
+  if (e.key === "Backspace" && typed.buf) {
+    typed.buf = typed.buf.slice(0, -1);
+    e.preventDefault();
+  } else if (/^[a-z0-9]$/i.test(e.key)) {
+    if (typed.buf.length >= 12) return;
+    typed.buf += e.key.toLowerCase();
+    // "F" on its own keeps working as the full-page key, right away.
+    if (typed.buf === "f") {
       setFullpage(
         "chart-area",
         !$("chart-area").classList.contains("fullpage"),
       );
-  });
+      typed.fullFlip = true;
+    }
+  } else return;
+  clearTimeout(typed.timer);
+  if (!typed.buf) return typedHint("");
+  typedApply(false);
+  typed.timer = setTimeout(() => typedApply(true), 1000);
 }
 
 function bindErp() {
