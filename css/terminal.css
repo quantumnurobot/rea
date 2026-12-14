@@ -2402,3 +2402,140 @@ body.rug-alarm::after {
   flex: 1;
   min-width: 0;
 }
+
+/* ✏️ Drawing tools: toolbar on the left edge, drawings on a canvas over the candles */
+.draw-layer {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+}
+.draw-layer.active {
+  pointer-events: auto;
+  cursor: crosshair;
+}
+.draw-bar {
+  position: absolute;
+  top: 46px;
+  left: 4px;
+  max-height: calc(100% - 92px);
+  overflow-y: auto;
+  scrollbar-width: none;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 3px;
+  border-radius: 10px;
+  background: #0b1414e0;
+  border: 1px solid var(--line);
+}
+.draw-btn {
+  width: 28px;
+  height: 28px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: inherit;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+.draw-btn:hover {
+  background: #123030;
+}
+.draw-btn.active {
+  border-color: var(--accent, #2dd4bf);
+  background: #2dd4bf22;
+  color: var(--accent, #2dd4bf);
+}
+.draw-btn.off {
+  opacity: 0.45;
+}
+.draw-btn.confirm {
+  background: #f2545b44;
+  border-color: #f2545b;
+}
+.draw-sep {
+  height: 1px;
+  margin: 3px 2px;
+  background: var(--line);
+}
+.chart-area .live-price,
+.chart-area .pwe-call {
+  left: 46px;
+}
+.chart-area.view-quantum .draw-bar,
+.chart-area.view-erp .draw-bar,
+.chart-area.view-quantum .draw-layer,
+.chart-area.view-erp .draw-layer {
+  display: none;
+}
+
+/* ⚡ Quick order chip at the bottom of the chart */
+.quick-order {
+  position: absolute;
+  left: 46px;
+  bottom: 34px;
+  z-index: 6;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 6px;
+  border-radius: 10px;
+  background: #0b1414e0;
+  border: 1px solid var(--line);
+  font-size: 11px;
+}
+.quick-order button {
+  padding: 3px 7px;
+  border-radius: 6px;
+  border: 1px solid #1d3331;
+  background: transparent;
+  color: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.quick-order [data-qo="buy"]:hover,
+.quick-order [data-qo="buy"].armed {
+  border-color: #22e39a;
+  background: #22e39a22;
+  color: #22e39a;
+}
+.quick-order [data-qo="sell"]:hover,
+.quick-order [data-qo="sell"].armed {
+  border-color: #f2545b;
+  background: #f2545b22;
+  color: #f2545b;
+}
+.qo-lbl {
+  font-weight: 700;
+  margin: 0 2px 0 4px;
+}
+.qo-lbl.buy {
+  color: #22e39a;
+}
+.qo-lbl.sell {
+  color: #f2545b;
+}
+.quick-order .qo-confirm {
+  font-weight: 700;
+  margin-left: 4px;
+}
+.quick-order .qo-confirm.buy {
+  background: #22e39a;
+  border-color: #22e39a;
+  color: #04110c;
+}
+.quick-order .qo-confirm.sell {
+  background: #f2545b;
+  border-color: #f2545b;
+  color: #fff;
+}
+.quick-order .qo-confirm[hidden] {
+  display: none;
+}
+.chart-area.view-quantum .quick-order,
+.chart-area.view-erp .quick-order {
+  display: none;
+}

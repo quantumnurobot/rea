@@ -480,6 +480,38 @@
             class="chart"
             title="Drag to move in any direction · double-click to fit"
           ></div>
+          <canvas
+            id="draw-layer"
+            class="draw-layer"
+            aria-hidden="true"
+          ></canvas>
+          <div
+            id="quick-order"
+            class="quick-order"
+            role="group"
+            aria-label="Quick order"
+          >
+            <span class="qo-lbl buy">BUY</span
+            ><button type="button" data-qo="buy" data-qpct="25">25%</button
+            ><button type="button" data-qo="buy" data-qpct="50">50%</button
+            ><button type="button" data-qo="buy" data-qpct="100">100%</button>
+            <span class="qo-lbl sell">SELL</span
+            ><button type="button" data-qo="sell" data-qpct="25">25%</button
+            ><button type="button" data-qo="sell" data-qpct="50">50%</button
+            ><button type="button" data-qo="sell" data-qpct="100">100%</button>
+            <button
+              id="qo-confirm"
+              class="qo-confirm"
+              type="button"
+              hidden
+            ></button>
+          </div>
+          <div
+            id="draw-bar"
+            class="draw-bar"
+            role="toolbar"
+            aria-label="Drawing tools"
+          ></div>
           <button
             id="chart-live"
             class="chart-live"

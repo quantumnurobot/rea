@@ -165,6 +165,18 @@ export function elliottWave({
       high: H,
       trailPct: 20,
     };
+    // Wave count points for the chart: 0 start, 1 top, 2 pullback low, 3 turn.
+    const waves = [
+      { n: "0", time: win[lo].time, price: L, low: true },
+      { n: "1", time: win[hi].time, price: H, low: false },
+    ];
+    if (after.length) {
+      const t = after.reduce((m, r) => (r.low < m.low ? r : m), after[0]);
+      waves.push({ n: "2", time: t.time, price: t.low, low: true });
+    }
+    if (turned)
+      waves.push({ n: "3", time: last.time, price: last.high, low: false });
+    plan.waves = waves;
     step(
       "Plan: entry 50%, stop 78.6%, TP1 halfway to the roof, TP2 the roof, TP3 161.8%; trail 20% after TP1",
       turned ? "done" : "todo",
