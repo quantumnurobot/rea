@@ -1196,6 +1196,34 @@ async function main() {
     await page.locator("#who-list li").count(),
     "buyers",
   );
+  // ↕ Sort the coin list by a header.
+  await page.click(".feed-head [data-sort='liq']");
+  const liqs = await page.$$eval("#feed-list .row:not(.placeholder)", (rs) =>
+    rs.map((r) => r.children[3].textContent.trim()),
+  );
+  console.log("sorted by liq:", liqs.slice(0, 4).join(" > "));
+  assert.equal(
+    await page.locator(".feed-head [data-sort='liq']").getAttribute("data-dir"),
+    "desc",
+  );
+  await page.click(".feed-head [data-sort='liq']");
+  await page.click(".feed-head [data-sort='liq']");
+  assert.equal(await page.locator(".feed-head .sorted").count(), 0);
+
+  // 🌊 / 📏 more strategies in the Strategy dropdown.
+  for (const v of ["elliott", "breakout"]) {
+    await page.selectOption("#strategy", v);
+    await page.waitForTimeout(800);
+    console.log(
+      "strategy",
+      await page.locator("#strat-title").textContent(),
+      "→",
+      await page.locator("#strat-phase").textContent(),
+    );
+    assert.ok((await page.locator("#strat-steps li").count()) >= 1, v);
+  }
+  await page.selectOption("#strategy", "hummingbird");
+
   // 📈 ERP as a chart view.
   await page.click("#view [data-view='erp']");
   assert.ok(await page.locator("#erp-view-canvas").isVisible(), "ERP view");

@@ -34,6 +34,7 @@ import * as rug from "./rugguard.js";
 import * as erp from "./erp.js";
 import * as mood from "./mood.js";
 import * as research from "./research.js";
+import * as strategies from "./strategies.js";
 import { sounds, isMuted, setMuted } from "./sound.js";
 import { say, setVoice, voiceOn, voiceAvailable } from "./voice.js";
 import * as fx from "./sessions.js";
@@ -105,6 +106,7 @@ const store = {
 }
 
 const state = {
+  feedSort: store.get("pwe.feedSort", null), // { key, dir } for the coin list
   research: {
     ...research.RESEARCH_DEFAULTS,
     ...store.get("pwe.research", {}),
@@ -1067,6 +1069,7 @@ function renderFeed() {
       return false;
     return true;
   });
+  sortFeedRows(rows);
   $("feed-list").innerHTML = rows.length
     ? rows
         .map((p) =>
@@ -1078,6 +1081,56 @@ function renderFeed() {
         )
         .join("")
     : `<li class="muted small pad">${state.feed === "watch" ? "Star a pair to add it here." : "No pairs match."}</li>`;
+}
+
+// ↕ Sort the coin list by any column header (desc → asc → off).
+const SORT_KEYS = {
+  token: (p) => (p.token?.symbol || "").toLowerCase(),
+  check: (p) => researchVerdict(p.token?.address)?.total ?? -1,
+  age: (p) => (p.createdAt ? Date.parse(p.createdAt) : -Infinity), // newest first
+  liq: (p) => p.liquidity ?? -Infinity,
+  mcap: (p) => p.marketCap ?? -Infinity,
+  vol: (p) => p.volume?.h1 ?? -Infinity,
+  m5: (p) => p.change?.m5 ?? -Infinity,
+  h1: (p) => p.change?.h1 ?? -Infinity,
+};
+function sortFeedRows(rows) {
+  const s = state.feedSort;
+  const f = s && SORT_KEYS[s.key];
+  if (f) {
+    const sign = s.dir === "asc" ? 1 : -1;
+    rows.sort((a, b) => {
+      if (a.placeholder || b.placeholder)
+        return (a.placeholder ? 1 : 0) - (b.placeholder ? 1 : 0);
+      const x = f(a);
+      const y = f(b);
+      return (typeof x === "string" ? x.localeCompare(y) : x - y) * sign;
+    });
+  }
+  for (const el of document.querySelectorAll(".feed-head [data-sort]")) {
+    const on = s?.key === el.dataset.sort;
+    el.classList.toggle("sorted", on);
+    el.dataset.dir = on ? s.dir : "";
+  }
+}
+function bindFeedSort() {
+  document.querySelectorAll(".feed-head [data-sort]").forEach((el) =>
+    el.addEventListener("click", () => {
+      const key = el.dataset.sort;
+      const cur = state.feedSort;
+      // Text sorts A→Z first; numbers biggest (or newest) first.
+      const first = key === "token" ? "asc" : "desc";
+      const second = first === "asc" ? "desc" : "asc";
+      state.feedSort =
+        cur?.key !== key
+          ? { key, dir: first }
+          : cur.dir === first
+            ? { key, dir: second }
+            : null;
+      store.set("pwe.feedSort", state.feedSort);
+      renderFeed();
+    }),
+  );
 }
 
 let feedToken = 0;
@@ -2396,8 +2449,10 @@ function bindErp() {
 function runStrategy() {
   renderErp();
   const p = state.selected;
-  const on = state.strategy === "hummingbird";
+  const S = strategies.STRATEGIES[state.strategy] || null;
+  const on = !!S;
   $("strat").hidden = !on;
+  if (S) $("strat-title").textContent = S.label;
   clearStratLines();
   lastPlan = null;
   const eng = engine();
@@ -2414,22 +2469,35 @@ function runStrategy() {
   }
   const rows = eng.rows;
   const L = lastLaunch?.pool === p.pool ? lastLaunch : null;
-  const r = strategy.hummingbird({
+  const mtfArg = mtfOn()
+    ? lastMtf
+      ? { ...lastMtf, doubles: lastMtf.doubles.length }
+      : { agree: "none", up: 0, total: 0, doubles: 0 }
+    : null;
+  const common = {
     rows,
-    setups: eng.setups,
-    launch: L?.ev || null,
-    flashes: eng.flashes,
-    ha: rows.length ? ct.heikinAshi(rows.slice(-3)) : [],
     score: L ? L.score : null,
     reviewScore: state.launch.reviewScore,
     reviewed: state.reviewed.includes(p.token.address),
-    sopho,
-    mtf: mtfOn()
-      ? lastMtf
-        ? { ...lastMtf, doubles: lastMtf.doubles.length }
-        : { agree: "none", up: 0, total: 0, doubles: 0 }
-      : null,
-  });
+    mtf: mtfArg,
+  };
+  const r =
+    state.strategy === "elliott"
+      ? strategies.elliottWave(common)
+      : state.strategy === "breakout"
+        ? strategies.atrBreakout(common)
+        : strategy.hummingbird({
+            rows,
+            setups: eng.setups,
+            launch: L?.ev || null,
+            flashes: eng.flashes,
+            ha: rows.length ? ct.heikinAshi(rows.slice(-3)) : [],
+            score: L ? L.score : null,
+            reviewScore: state.launch.reviewScore,
+            reviewed: state.reviewed.includes(p.token.address),
+            sopho,
+            mtf: mtfArg,
+          });
   emit("strategy", { pool: p, result: r, fixed: !!eng.fixed });
   showCall(r.phase, sopho, eng);
   $("strat-phase").textContent = eng.fixed ? `${r.title} · 5m` : r.title;
@@ -2445,7 +2513,7 @@ function runStrategy() {
   $("strat-plan").hidden = !r.plan;
   $("strat-buy").hidden = !r.buy;
   $("strat-buy").textContent =
-    `🐦 Practice buy ${tradeSize()} ${nativeSym()} (Dart)`;
+    `${S.label.split(" ")[0]} Practice buy ${tradeSize()} ${nativeSym()} (${S.buyLabel})`;
   if (!r.plan) return;
   lastPlan = { pool: p.pool, plan: r.plan };
   const P = r.plan;
@@ -2480,15 +2548,23 @@ function runStrategy() {
     ];
   }
   if (r.buy) {
-    const key = `${p.pool}:dart:${P.entry}`;
+    const key = `${p.pool}:${state.strategy}:${P.entry}`;
     if (!state.announced.has(key)) {
       state.announced.add(key);
-      notify(`🐦 Hummingbird DART on ${p.token.symbol}: buy signal`, "signal");
-      quantum?.flash("buy", "🐦 DART");
+      const icon = S.label.split(" ")[0];
+      notify(
+        `${icon} ${S.label.replace(/^\S+ /, "")} ${S.buyLabel.toUpperCase()} on ${p.token.symbol}: buy signal`,
+        "signal",
+      );
+      quantum?.flash("buy", `${icon} ${S.buyLabel.toUpperCase()}`);
       const y = candles?.priceToCoordinate(P.entry);
-      if (Number.isFinite(y)) bird?.dart(y - 20);
+      if (Number.isFinite(y) && state.strategy === "hummingbird")
+        bird?.dart(y - 20);
       if (state.sig.auto && !needsReview())
-        practiceBuyNow(tradeSize(), "Auto practice buy on Hummingbird dart");
+        practiceBuyNow(
+          tradeSize(),
+          `Auto practice buy on ${S.label.replace(/^\S+ /, "")} ${S.buyLabel}`,
+        );
     }
   }
 }
@@ -2502,12 +2578,23 @@ function bindStrategy() {
     if (state.strategy === "hummingbird") {
       applyStrategyPreset();
       toast("🐦 PWE Hummingbird Hover preset applied", "soft");
+    } else if (strategies.STRATEGIES[state.strategy]?.stops) {
+      state.stopCfg = {
+        ...state.stopCfg,
+        ...strategies.STRATEGIES[state.strategy].stops,
+      };
+      store.set("pwe.stopcfg", state.stopCfg);
+      refreshStopUi();
+      toast(`${strategies.STRATEGIES[state.strategy].label} selected`, "soft");
     }
     runSignals(lastRows);
     drawStopLine();
   });
   $("strat-buy").addEventListener("click", () =>
-    practiceBuyNow(tradeSize(), "Practice buy on Hummingbird dart"),
+    practiceBuyNow(
+      tradeSize(),
+      `Practice buy on ${strategies.STRATEGIES[state.strategy]?.label || "strategy"} signal`,
+    ),
   );
   // The hummingbird hovers by the latest price.
   bird = new Bird($("chart-area"), () => {
@@ -3044,7 +3131,7 @@ function addStop(p, extra = null) {
     entry,
     peak: Math.max(state.stops[id]?.peak || 0, entry),
     // Hummingbird targets: sell a third at TP1, TP2 and TP3.
-    ...(!extra && state.strategy === "hummingbird" && lastPlan?.pool === p.pool
+    ...(!extra && state.strategy !== "custom" && lastPlan?.pool === p.pool
       ? {
           tps: [lastPlan.plan.tp1, lastPlan.plan.tp2, lastPlan.plan.tp3],
           planStop: lastPlan.plan.stop,
@@ -4923,6 +5010,7 @@ async function start() {
   bindShorts();
   bindMood();
   bindResearch();
+  bindFeedSort();
   bindVoice();
   bindScan();
   initSplits();

@@ -180,13 +180,18 @@
           >
           <span id="feed-status" class="muted small"></span>
         </div>
-        <div class="feed-head">
-          <span>Token</span
+        <div
+          class="feed-head"
+          title="Click a header to sort; click again to reverse, a third time to reset"
+        >
+          <span data-sort="token">Token</span
           ><span
-            title="Research: ✅ Real · ⚠️ Mixed · ⛔ Gibberish. ~ = quick check from website, socials and market; open the coin for the full check with buyer wallets"
+            data-sort="check"
+            title="Research: ✅ Real · ⚠️ Mixed · ⛔ Gibberish. ~ = quick check from website, socials and market; open the coin for the full check with buyer wallets. Click to sort."
             >Check</span
-          ><span>Age</span><span>Liq</span><span>MCap</span><span>Vol 1h</span
-          ><span>5m</span><span>1h</span>
+          ><span data-sort="age">Age</span><span data-sort="liq">Liq</span
+          ><span data-sort="mcap">MCap</span><span data-sort="vol">Vol 1h</span
+          ><span data-sort="m5">5m</span><span data-sort="h1">1h</span>
         </div>
         <ol id="feed-list" class="feed-list"></ol>
       </section>
@@ -287,6 +292,8 @@
           <label class="small" title="Strategy preset"
             ><select id="strategy" aria-label="Strategy">
               <option value="hummingbird">🐦 PWE Hummingbird Hover</option>
+              <option value="elliott">🌊 PWE Elliott Wave</option>
+              <option value="breakout">📏 PWE ATR Breakout</option>
               <option value="custom">Custom settings</option>
             </select></label
           >
@@ -732,7 +739,7 @@
         </section>
         <section id="strat" class="panel strat" aria-label="Strategy">
           <div class="strat-head">
-            <h3>🐦 PWE Hummingbird Hover</h3>
+            <h3 id="strat-title">🐦 PWE Hummingbird Hover</h3>
             <span class="muted small">strategy</span>
           </div>
           <p id="strat-phase" class="strat-phase">Open a coin.</p>
