@@ -1920,3 +1920,86 @@ body.rug-alarm::after {
 #erp-toggle.off {
   opacity: 0.5;
 }
+/* 🌡 meme market mood */
+.mood-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.mood-score {
+  font-size: 28px;
+  font-variant-numeric: tabular-nums;
+}
+.mood-regime {
+  font-weight: 700;
+}
+.mood.hot .mood-score,
+.mood.warm .mood-score {
+  color: #22e39a;
+}
+.mood.cool .mood-score {
+  color: #f5c542;
+}
+.mood.cold .mood-score {
+  color: #f2545b;
+}
+.mood-feats {
+  list-style: none;
+  padding: 0;
+  margin: 6px 0;
+  display: grid;
+  gap: 3px;
+}
+.mood-feats li {
+  display: grid;
+  grid-template-columns: 120px 1fr 64px;
+  gap: 6px;
+  align-items: center;
+}
+.mood-feats .bar {
+  position: relative;
+  height: 8px;
+  background: #0b1b1a;
+  border-radius: 4px;
+}
+.mood-feats .bar i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 4px;
+}
+.mood-canvas {
+  width: 100%;
+  height: 70px;
+  display: block;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+/* ⛶ full page chart / ERP */
+.fullpage-exit {
+  display: none;
+}
+.fullpage {
+  position: fixed !important;
+  inset: 0;
+  z-index: 5000;
+  margin: 0 !important;
+  max-height: none !important;
+  height: 100vh !important;
+  background: #040b0b;
+  overflow: auto;
+}
+.fullpage .fullpage-exit {
+  display: inline-block;
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  z-index: 10;
+}
+#chart-area.fullpage {
+  padding-top: 40px;
+}
+#erp.fullpage .erp-canvas {
+  height: calc(100vh - 150px);
+}

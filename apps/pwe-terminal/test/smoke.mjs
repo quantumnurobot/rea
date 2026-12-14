@@ -1149,6 +1149,19 @@ async function main() {
     "scan stops with Auto off",
   );
 
+  // 🌡 Mood panel and ⛶ full-page chart.
+  assert.ok(await page.locator("#mood").isVisible(), "mood panel shown");
+  await page.click("#chart-full");
+  assert.ok(
+    await page.locator("#chart-area.fullpage").isVisible(),
+    "full page chart",
+  );
+  await page.keyboard.press("Escape");
+  assert.equal(
+    await page.locator(".fullpage").count(),
+    0,
+    "Esc exits full page",
+  );
   // 📈 ERP: the entry response profile is drawn for the open coin.
   assert.ok(await page.locator("#erp").isVisible(), "ERP panel shown");
   await page.selectOption("#erp-entries", "every");
