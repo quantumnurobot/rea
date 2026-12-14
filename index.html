@@ -541,6 +541,24 @@
             Select a token
           </button>
           <p id="trade-status" class="small" role="status"></p>
+          <div id="short-box" class="short-box small" hidden>
+            <div class="short-row">
+              <label
+                >Size
+                <input id="short-size" type="number" min="0" step="0.001" />
+                <span id="short-unit">ETH</span></label
+              >
+              <button id="short-btn" class="btn btn-sell" type="button">
+                📉 Paper short
+              </button>
+            </div>
+            <ul id="short-list" class="short-list"></ul>
+            <p class="muted">
+              Practice only: sells first at the live price and gains if it
+              falls. Your stop-loss % covers it if the price rises; it is
+              liquidated at 2× the entry. Real DEX coins can't be shorted.
+            </p>
+          </div>
           <details id="jup-box" class="small jup-box" hidden>
             <summary>Solana swaps: Jupiter API key (optional)</summary>
             <p class="muted">

@@ -2003,3 +2003,31 @@ body.rug-alarm::after {
 #erp.fullpage .erp-canvas {
   height: calc(100vh - 150px);
 }
+/* 📉 paper shorts */
+.short-box {
+  border-top: 1px solid var(--line);
+  margin-top: 8px;
+  padding-top: 8px;
+}
+.short-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.short-row input {
+  width: 80px;
+}
+.short-list {
+  list-style: none;
+  padding: 0;
+  margin: 6px 0;
+  display: grid;
+  gap: 4px;
+}
+.short-list li {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 6px;
+  align-items: center;
+}
