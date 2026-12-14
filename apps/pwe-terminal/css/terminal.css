@@ -2539,3 +2539,31 @@ body.rug-alarm::after {
 .chart-area.view-erp .quick-order {
   display: none;
 }
+
+/* ⌨️ Type-to-jump hint */
+.typed-hint {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  transform: translate(-50%, -50%);
+  z-index: 9;
+  padding: 10px 18px;
+  border-radius: 12px;
+  background: #0b1414f0;
+  border: 1px solid var(--accent, #2dd4bf);
+  font-size: 20px;
+  font-weight: 700;
+  pointer-events: none;
+  box-shadow: 0 8px 24px #000a;
+}
+.typed-hint[hidden] {
+  display: none;
+}
+.typed-hint.none {
+  border-color: #f2545b;
+  color: #f2545b;
+}
+.chart-area.short .draw-bar,
+.chart-area.short .quick-order {
+  display: none;
+}
