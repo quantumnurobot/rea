@@ -1149,6 +1149,15 @@ async function main() {
     "scan stops with Auto off",
   );
 
+  // 📈 ERP: the entry response profile is drawn for the open coin.
+  assert.ok(await page.locator("#erp").isVisible(), "ERP panel shown");
+  await page.selectOption("#erp-entries", "every");
+  assert.match(
+    await page.locator("#erp-note").innerText(),
+    /entries replayed|Waiting|Only/,
+  );
+  await page.selectOption("#erp-entries", "signals");
+
   // 🎯 PWE AI Agents snipe: in the simulator the Launch Scout paper-snipes a
   // fresh launch after the guard, and the playbook exits take over.
   await page.click("#auto-btn");

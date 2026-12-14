@@ -31,6 +31,7 @@ import "./proscan.js";
 import "./tradecard.js";
 import * as agents from "./agents.js";
 import * as rug from "./rugguard.js";
+import * as erp from "./erp.js";
 import { sounds, isMuted, setMuted } from "./sound.js";
 import { say, setVoice, voiceOn, voiceAvailable } from "./voice.js";
 import * as fx from "./sessions.js";
@@ -139,6 +140,7 @@ const state = {
   // 🛡 rug gate before every auto buy, 🚨 rug-watch on open practice positions
   rug: { ...rug.RUG_DEFAULTS, on: true, ...store.get("pwe.rug", {}) },
   rugWatch: store.get("pwe.rugwatch", {}),
+  erp: { ...erp.ERP_DEFAULTS, on: true, ...store.get("pwe.erp", {}) },
   sophoRequire: store.get("pwe.sophoRequire", false), // darts need confluence
   mtf: store.get("pwe.mtf", "multi"), // "multi": confirm on 5m-1h; "single": this chart
   stopCfg: {
@@ -1680,7 +1682,76 @@ function applyStrategyPreset() {
   refreshStopUi();
 }
 
+// ---------- 📈 ERP · Entry Response Profile ----------
+let lastErp = null;
+function renderErp() {
+  const on = state.erp.on;
+  $("erp").hidden = !on;
+  $("erp-toggle").setAttribute("aria-pressed", String(on));
+  $("erp-toggle").classList.toggle("off", !on);
+  $("erp-window").textContent = state.erp.window;
+  const p = state.selected;
+  if (!on || !p) return;
+  const rows = lastRows;
+  const entries = erp.erpEntries(rows, {
+    setups: lastSetups,
+    flashes: lastFlashes,
+    mode: state.erp.entries,
+  });
+  const r = erp.entryResponse(rows, entries, state.erp);
+  lastErp = r;
+  $("erp-coin").textContent =
+    `${p.token.symbol} · ${state.tf}${p.sim ? " · simulated" : ""}`;
+  erp.drawErp($("erp-canvas"), r, {
+    tfLabel: state.tf,
+    window: state.erp.window,
+  });
+  $("erp-note").textContent = !rows.length
+    ? "Waiting for candles."
+    : r.n < 5 && state.erp.entries === "signals"
+      ? `Only ${r.n} signal entr${r.n === 1 ? "y" : "ies"} on this chart so far. Try “every candle” for a baseline, or a shorter timeframe.`
+      : `${r.n} entries replayed on ${rows.length} ${p.sim ? "simulated" : "real"} ${state.tf} candles · green = winners, yellow = all, red = losers · ${state.erp.flip ? "read as shorts" : "read as longs (⚡ SHORT flashes as shorts)"} · past moves, not a forecast.`;
+  emit("erp", { pool: p, ...r, paths: undefined });
+}
+function bindErp() {
+  const save = () => {
+    store.set("pwe.erp", state.erp);
+    renderErp();
+  };
+  $("erp-toggle").addEventListener("click", () => {
+    state.erp.on = !state.erp.on;
+    save();
+  });
+  $("erp-entries").value = state.erp.entries;
+  $("erp-entries").addEventListener("change", () => {
+    state.erp.entries = $("erp-entries").value;
+    save();
+  });
+  $("erp-flip").checked = state.erp.flip;
+  $("erp-flip").addEventListener("change", () => {
+    state.erp.flip = $("erp-flip").checked;
+    save();
+  });
+  $("erp-minus").addEventListener("click", () => {
+    state.erp.window = Math.max(
+      3,
+      state.erp.window - (state.erp.window > 20 ? 5 : 1),
+    );
+    save();
+  });
+  $("erp-plus").addEventListener("click", () => {
+    state.erp.window = Math.min(
+      120,
+      state.erp.window + (state.erp.window >= 20 ? 5 : 1),
+    );
+    save();
+  });
+  window.addEventListener("resize", () => lastErp && renderErp());
+  renderErp();
+}
+
 function runStrategy() {
+  renderErp();
   const p = state.selected;
   const on = state.strategy === "hummingbird";
   $("strat").hidden = !on;
@@ -4148,6 +4219,7 @@ async function start() {
   bindWatermark();
   bindAgents();
   bindRug();
+  bindErp();
   bindVoice();
   bindScan();
   initSplits();

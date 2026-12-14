@@ -221,7 +221,9 @@ export function rugLines(rug, alarm) {
   const out = [];
   if (alarm) out.push({ level: "bad", text: `🚨 Rug-watch sold: ${alarm}` });
   if (!rug) return out;
-  const secs = Number.isFinite(rug.ms) ? ` in ${(rug.ms / 1000).toFixed(1)} s` : "";
+  const secs = Number.isFinite(rug.ms)
+    ? ` in ${(rug.ms / 1000).toFixed(1)} s`
+    : "";
   out.push({
     level: rug.pass ? "ok" : "bad",
     text: `${rug.pass ? "✅ Rug gate passed" : "⛔ Rug gate blocked"}${secs}${
@@ -229,7 +231,8 @@ export function rugLines(rug, alarm) {
     }`,
   });
   for (const f of rug.fails || []) out.push({ level: "bad", text: `⛔ ${f}` });
-  for (const u of rug.unknown || []) out.push({ level: "warn", text: `❔ ${u}` });
+  for (const u of rug.unknown || [])
+    out.push({ level: "warn", text: `❔ ${u}` });
   for (const o of rug.ok || []) out.push({ level: "ok", text: `✅ ${o}` });
   return out;
 }
@@ -410,15 +413,17 @@ function render() {
         ...raydiumFlags(sf.raydium),
       ]
     : null;
-  el("tc-safety").innerHTML = rugHtml + (!flags
-    ? `<li class="muted">Loading holders and authorities…</li>`
-    : flags
-        .map(
-          (f) =>
-            `<li class="${f.level}">${f.level === "ok" ? "✅" : f.level === "warn" ? "⚠️" : "⛔"} ${esc(f.text)}</li>`,
-        )
-        .join("") +
-      `<li class="muted small">Snipers and bundlers: not available in the browser. Ask Claude to run a StalkChain check on ${sym}.</li>`);
+  el("tc-safety").innerHTML =
+    rugHtml +
+    (!flags
+      ? `<li class="muted">Loading holders and authorities…</li>`
+      : flags
+          .map(
+            (f) =>
+              `<li class="${f.level}">${f.level === "ok" ? "✅" : f.level === "warn" ? "⚠️" : "⛔"} ${esc(f.text)}</li>`,
+          )
+          .join("") +
+        `<li class="muted small">Snipers and bundlers: not available in the browser. Ask Claude to run a StalkChain check on ${sym}.</li>`);
 
   // AI Agents (Base snipe mode).
   const abox = el("tc-agents");
@@ -517,7 +522,10 @@ const rugByPool = new Map();
 function onRug(e) {
   const d = e.detail || {};
   if (d.alarm) {
-    if (String(d.token || "").toLowerCase() === String(S.pool?.token?.address || "").toLowerCase())
+    if (
+      String(d.token || "").toLowerCase() ===
+      String(S.pool?.token?.address || "").toLowerCase()
+    )
       S.rugAlarm = d.alarm;
   } else if (d.pool) {
     rugByPool.set(d.pool.pool, d);
