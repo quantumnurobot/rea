@@ -59,3 +59,24 @@ test("Quantum flash fires on a confirmed Renko reversal", () => {
   assert.equal(ev.length, 1);
   assert.equal(ev[0].side, "buy");
 });
+
+test("renkoTrend steps with whole bricks and flips colour on reversals", async () => {
+  const { renkoTrend } = await import("../js/charttypes.js");
+  const closes = [100, 101, 104, 107, 108, 103, 99, 97];
+  const rows = closes.map((c, i) => ({
+    time: i + 1,
+    open: c,
+    high: c,
+    low: c,
+    close: c,
+  }));
+  const t = renkoTrend(rows, 3);
+  assert.deepEqual(
+    t.map((q) => q.value),
+    [103, 106, 106, 106, 100, 97],
+  );
+  assert.deepEqual(
+    t.map((q) => q.up),
+    [true, true, true, true, false, false],
+  );
+});

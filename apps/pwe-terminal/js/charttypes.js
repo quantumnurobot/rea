@@ -78,6 +78,22 @@ export function renko(rows, size) {
   return out;
 }
 
+// 〰 Renko micro-trend line for any candle chart: at each candle, the close of
+// the latest Renko brick and whether bricks are rising. It moves only when price
+// travels a whole brick, so it filters noise on every timeframe.
+export function renkoTrend(rows, size) {
+  const bricks = renko(rows, size);
+  if (!bricks.length) return [];
+  const out = [];
+  let k = 0;
+  let cur = null;
+  for (const r of rows) {
+    while (k < bricks.length && bricks[k].src <= r.time) cur = bricks[k++];
+    if (cur) out.push({ time: r.time, value: cur.close, up: cur.up });
+  }
+  return out;
+}
+
 // Quantum flash events: Renko reversals confirmed by the Heikin Ashi colour.
 export function quantumFlashes(rows, pct = 0) {
   const bricks = renko(rows, brickSize(rows, pct));

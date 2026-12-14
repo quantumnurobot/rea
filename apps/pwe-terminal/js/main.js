@@ -24,7 +24,7 @@ import * as ct from "./charttypes.js";
 import * as strategy from "./strategy.js";
 import * as sophonics from "./sophonics.js";
 import { flipTest } from "./sophoflip.js";
-import { Bird } from "./bird.js";
+import { Bird, birdMomentum } from "./bird.js";
 import { initSplits } from "./splits.js";
 import { SCAN_SOURCES, registerScanSource } from "./scansources.js";
 import "./proscan.js";
@@ -106,6 +106,8 @@ const store = {
 }
 
 const state = {
+  renkoTrend: store.get("pwe.renkoTrend", true), // 〰 Renko micro-trend line
+  stratOverlay: store.get("pwe.stratOverlay", true), // 🗺 plan lines on the chart
   feedSort: store.get("pwe.feedSort", null), // { key, dir } for the coin list
   research: {
     ...research.RESEARCH_DEFAULTS,
@@ -1396,8 +1398,20 @@ function ensureChart() {
   });
   candles = chart.addCandlestickSeries({
     // A dragged (manual) price range when the chart has been moved up or down.
-    autoscaleInfoProvider: (orig) =>
-      priceView ? { priceRange: { ...priceView } } : orig(),
+    // Otherwise fit the candles plus the strategy overlay (so TP3 and the
+    // stop stay on screen).
+    autoscaleInfoProvider: (orig) => {
+      if (priceView) return { priceRange: { ...priceView } };
+      const o = orig();
+      if (!o || !overlayRange) return o;
+      return {
+        ...o,
+        priceRange: {
+          minValue: Math.min(o.priceRange.minValue, overlayRange.min),
+          maxValue: Math.max(o.priceRange.maxValue, overlayRange.max),
+        },
+      };
+    },
     upColor: "#2dd4bf",
     downColor: "#f2545b",
     borderVisible: false,
@@ -1418,6 +1432,20 @@ function ensureChart() {
     .priceScale("vol")
     .applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
   bindChartMouse();
+  // 〰 Renko micro-trend: a stepped line over the candles, green up, red down.
+  renkoLine = chart.addLineSeries({
+    lineWidth: 3,
+    lineType: 1,
+    priceLineVisible: false,
+    lastValueVisible: false,
+    crosshairMarkerVisible: false,
+    autoscaleInfoProvider: () => null,
+    priceFormat: {
+      type: "custom",
+      minMove: 1e-12,
+      formatter: (v) => fmtPrice(v).replace("$", ""),
+    },
+  });
   // JEV Sophonics: XABCD legs drawn over the candles.
   sophoSeries = chart.addLineSeries({
     color: "#a78bfa",
@@ -1546,6 +1574,7 @@ async function loadChart({ quiet = false } = {}) {
           ? ct.renko(renkoSrc, brick)
           : rows;
     shownRenko = state.ctype === "renko" ? shown : null;
+    drawRenkoTrend(rows);
     shownCount = shown.length;
     candles.setData(
       shown.map(({ time, open, high, low, close }) => ({
@@ -1754,6 +1783,75 @@ let lastSetups = [];
 let lastLaunch = null; // { pool, ev, score }
 let lastPlan = null; // { pool, plan }
 let stratLines = [];
+let renkoLine = null;
+
+function drawRenkoTrend(rows) {
+  if (!renkoLine) return;
+  const on = state.renkoTrend && state.ctype !== "renko" && rows.length > 2;
+  $("renko-trend")?.classList.toggle("active", state.renkoTrend);
+  if (!on) return renkoLine.setData([]);
+  const size = ct.brickSize(rows, Number(state.sig.brickPct) || 3);
+  renkoLine.setData(
+    ct.renkoTrend(rows, size).map((q) => ({
+      time: q.time,
+      value: q.value,
+      color: q.up ? "#22e39a" : "#f2545b",
+    })),
+  );
+}
+let overlayRange = null; // { min, max } of the drawn strategy overlay
+
+// 🗺 Strategy overlay: the active strategy's whole plan on the chart, in one
+// consistent set: ceiling, floor, 50% line, entry, stop, TP1-TP3. While it's
+// on, the separate pullback and launch lines step aside so nothing doubles up.
+function drawStrategyOverlay(P, S) {
+  if (!state.stratOverlay || !candles) return [];
+  for (const l of zoneLines) candles.removePriceLine(l);
+  zoneLines = [];
+  clearLaunchLines();
+  const pl = (price, color, lineWidth, lineStyle, title) =>
+    Number.isFinite(price) && price > 0
+      ? candles.createPriceLine({
+          price,
+          color,
+          lineWidth,
+          lineStyle,
+          axisLabelVisible: true,
+          title,
+        })
+      : null;
+  const near = (a, b) => Math.abs(a - b) <= Math.abs(b) * 1e-6;
+  const tag = S.label.split(" ")[0];
+  const tp2IsCeiling = near(P.tp2, P.high);
+  overlayRange = {
+    min: Math.min(P.low, P.stop),
+    max: Math.max(P.tp3, P.high),
+  };
+  return [
+    pl(P.tp3, "#ec4899", 1, 2, `${tag} TP3`),
+    pl(
+      P.tp2,
+      "#f472b6",
+      1,
+      2,
+      tp2IsCeiling ? `${tag} TP2 · Ceiling` : `${tag} TP2`,
+    ),
+    tp2IsCeiling ? null : pl(P.high, "#f2545b", 1, 0, "Ceiling / resistance"),
+    pl(P.tp1, "#f9a8d4", 1, 2, `${tag} TP1`),
+    near(P.entry, (P.high + P.low) / 2)
+      ? null
+      : pl((P.high + P.low) / 2, "#e6f2f0", 1, 1, "50% support / resistance"),
+    pl(
+      P.entry,
+      "#2dd4bf",
+      2,
+      0,
+      near(P.entry, (P.high + P.low) / 2) ? "▲ ENTRY · 50%" : "▲ ENTRY",
+    ),
+    pl(P.stop, "#f2545b", 1, 3, "Stop"),
+    pl(P.low, "#22e39a", 1, 0, "Floor / support"),
+  ].filter(Boolean);
+}
 let refreshSigUi = () => {};
 let refreshStopUi = () => {};
 let bird = null;
@@ -1761,6 +1859,7 @@ let bird = null;
 function clearStratLines() {
   if (candles) for (const l of stratLines) candles.removePriceLine(l);
   stratLines = [];
+  overlayRange = null;
 }
 
 function applyStrategyPreset() {
@@ -2531,22 +2630,7 @@ function runStrategy() {
         P.entryTime ? clock(P.entryTime * 1000) : "waiting"
       }</b></div>`,
     );
-  if (candles) {
-    const pl = (price, color, title) =>
-      candles.createPriceLine({
-        price,
-        color,
-        lineWidth: 1,
-        lineStyle: 3,
-        axisLabelVisible: true,
-        title,
-      });
-    stratLines = [
-      pl(P.tp1, "#f9a8d4", "🌺 TP1"),
-      pl(P.tp2, "#f472b6", "🌺 TP2"),
-      pl(P.tp3, "#ec4899", "🌺 TP3"),
-    ];
-  }
+  if (candles) stratLines = drawStrategyOverlay(P, S);
   if (r.buy) {
     const key = `${p.pool}:${state.strategy}:${P.entry}`;
     if (!state.announced.has(key)) {
@@ -2570,6 +2654,18 @@ function runStrategy() {
 }
 
 function bindStrategy() {
+  $("renko-trend").addEventListener("click", () => {
+    state.renkoTrend = !state.renkoTrend;
+    store.set("pwe.renkoTrend", state.renkoTrend);
+    drawRenkoTrend(lastRows);
+  });
+  $("strat-overlay").checked = state.stratOverlay;
+  $("strat-overlay").addEventListener("change", () => {
+    state.stratOverlay = $("strat-overlay").checked;
+    store.set("pwe.stratOverlay", state.stratOverlay);
+    runSignals(lastRows);
+    runLaunch();
+  });
   if (store.get("pwe.strategy", null) === null) applyStrategyPreset();
   $("strategy").value = state.strategy;
   $("strategy").addEventListener("change", () => {
@@ -2610,6 +2706,20 @@ function bindStrategy() {
       : chartEl.clientWidth - 140;
     return { x, y };
   });
+  // Analysis laps: the closes of the last 24 candles, in chart pixels.
+  bird.getPath = () => {
+    const chartEl = $("chart");
+    if (!candles || chartEl.offsetParent === null || !lastRows.length)
+      return null;
+    const shownRows = shownRenko || lastRows;
+    const pts = [];
+    for (const r of shownRows.slice(-24)) {
+      const x = chart.timeScale().timeToCoordinate(r.time);
+      const y = candles.priceToCoordinate(r.close);
+      if (Number.isFinite(x) && Number.isFinite(y)) pts.push({ x, y });
+    }
+    return pts;
+  };
   const showBird = () => {
     bird.setEnabled(state.birdOn);
     $("bird-toggle").setAttribute("aria-pressed", String(state.birdOn));
@@ -3130,8 +3240,14 @@ function addStop(p, extra = null) {
     liq: p.liquidity || 0,
     entry,
     peak: Math.max(state.stops[id]?.peak || 0, entry),
-    // Hummingbird targets: sell a third at TP1, TP2 and TP3.
-    ...(!extra && state.strategy !== "custom" && lastPlan?.pool === p.pool
+    // Strategy targets: sell a third at TP1, TP2 and TP3. Only when they fit
+    // the actual fill: targets above it and the plan's stop below it (a fill
+    // above TP1 would otherwise "hit" TP1 at a loss).
+    ...(!extra &&
+    state.strategy !== "custom" &&
+    lastPlan?.pool === p.pool &&
+    lastPlan.plan.tp1 > entry &&
+    lastPlan.plan.stop < entry
       ? {
           tps: [lastPlan.plan.tp1, lastPlan.plan.tp2, lastPlan.plan.tp3],
           planStop: lastPlan.plan.stop,
@@ -3328,6 +3444,7 @@ function bindStops() {
 
 function runSignals(rows) {
   lastRows = rows;
+  bird?.setMood(birdMomentum(rows));
   if (!candles) return;
   for (const l of zoneLines) candles.removePriceLine(l);
   zoneLines = [];

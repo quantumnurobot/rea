@@ -1,26 +1,74 @@
-// The PWE hummingbird, hovering beside the latest price on the chart. It bobs
-// gently, its wings beat as a blur, now and then it takes a slow lap across
-// the chart, and on a Dart signal it darts to the entry line and back.
+// The PWE hummingbird, hovering beside the latest price on the chart.
+// It reads momentum: two birds are stacked, a green one and a red one, and
+// they crossfade smoothly as momentum moves from strong (green, flying high,
+// nose up, fast wings) to weak (red, drooping below the price, nose down).
+// Every so often it flies an "analysis lap" along the recent candles, turning
+// green on rising stretches and red on falling ones, then returns home.
+// On a Dart signal it darts to the entry line and back.
 // Purely decorative: pointer events pass through, and it can be turned off.
+
+// Momentum −1 … +1 → how red the bird is (0 green … 1 red).
+export function redness(m) {
+  if (!Number.isFinite(m)) return 0.5;
+  return Math.max(0, Math.min(1, 0.5 - m * 2.5));
+}
+
+// From candles: momentum −1 … +1 (last 5 closes against 3× ATR-ish range) and
+// whether it is building or fading versus 5 candles earlier.
+export function birdMomentum(rows) {
+  if (!rows || rows.length < 6) return null;
+  const c = rows.map((r) => r.close);
+  const n = c.length;
+  const k = Math.min(5, Math.floor((n - 1) / 2));
+  const range = (i) => {
+    let s = 0;
+    let cnt = 0;
+    for (let j = Math.max(0, i - 9); j <= i; j++, cnt++)
+      s += rows[j].high - rows[j].low;
+    return s / cnt || c[i] * 0.01;
+  };
+  const mAt = (i) =>
+    Math.max(-1, Math.min(1, (c[i] - c[i - k]) / (range(i) * 3)));
+  const now = mAt(n - 1);
+  const before = n - 1 - k >= k ? mAt(n - 1 - k) : now;
+  const delta = now - before;
+  let label;
+  if (now >= 0.2)
+    label = delta < -0.15 ? "↗ momentum fading" : "▲ momentum strong";
+  else if (now <= -0.2)
+    label = delta > 0.15 ? "↘ selling easing" : "▼ weakness";
+  else label = delta >= 0 ? "• building" : "• cooling";
+  return { m: now, delta, label };
+}
 
 export class Bird {
   constructor(container, getTarget) {
     this.container = container;
     this.getTarget = getTarget; // () => { x, y } in container pixels, or null
+    this.getPath = null; // () => [{ x, y }] along recent candles, or null
     this.el = document.createElement("div");
     this.el.className = "hb-sprite";
     this.el.setAttribute("aria-hidden", "true");
     this.el.innerHTML =
-      '<i class="wing w1"></i><i class="wing w2"></i><img src="assets/hummingbird.png" alt="" width="52" height="40" />';
+      '<span class="hb-body"><i class="wing w1"></i><i class="wing w2"></i>' +
+      '<img class="hb-green" src="assets/hummingbird-green.png" alt="" width="52" height="40" />' +
+      '<img class="hb-red" src="assets/hummingbird-red.png" alt="" width="52" height="40" /></span>' +
+      '<b class="hb-tag"></b>';
     container.append(this.el);
+    this.body = this.el.querySelector(".hb-body");
+    this.red = this.el.querySelector(".hb-red");
+    this.tag = this.el.querySelector(".hb-tag");
     this.pos = { x: 0, y: 0 };
     this.placed = false;
     this.phase = Math.random() * 10;
     this.override = null; // { x, y, until }
-    this.nextLap = performance.now() + 15_000;
+    this.path = null; // analysis lap: { pts, i, next }
+    this.nextLap = performance.now() + 12_000;
     this.reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     this.enabled = true;
     this.facing = 1;
+    this.mood = { m: 0, label: "" };
+    this.shownRed = 0.5;
   }
 
   setEnabled(on) {
@@ -29,10 +77,31 @@ export class Bird {
     if (on) this.start();
   }
 
+  // Momentum from the chart: { m: −1 … +1, label }.
+  setMood(mood) {
+    if (!mood) return;
+    this.mood = mood;
+    if (!this.path) this.paint(mood.m, mood.label);
+  }
+
+  paint(m, label) {
+    const r = redness(m);
+    if (Math.abs(r - this.shownRed) > 0.01) {
+      this.shownRed = r;
+      this.red.style.opacity = r.toFixed(2); // CSS transition makes it smooth
+      this.el.style.setProperty("--wing", r > 0.5 ? "#f2545b" : "#22e39a");
+    }
+    if (label !== undefined && this.tag.textContent !== label) {
+      this.tag.textContent = label;
+      this.tag.className = `hb-tag ${r > 0.6 ? "down" : r < 0.4 ? "up" : ""}`;
+    }
+  }
+
   // Fly to a point (container pixels) for a moment, then come back.
   dart(y) {
     if (!this.enabled) return;
     const w = this.container.clientWidth;
+    this.path = null;
     this.override = { x: w * 0.55, y, until: performance.now() + 1800 };
     this.el.classList.add("darting");
     setTimeout(() => this.el.classList.remove("darting"), 1800);
@@ -42,7 +111,9 @@ export class Bird {
     const w = this.container.clientWidth;
     const h = this.container.clientHeight;
     const t = this.getTarget?.();
-    const y = Number.isFinite(t?.y) ? t.y - 34 : h * 0.25;
+    // Strong momentum: hover higher above the price; weakness: droop below it.
+    const lift = (this.mood.m || 0) * 30;
+    const y = Number.isFinite(t?.y) ? t.y - 34 - lift : h * 0.25;
     const x = Number.isFinite(t?.x) ? t.x : w - 120;
     return {
       x: Math.min(Math.max(10, x), w - 60),
@@ -61,7 +132,9 @@ export class Bird {
       if (
         this.enabled &&
         !document.hidden &&
-        this.container.offsetParent !== null
+        // offsetParent is null for a position:fixed (full page) chart too,
+        // so check for a rendered box instead.
+        this.container.getClientRects().length > 0
       )
         this.step(now, dt);
       requestAnimationFrame(loop);
@@ -69,35 +142,68 @@ export class Bird {
     requestAnimationFrame(loop);
   }
 
+  // Analysis lap: follow the recent candles left to right.
+  startLap(now) {
+    const pts = this.getPath?.() || null;
+    if (!pts || pts.length < 4) return false;
+    this.path = { pts, i: 0, next: now };
+    return true;
+  }
+
   step(now, dt) {
-    const h = this.home();
-    let target = h;
-    if (this.override && now < this.override.until) target = this.override;
+    let target = this.home();
+    if (this.path) {
+      const P = this.path;
+      if (now >= P.next) {
+        P.i++;
+        P.next = now + 260;
+        if (P.i >= P.pts.length) {
+          this.path = null;
+          this.paint(this.mood.m, this.mood.label);
+        } else {
+          // Colour by the stretch being flown: rising green, falling red.
+          const a = P.pts[P.i - 1];
+          const b = P.pts[P.i];
+          const slope = (a.y - b.y) / Math.max(20, Math.abs(b.x - a.x));
+          this.paint(
+            Math.max(-1, Math.min(1, slope * 2)),
+            "🔍 reading the trend",
+          );
+        }
+      }
+      if (this.path) {
+        const p = P.pts[Math.min(P.i, P.pts.length - 1)];
+        target = { x: p.x - 26, y: p.y - 44 };
+      }
+    } else if (this.override && now < this.override.until)
+      target = this.override;
     else this.override = null;
-    // A slow lap across the chart every so often.
-    if (!this.override && !this.reduced && now > this.nextLap) {
-      const w = this.container.clientWidth;
-      this.override = {
-        x: w * (0.15 + Math.random() * 0.3),
-        y: this.container.clientHeight * (0.15 + Math.random() * 0.3),
-        until: now + 4000,
-      };
-      this.nextLap = now + 25_000 + Math.random() * 20_000;
+    if (!this.path && !this.override && !this.reduced && now > this.nextLap) {
+      this.startLap(now);
+      this.nextLap = now + 22_000 + Math.random() * 15_000;
     }
+    const chasing = this.path || this.override;
     if (!this.placed || this.reduced) {
       this.pos = { ...target };
       this.placed = true;
     } else {
-      const k = this.override ? 0.06 : 0.035;
+      const k = this.path ? 0.12 : chasing ? 0.06 : 0.035;
       const dx = target.x - this.pos.x;
       this.pos.x += dx * k * dt;
       this.pos.y += (target.y - this.pos.y) * k * dt;
       if (Math.abs(dx) > 4) this.facing = dx < 0 ? -1 : 1;
     }
-    this.phase += 0.05 * dt;
-    const bob = this.reduced ? 0 : Math.sin(this.phase) * 4;
-    const tilt = this.reduced ? 0 : Math.sin(this.phase * 0.7) * 3;
+    const m = this.mood.m || 0;
+    // Strong: quick, lively bob and nose up. Weak: slow sag and nose down.
+    this.phase += (0.04 + Math.max(0, m) * 0.05) * dt;
+    const bob = this.reduced ? 0 : Math.sin(this.phase) * (3 + Math.abs(m) * 3);
+    const tilt = this.reduced ? 0 : -m * 12 + Math.sin(this.phase * 0.7) * 3;
+    this.el.style.setProperty(
+      "--wing-speed",
+      `${(0.12 - Math.max(0, m) * 0.06).toFixed(3)}s`,
+    );
     // The art faces right; mirror it when flying left.
-    this.el.style.transform = `translate(${this.pos.x}px, ${this.pos.y + bob}px) rotate(${tilt}deg) scaleX(${this.facing})`;
+    this.el.style.transform = `translate(${this.pos.x}px, ${this.pos.y + bob}px)`;
+    this.body.style.transform = `rotate(${tilt * this.facing}deg) scaleX(${this.facing})`;
   }
 }

@@ -286,6 +286,14 @@
               Renko
             </button>
           </div>
+          <button
+            id="renko-trend"
+            class="btn icon small-btn"
+            type="button"
+            title="Renko micro-trend line over the candles on any timeframe: steps a full brick at a time, green while bricks rise, red while they fall"
+          >
+            〰 Renko trend
+          </button>
           <span id="chart-status" class="muted small"></span>
         </div>
         <div class="sig-bar">
@@ -308,6 +316,12 @@
           <label class="check"
             ><input id="sig-on" type="checkbox" checked /> Pullback
             signals</label
+          >
+          <label
+            class="check"
+            title="Draw the active strategy's plan on the chart: ceiling, floor, 50% line, entry, stop, TP1, TP2 and TP3"
+            ><input id="strat-overlay" type="checkbox" checked /> 🗺 Strategy
+            overlay</label
           >
           <span id="sig-status" class="muted small"></span>
           <button
