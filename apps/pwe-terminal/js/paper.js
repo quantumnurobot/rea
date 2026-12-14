@@ -163,3 +163,92 @@ export function applyTrade({
   return result;
 }
 export const bookKey = () => KEY;
+
+// ---------- paper shorts (practice only) ----------
+// A paper short "sells first": it locks practice ETH/SOL as collateral at the
+// entry price and gains when the price falls. P&L = size × (1 − now/entry).
+// The loss is capped at the collateral (liquidated at 2× the entry price).
+export const shorts = () => load().shorts || [];
+
+export function shortPnl(s, px) {
+  if (!(px > 0) || !(s.entryPx > 0)) return { pnlUsd: null, pnlPct: null };
+  const pct = Math.max(-100, (1 - px / s.entryPx) * 100);
+  return { pnlUsd: (s.usd * pct) / 100, pnlPct: pct };
+}
+
+export function openShort({
+  token,
+  symbol,
+  pool,
+  sim,
+  chain,
+  entryPx,
+  collateral,
+  nativeUsd,
+}) {
+  const b = load();
+  const wei = BigInt(collateral);
+  if (wei <= 0n) throw new Error("Enter a size for the paper short");
+  if (wei > BigInt(b.eth))
+    throw new Error("Not enough practice balance for this short");
+  if (!(entryPx > 0)) throw new Error("No live price for this coin yet");
+  b.eth = (BigInt(b.eth) - wei).toString();
+  b.shorts = b.shorts || [];
+  const s = {
+    id: `${token}:${Date.now()}`,
+    token,
+    symbol,
+    pool,
+    sim: !!sim,
+    chain,
+    entryPx,
+    collateral: wei.toString(),
+    usd: (Number(wei) / 1e18) * (nativeUsd || 0),
+    openedAt: new Date().toISOString(),
+  };
+  b.shorts.push(s);
+  b.history.unshift({ side: "short", symbol, usdIn: s.usd, time: s.openedAt });
+  b.history = b.history.slice(0, 100);
+  save();
+  return s;
+}
+
+export function coverShort(id, px, why = "") {
+  const b = load();
+  const i = (b.shorts || []).findIndex((s) => s.id === id);
+  if (i < 0) return null;
+  const s = b.shorts[i];
+  const { pnlUsd, pnlPct } = shortPnl(s, px);
+  if (pnlPct === null) throw new Error("No live price to cover at");
+  const back =
+    (BigInt(s.collateral) * BigInt(Math.round((100 + pnlPct) * 1e4))) /
+    1_000_000n;
+  b.eth = (BigInt(b.eth) + back).toString();
+  b.shorts.splice(i, 1);
+  b.closed = b.closed || [];
+  b.closed.unshift({
+    side: "short",
+    token: s.token,
+    symbol: s.symbol,
+    openedAt: s.openedAt,
+    closedAt: new Date().toISOString(),
+    entryPx: s.entryPx,
+    exitPx: px,
+    costUsd: s.usd,
+    usdOut: s.usd + pnlUsd,
+    pnlUsd,
+    pnlPct,
+    partial: false,
+    why,
+  });
+  b.closed = b.closed.slice(0, 300);
+  b.history.unshift({
+    side: "cover",
+    symbol: s.symbol,
+    usdOut: s.usd + pnlUsd,
+    time: new Date().toISOString(),
+  });
+  b.history = b.history.slice(0, 100);
+  save();
+  return { ...s, pnlUsd, pnlPct, exitPx: px };
+}

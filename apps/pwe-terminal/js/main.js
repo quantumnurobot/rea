@@ -1797,6 +1797,128 @@ function bindMood() {
   setInterval(moodTick, isSim() ? 15_000 : 60_000);
 }
 
+// ---------- 📉 paper shorts (practice only) ----------
+const shortPx = new Map(); // short id -> latest price
+async function nativeUsdNow() {
+  if (isSim())
+    return (
+      sim.NATIVE[simChain()]?.usd || (simChain() === "solana" ? 150 : 3000)
+    );
+  return isSol() ? solUsd() : baseEthUsd();
+}
+async function openPaperShort() {
+  const p = state.selected;
+  if (!p) return;
+  try {
+    if (!state.paper) setPractice(true);
+    const size = $("short-size").value.trim() || tradeSize();
+    const s = paper.openShort({
+      token: p.token.address,
+      symbol: p.token.symbol,
+      pool: p.pool,
+      sim: !!p.sim,
+      chain: p.sim ? "sim" : CHAIN.key,
+      entryPx: lastLivePx || p.priceUsd,
+      collateral: parseUnits(size, 18).toString(),
+      nativeUsd: await nativeUsdNow(),
+    });
+    shortPx.set(s.id, s.entryPx);
+    notify(
+      `📉 Paper short ${s.symbol} at ${fmtPrice(s.entryPx)} (${fmtUsd(s.usd)})`,
+      "sell",
+    );
+  } catch (err) {
+    toast(err.message, "error");
+  }
+  syncBook();
+  renderShorts();
+  loadPortfolio();
+}
+async function coverPaperShort(id, why = "covered") {
+  const s = paper.shorts().find((x) => x.id === id);
+  if (!s) return;
+  const px =
+    shortPx.get(id) ?? (state.selected?.pool === s.pool ? lastLivePx : null);
+  try {
+    const r = paper.coverShort(id, px, why);
+    shortPx.delete(id);
+    notify(
+      `📈 ${why === "covered" ? "Covered" : why} short ${r.symbol}: ${signedUsd(r.pnlUsd)} (${r.pnlPct >= 0 ? "+" : ""}${r.pnlPct.toFixed(1)}%)`,
+      r.pnlUsd > 0 ? "profit" : "loss",
+    );
+  } catch (err) {
+    toast(err.message, "error");
+  }
+  syncBook();
+  renderShorts();
+  loadPortfolio();
+}
+let shortsBusy = false;
+async function shortsTick() {
+  const list = paper.shorts();
+  if (shortsBusy || !list.length) return renderShorts();
+  shortsBusy = true;
+  try {
+    for (const s of list) {
+      if (!s.sim && s.chain !== CHAIN.key) continue;
+      const pool =
+        state.selected?.pool === s.pool && lastLivePx
+          ? { priceUsd: lastLivePx }
+          : await (
+              s.sim ? sim.getPool(s.pool) : dexscreener.getPool(s.pool)
+            ).catch(() => null);
+      const px = pool?.priceUsd;
+      if (!(px > 0)) continue;
+      shortPx.set(s.id, px);
+      // Stop for shorts: price up stopPct% from entry; liquidation at 2× entry.
+      if (px >= s.entryPx * 2) await coverPaperShort(s.id, "🛑 Liquidated");
+      else if (
+        state.stopCfg.on &&
+        px >= s.entryPx * (1 + state.stopCfg.stopPct / 100)
+      )
+        await coverPaperShort(s.id, "🛑 Stop-loss");
+    }
+  } finally {
+    shortsBusy = false;
+  }
+  renderShorts();
+}
+function shortsOpenPnl() {
+  let t = 0;
+  for (const s of paper.shorts()) {
+    const r = paper.shortPnl(s, shortPx.get(s.id));
+    if (Number.isFinite(r.pnlUsd)) t += r.pnlUsd;
+  }
+  return t;
+}
+function renderShorts() {
+  const box = $("short-box");
+  box.hidden = !state.paper || !state.selected;
+  if (box.hidden) return;
+  $("short-btn").textContent = `📉 Paper short ${state.selected.token.symbol}`;
+  if (!$("short-size").value) $("short-size").placeholder = tradeSize();
+  $("short-unit").textContent = nativeSym();
+  const list = paper.shorts();
+  $("short-list").innerHTML = list.length
+    ? list
+        .map((s) => {
+          const px = shortPx.get(s.id);
+          const r = paper.shortPnl(s, px);
+          return `<li><span><b>${esc(s.symbol)}</b> short @ ${fmtPrice(s.entryPx)}<small> · now ${px ? fmtPrice(px) : "–"} · ${clock(s.openedAt)}</small></span><span class="${pctClass(r.pnlUsd)}">${signedUsd(r.pnlUsd)}${r.pnlPct === null ? "" : ` (${r.pnlPct >= 0 ? "+" : ""}${r.pnlPct.toFixed(1)}%)`}</span><button class="btn small-btn" data-cover="${esc(s.id)}" type="button">Cover</button></li>`;
+        })
+        .join("")
+    : `<li class="muted">No open paper shorts.</li>`;
+}
+function bindShorts() {
+  $("short-btn").addEventListener("click", openPaperShort);
+  $("short-list").addEventListener("click", (e) => {
+    const id = e.target.closest("[data-cover]")?.dataset.cover;
+    if (id) coverPaperShort(id);
+  });
+  setInterval(shortsTick, 4000);
+  renderShorts();
+}
+
 // ---------- 📈 ERP · Entry Response Profile ----------
 let lastErp = null;
 function renderErp() {
@@ -3710,7 +3832,9 @@ const stamp = (t) =>
 
 function renderJournal(prices, totalPnl) {
   lastJournal = { prices, totalPnl };
+  renderShorts();
   if (!state.paper) return;
+  totalPnl += shortsOpenPnl();
   const st = paper.journalStats();
   const open = paper.holdings().filter((h) => h.amount > 0n);
   const unreal = totalPnl - st.realized;
@@ -3755,7 +3879,18 @@ function renderJournal(prices, totalPnl) {
             return `<tr><td>${esc(h.symbol)}<small>${stamp(h.openedAt)}</small></td><td>${entry === null ? "–" : fmtPrice(entry)}</td><td>${px === null ? "–" : fmtPrice(px)}</td><td class="${pctClass(pl)}">${signedUsd(pl)}<small>${pct === null ? "" : `${pct >= 0 ? "+" : ""}${pct.toFixed(1)}%`}</small></td></tr>`;
           })
           .join("")
-      : `<tr><td colspan="4" class="muted">No open practice trades.</td></tr>`;
+      : "";
+    $("journal-rows").innerHTML += paper
+      .shorts()
+      .map((s) => {
+        const px = shortPx.get(s.id) ?? null;
+        const r = paper.shortPnl(s, px);
+        return `<tr><td>${esc(s.symbol)} <small style="display:inline" class="down">SHORT</small><small>${stamp(s.openedAt)}</small></td><td>${fmtPrice(s.entryPx)}</td><td>${px === null ? "–" : fmtPrice(px)}</td><td class="${pctClass(r.pnlUsd)}">${signedUsd(r.pnlUsd)}<small>${r.pnlPct === null ? "" : `${r.pnlPct >= 0 ? "+" : ""}${r.pnlPct.toFixed(1)}%`}</small></td></tr>`;
+      })
+      .join("");
+    if (!$("journal-rows").innerHTML)
+      $("journal-rows").innerHTML =
+        `<tr><td colspan="4" class="muted">No open practice trades.</td></tr>`;
   } else {
     const list = paper.closed().slice(0, 50);
     $("journal-head").innerHTML =
@@ -3764,7 +3899,7 @@ function renderJournal(prices, totalPnl) {
       ? list
           .map(
             (t) =>
-              `<tr><td>${esc(t.symbol)}${t.partial ? ' <small style="display:inline">part</small>' : ""}<small>${stamp(t.openedAt)} → ${stamp(t.closedAt)}</small></td><td>${t.entryPx === null ? "–" : fmtPrice(t.entryPx)}</td><td>${t.exitPx === null ? "–" : fmtPrice(t.exitPx)}</td><td class="${pctClass(t.pnlUsd)}">${signedUsd(t.pnlUsd)}<small>${t.pnlPct === null ? "" : `${t.pnlPct >= 0 ? "+" : ""}${t.pnlPct.toFixed(1)}%`}</small></td></tr>`,
+              `<tr><td>${esc(t.symbol)}${t.side === "short" ? ' <small style="display:inline" class="down">SHORT</small>' : ""}${t.partial ? ' <small style="display:inline">part</small>' : ""}<small>${stamp(t.openedAt)} → ${stamp(t.closedAt)}</small></td><td>${t.entryPx === null ? "–" : fmtPrice(t.entryPx)}</td><td>${t.exitPx === null ? "–" : fmtPrice(t.exitPx)}</td><td class="${pctClass(t.pnlUsd)}">${signedUsd(t.pnlUsd)}<small>${t.pnlPct === null ? "" : `${t.pnlPct >= 0 ? "+" : ""}${t.pnlPct.toFixed(1)}%`}</small></td></tr>`,
           )
           .join("")
       : `<tr><td colspan="4" class="muted">No closed practice trades yet.</td></tr>`;
@@ -4379,6 +4514,7 @@ async function start() {
   bindRug();
   bindErp();
   bindFullpage();
+  bindShorts();
   bindMood();
   bindVoice();
   bindScan();

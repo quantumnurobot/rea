@@ -1149,6 +1149,21 @@ async function main() {
     "scan stops with Auto off",
   );
 
+  // 📉 Paper short: sell first, then cover; the journal shows it as SHORT.
+  if (await page.locator("#short-box").isVisible()) {
+    await page.fill("#short-size", "0.01");
+    await page.click("#short-btn");
+    await page.waitForSelector("#short-list [data-cover]", { timeout: 8000 });
+    await page.waitForTimeout(4500);
+    await page.click("#short-list [data-cover]");
+    await page.waitForFunction(
+      () => !document.querySelector("#short-list [data-cover]"),
+      null,
+      { timeout: 8000 },
+    );
+    console.log("paper short: opened and covered");
+  } else console.log("paper short: box hidden, skipped");
+
   // 🌡 Mood panel and ⛶ full-page chart.
   assert.ok(await page.locator("#mood").isVisible(), "mood panel shown");
   await page.click("#chart-full");

@@ -59,3 +59,47 @@ test("journal records entry, exit and P&L for each sell, and reset clears it", (
   paper.reset();
   assert.equal(paper.closed().length, 0);
 });
+
+test("paper short gains when price falls, loses when it rises, capped at collateral", () => {
+  paper.reset("1");
+  const s = paper.openShort({
+    token: "s",
+    symbol: "SHT",
+    pool: "p",
+    entryPx: 2,
+    collateral: (E / 10n).toString(), // 0.1 ETH
+    nativeUsd: 3000, // $300
+  });
+  assert.equal(paper.ethBalance(), (E * 9n) / 10n, "collateral locked");
+  assert.equal(
+    Math.round(paper.shortPnl(s, 1.5).pnlUsd),
+    75,
+    "-25% price = +$75",
+  );
+  const r = paper.coverShort(s.id, 1.5);
+  assert.equal(Math.round(r.pnlPct), 25);
+  assert.equal(paper.ethBalance(), E + E / 40n, "0.1 ETH back + 25%");
+  assert.equal(paper.closed()[0].side, "short");
+  const s2 = paper.openShort({
+    token: "s",
+    symbol: "SHT",
+    pool: "p",
+    entryPx: 2,
+    collateral: (E / 10n).toString(),
+    nativeUsd: 3000,
+  });
+  assert.equal(paper.shortPnl(s2, 5).pnlPct, -100, "loss capped");
+  paper.coverShort(s2.id, 5);
+  assert.equal(paper.shorts().length, 0);
+  assert.throws(
+    () =>
+      paper.openShort({
+        token: "s",
+        symbol: "SHT",
+        entryPx: 2,
+        collateral: (E * 5n).toString(),
+        nativeUsd: 1,
+      }),
+    /Not enough/,
+  );
+});
