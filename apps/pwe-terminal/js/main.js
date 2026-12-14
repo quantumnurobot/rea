@@ -33,6 +33,7 @@ import * as agents from "./agents.js";
 import * as rug from "./rugguard.js";
 import * as erp from "./erp.js";
 import * as mood from "./mood.js";
+import * as research from "./research.js";
 import { sounds, isMuted, setMuted } from "./sound.js";
 import { say, setVoice, voiceOn, voiceAvailable } from "./voice.js";
 import * as fx from "./sessions.js";
@@ -104,6 +105,17 @@ const store = {
 }
 
 const state = {
+  research: {
+    ...research.RESEARCH_DEFAULTS,
+    ...store.get("pwe.research", {}),
+  },
+  researched: store.get("pwe.researched", []), // tokens the trader researched by hand
+  hermesR: store.get("pwe.hermes.research", {
+    w: { ...research.START_WEIGHTS },
+    n: 0,
+    learned: [],
+  }),
+  researchAtEntry: store.get("pwe.research.entries", {}),
   feed: "new",
   tradeBuf: new Map(), // trade id -> trade, for 5-second candles
   sig: {
@@ -1005,12 +1017,22 @@ function bindFx() {
 
 // Small time-based cache so repeated checks don't use up the free API limits.
 const cacheMap = new Map();
+const inflight = new Map(); // key -> promise, so two callers share one fetch
 async function cached(key, ms, fn) {
   const hit = cacheMap.get(key);
   if (hit && Date.now() - hit.t < ms) return hit.v;
-  const v = await fn();
-  cacheMap.set(key, { t: Date.now(), v });
-  return v;
+  if (inflight.has(key)) return inflight.get(key);
+  const run = (async () => {
+    try {
+      const v = await fn();
+      cacheMap.set(key, { t: Date.now(), v });
+      return v;
+    } finally {
+      inflight.delete(key);
+    }
+  })();
+  inflight.set(key, run);
+  return run;
 }
 
 // ---------- feed ----------
@@ -1237,6 +1259,14 @@ async function selectPool(p) {
   refreshTokenBalance();
   crossCheck();
   runLaunch();
+  researchLast = null;
+  renderResearch();
+  setTimeout(
+    () => {
+      if (state.selected?.pool === p.pool) runResearch(p).catch(() => {});
+    },
+    isSim() ? 1500 : 4_000,
+  );
   mtfFrames = null;
   // Let the chart, trades and launch check load first; then the longer timeframes.
   mtfAfter = Date.now() + (isSim() ? 500 : 8_000);
@@ -1722,6 +1752,7 @@ async function moodTick() {
     store.set("pwe.mood.day", state.moodDay);
   }
   hermesStudy();
+  researchStudy();
   renderMood();
 }
 
@@ -1795,6 +1826,205 @@ function bindMood() {
   renderMood();
   setTimeout(moodTick, isSim() ? 1500 : 20_000);
   setInterval(moodTick, isSim() ? 15_000 : 60_000);
+}
+
+// ---------- 🔎 Research: are the buyers and the project real? ----------
+const researchCache = new Map();
+let researchLast = null;
+const BLOCKSCOUT_BASE = "https://base.blockscout.com";
+
+async function jupToken(token) {
+  return cached(`jup:${token}`, 300_000, async () => {
+    const r = await fetch(
+      `${API.jupiter}/tokens/v2/search?query=${encodeURIComponent(token)}`,
+    );
+    if (!r.ok) return null;
+    const j = await r.json();
+    return (Array.isArray(j) ? j : []).find((x) => x?.id === token) || null;
+  }).catch(() => null);
+}
+
+async function runResearch(p, { force = false } = {}) {
+  const token = p.token.address;
+  const hit = researchCache.get(token);
+  if (!force && hit && Date.now() - hit.at < 120_000) return hit.res;
+  const t0 = Date.now();
+  if (state.selected?.pool === p.pool) {
+    $("research-verdict").textContent = "Researching…";
+  }
+  const info = await cached(`info:${token}`, 600_000, () =>
+    data().tokenInfo(token),
+  ).catch(() => null);
+  let links = p.links || null;
+  if (!links && !p.sim)
+    links = await cached(`links:${p.pool}`, 600_000, async () => {
+      const q = await dexscreener.getPool(p.pool);
+      return q?.links || null;
+    }).catch(() => null);
+  const trades =
+    state.selected?.pool === p.pool ? [...state.tradeBuf.values()] : [];
+  const buyers = research.buyerFacts(trades);
+  let fresh = null;
+  let jup = null;
+  if (!p.sim) {
+    if (isSol()) jup = await jupToken(token);
+    else if (buyers.topBuyers.length)
+      fresh = research.freshFacts(
+        await research.walletTxCounts(buyers.topBuyers, {
+          base: BLOCKSCOUT_BASE,
+          n: state.research.walletSample,
+        }),
+      );
+  }
+  const facts = {
+    buyers,
+    fresh,
+    jupBuyers: research.jupBuyerFacts(jup),
+    project: research.projectFacts({ info, links, jup }),
+    market: {
+      liquidity: p.liquidity,
+      holders: info?.holders?.count ?? jup?.holderCount ?? null,
+      sells: p.txns?.h24?.sells ?? buyers.sells,
+    },
+  };
+  const res = {
+    ...research.researchScore(facts),
+    facts,
+    ms: Date.now() - t0,
+    symbol: p.token.symbol,
+    token,
+  };
+  res.lean = research.hermesLean(state.hermesR.w, res.features);
+  researchCache.set(token, { at: Date.now(), res });
+  if (state.selected?.pool === p.pool) {
+    researchLast = res;
+    renderResearch();
+  }
+  emit("research", { pool: p, ...res });
+  return res;
+}
+
+const safeUrl = (u) => {
+  if (!u) return null;
+  const url = /^https?:\/\//i.test(u) ? u : `https://${u}`;
+  try {
+    const x = new URL(url);
+    return x.protocol === "https:" || x.protocol === "http:" ? x.href : null;
+  } catch {
+    return null;
+  }
+};
+const xUrl = (x) =>
+  !x || x === "x"
+    ? null
+    : /^https?:/i.test(x)
+      ? safeUrl(x)
+      : `https://x.com/${encodeURIComponent(x.replace(/^@/, ""))}`;
+
+function renderResearch() {
+  const r = researchLast;
+  const p = state.selected;
+  const box = $("research");
+  if (!box) return;
+  box.className = `panel research ${r ? r.verdict : ""}`;
+  $("research-score").textContent = r ? `${r.total}/100` : "–";
+  $("research-verdict").textContent = r
+    ? research.VERDICT_TEXT[r.verdict]
+    : p
+      ? "Researching…"
+      : "";
+  $("research-parts").innerHTML = r
+    ? r.parts
+        .map(
+          (
+            part,
+          ) => `<li><div class="lp-head"><span>${esc(part.name)}</span><b>${part.score}/${part.max}</b></div>
+      <div class="bar"><i style="width:${(part.score / part.max) * 100}%"></i></div>
+      <small class="muted">${esc(part.notes.join(" · "))}</small></li>`,
+        )
+        .join("")
+    : "";
+  const pr = r?.facts?.project;
+  const links = [];
+  const site = safeUrl(pr?.ownSite || pr?.websites?.[0]);
+  if (site)
+    links.push(
+      `<a href="${esc(site)}" target="_blank" rel="noopener noreferrer">🌐 ${esc(research.hostOf(site))}</a>`,
+    );
+  const xl = xUrl(pr?.x);
+  if (xl)
+    links.push(
+      `<a href="${esc(xl)}" target="_blank" rel="noopener noreferrer">𝕏 X account</a>`,
+    );
+  $("research-links").innerHTML = links.length
+    ? `Open and read: ${links.join(" · ")}`
+    : r
+      ? "No website or X link published."
+      : "";
+  $("research-note").textContent = r
+    ? `${r.unknown.length ? `Not available: ${r.unknown.join("; ")}. ` : ""}Hermes lean ${r.lean > 0 ? "+" : ""}${r.lean} (learned from ${state.hermesR.n} closed practice trade${state.hermesR.n === 1 ? "" : "s"}) · ${r.ms} ms · reads on-chain and listing data; it can't prove a team is honest.`
+    : "";
+  $("research-done").checked =
+    !!p && state.researched.includes(p.token.address);
+}
+
+// Remember the research features when a practice position opens.
+function researchRemember(token) {
+  const r = researchCache.get(token)?.res;
+  if (!r || state.researchAtEntry[token]) return;
+  state.researchAtEntry[token] = { f: r.features, t: Date.now() };
+  store.set("pwe.research.entries", state.researchAtEntry);
+}
+
+// Hermes learns which research features went with winning practice trades.
+function researchStudy() {
+  const H = state.hermesR;
+  const seen = new Set(H.learned);
+  let changed = false;
+  for (const c of paper.closed()) {
+    const id = `${c.token}|${c.closedAt}`;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    H.learned.push(id);
+    const at = state.researchAtEntry[c.token];
+    if (!at || !Number.isFinite(c.pnlPct)) continue;
+    H.w = research.hermesLearnResearch(H.w, at.f, c.pnlPct);
+    H.n++;
+    changed = true;
+    if (!c.partial) delete state.researchAtEntry[c.token];
+  }
+  if (H.learned.length > 600) H.learned.splice(0, H.learned.length - 600);
+  if (changed) store.set("pwe.research.entries", state.researchAtEntry);
+  store.set("pwe.hermes.research", H);
+}
+
+function bindResearch() {
+  $("research-live").checked = state.research.liveGate;
+  $("research-auto").checked = state.research.autoGate;
+  const save = () => store.set("pwe.research", state.research);
+  $("research-live").addEventListener("change", () => {
+    state.research.liveGate = $("research-live").checked;
+    save();
+  });
+  $("research-auto").addEventListener("change", () => {
+    state.research.autoGate = $("research-auto").checked;
+    save();
+  });
+  $("research-run").addEventListener("click", () => {
+    if (state.selected)
+      runResearch(state.selected, { force: true }).catch((e) =>
+        toast(e.message, "error"),
+      );
+  });
+  $("research-done").addEventListener("change", () => {
+    const tok = state.selected?.token.address;
+    if (!tok) return;
+    state.researched = state.researched.filter((t) => t !== tok);
+    if ($("research-done").checked) state.researched.push(tok);
+    store.set("pwe.researched", state.researched);
+  });
+  researchStudy();
+  renderResearch();
 }
 
 // ---------- 📉 paper shorts (practice only) ----------
@@ -3051,6 +3281,21 @@ async function practiceBuyNow(
         return;
       }
     }
+    if (state.research.autoGate && state.scanMode !== "agents") {
+      const p = state.selected;
+      const r = await runResearch(p).catch(() => null);
+      if (state.selected?.pool !== p.pool) return;
+      if (r?.verdict === "gibberish") {
+        notify(
+          `🔎 Auto skipped ${p.token.symbol}: research ${r.total}/100 looks like gibberish (${r.parts
+            .flatMap((x) => x.notes)
+            .slice(0, 2)
+            .join("; ")})`,
+          "review",
+        );
+        return;
+      }
+    }
   }
   if (!skipReview && needsReview()) {
     notify(
@@ -3683,6 +3928,22 @@ async function onTradeClick() {
     return;
   }
   if (!state.quote || state.busy) return;
+  if (state.side === "buy" && state.research.liveGate) {
+    const p = state.selected;
+    const r = await runResearch(p).catch(() => null);
+    if (
+      (!r || r.verdict !== "real") &&
+      !state.researched.includes(p.token.address)
+    ) {
+      const msg = r
+        ? `🔎 Research ${r.total}/100: ${research.VERDICT_TEXT[r.verdict]}. Read the Research card (buyers, website, X) and tick "I researched it" to unlock live buys of ${p.token.symbol}.`
+        : `🔎 Research could not run for ${p.token.symbol}. Check its website and X yourself, then tick "I researched it".`;
+      $("trade-status").textContent = msg;
+      toast(msg, "error");
+      $("research")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      return;
+    }
+  }
   const q = state.quote;
   if (q.impactPct !== null && q.impactPct > RISK.highPriceImpactPct) {
     if (
@@ -3759,6 +4020,7 @@ async function practiceTrade() {
       addStop(p);
       rugWatchAdd(p);
       moodRemember(p.token.address);
+      researchRemember(p.token.address);
     } else dropStopIfFlat(p.token.address);
     if (state.side === "buy")
       notify(
@@ -4516,6 +4778,7 @@ async function start() {
   bindFullpage();
   bindShorts();
   bindMood();
+  bindResearch();
   bindVoice();
   bindScan();
   initSplits();

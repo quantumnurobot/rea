@@ -567,6 +567,12 @@ async function main() {
   assert.match(quoteText, /Price impact\s+2\.00%/);
   assert.equal(await page.locator("#trade-btn").innerText(), "Buy TKN0");
   if (shot) await page.screenshot({ path: shot });
+  // 🔎 A live buy of a coin without research is held until it's researched.
+  await page.click("#trade-btn");
+  await page.waitForFunction(() =>
+    document.querySelector("#trade-status").textContent.includes("Research"),
+  );
+  await page.check("#research-done");
   await page.click("#trade-btn");
   await page
     .waitForFunction(
@@ -1163,6 +1169,21 @@ async function main() {
     );
     console.log("paper short: opened and covered");
   } else console.log("paper short: box hidden, skipped");
+
+  // 🔎 Research card scores the selected coin.
+  await page.waitForFunction(
+    () =>
+      /\/100/.test(
+        document.querySelector("#research-score")?.textContent || "",
+      ),
+    null,
+    { timeout: 15000 },
+  );
+  console.log(
+    "research:",
+    await page.locator("#research-score").textContent(),
+    await page.locator("#research-verdict").textContent(),
+  );
 
   // 🌡 Mood panel and ⛶ full-page chart.
   assert.ok(await page.locator("#mood").isVisible(), "mood panel shown");

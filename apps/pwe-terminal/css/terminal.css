@@ -2031,3 +2031,27 @@ body.rug-alarm::after {
   gap: 6px;
   align-items: center;
 }
+
+/* 🔎 Research */
+.research.real #research-score {
+  color: #22e39a;
+}
+.research.mixed #research-score {
+  color: #f5c542;
+}
+.research.gibberish #research-score {
+  color: #f2545b;
+}
+.research.gibberish {
+  box-shadow: inset 3px 0 0 #f2545b;
+}
+.research-links a {
+  color: #4fd1ff;
+  margin-right: 0.4rem;
+}
+.research-opts {
+  display: flex;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+  margin: 0.3rem 0;
+}
