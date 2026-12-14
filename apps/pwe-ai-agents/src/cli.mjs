@@ -8,6 +8,7 @@
 //   node src/cli.mjs status               open and closed positions, today's result
 //   node src/cli.mjs sell <token|all>     sell now (respects DRY_RUN)
 //   node src/cli.mjs demo                 offline demo with made-up launches (no network)
+//   node src/cli.mjs gmgn-check           check the GMGN set-up (EXECUTOR=gmgn)
 import {
   copyFileSync,
   existsSync,
@@ -30,6 +31,7 @@ import { ExitManager } from "./agents/exits.mjs";
 import { Herald } from "./agents/herald.mjs";
 import { PlayFinder } from "./agents/playFinder.mjs";
 import { runDemo } from "./demo.mjs";
+import { GMGN_ENV, Gmgn } from "./lib/gmgn.mjs";
 
 const ENV = resolve(process.cwd(), ".env");
 loadEnvFile(ENV);
@@ -41,7 +43,16 @@ function banner(cfg, account) {
   console.log(
     `  mode:      ${live ? "LIVE (real ETH)" : "DRY-RUN (paper trades, nothing is signed)"}`,
   );
-  console.log(`  wallet:    ${account?.address ?? "none (dry-run only)"}`);
+  if (cfg.executor === "gmgn") {
+    const g = new Gmgn();
+    console.log(
+      `  executor:  GMGN trading API · wallet ${cfg.gmgnWallet || "GMGN_WALLET not set"} · keys ${g.canTrade ? "found" : "NOT set up (run gmgn-cli config --apply)"}`,
+    );
+    console.log(
+      "             GMGN take-profit / stop-loss / trailing orders are attached to every live buy",
+    );
+  } else
+    console.log(`  wallet:    ${account?.address ?? "none (dry-run only)"}`);
   console.log(
     `  per buy:   ${cfg.buyEth} ETH · max at risk ${cfg.maxTotalEth} ETH · max ${cfg.maxOpen} open · daily loss stop ${cfg.dailyLossEth} ETH`,
   );
@@ -213,6 +224,47 @@ async function sell(which) {
   for (const p of open) await trader.sell(p, "manual sell");
 }
 
+async function gmgnCheck() {
+  const cfg = loadConfig();
+  const g = new Gmgn();
+  console.log(`GMGN credentials file: ${GMGN_ENV}`);
+  console.log(`  API key:     ${g.hasApiKey ? "found" : "missing"}`);
+  console.log(`  signing key: ${g.canTrade ? "found" : "missing"}`);
+  console.log(`  GMGN_WALLET in .env: ${cfg.gmgnWallet || "not set"}`);
+  if (!g.hasApiKey) {
+    console.log(
+      "\nSet up from this folder, in your own terminal (never paste keys in a chat):",
+    );
+    console.log(
+      "  npx gmgn-cli config            (opens a link to create your API key on gmgn.ai)",
+    );
+    console.log(
+      "  npx gmgn-cli config --apply    (paste the key here; input is hidden)",
+    );
+    return;
+  }
+  try {
+    const info = await g.userInfo();
+    const wallets = JSON.stringify(info).match(/0x[0-9a-fA-F]{40}/g) ?? [];
+    console.log(
+      `\nWallets bound to your GMGN key: ${[...new Set(wallets)].join(", ") || "none listed"}`,
+    );
+    if (
+      cfg.gmgnWallet &&
+      wallets.length &&
+      !wallets.some((w) => w.toLowerCase() === cfg.gmgnWallet.toLowerCase())
+    )
+      console.log(
+        "! GMGN_WALLET is not one of them: GMGN will refuse the trades.",
+      );
+  } catch (e) {
+    console.log(`\nGMGN did not answer: ${e.message}`);
+    console.log(
+      "If it says 401/403 and the key is right, GMGN only works over IPv4: turn off IPv6 on this network.",
+    );
+  }
+}
+
 const commands = {
   run,
   check: () => check(arg),
@@ -222,13 +274,14 @@ const commands = {
   status,
   sell: () => sell(arg ?? "all"),
   demo: () => runDemo(),
+  "gmgn-check": gmgnCheck,
 };
 const fn = commands[cmd];
 if (!fn) {
   console.log(
     readFileSync(new URL(import.meta.url), "utf8")
       .split("\n")
-      .slice(1, 10)
+      .slice(1, 11)
       .map((l) => l.replace(/^\/\/ ?/, ""))
       .join("\n"),
   );

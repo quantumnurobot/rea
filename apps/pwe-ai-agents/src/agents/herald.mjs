@@ -17,7 +17,7 @@ export function describe(m) {
     case "rejected":
       return `⛔ rejected ${short(m.launch.token)}: ${(m.verdict.reasons.length ? m.verdict.reasons : m.verdict.unknown).join("; ")}`;
     case "bought":
-      return `🟢 [${m.position.mode}] BUY ${short(m.position.token)} for ${m.position.costEth} ETH via ${m.position.via}${m.position.buyTx ? " · tx " + m.position.buyTx : ""}`;
+      return `🟢 [${m.position.mode}${m.position.executor === "gmgn" ? " · GMGN" : ""}] BUY ${short(m.position.token)} for ${m.position.costEth} ETH via ${m.position.via}${m.position.buyTx ? " · tx " + m.position.buyTx : ""}${m.position.gmgnExits ? " · " + gmgnExitText(m.position.gmgnExits, m.position.mode) : ""}`;
     case "sold":
       return `🔴 [${m.position.mode}] SELL ${short(m.position.token)} · ${m.position.exitReason} · PnL ${m.position.pnlEth >= 0 ? "+" : ""}${m.position.pnlEth.toFixed(5)} ETH`;
     case "skipped":
@@ -34,6 +34,16 @@ export function describe(m) {
     default:
       return null;
   }
+}
+
+function gmgnExitText(orders, mode) {
+  const part = (o) =>
+    o.order_type === "profit_stop"
+      ? `TP +${o.price_scale}%`
+      : o.order_type === "loss_stop"
+        ? `SL -${o.price_scale}%`
+        : `trail ${o.drawdown_rate}% after +${o.price_scale}%`;
+  return `${mode === "LIVE" ? "GMGN orders set" : "GMGN orders (practice)"}: ${orders.map(part).join(", ")}`;
 }
 
 const fmt = (x) => (x === undefined ? "?" : `${x.toFixed(1)}%`);

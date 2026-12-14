@@ -40,8 +40,34 @@ macOS / Linux: `npm install`, `cp .env.example .env`, then `node src/cli.mjs run
    - `node src/cli.mjs new-wallet` creates a fresh hot wallet and saves its key in `.env`.
    - Send it a small amount of ETH on Base. Check with `node src/cli.mjs wallet`.
    - Set `DRY_RUN=false` and `I_UNDERSTAND_THE_RISK=yes` in `.env`.
-6. **Telegram alerts** (optional): make a bot with @BotFather, put its token in
+6. **Or trade through GMGN instead** (`EXECUTOR=gmgn`), see below.
+7. **Telegram alerts** (optional): make a bot with @BotFather, put its token in
    `TELEGRAM_BOT_TOKEN` and your chat id in `TELEGRAM_CHAT_ID`.
+
+## Trading through GMGN (optional)
+
+With `EXECUTOR=gmgn` the Trade Executor sends trades to GMGN's trading API instead of
+signing them itself, and attaches GMGN's own take-profit, stop-loss and trailing orders
+to every live buy (built from `TAKE_PROFIT_PCT`, `STOP_LOSS_PCT`, `DRAWDOWN_ARM_PCT` and
+`DRAWDOWN_PCT`). GMGN then sells for you even if this app is closed. The app still
+applies `MAX_HOLD_SEC` and notices when a GMGN order has sold the position.
+
+1. Make a free GMGN account at gmgn.ai and fund its Base wallet with a small amount.
+2. In this folder, in your own terminal: `npx gmgn-cli config`. It creates a local
+   signing key and prints a gmgn.ai link; open it and create your API key there.
+3. Still in your own terminal: `npx gmgn-cli config --apply` and paste the API key
+   (input is hidden). It is saved in `~/.config/gmgn/.env`, outside this project.
+   Never paste it in a chat, a bot or a website form other than gmgn.ai.
+4. In `.env`: `EXECUTOR=gmgn` and `GMGN_WALLET=<your GMGN Base wallet address>`.
+5. `node src/cli.mjs gmgn-check` confirms the keys are found and the wallet matches.
+6. Run in practice mode first (`DRY_RUN=true`): buys are quoted by GMGN and the GMGN
+   exit orders it would set are shown, but nothing is sent. Live needs `DRY_RUN=false`
+   and `I_UNDERSTAND_THE_RISK=yes`, like the direct executor.
+
+Keep the Safety Guard on: GMGN's own pre-trade check only looks at honeypot and rug
+flags. GMGN only works over IPv4 (if it answers 401/403 with a correct key, turn off
+IPv6). The GMGN wallet's key is managed by GMGN, not this app; keep only what you can
+lose there, as with any trading bot.
 
 ## Commands
 
@@ -54,6 +80,7 @@ node src/cli.mjs wallet               hot wallet address and ETH balance
 node src/cli.mjs status               positions and today's result
 node src/cli.mjs sell <token|all>     sell now (respects DRY_RUN)
 node src/cli.mjs demo                 offline demo with made-up launches
+node src/cli.mjs gmgn-check           check the GMGN set-up
 npm test                              run the tests
 ```
 
@@ -64,7 +91,7 @@ npm test                              run the tests
 - `DAILY_LOSS_LIMIT_ETH` stops new buys for the day. `KEEP_FOR_GAS_ETH` is never spent.
 - Slippage above 50% is refused. Unknown safety results block a buy unless you allow them.
 - `EXCLUDE_TOKENS`: put the PWE coins here. The agents are not for sniping our own launches.
-- The key never leaves `.env` on your computer. `.env` and `data/` are git-ignored.
+- The key never leaves `.env` on your computer (GMGN keys stay in `~/.config/gmgn/.env`). `.env` and `data/` are git-ignored.
 
 ## Files
 

@@ -93,6 +93,13 @@ export function loadConfig(env = process.env) {
     // Safety switches. LIVE trading needs BOTH DRY_RUN=false and I_UNDERSTAND_THE_RISK=yes.
     dryRun: bool(env.DRY_RUN, true),
     riskAck: String(env.I_UNDERSTAND_THE_RISK ?? "").toLowerCase() === "yes",
+    // Who places the trades: "direct" (this app signs with PRIVATE_KEY) or "gmgn"
+    // (GMGN's trading API from your GMGN-bound wallet, with GMGN's own TP/SL orders).
+    executor: (env.EXECUTOR || "direct").toLowerCase(),
+    gmgnWallet:
+      env.GMGN_WALLET && isAddress(env.GMGN_WALLET)
+        ? getAddress(env.GMGN_WALLET)
+        : "",
     // What the scout listens to.
     sources: list(env.SOURCES || "univ2,univ3,univ4,aerodrome"),
     scoutAll: bool(env.SCOUT_ALL, false), // false = only watched/armed tokens get bought
@@ -136,7 +143,10 @@ export function loadConfig(env = process.env) {
 
 /** True only when every live-trading switch is on and a key is present. */
 export function isLive(cfg) {
-  return !cfg.dryRun && cfg.riskAck && Boolean(cfg.privateKey);
+  if (cfg.dryRun || !cfg.riskAck) return false;
+  return cfg.executor === "gmgn"
+    ? Boolean(cfg.gmgnWallet)
+    : Boolean(cfg.privateKey);
 }
 
 /** Human-readable problems with the config. Empty array = fine. */
@@ -146,8 +156,12 @@ export function validateConfig(cfg) {
     issues.push(
       "DRY_RUN=false but I_UNDERSTAND_THE_RISK is not 'yes': staying in dry-run.",
     );
-  if (!cfg.dryRun && !cfg.privateKey)
+  if (!["direct", "gmgn"].includes(cfg.executor))
+    issues.push(`EXECUTOR must be "direct" or "gmgn", not "${cfg.executor}".`);
+  if (!cfg.dryRun && cfg.executor === "direct" && !cfg.privateKey)
     issues.push("DRY_RUN=false but PRIVATE_KEY is empty: staying in dry-run.");
+  if (!cfg.dryRun && cfg.executor === "gmgn" && !cfg.gmgnWallet)
+    issues.push("DRY_RUN=false but GMGN_WALLET is empty: staying in dry-run.");
   if (cfg.buyEth <= 0) issues.push("BUY_ETH must be above 0.");
   if (cfg.buyEth > cfg.maxTotalEth)
     issues.push("BUY_ETH is larger than MAX_TOTAL_ETH, so no buy can happen.");

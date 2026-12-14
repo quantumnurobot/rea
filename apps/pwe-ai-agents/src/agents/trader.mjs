@@ -5,6 +5,9 @@
 //   - one buy per token, ever ("first buy only" + "token cap")
 //   - DAILY_LOSS_LIMIT_ETH halts new buys for the rest of the day
 //   - KEEP_FOR_GAS_ETH is never spent
+// EXECUTOR=direct signs with this app's own hot wallet. EXECUTOR=gmgn sends the trade to
+// GMGN's trading API from your GMGN wallet and attaches GMGN take-profit / stop-loss /
+// trailing orders, so GMGN watches the exits even when this app is closed.
 import { formatEther, maxUint256, parseEther, parseGwei } from "viem";
 import { BASE, isLive } from "../config.mjs";
 import { ERC20 } from "../lib/abi.mjs";
@@ -17,6 +20,7 @@ import {
   minOutFor,
 } from "../lib/dex.mjs";
 import { kyberBuild, kyberQuote } from "../lib/kyber.mjs";
+import { Gmgn, GMGN_NATIVE, conditionOrdersFor } from "../lib/gmgn.mjs";
 
 export class TradeExecutor {
   constructor({
@@ -27,9 +31,18 @@ export class TradeExecutor {
     account = null,
     store,
     deps = {},
+    gmgn = null,
   }) {
     Object.assign(this, { bus, cfg, client, walletClient, account, store });
     this.live = isLive(cfg);
+    this.useGmgn = cfg.executor === "gmgn";
+    this.gmgn = this.useGmgn ? (gmgn ?? new Gmgn({ chain: "base" })) : null;
+    if (this.live && this.useGmgn && !this.gmgn.canTrade) {
+      this.live = false;
+      bus.say("trader", "warn", {
+        text: "EXECUTOR=gmgn but GMGN keys are not set up (run `npx gmgn-cli config --apply` in your own terminal): staying in practice mode.",
+      });
+    }
     this.deps = {
       kyberQuote,
       kyberBuild,
@@ -70,7 +83,25 @@ export class TradeExecutor {
     return "";
   }
 
+  /** Address that holds the tokens: this app's wallet, or the GMGN wallet. */
+  get holder() {
+    return this.useGmgn ? this.cfg.gmgnWallet : this.account?.address;
+  }
+
   async quoteBuy(launch, amountIn) {
+    if (this.useGmgn && this.gmgn.hasApiKey && this.cfg.gmgnWallet) {
+      try {
+        return await this.gmgn.quote({
+          from: this.cfg.gmgnWallet,
+          inputToken: GMGN_NATIVE,
+          outputToken: launch.token,
+          amount: amountIn,
+          slippageBps: this.cfg.slippageBps,
+        });
+      } catch {
+        /* GMGN may not route it yet; fall back to our own quote */
+      }
+    }
     if (canTradeDirect(launch)) {
       try {
         return await this.deps.directQuoteBuy(launch, amountIn);
@@ -94,9 +125,7 @@ export class TradeExecutor {
     this.pending.add(launch.token);
     const amountIn = parseEther(String(this.cfg.buyEth));
     if (this.live) {
-      const bal = await this.client.getBalance({
-        address: this.account.address,
-      });
+      const bal = await this.client.getBalance({ address: this.holder });
       const keep = parseEther(String(this.cfg.keepGasEth));
       if (bal < amountIn + keep) {
         this.pending.delete(launch.token);
@@ -111,7 +140,19 @@ export class TradeExecutor {
     const minOut = minOutFor(q.amountOut, this.cfg.slippageBps);
     let tokens = q.amountOut;
     let hash = null;
-    if (this.live) {
+    let gmgnOrder = null;
+    if (this.live && this.useGmgn) {
+      gmgnOrder = await this.gmgn.swap({
+        from: this.cfg.gmgnWallet,
+        inputToken: GMGN_NATIVE,
+        outputToken: launch.token,
+        amount: amountIn,
+        slippageBps: this.cfg.slippageBps,
+        conditionOrders: conditionOrdersFor(this.cfg),
+      });
+      hash = gmgnOrder.hash ?? null;
+      tokens = gmgnOrder.outputAmount ?? q.amountOut;
+    } else if (this.live) {
       const req = q.routeSummary
         ? await this.deps.kyberBuild(q, {
             sender: this.account.address,
@@ -148,6 +189,12 @@ export class TradeExecutor {
       peakPct: 0,
       via: q.via,
       buyTx: hash,
+      executor: this.useGmgn ? "gmgn" : "direct",
+      // With GMGN live, GMGN's own orders handle TP / SL / drawdown.
+      exitsBy: this.live && this.useGmgn ? "gmgn" : "local",
+      gmgnOrderId: gmgnOrder?.orderId,
+      gmgnStrategyId: gmgnOrder?.strategyOrderId,
+      gmgnExits: this.useGmgn ? conditionOrdersFor(this.cfg) : undefined,
       verdict: meta.verdict
         ? {
             buyTax: meta.verdict.buyTax,
@@ -191,7 +238,17 @@ export class TradeExecutor {
       const amount = BigInt(pos.tokens);
       let got = valueEth ?? (await this.valueEth(pos));
       let hash = null;
-      if (this.live) {
+      if (this.live && this.useGmgn) {
+        const r = await this.gmgn.swap({
+          from: this.cfg.gmgnWallet,
+          inputToken: pos.token,
+          outputToken: GMGN_NATIVE,
+          percent: 100,
+          slippageBps: this.cfg.slippageBps,
+        });
+        hash = r.hash ?? null;
+        if (r.outputAmount !== undefined) got = Number(r.outputAmount) / 1e18;
+      } else if (this.live) {
         let req;
         try {
           const q = await this.deps.kyberQuote({
@@ -237,6 +294,20 @@ export class TradeExecutor {
     } finally {
       this.pending.delete(pos.id);
     }
+  }
+
+  /** GMGN's own order already sold the position: record it. */
+  closedElsewhere(pos, reason, lastValueEth) {
+    pos.status = "closed";
+    pos.closedAt = Math.floor(Date.now() / 1000);
+    pos.exitReason = reason;
+    pos.proceedsEth = lastValueEth ?? 0;
+    pos.pnlEth = pos.proceedsEth - pos.costEth;
+    pos.estimated = true;
+    this.store.rollDay();
+    this.store.state.realizedTodayEth += pos.pnlEth;
+    this.store.save();
+    this.bus.say("trader", "sold", { position: pos });
   }
 
   async ensureAllowance(token, spender, amount) {
