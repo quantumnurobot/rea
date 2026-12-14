@@ -32,6 +32,12 @@ test("Elliott: wave 1, wave 2 into the 50-78.6% zone, then wave 3 turn = buy", (
   assert.equal(r.title, "🌊 Wave 3: BUY");
   assert.equal(r.plan.tp2, 2);
   assert.equal(r.plan.trailPct, 20);
+  // wave numbers 0, 1, 2, 3 for the chart
+  assert.deepEqual(
+    r.plan.waves.map((w) => w.n),
+    ["0", "1", "2", "3"],
+  );
+  assert.equal(r.plan.waves[1].price, 2);
   // weak scorecard -> review instead of buy
   assert.equal(elliottWave({ rows, score: 30 }).phase, "review");
   // falling below the start of wave 1 -> skip

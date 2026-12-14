@@ -26,6 +26,7 @@ import * as sophonics from "./sophonics.js";
 import { flipTest } from "./sophoflip.js";
 import { Bird, birdMomentum } from "./bird.js";
 import * as upnext from "./upnext.js";
+import * as draw from "./draw.js";
 import { initSplits } from "./splits.js";
 import { SCAN_SOURCES, registerScanSource } from "./scansources.js";
 import "./proscan.js";
@@ -693,6 +694,393 @@ function bindUpnext() {
   }
   setInterval(renderUpnext, isSim() ? 4_000 : 10_000);
   renderUpnext();
+}
+
+// ---------- ⚡ Quick order on the chart: 25% / 50% / 100% ----------
+// First click fills the trade panel (side, size, quote); a second click on
+// "Confirm" places it through the normal trade button, so the research gate,
+// practice/real wallet checks and wallet signing all still apply.
+const quick = { side: null, pct: 0, timer: null };
+function quickReset() {
+  clearTimeout(quick.timer);
+  quick.side = null;
+  $("qo-confirm").hidden = true;
+  for (const b of document.querySelectorAll("#quick-order [data-qo]"))
+    b.classList.remove("armed");
+}
+async function quickOrder(side, pct, btn) {
+  if (!state.selected) return toast("Pick a coin first", "error");
+  quickReset();
+  if (state.side !== side) setSide(side);
+  if (side === "buy") {
+    if (state.paper) ethBal = paper.ethBalance();
+    if (ethBal === null || ethBal <= 0n)
+      return toast(
+        state.paper
+          ? "Practice wallet is empty"
+          : "Connect a wallet with funds first",
+        "error",
+      );
+    // A real wallet keeps 3% back at 100% so the network fee can be paid.
+    const keep = !state.paper && pct === 100 ? 97n : BigInt(pct);
+    const amt = (ethBal * keep) / 100n;
+    $("amount").value = formatUnits(amt, nativeDec(), 9);
+    state.sellRaw = null;
+  } else {
+    await refreshTokenBalance();
+    if (
+      state.tokenBal === null ||
+      state.tokenBal <= 0n ||
+      state.tokenDec === null
+    )
+      return toast(
+        `You hold no ${state.selected.token.symbol}${state.paper ? " in the practice wallet" : ""}`,
+        "error",
+      );
+    state.sellRaw = percentOf(state.tokenBal, pct);
+    $("amount").value = formatUnits(
+      state.sellRaw,
+      state.tokenDec,
+      state.tokenDec,
+    );
+  }
+  renderBalanceLine();
+  scheduleQuote();
+  quick.side = side;
+  quick.pct = pct;
+  btn?.classList.add("armed");
+  const c = $("qo-confirm");
+  c.className = `qo-confirm ${side}`;
+  c.textContent = `✓ Confirm ${state.paper ? "practice " : ""}${side.toUpperCase()} ${pct}%`;
+  c.hidden = false;
+  quick.timer = setTimeout(quickReset, 12_000);
+}
+function bindQuickOrder() {
+  const box = $("quick-order");
+  box.addEventListener("click", async (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    if (b.id === "qo-confirm") {
+      // Wait briefly for the quote, then use the normal trade path.
+      for (let i = 0; i < 20 && !state.quote; i++)
+        await new Promise((r) => setTimeout(r, 150));
+      if (!state.quote) return toast("No price quote yet, try again", "error");
+      quickReset();
+      return onTradeClick();
+    }
+    if (b.dataset.qo) quickOrder(b.dataset.qo, Number(b.dataset.qpct), b);
+  });
+  window.addEventListener("pwe:select", quickReset);
+}
+
+// ---------- ✏️ Drawing tools on the left of the chart ----------
+const DRAW_COLORS = {
+  trend: "#f5c04a",
+  ray: "#60a5fa",
+  hline: "#e879f9",
+  rect: "#2dd4bf",
+  fib: "#cbd5e1",
+};
+const drawState = {
+  tool: "cursor",
+  list: [],
+  pool: null,
+  start: null, // {t, p} while dragging
+  preview: null,
+  hidden: store.get("pwe.draw.hidden", false),
+};
+const drawKey = (pool) => `pwe.draw.${pool}`;
+function drawLoad() {
+  const pool = state.selected?.pool || null;
+  if (pool === drawState.pool) return;
+  drawState.pool = pool;
+  drawState.list = pool ? store.get(drawKey(pool), []) : [];
+  drawState.start = drawState.preview = null;
+}
+function drawSave() {
+  if (drawState.pool) store.set(drawKey(drawState.pool), drawState.list);
+}
+// Pane rectangle of the candle chart inside #chart-area (no price/time axes).
+function drawPane() {
+  const area = $("chart-area").getBoundingClientRect();
+  const c = $("chart").getBoundingClientRect();
+  if (!chart || !(c.width > 0)) return null;
+  const w = chart.timeScale().width();
+  const h = c.height - chart.timeScale().height();
+  return { left: c.left - area.left, top: c.top - area.top, w, h };
+}
+const toXY = (pt) => {
+  const L = draw.logicalOf(shownTimes, pt.t);
+  const x = L === null ? null : chart.timeScale().logicalToCoordinate(L);
+  const y = candles.priceToCoordinate(pt.p);
+  return x === null || y === null ? null : { x, y };
+};
+const fromXY = (x, y) => {
+  const L = chart.timeScale().coordinateToLogical(x);
+  const p = candles.coordinateToPrice(y);
+  if (L === null || p === null) return null;
+  return { t: draw.timeAt(shownTimes, L), p };
+};
+function drawRender() {
+  const cv = $("draw-layer");
+  const pane = drawPane();
+  if (!cv || !pane) return;
+  const dpr = window.devicePixelRatio || 1;
+  Object.assign(cv.style, {
+    left: `${pane.left}px`,
+    top: `${pane.top}px`,
+    width: `${pane.w}px`,
+    height: `${pane.h}px`,
+  });
+  if (cv.width !== Math.round(pane.w * dpr))
+    cv.width = Math.round(pane.w * dpr);
+  if (cv.height !== Math.round(pane.h * dpr))
+    cv.height = Math.round(pane.h * dpr);
+  const ctx = cv.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, pane.w, pane.h);
+  cv.classList.toggle("active", drawState.tool !== "cursor");
+  if (drawState.hidden || !shownTimes.length) return;
+  const items = drawState.preview
+    ? [...drawState.list, drawState.preview]
+    : drawState.list;
+  ctx.font = "11px system-ui, sans-serif";
+  for (const d of items) {
+    const col = DRAW_COLORS[d.type] || "#fff";
+    ctx.strokeStyle = col;
+    ctx.fillStyle = col;
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash(d === drawState.preview ? [5, 4] : []);
+    const a = toXY(d.a);
+    if (!a) continue;
+    if (d.type === "hline") {
+      ctx.beginPath();
+      ctx.moveTo(0, a.y);
+      ctx.lineTo(pane.w, a.y);
+      ctx.stroke();
+      const label = fmtPrice(d.a.p);
+      ctx.fillText(label, pane.w - ctx.measureText(label).width - 6, a.y - 4);
+      continue;
+    }
+    const b = toXY(d.b);
+    if (!b) continue;
+    if (d.type === "trend" || d.type === "ray") {
+      const end = d.type === "ray" ? draw.extendTo(a, b, pane.w) : b;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(end.x, end.y);
+      ctx.stroke();
+      for (const p of [a, b]) {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (d.type === "rect") {
+      ctx.globalAlpha = 0.12;
+      ctx.fillRect(a.x, a.y, b.x - a.x, b.y - a.y);
+      ctx.globalAlpha = 1;
+      ctx.strokeRect(a.x, a.y, b.x - a.x, b.y - a.y);
+    } else if (d.type === "fib") {
+      const x1 = Math.min(a.x, b.x);
+      const x2 = Math.max(a.x, b.x, x1 + 60);
+      for (const lv of draw.fibLevels(d.a.p, d.b.p)) {
+        const y = candles.priceToCoordinate(lv.price);
+        if (y === null) continue;
+        ctx.globalAlpha = lv.f === 0.5 || lv.f === 0.618 ? 1 : 0.7;
+        ctx.strokeStyle = lv.f === 0.618 ? "#f5c04a" : col;
+        ctx.beginPath();
+        ctx.moveTo(x1, y);
+        ctx.lineTo(x2, y);
+        ctx.stroke();
+        ctx.fillStyle = ctx.strokeStyle;
+        ctx.fillText(
+          `${(lv.f * 100).toFixed(1)}%  ${fmtPrice(lv.price)}`,
+          x1 + 3,
+          y - 3,
+        );
+      }
+      ctx.globalAlpha = 1;
+      ctx.setLineDash([3, 3]);
+      ctx.strokeStyle = col;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+    }
+  }
+  ctx.setLineDash([]);
+}
+function drawPick(x, y) {
+  // The drawing nearest the click (within 8 px), for the eraser.
+  let best = -1;
+  let bestD = 8;
+  const pane = drawPane();
+  drawState.list.forEach((d, i) => {
+    const a = toXY(d.a);
+    if (!a) return;
+    let dist = Infinity;
+    if (d.type === "hline") dist = Math.abs(y - a.y);
+    else {
+      const b = toXY(d.b);
+      if (!b) return;
+      if (d.type === "rect") {
+        const inX = x >= Math.min(a.x, b.x) - 6 && x <= Math.max(a.x, b.x) + 6;
+        const inY = y >= Math.min(a.y, b.y) - 6 && y <= Math.max(a.y, b.y) + 6;
+        dist = inX && inY ? 0 : Infinity;
+      } else if (d.type === "fib")
+        dist = Math.min(
+          ...draw
+            .fibLevels(d.a.p, d.b.p)
+            .map((lv) =>
+              Math.abs(y - (candles.priceToCoordinate(lv.price) ?? -1e9)),
+            ),
+        );
+      else {
+        const end = d.type === "ray" ? draw.extendTo(a, b, pane?.w || 9e3) : b;
+        dist = draw.distToSegment({ x, y }, a, end);
+      }
+    }
+    if (dist < bestD) {
+      bestD = dist;
+      best = i;
+    }
+  });
+  return best;
+}
+function setDrawTool(tool) {
+  drawState.tool = tool;
+  drawState.start = drawState.preview = null;
+  for (const b of document.querySelectorAll("#draw-bar [data-tool]"))
+    b.classList.toggle("active", b.dataset.tool === tool);
+  drawRender();
+}
+function bindDraw() {
+  const bar = $("draw-bar");
+  const tools = {
+    ...draw.TOOLS,
+    erase: { icon: "⌫", label: "Eraser: click a drawing to remove it" },
+  };
+  bar.innerHTML =
+    Object.entries(tools)
+      .map(
+        ([k, t]) =>
+          `<button type="button" class="draw-btn${k === "cursor" ? " active" : ""}" data-tool="${k}" title="${esc(t.label)}" aria-label="${esc(t.label)}">${t.icon}</button>`,
+      )
+      .join("") +
+    `<span class="draw-sep"></span>
+     <button type="button" class="draw-btn" data-act="undo" title="Undo the last drawing" aria-label="Undo">↶</button>
+     <button type="button" class="draw-btn" data-act="clear" title="Clear all drawings on this coin (click twice)" aria-label="Clear all">🗑</button>
+     <button type="button" class="draw-btn" data-act="hide" title="Hide or show drawings" aria-label="Hide or show drawings">👁</button>`;
+  $("chart-area").classList.add("has-draw");
+  let armed = null;
+  bar.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    drawLoad();
+    if (b.dataset.tool) return setDrawTool(b.dataset.tool);
+    const act = b.dataset.act;
+    if (act === "undo") {
+      drawState.list.pop();
+      drawSave();
+    } else if (act === "hide") {
+      drawState.hidden = !drawState.hidden;
+      store.set("pwe.draw.hidden", drawState.hidden);
+      b.classList.toggle("off", drawState.hidden);
+    } else if (act === "clear") {
+      if (!armed) {
+        b.classList.add("confirm");
+        armed = setTimeout(() => {
+          armed = null;
+          b.classList.remove("confirm");
+        }, 3000);
+        return;
+      }
+      clearTimeout(armed);
+      armed = null;
+      b.classList.remove("confirm");
+      drawState.list = [];
+      drawSave();
+    }
+    drawRender();
+  });
+  bar
+    .querySelector('[data-act="hide"]')
+    .classList.toggle("off", drawState.hidden);
+  const cv = $("draw-layer");
+  const at = (e) => {
+    const r = cv.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  };
+  cv.addEventListener("pointerdown", (e) => {
+    if (drawState.tool === "cursor" || e.button !== 0) return;
+    drawLoad();
+    const { x, y } = at(e);
+    if (drawState.tool === "erase") {
+      const i = drawPick(x, y);
+      if (i >= 0) {
+        drawState.list.splice(i, 1);
+        drawSave();
+        drawRender();
+      }
+      return;
+    }
+    const pt = fromXY(x, y);
+    if (!pt) return;
+    if (drawState.tool === "hline") {
+      drawState.list.push({ type: "hline", a: pt });
+      drawSave();
+      setDrawTool("cursor");
+      return;
+    }
+    cv.setPointerCapture(e.pointerId);
+    drawState.start = pt;
+    drawState.preview = { type: drawState.tool, a: pt, b: pt };
+    drawRender();
+  });
+  cv.addEventListener("pointermove", (e) => {
+    if (!drawState.start) return;
+    const { x, y } = at(e);
+    const pt = fromXY(x, y);
+    if (!pt) return;
+    drawState.preview = { type: drawState.tool, a: drawState.start, b: pt };
+    drawRender();
+  });
+  cv.addEventListener("pointerup", (e) => {
+    if (!drawState.start) return;
+    const p = drawState.preview;
+    const a = p && toXY(p.a);
+    const b = p && toXY(p.b);
+    // A click without a drag makes nothing; keep the tool for another try.
+    if (a && b && Math.hypot(a.x - b.x, a.y - b.y) > 4) {
+      drawState.list.push({ type: p.type, a: p.a, b: p.b });
+      drawSave();
+      setDrawTool("cursor");
+    } else {
+      drawState.start = drawState.preview = null;
+      drawRender();
+    }
+    cv.releasePointerCapture?.(e.pointerId);
+  });
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && drawState.tool !== "cursor")
+      setDrawTool("cursor");
+  });
+  if (window.ResizeObserver)
+    new ResizeObserver(() => drawRender()).observe($("chart"));
+  // Price scale and new candles move things: redraw a few times a second.
+  setInterval(() => {
+    drawLoad();
+    if (
+      drawState.list.length ||
+      drawState.preview ||
+      $("draw-layer").classList.contains("active")
+    )
+      drawRender();
+  }, 250);
+  window.addEventListener("pwe:select", () => {
+    drawLoad();
+    drawRender();
+  });
 }
 
 // ---------- 🎯 PWE AI Agents snipe (practice only) ----------
@@ -1597,7 +1985,7 @@ function ensureChart() {
     priceFormat: {
       type: "custom",
       minMove: 1e-12,
-      formatter: (v) => fmtPrice(v).replace("$", ""),
+      formatter: (v) => (v < 0 ? "" : fmtPrice(v).replace("$", "")),
     },
   });
   volumes = chart.addHistogramSeries({
@@ -1619,7 +2007,7 @@ function ensureChart() {
     priceFormat: {
       type: "custom",
       minMove: 1e-12,
-      formatter: (v) => fmtPrice(v).replace("$", ""),
+      formatter: (v) => (v < 0 ? "" : fmtPrice(v).replace("$", "")),
     },
   });
   // JEV Sophonics: XABCD legs drawn over the candles.
@@ -1634,7 +2022,7 @@ function ensureChart() {
     priceFormat: {
       type: "custom",
       minMove: 1e-12,
-      formatter: (v) => fmtPrice(v).replace("$", ""),
+      formatter: (v) => (v < 0 ? "" : fmtPrice(v).replace("$", "")),
     },
   });
 }
@@ -1912,6 +2300,29 @@ function mapMarkers(list) {
     }
   }
   return out.sort((a, b) => a.time - b.time);
+}
+
+// 🌊 Elliott wave numbers (0, 1, 2, 3) on the candles they belong to. Only
+// when the strategy reads this chart's own candles (not the fixed 5m engine
+// behind a different timeframe), so the numbers sit on the right bars.
+let baseMarkers = [];
+function drawWaveNumbers(waves, fixed) {
+  if (!candles) return;
+  const onChart =
+    state.strategy === "elliott" &&
+    Array.isArray(waves) &&
+    (!fixed || state.tf === "5m") &&
+    !isTradeTf();
+  const wm = onChart
+    ? waves.map((w) => ({
+        time: w.time,
+        position: w.low ? "belowBar" : "aboveBar",
+        color: "#60a5fa",
+        shape: "circle",
+        text: `(${w.n})`,
+      }))
+    : [];
+  candles.setMarkers(mapMarkers([...baseMarkers, ...wm]));
 }
 
 // Keeps the trade on screen: when a BUY / YOU BUY / YOU SELL marker sits left
@@ -2879,6 +3290,7 @@ function runStrategy() {
   $("strat-buy").hidden = !r.buy;
   $("strat-buy").textContent =
     `${S.label.split(" ")[0]} Practice buy ${tradeSize()} ${nativeSym()} (${S.buyLabel})`;
+  drawWaveNumbers(r.plan?.waves, eng.fixed);
   if (!r.plan) return;
   lastPlan = { pool: p.pool, plan: r.plan };
   const P = r.plan;
@@ -3746,6 +4158,7 @@ function runSignals(rows) {
   $("sig-buy").hidden = true;
   const flashMarkers = [...quantumFlashMarkers(rows), ...tradeMarkers(rows)];
   if (!state.sig.on || !rows.length) {
+    baseMarkers = flashMarkers;
     candles.setMarkers(mapMarkers(flashMarkers));
     keepTradeInView(flashMarkers);
     feedQuantumSignals([]);
@@ -3783,8 +4196,9 @@ function runSignals(rows) {
         text: "BUY",
       });
   }
-  candles.setMarkers(mapMarkers([...markers, ...flashMarkers]));
-  keepTradeInView([...markers, ...flashMarkers]);
+  baseMarkers = [...markers, ...flashMarkers];
+  candles.setMarkers(mapMarkers(baseMarkers));
+  keepTradeInView(baseMarkers);
   feedQuantumSignals(setups);
   const last = setups[setups.length - 1];
   lastSetup = last || null;
@@ -5483,6 +5897,8 @@ async function start() {
   bindVoicePick();
   bindScan();
   bindUpnext();
+  bindDraw();
+  bindQuickOrder();
   initSplits();
   quantum = new QuantumView($("quantum"));
   quantum.start();
