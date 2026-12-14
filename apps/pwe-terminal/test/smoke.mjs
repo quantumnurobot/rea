@@ -694,6 +694,19 @@ async function main() {
     /TKN0[\s\S]*part/,
   );
   assert.equal(after.closed.length, 1);
+  // 🔜 Up next panel: shown by default, hides and comes back.
+  await page.waitForFunction(
+    () => document.querySelectorAll("#upnext-list li").length > 0,
+  );
+  await page.click("#upnext-hide");
+  assert.ok(
+    await page.isVisible("#upnext-tab"),
+    "up next tab shown when hidden",
+  );
+  await page.click("#upnext-tab");
+  assert.ok(await page.isVisible("#upnext"), "up next panel back");
+  // Hide it again so the chart drag and click steps below hit the chart.
+  await page.click("#upnext-hide");
   await page.click("#journal-tab-stats");
   assert.match(
     await page.locator("#journal-rows").innerText(),

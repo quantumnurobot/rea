@@ -25,6 +25,7 @@ import * as strategy from "./strategy.js";
 import * as sophonics from "./sophonics.js";
 import { flipTest } from "./sophoflip.js";
 import { Bird, birdMomentum } from "./bird.js";
+import * as upnext from "./upnext.js";
 import { initSplits } from "./splits.js";
 import { SCAN_SOURCES, registerScanSource } from "./scansources.js";
 import "./proscan.js";
@@ -466,7 +467,9 @@ async function scanStep() {
     return renderScan();
   }
   // Full: keep moving through new coins to look, but buys stay blocked.
-  let list = (await scanQueue()).filter((p) => p.pool !== state.selected?.pool);
+  const queue = await scanQueue();
+  scan.lastQueue = queue;
+  let list = queue.filter((p) => p.pool !== state.selected?.pool);
   // Quiet market: nothing rising, so look at the other listed coins anyway
   // (least recently checked first) instead of sitting on one coin.
   if (!list.length && state.scanMode === "strategy")
@@ -534,6 +537,142 @@ function bindScan() {
   );
   setInterval(scanTick, 1000);
   renderScan();
+}
+
+// ---------- 🔜 Up next: the coins Auto checks next ----------
+state.upnextOn = store.get("pwe.upnext", true);
+let upnextBusy = false;
+function upnextList() {
+  const sel = state.selected?.pool;
+  // Reuse the scan's own last queue: no extra market-data calls.
+  const list =
+    state.sig.auto && scan.lastQueue?.length
+      ? scan.lastQueue
+      : scanCandidates();
+  const out = [];
+  for (const p of list)
+    if (p?.pool && p.pool !== sel && !out.some((x) => x.pool === p.pool)) {
+      out.push(p);
+      if (out.length === 12) break;
+    }
+  // Potentials first: ready, then watch, then skip, each in queue order.
+  const rank = { ready: 0, watch: 1, skip: 2 };
+  return out
+    .map((p, i) => ({
+      p,
+      i,
+      r: upnext.readiness(
+        p,
+        researchVerdict(p.token.address)?.verdict || null,
+        SCAN_MIN_LIQ,
+      ),
+    }))
+    .sort((a, b) => rank[a.r.level] - rank[b.r.level] || a.i - b.i)
+    .slice(0, 4)
+    .map((x) => x.p);
+}
+function placeUpnext() {
+  // Sit inside the candle chart, left of its price scale.
+  const area = $("chart-area");
+  const chartEl = $("chart");
+  const box = $("upnext");
+  const tab = $("upnext-tab");
+  const shown = chartEl.offsetWidth > 0;
+  const scale = chart?.priceScale?.("right")?.width?.() || 64;
+  const a = area.getBoundingClientRect();
+  const c = chartEl.getBoundingClientRect();
+  const right = shown ? a.right - c.right + scale + 6 : 8;
+  box.style.right = tab.style.right = `${Math.max(6, right)}px`;
+}
+async function renderUpnext() {
+  const box = $("upnext");
+  const tab = $("upnext-tab");
+  box.hidden = !state.upnextOn;
+  tab.hidden = state.upnextOn;
+  tab.setAttribute("aria-expanded", String(state.upnextOn));
+  placeUpnext();
+  if (!state.upnextOn || upnextBusy || document.hidden) return;
+  upnextBusy = true;
+  try {
+    const list = upnextList();
+    $("upnext-sub").textContent = state.sig.auto
+      ? "Auto queue · ready first"
+      : "Auto off · rising coins";
+    const ol = $("upnext-list");
+    if (!list.length) {
+      ol.innerHTML = `<li class="muted small">Nothing rising with enough liquidity right now.</li>`;
+      return;
+    }
+    ol.innerHTML = list
+      .map((p, i) => {
+        const v = researchVerdict(p.token.address)?.verdict || null;
+        const r = upnext.readiness(p, v, SCAN_MIN_LIQ);
+        const tag = { ready: "✅ Ready", watch: "👀 Watch", skip: "⛔ Skip" }[
+          r.level
+        ];
+        const m5 = p.change?.m5;
+        return `<li data-pool="${esc(p.pool)}" tabindex="0" title="${esc(r.why.join(" · "))}">
+          <div class="un-row"><span class="un-n">${i + 1}</span><b>${esc(p.token.symbol)}</b><i class="un-tag ${r.level}">${tag}</i></div>
+          <canvas class="un-spark" data-spark="${esc(p.pool)}"></canvas>
+          <div class="un-row small"><span class="${pctClass(m5)}">${m5 === undefined || m5 === null ? "–" : fmtPct(m5)} 5m</span><span class="muted">liq ${fmtUsd(p.liquidity ?? 0)}</span><span class="muted">${fmtAge(p.createdAt)}</span>${researchBadge(p.token.address)}</div>
+        </li>`;
+      })
+      .join("");
+    for (const p of list) {
+      const cv = ol.querySelector(`canvas[data-spark="${CSS.escape(p.pool)}"]`);
+      // Live market data is rate-limited and shared with the chart, so the
+      // mini charts only load candles in the simulator; live ones draw a rough
+      // path from the % changes the coin list already has.
+      const rows = isSim()
+        ? await cached(`upnext:${p.pool}`, 20_000, () =>
+            data().ohlcv(p.pool, "5m", p.side),
+          ).catch(() => null)
+        : null;
+      const s = upnext.sparkPoints(p, rows);
+      upnext.drawSpark(cv, s.points);
+      if (cv && s.from === "changes")
+        cv.title = "Rough path from the 24h, 6h, 1h and 5m changes";
+    }
+  } catch {
+    // keep the last list
+  } finally {
+    upnextBusy = false;
+  }
+}
+function bindUpnext() {
+  const set = (on) => {
+    state.upnextOn = on;
+    store.set("pwe.upnext", on);
+    renderUpnext();
+  };
+  $("upnext-hide").addEventListener("click", () => set(false));
+  $("upnext-tab").addEventListener("click", () => set(true));
+  const open = (e) => {
+    const li = e.target.closest("[data-pool]");
+    if (!li) return;
+    const p =
+      state.feedPools.find((x) => x.pool === li.dataset.pool) ||
+      [...feedCache.values()]
+        .flatMap((c) => c.pools || [])
+        .find((x) => x.pool === li.dataset.pool);
+    if (!p) return;
+    scanPause("you opened a coin from Up next");
+    selectPool(p);
+  };
+  $("upnext-list").addEventListener("click", open);
+  $("upnext-list").addEventListener(
+    "keydown",
+    (e) => e.key === "Enter" && open(e),
+  );
+  window.addEventListener("resize", placeUpnext);
+  // Full page, view switches and dragged splits change the chart size.
+  if (window.ResizeObserver) {
+    const ro = new ResizeObserver(() => placeUpnext());
+    ro.observe($("chart"));
+    ro.observe($("chart-area"));
+  }
+  setInterval(renderUpnext, isSim() ? 4_000 : 10_000);
+  renderUpnext();
 }
 
 // ---------- 🎯 PWE AI Agents snipe (practice only) ----------
@@ -5182,6 +5321,7 @@ async function start() {
   bindFeedSort();
   bindVoice();
   bindScan();
+  bindUpnext();
   initSplits();
   quantum = new QuantumView($("quantum"));
   quantum.start();
