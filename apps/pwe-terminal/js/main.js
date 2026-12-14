@@ -3230,7 +3230,34 @@ function stopLevels(s) {
   return { level: Math.max(hard, trail), trailing: trail > hard };
 }
 
+// Records which strategy bought a practice position and its planned risk, so
+// the journal can score each strategy in R (P&L ÷ money at risk).
+function tagBuy(p, extra) {
+  const h = paper.holdings().find((x) => x.address === p.token.address);
+  if (!h || h.amount === 0n || h.tag?.preset) return;
+  const qty = Number(h.amount) / 10 ** h.decimals;
+  const entry = qty > 0 && h.costUsd > 0 ? h.costUsd / qty : p.priceUsd;
+  let riskPct = null;
+  let preset = state.strategy;
+  let label =
+    $("strategy")?.selectedOptions?.[0]?.textContent?.trim() || preset;
+  if (extra?.agents) {
+    preset = "agents";
+    label = "🎯 AI Agents snipe";
+    riskPct = extra.agents.cfg?.stopLossPct ?? null;
+  } else if (
+    state.strategy !== "custom" &&
+    lastPlan?.pool === p.pool &&
+    lastPlan.plan.stop < entry &&
+    lastPlan.plan.tp1 > entry
+  )
+    riskPct = ((entry - lastPlan.plan.stop) / entry) * 100;
+  else if (state.stopCfg.on) riskPct = state.stopCfg.stopPct;
+  paper.tagPosition(p.token.address, { preset, label, riskPct });
+}
+
 function addStop(p, extra = null) {
+  tagBuy(p, extra);
   if (!state.stopCfg.on && !extra) return;
   const book = paper.bookKey();
   const h = paper.holdings().find((x) => x.address === p.token.address);
@@ -4473,7 +4500,7 @@ function renderJournal(prices, totalPnl) {
       "Win rate",
       st.winRate === null
         ? "–"
-        : `${st.winRate.toFixed(0)}% (${st.wins}/${st.count})`,
+        : `${st.winRate.toFixed(0)}% (${st.wins}/${st.count} trades)`,
       "",
       null,
     ],
@@ -4513,6 +4540,19 @@ function renderJournal(prices, totalPnl) {
     if (!$("journal-rows").innerHTML)
       $("journal-rows").innerHTML =
         `<tr><td colspan="4" class="muted">No open practice trades.</td></tr>`;
+  } else if (journalTab === "stats") {
+    const rows = paper.presetStats();
+    $("journal-head").innerHTML =
+      "<tr><th>Strategy · trades</th><th>Win rate</th><th>Avg R</th><th>Avg P&amp;L</th></tr>";
+    $("journal-rows").innerHTML = rows.length
+      ? rows
+          .map(
+            (r) =>
+              `<tr><td>${esc(r.label)}<small>${r.count}/${paper.PROOF_TRADES} trades toward proof</small><span class="proof-bar"><i style="width:${(r.progress * 100).toFixed(0)}%"></i></span></td><td>${r.winRate.toFixed(0)}%<small>${r.wins}/${r.count}</small></td><td class="${pctClass(r.avgR)}">${r.avgR === null ? "–" : `${r.avgR >= 0 ? "+" : ""}${r.avgR.toFixed(2)}R`}<small>${r.rCount < r.count ? `${r.rCount} with a stop` : ""}</small></td><td class="${pctClass(r.avgPnl)}">${signedUsd(r.avgPnl)}</td></tr>`,
+          )
+          .join("") +
+        `<tr><td colspan="4" class="muted small">A trade = one position, all its partial sells together. R = P&amp;L ÷ money at risk at the planned stop. A strategy shows an edge only after ${paper.PROOF_TRADES}+ trades with average R above +0.1. Practice fills skip slippage and failed transactions.</td></tr>`
+      : `<tr><td colspan="4" class="muted">No finished practice trades yet.</td></tr>`;
   } else {
     const list = paper.closed().slice(0, 50);
     $("journal-head").innerHTML =

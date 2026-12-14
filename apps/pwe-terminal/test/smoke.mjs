@@ -694,6 +694,13 @@ async function main() {
     /TKN0[\s\S]*part/,
   );
   assert.equal(after.closed.length, 1);
+  await page.click("#journal-tab-stats");
+  assert.match(
+    await page.locator("#journal-rows").innerText(),
+    /toward proof|No finished/,
+  );
+  console.log("journal by strategy:", (await page.locator("#journal-rows").innerText()).split("\n")[0]);
+  await page.click("#journal-tab-closed");
   await page.click("#journal-reset");
   assert.match(await page.locator("#journal-reset").innerText(), /again/);
   await page.click("#journal-reset");

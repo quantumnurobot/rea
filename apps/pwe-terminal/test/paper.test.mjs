@@ -51,10 +51,12 @@ test("journal records entry, exit and P&L for each sell, and reset clears it", (
   assert.ok(Math.abs(first.exitPx - 4) < 1e-9);
   assert.ok(Math.abs(first.pnlUsd - 50) < 1e-9);
   assert.ok(Math.abs(last.pnlUsd + 50) < 1e-9);
+  // Both sells belong to one position: one trade, break-even, not a win.
   const st = paper.journalStats();
-  assert.equal(st.count, 2);
-  assert.equal(st.wins, 1);
-  assert.equal(st.winRate, 50);
+  assert.equal(st.count, 1);
+  assert.equal(st.sells, 2);
+  assert.equal(st.wins, 0);
+  assert.equal(st.winRate, 0);
   assert.ok(Math.abs(st.realized) < 1e-9);
   paper.reset();
   assert.equal(paper.closed().length, 0);
@@ -102,4 +104,53 @@ test("paper short gains when price falls, loses when it rises, capped at collate
       }),
     /Not enough/,
   );
+});
+
+test("journal groups scale-outs into one trade and scores R per strategy", () => {
+  paper.reset("10");
+  const buy = (token, usd) =>
+    paper.applyTrade({
+      side: "buy",
+      token,
+      symbol: token,
+      decimals: 0,
+      amountIn: E / 100n,
+      amountOut: 3n,
+      usdIn: usd,
+      usdOut: usd,
+    });
+  const sell = (token, usd) =>
+    paper.applyTrade({
+      side: "sell",
+      token,
+      symbol: token,
+      decimals: 0,
+      amountIn: 1n,
+      amountOut: E / 100n,
+      usdIn: usd,
+      usdOut: usd,
+    });
+  // Trade A: three TP sells at a profit, 10% risk on $300 = $30 at risk.
+  buy("A", 300);
+  paper.tagPosition("A", { preset: "hb", label: "Hummingbird", riskPct: 10 });
+  sell("A", 110);
+  sell("A", 120);
+  sell("A", 130); // +$60 = +2R
+  // Trade B: one stop-loss, same strategy, -$30 = -1R.
+  buy("B", 300);
+  paper.tagPosition("B", { preset: "hb", label: "Hummingbird", riskPct: 10 });
+  sell("B", 90);
+  sell("B", 90);
+  sell("B", 90);
+  const st = paper.journalStats();
+  assert.equal(st.count, 2);
+  assert.equal(st.sells, 6);
+  assert.equal(st.wins, 1);
+  const [hb] = paper.presetStats();
+  assert.equal(hb.preset, "hb");
+  assert.equal(hb.count, 2);
+  assert.equal(hb.winRate, 50);
+  assert.ok(Math.abs(hb.avgR - 0.5) < 1e-9);
+  assert.ok(Math.abs(hb.avgPnl - 15) < 1e-9);
+  paper.reset();
 });
