@@ -32,6 +32,7 @@ import "./tradecard.js";
 import * as agents from "./agents.js";
 import * as rug from "./rugguard.js";
 import * as erp from "./erp.js";
+import * as mood from "./mood.js";
 import { sounds, isMuted, setMuted } from "./sound.js";
 import { say, setVoice, voiceOn, voiceAvailable } from "./voice.js";
 import * as fx from "./sessions.js";
@@ -141,6 +142,11 @@ const state = {
   rug: { ...rug.RUG_DEFAULTS, on: true, ...store.get("pwe.rug", {}) },
   rugWatch: store.get("pwe.rugwatch", {}),
   erp: { ...erp.ERP_DEFAULTS, on: true, ...store.get("pwe.erp", {}) },
+  // 🌡 JEV × Hermes market mood: how Auto uses it, Hermes weights, the day line
+  moodMode: store.get("pwe.mood.mode", "size"),
+  hermes: store.get("pwe.hermes", { w: mood.START_WEIGHTS, learned: [], n: 0 }),
+  moodDay: store.get("pwe.mood.day", { day: "", pts: [] }),
+  moodAtEntry: store.get("pwe.mood.entries", {}),
   sophoRequire: store.get("pwe.sophoRequire", false), // darts need confluence
   mtf: store.get("pwe.mtf", "multi"), // "multi": confirm on 5m-1h; "single": this chart
   stopCfg: {
@@ -1682,6 +1688,115 @@ function applyStrategyPreset() {
   refreshStopUi();
 }
 
+// ---------- 🌡 JEV × Hermes: meme market mood for the day ----------
+let lastMood = null; // { score, f, n, fresh, t }
+async function moodPools() {
+  const byPool = new Map();
+  for (const p of state.feedPools || []) if (p?.pool) byPool.set(p.pool, p);
+  // Lists Auto already fetched, plus DEX Screener's boosted list every 5
+  // minutes (not GeckoTerminal, so the chart's data queue stays free).
+  for (const c of feedCache.values())
+    for (const p of c.pools) byPool.set(p.pool, p);
+  if (!isSim()) {
+    const extra = await cached(`mood:ds:${CHAIN.key}`, 300_000, () =>
+      dexscreener.trendingPools(),
+    ).catch(() => []);
+    for (const p of extra) byPool.set(p.pool, p);
+  }
+  return [...byPool.values()];
+}
+
+async function moodTick() {
+  const pools = await moodPools();
+  const r = mood.features(pools);
+  if (r) {
+    const score = mood.moodScore(r.f, state.hermes.w);
+    lastMood = { ...r, score, t: Date.now() };
+    const day = mood.hubDay();
+    if (state.moodDay.day !== day) state.moodDay = { day, pts: [] };
+    const pts = state.moodDay.pts;
+    if (!pts.length || Date.now() - pts[pts.length - 1].t >= 55_000)
+      pts.push({ t: Date.now(), s: score });
+    else pts[pts.length - 1] = { t: pts[pts.length - 1].t, s: score };
+    if (pts.length > 1500) pts.splice(0, pts.length - 1500);
+    store.set("pwe.mood.day", state.moodDay);
+  }
+  hermesStudy();
+  renderMood();
+}
+
+// Remember the mood features when a practice position opens.
+function moodRemember(token) {
+  if (!lastMood?.f || state.moodAtEntry[token]) return;
+  state.moodAtEntry[token] = { f: lastMood.f, t: Date.now() };
+  store.set("pwe.mood.entries", state.moodAtEntry);
+}
+
+// Hermes learns from each closed practice trade once.
+function hermesStudy() {
+  const H = state.hermes;
+  const seen = new Set(H.learned);
+  let changed = false;
+  for (const c of paper.closed()) {
+    const id = `${c.token}|${c.closedAt}`;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    H.learned.push(id);
+    const at = state.moodAtEntry[c.token];
+    if (!at || !Number.isFinite(c.pnlPct)) continue;
+    H.w = mood.hermesLearn(H.w, at.f, c.pnlPct);
+    H.n++;
+    changed = true;
+    if (!c.partial) delete state.moodAtEntry[c.token];
+  }
+  if (H.learned.length > 600) H.learned.splice(0, H.learned.length - 600);
+  if (changed) store.set("pwe.mood.entries", state.moodAtEntry);
+  store.set("pwe.hermes", H);
+}
+
+function renderMood() {
+  const m = lastMood;
+  const r = mood.regime(m?.score ?? null);
+  $("mood").className = `panel mood ${r.key}`;
+  $("mood-score").textContent =
+    m?.score == null ? "–" : `${m.score > 0 ? "+" : ""}${m.score}`;
+  $("mood-regime").textContent = `${r.emoji} ${r.label}`;
+  $("mood-day").textContent = `${state.moodDay.day || mood.hubDay()} · LA day`;
+  const w = state.hermes.w;
+  $("mood-feats").innerHTML = mood.FEATURES.map(([k, label]) => {
+    const v = m?.f?.[k];
+    const left = v == null ? 50 : v >= 0 ? 50 : 50 + v * 50;
+    const width = v == null ? 0 : Math.abs(v) * 50;
+    return `<li><span>${esc(label)}</span><span class="bar"><i style="left:${left}%;width:${width}%;background:${v >= 0 ? "#22e39a" : "#f2545b"}"></i></span><span class="muted">${v == null ? "–" : (v >= 0 ? "+" : "") + v.toFixed(2)} ×${(w[k] ?? 1).toFixed(2)}</span></li>`;
+  }).join("");
+  mood.drawMoodDay($("mood-canvas"), state.moodDay.pts);
+  const adv = mood.moodAdvice(m?.score ?? null, state.moodMode);
+  $("mood-note").textContent = !m
+    ? "Reading the screener…"
+    : `${m.n} coins read (${m.fresh} launched in the last 6 h) · Hermes has learned from ${state.hermes.n} closed practice trade${state.hermes.n === 1 ? "" : "s"} (×weights) · ${
+        state.moodMode === "off"
+          ? "Auto ignores the mood"
+          : adv.pause
+            ? "Auto is paused: cold market"
+            : adv.factor < 1
+              ? `Auto buys at ${Math.round(adv.factor * 100)}% of your size`
+              : "Auto buys at your normal size"
+      } · describes the market now, not a forecast.`;
+  emit("mood", { ...m, regime: r.key, weights: w });
+}
+
+function bindMood() {
+  $("mood-mode").value = state.moodMode;
+  $("mood-mode").addEventListener("change", () => {
+    state.moodMode = $("mood-mode").value;
+    store.set("pwe.mood.mode", state.moodMode);
+    renderMood();
+  });
+  renderMood();
+  setTimeout(moodTick, isSim() ? 1500 : 20_000);
+  setInterval(moodTick, isSim() ? 15_000 : 60_000);
+}
+
 // ---------- 📈 ERP · Entry Response Profile ----------
 let lastErp = null;
 function renderErp() {
@@ -1713,6 +1828,38 @@ function renderErp() {
       : `${r.n} entries replayed on ${rows.length} ${p.sim ? "simulated" : "real"} ${state.tf} candles · green = winners, yellow = all, red = losers · ${state.erp.flip ? "read as shorts" : "read as longs (⚡ SHORT flashes as shorts)"} · past moves, not a forecast.`;
   emit("erp", { pool: p, ...r, paths: undefined });
 }
+// ⛶ Full page: the chart area or the ERP panel fills the window; Esc exits.
+function setFullpage(id, on) {
+  for (const el of document.querySelectorAll(".fullpage"))
+    if (el.id !== id || !on) el.classList.remove("fullpage");
+  if (on) $(id).classList.add("fullpage");
+  document.body.classList.toggle("has-fullpage", on);
+  $("chart-full").setAttribute(
+    "aria-pressed",
+    String(on && id === "chart-area"),
+  );
+  // Let the layout settle, then redraw what depends on size.
+  requestAnimationFrame(() => {
+    chart?.timeScale().scrollToRealTime();
+    if (id === "erp" || !on) renderErp();
+  });
+}
+function bindFullpage() {
+  $("chart-full").addEventListener("click", () =>
+    setFullpage("chart-area", !$("chart-area").classList.contains("fullpage")),
+  );
+  $("chart-full-exit").addEventListener("click", () =>
+    setFullpage("chart-area", false),
+  );
+  $("erp-full").addEventListener("click", () =>
+    setFullpage("erp", !$("erp").classList.contains("fullpage")),
+  );
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && document.querySelector(".fullpage"))
+      setFullpage("", false);
+  });
+}
+
 function bindErp() {
   const save = () => {
     store.set("pwe.erp", state.erp);
@@ -2755,6 +2902,16 @@ async function practiceBuyNow(
       );
       return;
     }
+    const adv = mood.moodAdvice(lastMood?.score ?? null, state.moodMode);
+    if (adv.pause) {
+      notify(
+        `🧊 Cold meme market (mood ${lastMood.score}): Auto skipped ${state.selected.token.symbol}`,
+        "review",
+      );
+      return;
+    }
+    if (adv.factor < 1)
+      sizeEth = String(+(Number(sizeEth) * adv.factor).toPrecision(3));
     if (state.rug.on) {
       const p = state.selected;
       const g = await rugGate(p);
@@ -3479,6 +3636,7 @@ async function practiceTrade() {
     if (state.side === "buy") {
       addStop(p);
       rugWatchAdd(p);
+      moodRemember(p.token.address);
     } else dropStopIfFlat(p.token.address);
     if (state.side === "buy")
       notify(
@@ -4220,6 +4378,8 @@ async function start() {
   bindAgents();
   bindRug();
   bindErp();
+  bindFullpage();
+  bindMood();
   bindVoice();
   bindScan();
   initSplits();

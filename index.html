@@ -243,6 +243,15 @@
           >
             📈 ERP
           </button>
+          <button
+            id="chart-full"
+            class="btn icon small-btn"
+            type="button"
+            title="Full page chart (Esc to exit)"
+            aria-pressed="false"
+          >
+            ⛶ Full
+          </button>
           <div id="ctype" class="tf" title="Chart type">
             <button data-ctype="candles" class="active">Candles</button
             ><button data-ctype="ha" title="Smoothed candles that show trend">
@@ -410,6 +419,13 @@
           </details>
         </div>
         <div id="chart-area" class="chart-area view-split">
+          <button
+            id="chart-full-exit"
+            class="btn small-btn fullpage-exit"
+            type="button"
+          >
+            ✕ Exit full page (Esc)
+          </button>
           <div
             id="chart"
             class="chart"
@@ -707,6 +723,32 @@
           </details>
         </section>
 
+        <section id="mood" class="panel mood" aria-label="Meme market mood">
+          <div class="strat-head">
+            <h3>🌡 Meme market mood · JEV × Hermes</h3>
+            <span id="mood-day" class="muted small"></span>
+          </div>
+          <div class="mood-top">
+            <b id="mood-score" class="mood-score">–</b>
+            <span id="mood-regime" class="mood-regime"></span>
+            <select
+              id="mood-mode"
+              class="small"
+              aria-label="How Auto uses the mood"
+            >
+              <option value="off">Auto ignores mood</option>
+              <option value="size">Auto sizes down when cool/cold</option>
+              <option value="gate">Size down + pause when cold</option>
+            </select>
+          </div>
+          <ul id="mood-feats" class="mood-feats small"></ul>
+          <canvas
+            id="mood-canvas"
+            class="mood-canvas"
+            title="Today's mood (Los Angeles day): green warm/hot, yellow cool, red cold"
+          ></canvas>
+          <p id="mood-note" class="small muted"></p>
+        </section>
         <section
           id="erp"
           class="panel erp"
@@ -715,6 +757,14 @@
           <div class="strat-head">
             <h3>📈 ERP · Entry Response Profile</h3>
             <span id="erp-coin" class="muted small"></span>
+            <button
+              id="erp-full"
+              class="btn small-btn"
+              type="button"
+              title="Full page ERP chart (Esc to exit)"
+            >
+              ⛶
+            </button>
           </div>
           <div class="erp-bar small">
             <select id="erp-entries" aria-label="Entries">
