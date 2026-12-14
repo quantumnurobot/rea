@@ -234,6 +234,15 @@
           >
             📐
           </button>
+          <button
+            id="erp-toggle"
+            class="btn icon small-btn"
+            type="button"
+            title="ERP: Entry Response Profile, how price moves after each entry on this coin"
+            aria-pressed="true"
+          >
+            📈 ERP
+          </button>
           <div id="ctype" class="tf" title="Chart type">
             <button data-ctype="candles" class="active">Candles</button
             ><button data-ctype="ha" title="Smoothed candles that show trend">
@@ -698,6 +707,39 @@
           </details>
         </section>
 
+        <section
+          id="erp"
+          class="panel erp"
+          aria-label="ERP Entry Response Profile"
+        >
+          <div class="strat-head">
+            <h3>📈 ERP · Entry Response Profile</h3>
+            <span id="erp-coin" class="muted small"></span>
+          </div>
+          <div class="erp-bar small">
+            <select id="erp-entries" aria-label="Entries">
+              <option value="signals">Entries: PWE signals</option>
+              <option value="every">Entries: every candle</option>
+            </select>
+            <span
+              >Window
+              <button id="erp-minus" class="btn small-btn" type="button">
+                −
+              </button>
+              <b id="erp-window">15</b>
+              <button id="erp-plus" class="btn small-btn" type="button">
+                +
+              </button>
+              candles</span
+            >
+            <label class="check"
+              ><input id="erp-flip" type="checkbox" /> Flip (read as
+              short)</label
+            >
+          </div>
+          <canvas id="erp-canvas" class="erp-canvas"></canvas>
+          <p id="erp-note" class="small muted"></p>
+        </section>
         <section id="sopho" class="panel sopho" aria-label="JEV Sophonics">
           <div class="strat-head">
             <h3>📐 JEV Sophonics</h3>
