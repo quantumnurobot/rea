@@ -37,7 +37,17 @@ import * as mood from "./mood.js";
 import * as research from "./research.js";
 import * as strategies from "./strategies.js";
 import { sounds, isMuted, setMuted } from "./sound.js";
-import { say, setVoice, voiceOn, voiceAvailable } from "./voice.js";
+import {
+  say,
+  setVoice,
+  voiceOn,
+  voiceAvailable,
+  voiceList,
+  pickVoice,
+  voiceScore,
+  setVoiceName,
+  sample as sampleVoice,
+} from "./voice.js";
 import * as fx from "./sessions.js";
 import {
   formatUnits,
@@ -542,6 +552,7 @@ function bindScan() {
 // ---------- 🔜 Up next: the coins Auto checks next ----------
 state.upnextOn = store.get("pwe.upnext", true);
 let upnextBusy = false;
+let upnextForce = false; // opened from the tab on a short chart
 function upnextList() {
   const sel = state.selected?.pool;
   // Reuse the scan's own last queue: no extra market-data calls.
@@ -587,11 +598,14 @@ function placeUpnext() {
 async function renderUpnext() {
   const box = $("upnext");
   const tab = $("upnext-tab");
-  box.hidden = !state.upnextOn;
-  tab.hidden = state.upnextOn;
+  // On a short chart the panel would cover the candles: start as the tab.
+  const short = $("chart").clientHeight > 0 && $("chart").clientHeight < 320;
+  const show = state.upnextOn && (!short || upnextForce);
+  box.hidden = !show;
+  tab.hidden = show;
   tab.setAttribute("aria-expanded", String(state.upnextOn));
   placeUpnext();
-  if (!state.upnextOn || upnextBusy || document.hidden) return;
+  if (!show || upnextBusy || document.hidden) return;
   upnextBusy = true;
   try {
     const list = upnextList();
@@ -645,8 +659,14 @@ function bindUpnext() {
     store.set("pwe.upnext", on);
     renderUpnext();
   };
-  $("upnext-hide").addEventListener("click", () => set(false));
-  $("upnext-tab").addEventListener("click", () => set(true));
+  $("upnext-hide").addEventListener("click", () => {
+    upnextForce = false;
+    set(false);
+  });
+  $("upnext-tab").addEventListener("click", () => {
+    upnextForce = true;
+    set(true);
+  });
   const open = (e) => {
     const li = e.target.closest("[data-pool]");
     if (!li) return;
@@ -667,7 +687,7 @@ function bindUpnext() {
   window.addEventListener("resize", placeUpnext);
   // Full page, view switches and dragged splits change the chart size.
   if (window.ResizeObserver) {
-    const ro = new ResizeObserver(() => placeUpnext());
+    const ro = new ResizeObserver(() => renderUpnext());
     ro.observe($("chart"));
     ro.observe($("chart-area"));
   }
@@ -1522,6 +1542,8 @@ async function refreshPool() {
 let chart, candles, volumes;
 const RIGHT_GAP = 14; // bars of space after the latest candle
 let shownCount = 0; // candles currently on the chart
+let shownTimes = []; // their times, oldest first
+let fullPlan = false; // double-click: show the whole plan, TP3 to stop
 function ensureChart() {
   if (chart) return;
   const LC = window.LightweightCharts;
@@ -1553,11 +1575,16 @@ function ensureChart() {
       if (priceView) return { priceRange: { ...priceView } };
       const o = orig();
       if (!o || !overlayRange) return o;
+      // Auto-scale keeps the candles big: plan lines far from price (a
+      // distant TP3 or stop) don't squash them; those show when you drag.
+      const lo = o.priceRange.minValue;
+      const hi = o.priceRange.maxValue;
+      const pad = fullPlan ? Infinity : (hi - lo) * 0.6;
       return {
         ...o,
         priceRange: {
-          minValue: Math.min(o.priceRange.minValue, overlayRange.min),
-          maxValue: Math.max(o.priceRange.maxValue, overlayRange.max),
+          minValue: Math.min(lo, Math.max(overlayRange.min, lo - pad)),
+          maxValue: Math.max(hi, Math.min(overlayRange.max, hi + pad)),
         },
       };
     },
@@ -1649,8 +1676,19 @@ function showLivePrice(rows) {
 // ---------- chart mouse: drag in any direction, double-click to fit ----------
 let priceView = null; // { minValue, maxValue } while dragged vertically
 
+function fitPrice() {
+  priceView = null;
+  chart.priceScale("right").applyOptions({
+    autoScale: true,
+    scaleMargins: { top: 0.2, bottom: 0.1 },
+  });
+  candles.applyOptions({});
+}
+state.autoScale = store.get("pwe.autoScale", true);
+
 function fitChart() {
   priceView = null;
+  fullPlan = true;
   chart.priceScale("right").applyOptions({
     autoScale: true,
     scaleMargins: { top: 0.2, bottom: 0.1 },
@@ -1664,9 +1702,48 @@ function fitChart() {
   candles.applyOptions({}); // re-run autoscale with the full range
 }
 
+// ◎ Live: back to the newest candle, price scale on auto, right side clear.
+function goLive() {
+  fitChart();
+  fullPlan = false;
+  candles.applyOptions({});
+  chart.timeScale().scrollToRealTime();
+  if (state.upnextOn) {
+    state.upnextOn = false;
+    store.set("pwe.upnext", false);
+    renderUpnext();
+  }
+}
+let lastDragAt = 0;
+function placeLiveBtn() {
+  const btn = $("chart-live");
+  const chartEl = $("chart");
+  if (!btn || !chart) return;
+  const a = $("chart-area").getBoundingClientRect();
+  const c = chartEl.getBoundingClientRect();
+  btn.hidden = !(c.width > 0);
+  const scale = chart.priceScale("right").width() || 64;
+  btn.style.right = `${Math.max(6, a.right - c.right + scale + 8)}px`;
+  btn.style.top = `${Math.max(0, c.bottom - a.top - chart.timeScale().height() - 44)}px`;
+  // Lit up when you have scrolled or dragged away from the live view.
+  const away =
+    !!priceView || (chart.timeScale().scrollPosition?.() ?? 0) < RIGHT_GAP - 1;
+  btn.classList.toggle("away", away);
+}
+
 function bindChartMouse() {
   const el = $("chart");
   let drag = null;
+  $("chart-live").addEventListener("click", goLive);
+  if (window.ResizeObserver) new ResizeObserver(placeLiveBtn).observe(el);
+  chart.timeScale().subscribeVisibleLogicalRangeChange(placeLiveBtn);
+  // Auto-scale comes back on its own 10 s after you stop dragging the price.
+  setInterval(() => {
+    if (priceView && Date.now() - lastDragAt > 10_000 && state.autoScale) {
+      fitPrice();
+    }
+    placeLiveBtn();
+  }, 2_000);
   el.addEventListener("pointerdown", (e) => {
     if (e.button !== 0) return;
     const paneW = chart.timeScale().width();
@@ -1690,6 +1767,8 @@ function bindChartMouse() {
         .priceScale("right")
         .applyOptions({ scaleMargins: { top: 0, bottom: 0 } });
     priceView = { minValue: drag.bottom + shift, maxValue: drag.top + shift };
+    lastDragAt = Date.now();
+    fullPlan = false;
     candles.applyOptions({});
   });
   window.addEventListener("pointerup", () => (drag = null));
@@ -1725,6 +1804,7 @@ async function loadChart({ quiet = false } = {}) {
     shownRenko = state.ctype === "renko" ? shown : null;
     drawRenkoTrend(rows);
     shownCount = shown.length;
+    shownTimes = shown.map((r) => r.time);
     candles.setData(
       shown.map(({ time, open, high, low, close }) => ({
         time,
@@ -1832,6 +1912,43 @@ function mapMarkers(list) {
     }
   }
   return out.sort((a, b) => a.time - b.time);
+}
+
+// Keeps the trade on screen: when a BUY / YOU BUY / YOU SELL marker sits left
+// of the visible candles, zoom out so entry to now fits in one view. Runs once
+// per new marker and not while you are dragging the chart yourself.
+let inViewKey = "";
+function keepTradeInView(markers) {
+  if (!chart || !shownTimes.length || Date.now() - lastDragAt < 15_000) return;
+  const pool = state.selected?.pool;
+  const trade = markers.filter((m) => /BUY|SELL/.test(m.text || ""));
+  if (!trade.length) return;
+  // From the open position's first buy if there is one, else the latest marker.
+  const held = paper
+    .holdings()
+    .find((h) => h.amount > 0n && h.address === state.selected?.token?.address);
+  const opened = held?.openedAt
+    ? Math.floor(Date.parse(held.openedAt) / 1000)
+    : null;
+  const times = trade.map((m) => m.time).sort((a, b) => a - b);
+  const start =
+    opened !== null
+      ? (times.find((t) => t >= opened - 3600) ?? times.at(-1))
+      : times.at(-1);
+  const key = `${pool}|${start}|${times.length}`;
+  if (key === inViewKey) return;
+  const vis = chart.timeScale().getVisibleRange();
+  if (vis && start >= vis.from && start <= vis.to) {
+    inViewKey = key;
+    return;
+  }
+  let idx = shownTimes.findIndex((t) => t >= start);
+  if (idx < 0) idx = shownTimes.length - 1;
+  inViewKey = key;
+  chart.timeScale().setVisibleLogicalRange({
+    from: Math.max(-1, idx - 4),
+    to: shownCount - 1 + RIGHT_GAP,
+  });
 }
 
 // Your own practice buys and sells on this coin, on the candle they filled in.
@@ -3630,6 +3747,7 @@ function runSignals(rows) {
   const flashMarkers = [...quantumFlashMarkers(rows), ...tradeMarkers(rows)];
   if (!state.sig.on || !rows.length) {
     candles.setMarkers(mapMarkers(flashMarkers));
+    keepTradeInView(flashMarkers);
     feedQuantumSignals([]);
     $("sig-status").textContent = state.sig.on ? "" : "Signals off";
     lastSetups = [];
@@ -3666,6 +3784,7 @@ function runSignals(rows) {
       });
   }
   candles.setMarkers(mapMarkers([...markers, ...flashMarkers]));
+  keepTradeInView([...markers, ...flashMarkers]);
   feedQuantumSignals(setups);
   const last = setups[setups.length - 1];
   lastSetup = last || null;
@@ -4714,6 +4833,40 @@ function renderJournal(prices, totalPnl) {
   }
 }
 
+function bindVoicePick() {
+  const sel = $("voice-pick");
+  if (!sel || !voiceAvailable()) {
+    sel?.closest("label")?.setAttribute("hidden", "");
+    return;
+  }
+  const fill = () => {
+    const list = voiceList();
+    if (!list.length) return;
+    const cur = pickVoice(list)?.name;
+    sel.innerHTML = list
+      .map((v) => {
+        const tag =
+          voiceScore(v) >= 100
+            ? " ★ natural"
+            : voiceScore(v) >= 60
+              ? " · good"
+              : "";
+        return `<option value="${esc(v.name)}"${v.name === cur ? " selected" : ""}>${esc(v.name)} (${esc(v.lang)})${tag}</option>`;
+      })
+      .join("");
+  };
+  fill();
+  speechSynthesis.addEventListener?.("voiceschanged", fill);
+  sel.addEventListener("change", () => {
+    setVoiceName(sel.value);
+    sampleVoice();
+  });
+  $("voice-test").addEventListener("click", () => {
+    if (!voiceOn()) setVoice(true);
+    sampleVoice();
+  });
+}
+
 function bindVoice() {
   const b = $("voice");
   const show = () => {
@@ -5327,6 +5480,7 @@ async function start() {
   bindResearch();
   bindFeedSort();
   bindVoice();
+  bindVoicePick();
   bindScan();
   bindUpnext();
   initSplits();

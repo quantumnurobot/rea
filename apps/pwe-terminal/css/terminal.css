@@ -2354,3 +2354,51 @@ body.rug-alarm::after {
 .chart-area.view-erp .upnext {
   display: none;
 }
+
+/* ◎ Go to the live price */
+.chart-live {
+  position: absolute;
+  z-index: 6;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+  line-height: 1;
+  color: var(--accent, #2dd4bf);
+  background: #0b1414e6;
+  border: 2px solid #2dd4bf66;
+  box-shadow:
+    0 0 0 3px #0b1414cc,
+    0 0 0 5px #2dd4bf33;
+  cursor: pointer;
+}
+.chart-live[hidden] {
+  display: none;
+}
+.chart-live.away {
+  border-color: var(--accent, #2dd4bf);
+  box-shadow:
+    0 0 0 3px #0b1414cc,
+    0 0 0 5px #2dd4bf88,
+    0 0 14px #2dd4bf66;
+}
+.chart-live:hover {
+  background: #123030;
+}
+.chart-area.view-quantum .chart-live,
+.chart-area.view-erp .chart-live {
+  display: none;
+}
+
+/* 🗣 Call-out voice picker */
+.voice-pick-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.voice-pick-row select {
+  flex: 1;
+  min-width: 0;
+}

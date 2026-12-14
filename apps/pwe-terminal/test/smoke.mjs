@@ -695,6 +695,8 @@ async function main() {
   );
   assert.equal(after.closed.length, 1);
   // 🔜 Up next panel: shown by default, hides and comes back.
+  // A short chart starts with the panel folded into its tab.
+  if (await page.isVisible("#upnext-tab")) await page.click("#upnext-tab");
   await page.waitForFunction(
     () => document.querySelectorAll("#upnext-list li").length > 0,
   );
