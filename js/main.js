@@ -25,6 +25,7 @@ import * as strategy from "./strategy.js";
 import * as sophonics from "./sophonics.js";
 import { flipTest } from "./sophoflip.js";
 import { Bird, birdMomentum } from "./bird.js";
+import { shadeColors } from "./shades.js";
 import * as upnext from "./upnext.js";
 import * as draw from "./draw.js";
 import * as hotkeys from "./hotkeys.js";
@@ -156,7 +157,12 @@ const state = {
   strategy: store.get("pwe.strategy", "hummingbird"), // hummingbird | custom
   birdOn: store.get("pwe.bird", true),
   sophoOn: store.get("pwe.sopho", true), // JEV Sophonics overlay and panel
-  wmOpacity: store.get("pwe.wmOpacity", 80), // coin-name watermark, percent
+  // Coin-name watermark, percent. Eugenius asked for 80% (2026-12-14), so
+  // older saved values are lifted to 80 once.
+  wmOpacity: store.get("pwe.wm80", false)
+    ? store.get("pwe.wmOpacity", 80)
+    : (store.set("pwe.wm80", true), store.set("pwe.wmOpacity", 80), 80),
+  candleShades: store.get("pwe.candleShades", true), // 7-shade momentum candles
   // 🎯 PWE AI Agents snipe (practice only): exits, guard limits, watch lists.
   agents: {
     ...agents.AGENT_DEFAULTS,
@@ -695,6 +701,42 @@ function bindUpnext() {
   }
   setInterval(renderUpnext, isSim() ? 4_000 : 10_000);
   renderUpnext();
+}
+
+// ---------- Timeframes pinned on top of the chart (also in full page) ----------
+function bindTfFloat() {
+  const src = $("tf");
+  const box = $("tf-float");
+  const build = () => {
+    box.innerHTML = [...src.querySelectorAll("[data-tf]")]
+      .map(
+        (b) =>
+          `<button type="button" data-tf="${esc(b.dataset.tf)}"${b.classList.contains("active") ? ' class="active"' : ""}>${esc(b.dataset.tf)}</button>`,
+      )
+      .join("");
+  };
+  build();
+  // The main timeframe bar stays the one source of truth.
+  box.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-tf]");
+    if (b) src.querySelector(`[data-tf="${b.dataset.tf}"]`)?.click();
+  });
+  // Centered over the candle pane (not over the Quantum view beside it).
+  const place = () => {
+    const a = $("chart-area").getBoundingClientRect();
+    const c = $("chart").getBoundingClientRect();
+    if (!(c.width > 0)) return;
+    const scale = chart?.priceScale?.("right")?.width?.() || 64;
+    box.style.left = `${c.left - a.left + (c.width - scale) / 2}px`;
+    box.style.maxWidth = `${Math.max(160, c.width - scale - 260)}px`;
+  };
+  if (window.ResizeObserver) new ResizeObserver(place).observe($("chart"));
+  place();
+  new MutationObserver(build).observe(src, {
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["class"],
+  });
 }
 
 // ---------- ⚡ Quick order on the chart: 25% / 50% / 100% ----------
@@ -2109,6 +2151,97 @@ function goLive() {
     renderUpnext();
   }
 }
+// 🤖 Chart status badge (lower right): Auto on/off, whether this coin is in an
+// open practice trade, and whether price is trending or consolidating.
+function chartStatusInfo() {
+  const p = state.selected;
+  const auto = !!state.sig.auto;
+  const out = { auto, trade: null, market: null, sym: p?.token?.symbol || "" };
+  if (!p) return out;
+  const last =
+    lastRows[lastRows.length - 1]?.close ?? candles?.data?.()?.at(-1)?.close;
+  const px = Number(p.priceUsd) > 0 ? Number(p.priceUsd) : last;
+  const h = paper
+    .holdings()
+    .find((x) => x.address === p.token.address && x.amount > 0n);
+  if (h) {
+    const qty = Number(h.amount) / 10 ** h.decimals;
+    const entry = qty > 0 && h.costUsd > 0 ? h.costUsd / qty : null;
+    out.trade = {
+      side: "LONG",
+      entry,
+      pct: entry && px > 0 ? ((px - entry) / entry) * 100 : null,
+      since: h.openedAt,
+      by: h.tag?.label || "",
+    };
+  } else {
+    const sh = paper.shorts().find((x) => x.token === p.token.address);
+    if (sh)
+      out.trade = {
+        side: "SHORT",
+        entry: sh.entryPx,
+        pct: px > 0 ? ((sh.entryPx - px) / sh.entryPx) * 100 : null,
+        since: sh.openedAt,
+        by: "paper short",
+      };
+  }
+  const rows =
+    lastRows.length >= 6 ? lastRows : (candles?.data?.() || []).slice(-60);
+  const m = birdMomentum(rows.filter((r) => r.close != null));
+  if (m)
+    out.market =
+      Math.abs(m.m) < 0.2
+        ? { k: "flat", t: "〰 Consolidation" }
+        : m.m > 0
+          ? { k: "up", t: "▲ Trending up" }
+          : { k: "down", t: "▼ Trending down" };
+  return out;
+}
+function renderChartStatus() {
+  const el = $("chart-badge");
+  if (!el) return;
+  const i = chartStatusInfo();
+  const area = $("chart-area");
+  const off =
+    !state.selected ||
+    area.classList.contains("view-quantum") ||
+    area.classList.contains("view-erp");
+  el.hidden = off;
+  if (off) return;
+  const t = i.trade;
+  const hhmm = (iso) =>
+    iso
+      ? new Date(iso).toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit",
+        })
+      : "";
+  const pct =
+    t?.pct == null ? "" : ` · ${t.pct >= 0 ? "+" : ""}${t.pct.toFixed(1)}%`;
+  el.className = `chart-badge ${i.auto ? "auto-on" : "auto-off"} ${t ? "in-trade" : ""} ${i.market ? `mk-${i.market.k}` : ""}`;
+  el.innerHTML =
+    `<b class="cs-auto">🤖 AUTO ${i.auto ? "ON" : "OFF"}</b>` +
+    (t
+      ? `<span class="cs-trade ${t.pct != null && t.pct < 0 ? "neg" : "pos"}">● IN TRADE · ${t.side} (practice)${pct}</span>` +
+        `<small>entry ${t.entry ? fmtPrice(t.entry) : "?"}${t.since ? ` · since ${hhmm(t.since)}` : ""}${t.by ? ` · ${esc(t.by)}` : ""}</small>`
+      : `<span class="cs-trade none">○ No open trade on ${esc(i.sym)}</span>`) +
+    (i.market
+      ? `<span class="cs-mk">${i.market.t}</span>`
+      : `<span class="cs-mk">⏳ Too few candles to read the trend yet</span>`);
+  placeChartStatus();
+}
+function placeChartStatus() {
+  const el = $("chart-badge");
+  const chartEl = $("chart");
+  if (!el || el.hidden || !chart) return;
+  const a = $("chart-area").getBoundingClientRect();
+  const c = chartEl.getBoundingClientRect();
+  const scale = chart.priceScale("right").width() || 64;
+  el.style.right = `${Math.max(6, a.right - c.right + scale + 8)}px`;
+  // Sits just above the ◎ live button.
+  el.style.bottom = `${Math.max(0, a.bottom - c.bottom + chart.timeScale().height() + 52)}px`;
+}
+
 let lastDragAt = 0;
 function placeLiveBtn() {
   const btn = $("chart-live");
@@ -2124,6 +2257,7 @@ function placeLiveBtn() {
   const away =
     !!priceView || (chart.timeScale().scrollPosition?.() ?? 0) < RIGHT_GAP - 1;
   btn.classList.toggle("away", away);
+  placeChartStatus();
 }
 
 function bindChartMouse() {
@@ -2200,13 +2334,21 @@ async function loadChart({ quiet = false } = {}) {
     drawRenkoTrend(rows);
     shownCount = shown.length;
     shownTimes = shown.map((r) => r.time);
+    const shades = state.candleShades ? shadeColors(shown) : null;
     candles.setData(
-      shown.map(({ time, open, high, low, close }) => ({
+      shown.map(({ time, open, high, low, close }, i) => ({
         time,
         open,
         high,
         low,
         close,
+        ...(shades
+          ? {
+              color: shades[i].color,
+              borderColor: shades[i].borderColor,
+              wickColor: shades[i].wickColor,
+            }
+          : {}),
       })),
     );
     volumes.setData(
@@ -3583,7 +3725,7 @@ function drawWatermark(side = wmSide) {
       text: p
         ? `${p.token.symbol}${side === "long" ? " ▲" : side === "short" ? " ▼" : ""}`
         : "",
-      color: `rgba(${WM_RGB[side]}, ${side === "neutral" ? a * 0.4 : a})`,
+      color: `rgba(${WM_RGB[side]}, ${side === "neutral" ? a * 0.6 : a})`,
       fontSize: Math.round(
         Math.min(160, Math.max(48, $("chart").clientWidth / 7)),
       ),
@@ -3593,6 +3735,16 @@ function drawWatermark(side = wmSide) {
     },
   });
   $("chart").dataset.watermark = side;
+}
+function bindShades() {
+  const el = $("candle-shades");
+  if (!el) return;
+  el.checked = !!state.candleShades;
+  el.addEventListener("change", () => {
+    state.candleShades = el.checked;
+    store.set("pwe.candleShades", el.checked);
+    if (state.selected) loadChart({ quiet: true });
+  });
 }
 function bindWatermark() {
   const el = $("wm-opacity");
@@ -5983,6 +6135,13 @@ async function start() {
   bindUpnext();
   bindDraw();
   bindQuickOrder();
+  bindTfFloat();
+  bindShades();
+  renderChartStatus();
+  every(2000, renderChartStatus);
+  window.addEventListener("pwe:select", () =>
+    setTimeout(renderChartStatus, 50),
+  );
   initSplits();
   quantum = new QuantumView($("quantum"));
   quantum.start();
