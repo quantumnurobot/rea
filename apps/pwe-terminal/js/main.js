@@ -4618,12 +4618,19 @@ const stamp = (t) =>
       })
     : "–";
 
+const journalBooks = () =>
+  isSim()
+    ? ["pwe.paper.sim.solana", "pwe.paper.sim.base"]
+    : ["pwe.paper", "pwe.paper.solana"];
 function renderJournal(prices, totalPnl) {
   lastJournal = { prices, totalPnl };
   renderShorts();
   if (!state.paper) return;
   totalPnl += shortsOpenPnl();
   const st = paper.journalStats();
+  // Win rate, Closed and Stats cover both chains' practice books.
+  const allClosed = paper.closedFrom(journalBooks());
+  const stAll = paper.journalStats(allClosed);
   const open = paper.holdings().filter((h) => h.amount > 0n);
   const unreal = totalPnl - st.realized;
   const pill = $("pnl-pill-v");
@@ -4637,9 +4644,9 @@ function renderJournal(prices, totalPnl) {
     ["Open P&amp;L", signedUsd(unreal), "", unreal],
     [
       "Win rate",
-      st.winRate === null
+      stAll.winRate === null
         ? "–"
-        : `${st.winRate.toFixed(0)}% (${st.wins}/${st.count} trades)`,
+        : `${stAll.winRate.toFixed(0)}% (${stAll.wins}/${stAll.count} trades · Solana + Base)`,
       "",
       null,
     ],
@@ -4680,7 +4687,7 @@ function renderJournal(prices, totalPnl) {
       $("journal-rows").innerHTML =
         `<tr><td colspan="4" class="muted">No open practice trades.</td></tr>`;
   } else if (journalTab === "stats") {
-    const rows = paper.presetStats();
+    const rows = paper.presetStats(allClosed);
     $("journal-head").innerHTML =
       "<tr><th>Strategy · trades</th><th>Win rate</th><th>Avg R</th><th>Avg P&amp;L</th></tr>";
     $("journal-rows").innerHTML = rows.length
@@ -4693,7 +4700,7 @@ function renderJournal(prices, totalPnl) {
         `<tr><td colspan="4" class="muted small">A trade = one position, all its partial sells together. R = P&amp;L ÷ money at risk at the planned stop. A strategy shows an edge only after ${paper.PROOF_TRADES}+ trades with average R above +0.1. Practice fills skip slippage and failed transactions.</td></tr>`
       : `<tr><td colspan="4" class="muted">No finished practice trades yet.</td></tr>`;
   } else {
-    const list = paper.closed().slice(0, 50);
+    const list = allClosed.slice(0, 50);
     $("journal-head").innerHTML =
       "<tr><th>Coin · entry → closed</th><th>Entry</th><th>Exit</th><th>P&amp;L</th></tr>";
     $("journal-rows").innerHTML = list.length

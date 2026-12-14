@@ -154,3 +154,47 @@ test("journal groups scale-outs into one trade and scores R per strategy", () =>
   assert.ok(Math.abs(hb.avgPnl - 15) < 1e-9);
   paper.reset();
 });
+
+test("closedFrom merges several practice books, newest first", () => {
+  const store = new Map();
+  globalThis.localStorage ??= {
+    getItem: (k) => store.get(k) ?? null,
+    setItem: (k, v) => store.set(k, String(v)),
+    removeItem: (k) => store.delete(k),
+  };
+  localStorage.setItem(
+    "book.other",
+    JSON.stringify({
+      closed: [{ symbol: "B", pnlUsd: 5, closedAt: "2026-12-14T10:00:00Z" }],
+    }),
+  );
+  paper.useBook("book.main", "1");
+  paper.reset("1");
+  paper.applyTrade({
+    side: "buy",
+    token: "a",
+    symbol: "A",
+    decimals: 0,
+    amountIn: E / 100n,
+    amountOut: 1n,
+    usdIn: 10,
+    usdOut: 10,
+  });
+  paper.applyTrade({
+    side: "sell",
+    token: "a",
+    symbol: "A",
+    decimals: 0,
+    amountIn: 1n,
+    amountOut: E / 100n,
+    usdIn: 12,
+    usdOut: 12,
+  });
+  const all = paper.closedFrom(["book.main", "book.other"]);
+  assert.deepEqual(
+    all.map((t) => t.symbol),
+    ["A", "B"],
+  );
+  assert.equal(paper.journalStats(all).wins, 2);
+  paper.useBook("pwe.paper", "1");
+});

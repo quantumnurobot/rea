@@ -66,6 +66,27 @@ export const holdings = () =>
     amount: BigInt(h.amount),
   }));
 export const history = () => load().history;
+
+// Closed trades from several books (for example the Solana and Base practice
+// wallets), newest first. The open book is read from memory, others from
+// storage, so the journal covers every chain instead of the one on screen.
+export function closedFrom(keys) {
+  const all = [];
+  for (const k of new Set(keys)) {
+    let c = [];
+    if (k === KEY) c = load().closed || [];
+    else
+      try {
+        c = JSON.parse(localStorage.getItem(k))?.closed || [];
+      } catch {
+        c = [];
+      }
+    for (const t of c) all.push({ ...t, book: k });
+  }
+  return all.sort((a, b) =>
+    String(b.closedAt || "").localeCompare(String(a.closedAt || "")),
+  );
+}
 export const closed = () => load().closed || [];
 
 // Groups journal rows into whole trades: every sell of one position (same coin,
