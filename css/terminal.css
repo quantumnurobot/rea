@@ -2241,3 +2241,116 @@ body.rug-alarm::after {
   height: 100%;
   background: var(--accent, #2dd4bf);
 }
+
+/* 🔜 Up next: next coins in the Auto queue, over the right of the chart */
+.chart-area {
+  position: relative;
+}
+.upnext,
+.upnext-tab {
+  position: absolute;
+  top: 8px;
+  right: 72px;
+  z-index: 5;
+}
+.upnext {
+  width: 220px;
+  max-height: calc(100% - 16px);
+  overflow: auto;
+  padding: 8px;
+  border-radius: 10px;
+  background: #0b1414e6;
+  border: 1px solid var(--line);
+  box-shadow: 0 6px 18px #0008;
+}
+.upnext[hidden],
+.upnext-tab[hidden] {
+  display: none;
+}
+.upnext-tab {
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: #0b1414e6;
+  border: 1px solid var(--line);
+  color: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.upnext-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.upnext-head small {
+  flex: 1;
+}
+.upnext-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.upnext-list li[data-pool] {
+  padding: 4px 6px;
+  border-radius: 8px;
+  border: 1px solid #1d3331;
+  cursor: pointer;
+}
+.upnext-list li[data-pool]:hover,
+.upnext-list li[data-pool]:focus {
+  border-color: var(--accent, #2dd4bf);
+  outline: none;
+}
+.un-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.un-row.small {
+  font-size: 11px;
+  flex-wrap: wrap;
+}
+.un-n {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  font-size: 10px;
+  background: #1d3331;
+}
+.un-tag {
+  margin-left: auto;
+  font-style: normal;
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 6px;
+}
+.un-tag.ready {
+  background: #22e39a22;
+  color: #22e39a;
+}
+.un-tag.watch {
+  background: #f5c04a22;
+  color: #f5c04a;
+}
+.un-tag.skip {
+  background: #f2545b22;
+  color: #f2545b;
+}
+.un-spark {
+  display: block;
+  width: 100%;
+  height: 26px;
+  margin: 3px 0;
+}
+.upnext-foot {
+  margin: 6px 0 0;
+  font-size: 10px;
+}
+.chart-area.view-quantum .upnext,
+.chart-area.view-erp .upnext {
+  display: none;
+}

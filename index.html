@@ -491,6 +491,36 @@
             class="quantum"
             aria-label="Quantum node view of live buy and sell flow"
           ></canvas>
+          <button
+            id="upnext-tab"
+            class="upnext-tab"
+            type="button"
+            aria-expanded="true"
+            aria-controls="upnext"
+            title="Show or hide the coins Auto checks next"
+          >
+            🔜 Up next
+          </button>
+          <aside id="upnext" class="upnext" aria-label="Coins Auto checks next">
+            <div class="upnext-head">
+              <b>🔜 Up next</b>
+              <small id="upnext-sub" class="muted"></small>
+              <button
+                id="upnext-hide"
+                class="btn small-btn"
+                type="button"
+                title="Hide"
+              >
+                ✕
+              </button>
+            </div>
+            <ol id="upnext-list" class="upnext-list"></ol>
+            <p class="muted small upnext-foot">
+              Next coins in the Auto queue. Ready = rising, enough liquidity,
+              research not gibberish. Not advice; Auto still needs a strategy
+              signal and the rug gate.
+            </p>
+          </aside>
           <div id="erp-view" class="erp-view">
             <canvas id="erp-view-canvas" aria-label="ERP view"></canvas>
             <p id="erp-view-note" class="small muted"></p>
