@@ -3201,3 +3201,31 @@ body.rug-alarm::after {
   background: #fff;
   color: #0b1414;
 }
+.chart3d .c3-pick {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  margin: 2px 0;
+}
+.chart3d .c3-pick select {
+  max-width: 200px;
+}
+.chart3d .c3-steps {
+  list-style: none;
+  margin: 2px 0;
+  padding: 0;
+  font-size: 12px;
+  line-height: 1.35;
+}
+.chart3d .c3-steps .c3-phase {
+  font-weight: 600;
+  color: #2dd4bf;
+}
+.chart3d .c3-steps .todo {
+  opacity: 0.6;
+}
+.chart3d.compact .c3-steps li:not(.c3-phase) {
+  display: none;
+}
