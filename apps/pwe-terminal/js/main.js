@@ -129,6 +129,7 @@ const store = {
 }
 
 const state = {
+  chartLight: store.get("pwe.chartLight", false), // ☀️ white chart background
   renkoTrend: store.get("pwe.renkoTrend", true), // 〰 Renko micro-trend line
   stratOverlay: store.get("pwe.stratOverlay", true), // 🗺 plan lines on the chart
   feedSort: store.get("pwe.feedSort", null), // { key, dir } for the coin list
@@ -789,12 +790,15 @@ function bindTfFloat() {
         )
         .join("") +
       `<button type="button" data-mc class="mc-toggle${state.axisMc ? " active" : ""}" aria-pressed="${state.axisMc}" title="Price scale in market cap (MC) instead of price">MC</button>` +
+      `<button type="button" data-light class="${state.chartLight ? "active" : ""}" aria-pressed="${state.chartLight}" title="White chart background (on/off)">${state.chartLight ? "☀️" : "🌙"}</button>` +
       `<button type="button" data-to3d title="3D chart with the strategy plan">🧊 3D</button>`;
   };
   build();
   // The main timeframe bar stays the one source of truth.
   box.addEventListener("click", (e) => {
     if (e.target.closest("[data-mc]")) return setAxisMc(!state.axisMc);
+    if (e.target.closest("[data-light]"))
+      return setChartLight(!state.chartLight);
     if (e.target.closest("[data-to3d]"))
       return $("view").querySelector('[data-view="3d"]')?.click();
     const b = e.target.closest("[data-tf]");
@@ -2508,6 +2512,38 @@ function axisFormat(v) {
     ? fmtUsd(mc).replace("$", "")
     : fmtPrice(v).replace("$", "");
 }
+// ☀️ Chart background: dark (default) or white.
+const CHART_THEME = {
+  dark: { bg: "#0b1414", text: "#9fb8b4", grid: "#132322", border: "#1d3331" },
+  light: { bg: "#ffffff", text: "#334155", grid: "#eef2f4", border: "#cbd5e1" },
+};
+function lightEdge(row, sh) {
+  if (!state.chartLight || sh.level >= 3) return sh.borderColor;
+  return (row.close >= row.open ? GREEN : RED)[4];
+}
+function applyChartTheme() {
+  const t = CHART_THEME[state.chartLight ? "light" : "dark"];
+  chart?.applyOptions({
+    layout: { background: { color: t.bg }, textColor: t.text },
+    grid: { vertLines: { color: t.grid }, horzLines: { color: t.grid } },
+    rightPriceScale: { borderColor: t.border },
+    timeScale: { borderColor: t.border },
+  });
+  $("chart-area")?.classList.toggle("chart-light", state.chartLight);
+  for (const b of document.querySelectorAll("[data-light]")) {
+    b.classList.toggle("active", state.chartLight);
+    b.setAttribute("aria-pressed", String(state.chartLight));
+    b.textContent = state.chartLight ? "☀️" : "🌙";
+  }
+  chart3d?.setLight(state.chartLight);
+}
+function setChartLight(on) {
+  state.chartLight = on;
+  store.set("pwe.chartLight", on);
+  applyChartTheme();
+  if (state.selected) loadChart();
+  drawWatermark();
+}
 function setAxisMc(on) {
   state.axisMc = on;
   store.set("pwe.axisMc", on);
@@ -2542,6 +2578,7 @@ function ensureChart() {
     },
     crosshair: { mode: 0 },
   });
+  queueMicrotask(applyChartTheme);
   candles = chart.addCandlestickSeries({
     // A dragged (manual) price range when the chart has been moved up or down.
     // Otherwise fit the candles plus the strategy overlay (so TP3 and the
@@ -3110,8 +3147,9 @@ async function loadChart({ quiet = false } = {}) {
         ...(shades
           ? {
               color: shades[i].color,
-              borderColor: shades[i].borderColor,
-              wickColor: shades[i].wickColor,
+              // On white, pale candles get an outline in a deeper shade.
+              borderColor: lightEdge(shown[i], shades[i]),
+              wickColor: lightEdge(shown[i], shades[i]),
             }
           : {}),
       })),
@@ -4528,7 +4566,8 @@ function wmColor(side, a) {
     return `rgba(${WM_RGB[side]}, ${side === "neutral" ? a * 0.6 : a})`;
   const m = momentumSeries(rows.slice(-40)).at(-1) || 0;
   const long = side === "long" || (side === "neutral" && m >= 0);
-  const hex = (long ? GREEN : RED)[shadeLevel(long, m)];
+  const lvl = shadeLevel(long, m);
+  const hex = (long ? GREEN : RED)[state.chartLight ? Math.max(3, lvl) : lvl];
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
   return `rgba(${r}, ${g}, ${b}, ${a})`;
 }
@@ -7176,6 +7215,10 @@ async function start() {
   );
   initSplits();
   chart3d = new Chart3D($("chart3d"));
+  chart3d.setLight(state.chartLight);
+  $("chart3d")
+    .querySelector("[data-light]")
+    .addEventListener("click", () => setChartLight(!state.chartLight));
   $("chart3d")
     .querySelector("[data-c3='spin']")
     .addEventListener("click", () => chart3d.setAuto(!chart3d.auto));
