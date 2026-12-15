@@ -2262,8 +2262,12 @@ function renderChartStatus() {
   const pct =
     t?.pct == null ? "" : ` · ${t.pct >= 0 ? "+" : ""}${t.pct.toFixed(1)}%`;
   el.className = `chart-badge ${i.auto ? "auto-on" : "auto-off"} ${t ? "in-trade" : ""} ${i.market ? `mk-${i.market.k}` : ""}`;
+  const strat =
+    $("strategy")?.selectedOptions?.[0]?.textContent?.trim() || state.strategy;
+  const mode = (SCAN_SOURCES[state.scanMode] || SCAN_SOURCES.strategy)?.label;
   el.innerHTML =
     `<b class="cs-auto">🤖 AUTO ${i.auto ? "ON" : "OFF"}</b>` +
+    `<small class="cs-strat">Strategy: ${esc(strat)}${mode && state.scanMode !== "strategy" ? ` · Auto mode: ${esc(mode)}` : ""}</small>` +
     (t
       ? `<span class="cs-trade ${t.pct != null && t.pct < 0 ? "neg" : "pos"}">● IN TRADE · ${t.side} (practice)${pct}</span>` +
         `<small>entry ${t.entry ? fmtPrice(t.entry) : "?"}${t.since ? ` · since ${hhmm(t.since)}` : ""}${t.by ? ` · ${esc(t.by)}` : ""}</small>`
@@ -4547,7 +4551,7 @@ async function fireStop(s, trailing, px, take = null) {
     if (amountIn > 0n) {
       let q;
       let decimals = 18;
-      if (s.sim) q = sim.quote({ side: "sell", pool: s.pool, amountIn });
+      if (s.sim) q = sim.fill({ side: "sell", pool: s.pool, amountIn });
       else if (s.chain === "solana")
         q = sim.estimateQuote({
           side: "sell",
@@ -5549,15 +5553,20 @@ async function practiceTrade() {
   updateTradeButton();
   try {
     const decimals = state.tokenDec ?? (await decOf(p.token.address));
+    // Simulator: the real fill happens now (realistic mode adds the delay,
+    // sandwich bots and the odd failed transaction here).
+    const f = p.sim
+      ? sim.fill({ side: state.side, pool: p.pool, amountIn: q.amountIn })
+      : q;
     const res = paper.applyTrade({
       side: state.side,
       token: p.token.address,
       symbol: p.token.symbol,
       decimals,
-      amountIn: q.amountIn,
-      amountOut: q.amountOut,
-      usdIn: q.amountInUsd,
-      usdOut: q.amountOutUsd,
+      amountIn: f.amountIn,
+      amountOut: f.amountOut,
+      usdIn: f.amountInUsd,
+      usdOut: f.amountOutUsd,
     });
     if (state.side === "buy") {
       addStop(p);
@@ -5591,7 +5600,12 @@ async function practiceTrade() {
     }
     resetTradeInputs();
     $("trade-status").textContent =
-      `Practice trade filled. Nothing was sent to ${isSim() ? "any chain" : CHAIN.name}.`;
+      `Practice trade filled${f.feesUsd != null ? ` after ${f.delaySec}s · fees ${fmtUsd(f.feesUsd)} · impact ${f.impactPct.toFixed(1)}%${f.sandwichPct ? ` · 🥪 sandwiched −${f.sandwichPct.toFixed(1)}%` : ""}` : ""}. Nothing was sent to ${isSim() ? "any chain" : CHAIN.name}.`;
+    if (f.sandwichPct)
+      toast(
+        `🥪 A sandwich bot took ${f.sandwichPct.toFixed(1)}% of your ${p.token.symbol} buy (simulated)`,
+        "soft",
+      );
     refreshTokenBalance();
     loadPortfolio();
   } catch (err) {
@@ -6124,7 +6138,8 @@ function applySourceMode() {
     const s = sim.info();
     const end = new Date(s.end * 1000);
     $("sim-when").textContent =
-      `New launches arrive every 2 to 4 minutes until ${end.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.`;
+      `New launches arrive every 2 to 4 minutes until ${end.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.${s.realistic ? " Realistic mode: most launches fail, and every fill pays fees." : ""}`;
+    $("sim-realistic").checked = !!s.realistic;
     if (state.selected && !state.selected.sim) {
       state.selected = null;
       $("token-head").innerHTML = "";
@@ -6202,6 +6217,19 @@ function bind() {
     }
   });
   $("f-hide-flat").addEventListener("change", renderFeed);
+  $("sim-realistic").addEventListener("change", (e) => {
+    sim.setRealistic(e.target.checked);
+    state.selected = null;
+    $("token-head").innerHTML = "";
+    applySourceMode();
+    loadFeed();
+    toast(
+      e.target.checked
+        ? "🎯 Realistic simulator: new session with rugs, bundles, fees, delays and failed transactions"
+        : "🎮 Classic simulator: new session",
+      "soft",
+    );
+  });
   $("sim-restart").addEventListener("click", () => {
     sim.restart();
     state.selected = null;

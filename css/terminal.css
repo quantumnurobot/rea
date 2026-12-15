@@ -2810,3 +2810,13 @@ body.rug-alarm::after {
   color: #facc15;
   font-size: 10px;
 }
+
+/* 🎯 Realistic simulator toggle */
+.sim-banner .sim-real {
+  margin-left: 10px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.chart-badge .cs-strat {
+  color: #93c5fd;
+}
