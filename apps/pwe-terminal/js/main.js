@@ -2242,6 +2242,208 @@ function placeChartStatus() {
   el.style.bottom = `${Math.max(0, a.bottom - c.bottom + chart.timeScale().height() + 52)}px`;
 }
 
+// 📋 Trade plan tab (full page): price now and under the cursor, open
+// practice P&L, stop, entry and TP1-TP3. Draggable, hideable.
+const planUi = {
+  on: store.get("pwe.planPanel.on", true),
+  pos: store.get("pwe.planPanel.pos", null), // {x, y} in the chart area
+  cursor: null, // {price, time}
+};
+function planData() {
+  const p = state.selected;
+  if (!p) return null;
+  const last = candles?.data?.()?.at(-1)?.close;
+  const px = Number(p.priceUsd) > 0 ? Number(p.priceUsd) : last;
+  const h = paper
+    .holdings()
+    .find((x) => x.address === p.token.address && x.amount > 0n);
+  const s = state.stops[stopId(paper.bookKey(), p.token.address)];
+  const plan = lastPlan?.pool === p.pool ? lastPlan.plan : null;
+  const d = { px, sym: p.token.symbol, pos: null, rows: [] };
+  if (h) {
+    const qty = Number(h.amount) / 10 ** h.decimals;
+    const entry =
+      s?.entry || (qty > 0 && h.costUsd > 0 ? h.costUsd / qty : null);
+    const value = px > 0 ? qty * px : null;
+    d.pos = {
+      entry,
+      pct: entry && px > 0 ? ((px - entry) / entry) * 100 : null,
+      usd: value != null ? value - h.costUsd : null,
+      value,
+      since: h.openedAt,
+      by: h.tag?.label || "",
+    };
+  }
+  const stop = s ? stopLevels(s) : null;
+  let tps = s?.tps || [];
+  const entry = d.pos?.entry ?? plan?.entry ?? null;
+  const stopPx = stop?.level ?? (d.pos ? null : plan?.stop) ?? null;
+  // No live targets on this position: show guide targets instead (the
+  // strategy plan's when they sit above the entry, else 1R/2R/3R from the
+  // stop). Guides are not sold automatically.
+  if (!tps.length && entry) {
+    if (plan && plan.tp1 > entry) tps = [plan.tp1, plan.tp2, plan.tp3];
+    else if (stopPx && stopPx < entry) {
+      const r = entry - stopPx;
+      tps = [entry + r, entry + 2 * r, entry + 3 * r];
+      d.guideR = true;
+    }
+    d.guide = tps.length > 0 && !!s;
+  }
+  const pctTo = (v) => (px > 0 && v > 0 ? ((v - px) / px) * 100 : null);
+  if (tps[2]) d.rows.push({ k: "TP3", v: tps[2], hit: (s?.tpHit || 0) >= 3 });
+  if (tps[1]) d.rows.push({ k: "TP2", v: tps[1], hit: (s?.tpHit || 0) >= 2 });
+  if (tps[0]) d.rows.push({ k: "TP1", v: tps[0], hit: (s?.tpHit || 0) >= 1 });
+  if (entry) d.rows.push({ k: "Entry", v: entry });
+  if (stopPx)
+    d.rows.push({
+      k: stop?.trailing ? "Trail stop" : s?.tpHit ? "Stop (BE)" : "Stop",
+      v: stopPx,
+    });
+  for (const r of d.rows) r.to = pctTo(r.v);
+  if (entry && stopPx && tps[0] && entry > stopPx)
+    d.rr = (tps[0] - entry) / (entry - stopPx);
+  d.source = s
+    ? "open practice position"
+    : plan
+      ? "strategy plan · no position"
+      : "";
+  return d;
+}
+function planCrosshair() {
+  if (planUi.sub || !chart) return;
+  planUi.sub = true;
+  const box = $("plan-panel");
+  chart.subscribeCrosshairMove((param) => {
+    if (box.hidden) return;
+    planUi.cursor =
+      param?.point && candles
+        ? {
+            price: candles.coordinateToPrice(param.point.y),
+            time: typeof param.time === "number" ? param.time : null,
+          }
+        : null;
+    renderPlanPanel();
+  });
+}
+function renderPlanPanel() {
+  planCrosshair();
+  const box = $("plan-panel");
+  const tab = $("plan-tab");
+  if (!box) return;
+  const full = $("chart-area").classList.contains("fullpage");
+  const view = $("chart-area").className;
+  const ok = full && !/view-(quantum|erp)/.test(view);
+  box.hidden = !(ok && planUi.on);
+  tab.hidden = !(ok && !planUi.on);
+  if (box.hidden) return;
+  placePlanPanel();
+  const d = planData();
+  const sign = (v, dp = 1) =>
+    v == null ? "–" : `${v >= 0 ? "+" : ""}${v.toFixed(dp)}%`;
+  const cls = (v) => (v == null ? "" : v >= 0 ? "pos" : "neg");
+  if (!d) {
+    $("plan-body").innerHTML = `<p class="muted">Pick a coin.</p>`;
+    return;
+  }
+  $("plan-sub").textContent = d.source || d.sym;
+  const cur = planUi.cursor;
+  const t = (sec) =>
+    new Date(sec * 1000).toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    });
+  const P = d.pos;
+  $("plan-body").innerHTML =
+    `<div class="plan-now"><small>${esc(d.sym)} now</small><b>${d.px > 0 ? fmtPrice(d.px) : "–"}</b></div>` +
+    `<div class="plan-cur"><small>Cursor</small><span>${cur ? `${fmtPrice(cur.price)}${cur.time ? ` · ${t(cur.time)}` : ""}${d.px > 0 ? ` · <i class="${cls(cur.price - d.px)}">${sign(((cur.price - d.px) / d.px) * 100)}</i>` : ""}` : "move over the chart"}</span></div>` +
+    (P
+      ? `<div class="plan-pnl ${cls(P.pct)}"><small>Profit (practice)</small><b>${sign(P.pct)}</b><span>${P.usd == null ? "" : `${P.usd >= 0 ? "+" : "−"}$${Math.abs(P.usd).toFixed(2)}`}</span></div>` +
+        `<small class="muted">${P.since ? `since ${new Date(P.since).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : ""}${P.by ? ` · ${esc(P.by)}` : ""}</small>`
+      : `<div class="plan-pnl none"><small>No open trade on ${esc(d.sym)}</small></div>`) +
+    (d.rows.length
+      ? `<table class="plan-levels">${d.rows
+          .map(
+            (r) =>
+              `<tr class="lv-${r.k.split(" ")[0].toLowerCase()}${r.hit ? " hit" : ""}"><th>${r.hit ? "✓ " : ""}${r.k}</th><td>${fmtPrice(r.v)}</td><td class="${cls(r.to)}">${sign(r.to)}</td></tr>`,
+          )
+          .join("")}</table>` +
+        (d.guide
+          ? `<small class="muted">TPs are a guide${d.guideR ? " (1R / 2R / 3R from the stop)" : " from the strategy plan"}: not sold automatically on this trade.</small><br>`
+          : "") +
+        (d.rr
+          ? `<small class="muted">Reward:risk to TP1 ${d.rr.toFixed(2)} : 1</small>`
+          : "")
+      : `<p class="muted">No plan yet: pick a strategy, or open a practice trade.</p>`);
+}
+function placePlanPanel() {
+  const box = $("plan-panel");
+  const a = $("chart-area").getBoundingClientRect();
+  const w = box.offsetWidth || 230;
+  const h = box.offsetHeight || 260;
+  let { x, y } = planUi.pos || {};
+  if (!(x >= 0)) {
+    const c = $("chart").getBoundingClientRect();
+    const scale = chart?.priceScale?.("right")?.width?.() || 64;
+    // Left of the Up next panel when it is open, else by the price scale.
+    const up = $("upnext");
+    const upW = up && !up.hidden ? up.offsetWidth + 10 : 0;
+    x = c.right - a.left - scale - upW - w - 12;
+    y = 46;
+  }
+  x = Math.max(0, Math.min(x, a.width - w));
+  y = Math.max(0, Math.min(y, a.height - Math.min(h, 80)));
+  box.style.left = `${x}px`;
+  box.style.top = `${y}px`;
+}
+function bindPlanPanel() {
+  const box = $("plan-panel");
+  if (!box) return;
+  const setOn = (on) => {
+    planUi.on = on;
+    store.set("pwe.planPanel.on", on);
+    renderPlanPanel();
+  };
+  $("plan-hide").addEventListener("click", () => setOn(false));
+  $("plan-tab").addEventListener("click", () => setOn(true));
+  const head = box.querySelector(".plan-head");
+  let drag = null;
+  head.addEventListener("pointerdown", (e) => {
+    if (e.target.closest("button")) return;
+    const r = box.getBoundingClientRect();
+    drag = { dx: e.clientX - r.left, dy: e.clientY - r.top };
+    head.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+  head.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    const a = $("chart-area").getBoundingClientRect();
+    planUi.pos = {
+      x: e.clientX - a.left - drag.dx,
+      y: e.clientY - a.top - drag.dy,
+    };
+    placePlanPanel();
+  });
+  const end = () => {
+    if (!drag) return;
+    drag = null;
+    store.set("pwe.planPanel.pos", planUi.pos);
+  };
+  head.addEventListener("pointerup", end);
+  head.addEventListener("pointercancel", end);
+  // Double-click the header to put it back in its default place.
+  head.addEventListener("dblclick", () => {
+    planUi.pos = null;
+    store.set("pwe.planPanel.pos", null);
+    placePlanPanel();
+  });
+  new MutationObserver(renderPlanPanel).observe($("chart-area"), {
+    attributes: true,
+    attributeFilter: ["class"],
+  });
+}
+
 let lastDragAt = 0;
 function placeLiveBtn() {
   const btn = $("chart-live");
@@ -6137,6 +6339,8 @@ async function start() {
   bindQuickOrder();
   bindTfFloat();
   bindShades();
+  bindPlanPanel();
+  every(1000, renderPlanPanel);
   renderChartStatus();
   every(2000, renderChartStatus);
   window.addEventListener("pwe:select", () =>
