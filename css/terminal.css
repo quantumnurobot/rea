@@ -3193,3 +3193,11 @@ body.rug-alarm::after {
   margin: 0;
   padding: 1px 6px;
 }
+/* ☀️ White chart background */
+.chart3d.light {
+  background: radial-gradient(ellipse at 50% 40%, #ffffff 0%, #eef3f5 75%);
+}
+.tf-float [data-light].active {
+  background: #fff;
+  color: #0b1414;
+}

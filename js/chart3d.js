@@ -232,6 +232,13 @@ export class Chart3D {
     if (!this.zoomed && this.data) this.view.r = this.fitR();
   }
 
+  setLight(on) {
+    this.light = on;
+    this.el.classList.toggle("light", on);
+    if (this.scene) this.scene.fog.color.set(on ? 0xf4f7f8 : 0x061012);
+    if (this.on && this.renderer && this.data) this.build();
+  }
+
   async show(on) {
     this.on = on;
     if (!on) return;
@@ -346,14 +353,33 @@ export class Chart3D {
     };
 
     // Floor grid and back wall.
-    const grid = new T.GridHelper(Math.max(W, 20) + 8, 24, 0x1f4d48, 0x123230);
+    const grid = this.light
+      ? new T.GridHelper(Math.max(W, 20) + 8, 24, 0x94a3b8, 0xdbe3e8)
+      : new T.GridHelper(Math.max(W, 20) + 8, 24, 0x1f4d48, 0x123230);
     grid.position.set((x0 + x1) / 2, -0.02, 0);
     root.add(grid);
 
     for (const c of C) {
       const top = Math.max(c.open, c.close);
       const bot = Math.min(c.open, c.close);
-      const m = mat(c.color, { emissive: c.color, emissiveIntensity: 0.12 });
+      // On white, the palest shades use a deeper tone so they stay visible.
+      const col =
+        this.light && /^#f[0-9a-f]f|^#fe/i.test(c.color)
+          ? c.up
+            ? "#bbf7d0"
+            : "#fecaca"
+          : c.color;
+      const m = mat(col, { emissive: col, emissiveIntensity: 0.12 });
+      if (this.light) {
+        const edge = new T.LineSegments(
+          new T.EdgesGeometry(
+            new T.BoxGeometry(STEP * 0.7, Math.max(top - bot, 0.015), c.depth),
+          ),
+          new T.LineBasicMaterial({ color: c.up ? "#16a34a" : "#dc2626" }),
+        );
+        edge.position.set(c.x, (top + bot) / 2, 0);
+        root.add(edge);
+      }
       box(STEP * 0.7, top - bot, c.depth, m, c.x, (top + bot) / 2, 0);
       box(
         0.06,
