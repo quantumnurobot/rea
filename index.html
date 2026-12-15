@@ -563,6 +563,40 @@
             aria-label="Quantum node view of live buy and sell flow"
           ></canvas>
           <button
+            id="plan-tab"
+            class="plan-tab"
+            type="button"
+            aria-controls="plan-panel"
+            title="Show the trade plan: price, profit, stop, entry and TP1-TP3"
+            hidden
+          >
+            📋 Plan
+          </button>
+          <aside
+            id="plan-panel"
+            class="plan-panel"
+            aria-label="Trade plan"
+            hidden
+          >
+            <div class="plan-head" title="Drag to move">
+              <b>📋 Trade plan</b><small id="plan-sub" class="muted"></small>
+              <button
+                id="plan-hide"
+                type="button"
+                class="plan-x"
+                title="Hide (the 📋 Plan tab brings it back)"
+                aria-label="Hide trade plan"
+              >
+                ×
+              </button>
+            </div>
+            <div id="plan-body" class="plan-body"></div>
+            <small class="muted plan-foot"
+              >Practice positions only · stops and TPs run on practice trades ·
+              not advice</small
+            >
+          </aside>
+          <button
             id="upnext-tab"
             class="upnext-tab"
             type="button"

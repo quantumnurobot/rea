@@ -2668,3 +2668,123 @@ body.rug-alarm::after {
 .chart-area.short .chart-badge {
   display: none;
 }
+
+/* 📋 Trade plan tab (full page): draggable, hideable */
+.plan-tab {
+  position: absolute;
+  top: 72px;
+  right: 72px;
+  z-index: 6;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: #0b1414e6;
+  border: 1px solid var(--line);
+  color: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.plan-panel {
+  position: absolute;
+  z-index: 7;
+  width: 230px;
+  max-height: calc(100% - 16px);
+  overflow: auto;
+  padding: 0 10px 8px;
+  border-radius: 10px;
+  background: #0b1414f0;
+  border: 1px solid #2dd4bf55;
+  box-shadow: 0 8px 22px #000a;
+  font-size: 12px;
+}
+.plan-panel[hidden],
+.plan-tab[hidden] {
+  display: none;
+}
+.plan-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 -10px 6px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--line);
+  cursor: move;
+  user-select: none;
+  touch-action: none;
+}
+.plan-head small {
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.plan-x {
+  background: none;
+  border: 0;
+  color: inherit;
+  font-size: 16px;
+  cursor: pointer;
+  line-height: 1;
+}
+.plan-now,
+.plan-cur,
+.plan-pnl {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 3px 0;
+}
+.plan-now b {
+  font-size: 16px;
+}
+.plan-pnl b {
+  font-size: 15px;
+}
+.plan-panel .pos {
+  color: #22c55e;
+}
+.plan-panel .neg {
+  color: #ef4444;
+}
+.plan-panel i {
+  font-style: normal;
+}
+.plan-pnl.none small {
+  color: #94a3b8;
+}
+.plan-levels {
+  width: 100%;
+  margin: 6px 0 4px;
+  border-collapse: collapse;
+}
+.plan-levels th,
+.plan-levels td {
+  padding: 3px 2px;
+  border-top: 1px solid #ffffff10;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.plan-levels th {
+  text-align: left;
+  font-weight: 600;
+}
+.plan-levels .lv-tp1 th,
+.plan-levels .lv-tp2 th,
+.plan-levels .lv-tp3 th {
+  color: #22c55e;
+}
+.plan-levels .lv-entry th {
+  color: #facc15;
+}
+.plan-levels .lv-stop th,
+.plan-levels .lv-trail th {
+  color: #ef4444;
+}
+.plan-levels tr.hit {
+  opacity: 0.6;
+}
+.plan-foot {
+  display: block;
+  margin-top: 4px;
+  font-size: 10px;
+}
