@@ -2976,3 +2976,143 @@ body.rug-alarm::after {
     animation: none;
   }
 }
+
+/* ✏️ Toolbox: grouped tools with fly-outs */
+.draw-btn.has-more {
+  position: relative;
+}
+.draw-btn.has-more::after {
+  content: "";
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  border: 3px solid transparent;
+  border-right-color: currentColor;
+  border-bottom-color: currentColor;
+  opacity: 0.6;
+}
+.draw-fly {
+  position: absolute;
+  z-index: 12;
+  min-width: 190px;
+  padding: 4px;
+  border-radius: 10px;
+  background: #0b1414f5;
+  border: 1px solid var(--line);
+  box-shadow: 0 8px 22px #000a;
+  display: flex;
+  flex-direction: column;
+}
+.draw-fly[hidden] {
+  display: none;
+}
+.draw-fly-head {
+  padding: 4px 8px;
+  font-size: 11px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.draw-fly-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.draw-fly-item span {
+  width: 20px;
+  text-align: center;
+  font-size: 15px;
+}
+.draw-fly-item:hover {
+  background: #123030;
+}
+.draw-fly-item.active {
+  color: var(--accent, #2dd4bf);
+  background: #2dd4bf22;
+}
+.draw-text-input {
+  position: absolute;
+  z-index: 12;
+  width: 180px;
+  padding: 3px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--accent, #2dd4bf);
+  background: #0b1414;
+  color: inherit;
+  font:
+    600 13px system-ui,
+    sans-serif;
+}
+.chart-area.view-quantum .draw-fly,
+.chart-area.view-erp .draw-fly {
+  display: none;
+}
+
+/* 🪣 Rope and bucket */
+.pulley-box {
+  position: absolute;
+  z-index: 5;
+  width: 170px;
+  height: 120px;
+  border-radius: 10px;
+  background: #0b1414cc;
+  border: 1px solid var(--line);
+}
+.pulley-box[hidden] {
+  display: none;
+}
+.pulley-box canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.pulley-x {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  background: none;
+  border: 0;
+  color: var(--muted);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+/* 🧭 Strategy picker next to the timeframes */
+.strat-float {
+  position: absolute;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border-radius: 8px;
+  background: #0b1414e0;
+  border: 1px solid #60a5fa66;
+  font-size: 13px;
+}
+.strat-float[hidden],
+.chart-area.view-quantum .strat-float,
+.chart-area.view-erp .strat-float {
+  display: none;
+}
+.strat-float select {
+  max-width: 200px;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font-size: 12px;
+}
+.strat-float select option {
+  background: #0b1414;
+}
+.live-price.rides {
+  z-index: 7;
+}

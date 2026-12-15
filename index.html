@@ -457,6 +457,10 @@
                   max="100"
                   step="5"
               /></label>
+              <label class="check wide"
+                ><input id="pulley-on" type="checkbox" /> 🪣 Rope and bucket
+                (pulls up when buyers push, lets go when price falls)</label
+              >
               <label
                 class="check wide"
                 title="Up candles go from white to deep green and down candles from white to deep red, in 7 shades, by how strong the move is: pale at the start and end of a trend, deep in the middle."
@@ -536,6 +540,7 @@
             role="toolbar"
             aria-label="Drawing tools"
           ></div>
+          <div id="draw-fly" class="draw-fly" role="menu" hidden></div>
           <div
             id="chart-badge"
             class="chart-badge"
@@ -569,6 +574,27 @@
             title="Drag to resize · double-click to reset"
             tabindex="0"
           ></div>
+          <div id="pulley-box" class="pulley-box" hidden>
+            <canvas
+              id="pulley"
+              aria-label="Rope and bucket: pulling up when buyers push the price, letting go when it falls"
+            ></canvas>
+            <button
+              id="pulley-x"
+              type="button"
+              class="pulley-x"
+              title="Hide (turn it back on in Settings)"
+              aria-label="Hide rope and bucket"
+            >
+              ×
+            </button>
+          </div>
+          <label
+            id="strat-float"
+            class="strat-float"
+            title="Strategy used by Auto and the plan lines"
+            >🧭<select id="strat-float-pick" aria-label="Strategy"></select
+          ></label>
           <canvas
             id="quantum"
             class="quantum"
