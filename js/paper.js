@@ -111,6 +111,7 @@ export function positions(list = closed()) {
       preset: null,
       presetLabel: null,
       riskPct: null,
+      pattern: null,
       priced: true,
     };
     if (!Number.isFinite(t.pnlUsd)) g.priced = false;
@@ -121,6 +122,7 @@ export function positions(list = closed()) {
     g.preset = g.preset || t.preset || null;
     g.presetLabel = g.presetLabel || t.presetLabel || null;
     g.riskPct = g.riskPct ?? (t.riskPct > 0 ? t.riskPct : null);
+    g.pattern = g.pattern || t.pattern || null;
     byKey.set(key, g);
   });
   // The newest row of a position says whether it is still partly open.
@@ -267,6 +269,7 @@ export function applyTrade({
       preset: h.tag?.preset || null,
       presetLabel: h.tag?.label || null,
       riskPct: h.tag?.riskPct ?? null,
+      pattern: h.tag?.pattern || null,
     });
     b.closed = b.closed.slice(0, 300);
     if (BigInt(h.amount) === 0n) {
