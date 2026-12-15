@@ -44,6 +44,7 @@ import "./tradecard.js";
 import * as agents from "./agents.js";
 import * as rug from "./rugguard.js";
 import * as erp from "./erp.js";
+import { Chart3D } from "./chart3d.js";
 import * as mood from "./mood.js";
 import * as research from "./research.js";
 import * as strategies from "./strategies.js";
@@ -787,12 +788,15 @@ function bindTfFloat() {
             `<button type="button" data-tf="${esc(b.dataset.tf)}"${b.classList.contains("active") ? ' class="active"' : ""}>${esc(b.dataset.tf)}</button>`,
         )
         .join("") +
-      `<button type="button" data-mc class="mc-toggle${state.axisMc ? " active" : ""}" aria-pressed="${state.axisMc}" title="Price scale in market cap (MC) instead of price">MC</button>`;
+      `<button type="button" data-mc class="mc-toggle${state.axisMc ? " active" : ""}" aria-pressed="${state.axisMc}" title="Price scale in market cap (MC) instead of price">MC</button>` +
+      `<button type="button" data-to3d title="3D chart with the strategy plan">🧊 3D</button>`;
   };
   build();
   // The main timeframe bar stays the one source of truth.
   box.addEventListener("click", (e) => {
     if (e.target.closest("[data-mc]")) return setAxisMc(!state.axisMc);
+    if (e.target.closest("[data-to3d]"))
+      return $("view").querySelector('[data-view="3d"]')?.click();
     const b = e.target.closest("[data-tf]");
     if (b) src.querySelector(`[data-tf="${b.dataset.tf}"]`)?.click();
   });
@@ -4007,11 +4011,51 @@ function bindShorts() {
   renderShorts();
 }
 
+// ---------- 🧊 3D chart ----------
+let chart3d = null;
+function render3d() {
+  if (!chart3d || !$("chart-area").classList.contains("view-3d")) return;
+  const p = state.selected;
+  const rows = lastRows.length ? lastRows : [];
+  let plan = p && lastPlan?.pool === p.pool ? lastPlan.plan : null;
+  let planFrom = plan ? "strategy" : "";
+  if (!plan) {
+    // No strategy setup yet: show the open practice trade's levels instead.
+    const d = planData();
+    const g = (re) => d?.rows.find((r) => re.test(r.k))?.v;
+    if (g(/^Entry/)) {
+      plan = {
+        entry: g(/^Entry/),
+        stop: g(/Stop/),
+        tp1: g(/^TP1/),
+        tp2: g(/^TP2/),
+        tp3: g(/^TP3/),
+      };
+      planFrom = d.guideR ? "trade (guide 1R/2R/3R)" : "trade";
+    }
+  }
+  chart3d.update({
+    rows,
+    colors: state.candleShades ? shadeColors(rows) : [],
+    plan,
+    planFrom,
+    markers: baseMarkers,
+    symbol: p?.token?.symbol || "",
+    tf: state.tf,
+    price: rows.at(-1)?.close,
+    strategy:
+      $("strategy")?.selectedOptions?.[0]?.textContent?.trim() ||
+      state.strategy,
+  });
+}
+
 // ---------- 📈 ERP · Entry Response Profile ----------
 let lastErp = null;
 function renderErp() {
   const on = state.erp.on;
-  const inView = $("chart-area").classList.contains("view-erp");
+  const inView =
+    $("chart-area").classList.contains("view-erp") &&
+    !$("chart-area").classList.contains("view-3d");
   $("erp").hidden = !on;
   $("erp-toggle").setAttribute("aria-pressed", String(on));
   $("erp-toggle").classList.toggle("off", !on);
@@ -7131,10 +7175,33 @@ async function start() {
     setTimeout(renderChartStatus, 50),
   );
   initSplits();
+  chart3d = new Chart3D($("chart3d"));
+  $("chart3d")
+    .querySelector("[data-c3='spin']")
+    .addEventListener("click", () => chart3d.setAuto(!chart3d.auto));
+  $("chart3d")
+    .querySelector("[data-c3='back']")
+    .addEventListener("click", () => {
+      const back = store.get("pwe.view2d", "split");
+      $("view").querySelector(`[data-view="${back}"]`)?.click();
+    });
+  every(2000, render3d);
+  window.addEventListener("pwe:select", () => setTimeout(render3d, 300));
   quantum = new QuantumView($("quantum"));
   quantum.start();
   const setView = (v) => {
-    $("chart-area").className = `chart-area view-${v}`;
+    const keep = [...$("chart-area").classList].filter((c) =>
+      ["fullpage", "short", "has-draw"].includes(c),
+    );
+    $("chart-area").className = [
+      "chart-area",
+      `view-${v}`,
+      ...(v === "3d" ? ["view-erp", "view-3d"] : []),
+      ...keep,
+    ].join(" ");
+    chart3d?.show(v === "3d");
+    if (v !== "3d") store.set("pwe.view2d", v);
+    if (v === "3d") render3d();
     $("view")
       .querySelectorAll("button")
       .forEach((b) => b.classList.toggle("active", b.dataset.view === v));
