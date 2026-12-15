@@ -35,7 +35,7 @@ import {
 import * as upnext from "./upnext.js";
 import * as draw from "./draw.js";
 import * as pat from "./patterns.js";
-import { Pulley } from "./pulley.js";
+import { QuantumGauge, progress as qProgress } from "./qgauge.js";
 import * as hotkeys from "./hotkeys.js";
 import { initSplits } from "./splits.js";
 import { SCAN_SOURCES, registerScanSource } from "./scansources.js";
@@ -173,7 +173,7 @@ const state = {
   candleShades: store.get("pwe.candleShades", true), // 7-shade momentum candles
   axisMc: store.get("pwe.axisMc", false), // price scale in market cap
   patterns: store.get("pwe.patterns", true), // 🐦 pattern lens on the chart
-  pulley: store.get("pwe.pulley", true), // 🪣 rope and bucket
+  pulley: store.get("pwe.pulley", true), // ⚛ quantum position gauge
   // 🎯 PWE AI Agents snipe (practice only): exits, guard limits, watch lists.
   agents: {
     ...agents.AGENT_DEFAULTS,
@@ -4536,7 +4536,8 @@ function bindPatterns() {
     drawWatermark();
   });
 }
-// 🪣 Rope and bucket: on the Quantum pane when it shows, else on the chart.
+// ⚛ Quantum position gauge: on the Quantum pane when it shows, else on the
+// chart. (Replaced the rope-and-bucket figure on 2026-12-15.)
 let pulley = null;
 function placePulley() {
   const box = $("pulley-box");
@@ -4557,8 +4558,57 @@ function placePulley() {
   }
   pulley?.start();
 }
+function gaugeData(rows) {
+  const d = planData();
+  if (!d || !(d.px > 0)) return null;
+  const recent = rows.slice(-60);
+  const mom = birdMomentum(recent)?.m ?? 0;
+  const r14 = recent.slice(-14);
+  const spread = r14.length
+    ? r14.reduce((a, r) => a + (r.high - r.low) / (r.close || 1), 0) /
+      r14.length
+    : 0.02;
+  let levels = d.rows.map((r) => ({ k: r.k, v: r.v, hit: !!r.hit }));
+  if (!levels.length && recent.length)
+    levels = [
+      { k: "High", v: Math.max(...recent.map((r) => r.high)) },
+      { k: "Low", v: Math.min(...recent.map((r) => r.low)) },
+    ];
+  const get = (k) => d.rows.find((r) => r.k === k)?.v;
+  const stop = d.rows.find((r) => /Stop/.test(r.k))?.v;
+  const pr = qProgress({
+    px: d.px,
+    entry: get("Entry"),
+    stop,
+    targets: [get("TP1"), get("TP2"), get("TP3")].filter(Boolean),
+  });
+  const pct = d.pos?.pct ?? null;
+  return {
+    px: d.px,
+    levels,
+    pct,
+    mom,
+    spread,
+    title: d.pos
+      ? `⚛ IN TRADE · ${pct == null ? "" : `${pct >= 0 ? "+" : ""}${pct.toFixed(1)}%`}`
+      : d.rows.length
+        ? "⚛ Plan · no position"
+        : "⚛ Range · no plan",
+    foot: pr
+      ? pr.to === "stop"
+        ? `${Math.round(-pr.f * 100)}% of the way to the stop`
+        : pr.to === "beyond targets"
+          ? "Above all targets"
+          : `${Math.round(pr.f * 100)}% of the way to ${pr.to}`
+      : mom >= 0.2
+        ? "Momentum ▲"
+        : mom <= -0.2
+          ? "Momentum ▼"
+          : "〰 Consolidating",
+  };
+}
 function bindPulley() {
-  pulley = new Pulley($("pulley"));
+  pulley = new QuantumGauge($("pulley"));
   const on = $("pulley-on");
   const set = (v) => {
     state.pulley = v;
@@ -4570,11 +4620,11 @@ function bindPulley() {
   on.addEventListener("change", () => set(on.checked));
   $("pulley-x").addEventListener("click", () => {
     set(false);
-    toast("🪣 Rope and bucket hidden: turn it back on in Settings", "soft");
+    toast("⚛ Quantum position hidden: turn it back on in Settings", "soft");
   });
   every(1000, () => {
     const rows = (candles?.data?.() || []).filter((r) => r.close != null);
-    pulley.setMomentum(birdMomentum(rows.slice(-60))?.m ?? 0);
+    pulley.set(gaugeData(rows));
     placePulley();
   });
   placePulley();
