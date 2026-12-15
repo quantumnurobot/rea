@@ -161,6 +161,7 @@ export class Chart3D {
     this.scene.add(rim);
     this.root = new T.Group();
     this.scene.add(this.root);
+    this.makeBird();
     this.bindOrbit();
     new ResizeObserver(() => this.resize()).observe(this.el);
     this.resize();
@@ -263,12 +264,141 @@ export class Chart3D {
       t.z + r * Math.sin(phi) * Math.cos(theta),
     );
     this.camera.lookAt(t.x, t.y, t.z);
+    this.flyBird();
     const pulse = 0.55 + 0.35 * Math.sin(performance.now() / 380);
     if (this.glow) this.glow.material.opacity = pulse;
     this.renderer.render(this.scene, this.camera);
   }
 
-  // data: { rows, colors, plan, markers, symbol, strategy, price, tf }
+  // 🐦 The hummingbird: hovers by the latest candle with fast wingbeats and
+  // now and then flies a lap over the recent highs. Green when momentum is
+  // up, red when it's down (same reading as the 2D bird).
+  makeBird() {
+    const T = this.T;
+    const g = new T.Group();
+    const std = (color, e = 0.25) =>
+      new T.MeshStandardMaterial({
+        color,
+        emissive: color,
+        emissiveIntensity: e,
+        roughness: 0.35,
+        metalness: 0.3,
+      });
+    this.birdMat = std("#22e39a");
+    const body = new T.Mesh(new T.SphereGeometry(0.28, 16, 12), this.birdMat);
+    body.scale.set(1.5, 0.85, 0.85);
+    g.add(body);
+    const head = new T.Mesh(new T.SphereGeometry(0.2, 14, 10), this.birdMat);
+    head.position.set(0.42, 0.16, 0);
+    g.add(head);
+    const throat = new T.Mesh(
+      new T.SphereGeometry(0.12, 10, 8),
+      std("#f2545b", 0.4),
+    );
+    throat.position.set(0.48, 0.04, 0);
+    g.add(throat);
+    const beak = new T.Mesh(
+      new T.ConeGeometry(0.035, 0.55, 8),
+      std("#1f2937", 0),
+    );
+    beak.rotation.z = -Math.PI / 2 - 0.12;
+    beak.position.set(0.85, 0.12, 0);
+    g.add(beak);
+    const eye = new T.Mesh(new T.SphereGeometry(0.035, 8, 6), std("#000", 0));
+    eye.position.set(0.52, 0.24, 0.15);
+    g.add(eye);
+    const eye2 = eye.clone();
+    eye2.position.z = -0.15;
+    g.add(eye2);
+    const tail = new T.Mesh(new T.ConeGeometry(0.16, 0.5, 4), this.birdMat);
+    tail.rotation.z = Math.PI / 2;
+    tail.scale.set(1, 1, 0.35);
+    tail.position.set(-0.6, -0.05, 0);
+    g.add(tail);
+    const wingGeo = new T.PlaneGeometry(0.42, 0.9);
+    wingGeo.translate(0, 0.45, 0); // hinge at the body
+    const wingMat = new T.MeshStandardMaterial({
+      color: "#a7f3d0",
+      emissive: "#22e39a",
+      emissiveIntensity: 0.35,
+      transparent: true,
+      opacity: 0.75,
+      side: T.DoubleSide,
+    });
+    this.wingMat = wingMat;
+    this.wings = [1, -1].map((side) => {
+      const w = new T.Mesh(wingGeo, wingMat);
+      w.position.set(0.02, 0.15, 0.12 * side);
+      w.userData.side = side;
+      g.add(w);
+      return w;
+    });
+    g.scale.setScalar(1.1);
+    g.visible = false;
+    this.bird = g;
+    this.birdPos = null;
+    this.tour = [];
+    this.nextTour = performance.now() + 6000;
+    this.scene.add(g);
+  }
+
+  flyBird() {
+    const b = this.bird;
+    const C = this.candles;
+    if (!b || !C?.length) {
+      if (b) b.visible = false;
+      return;
+    }
+    const T = this.T;
+    const now = performance.now();
+    const t = now / 1000;
+    const last = C[C.length - 1];
+    // Goal: hover just right of and above the latest candle, drifting in a
+    // small figure eight; during a lap, the next recent high.
+    if (!this.tour.length && now > this.nextTour) {
+      this.tour = C.slice(-12).map(
+        (c) => new T.Vector3(c.x, c.high + 0.9, 0.6),
+      );
+      this.nextTour = now + 14000;
+    }
+    let goal;
+    if (this.tour.length) {
+      goal = this.tour[0];
+      if (this.birdPos && this.birdPos.distanceTo(goal) < 0.35)
+        this.tour.shift();
+    } else {
+      goal = new T.Vector3(
+        last.x + 1.3 + Math.sin(t * 0.9) * 0.35,
+        Math.max(last.high, last.close) + 1.1 + Math.sin(t * 1.8) * 0.25,
+        0.8 + Math.sin(t * 0.9) * Math.cos(t * 0.9) * 0.6,
+      );
+    }
+    if (!this.birdPos) this.birdPos = goal.clone();
+    const prev = this.birdPos.clone();
+    this.birdPos.lerp(goal, this.tour.length ? 0.12 : 0.06);
+    b.position.copy(this.birdPos);
+    b.position.y += Math.sin(t * 6) * 0.04; // hover bob
+    // Face the way it flies; in a hover, face the chart's right side.
+    const dx = this.birdPos.x - prev.x;
+    const want = Math.abs(dx) > 0.01 ? (dx > 0 ? 0 : Math.PI) : 0;
+    b.rotation.y += (want - b.rotation.y) * 0.15;
+    b.rotation.z = Math.max(-0.5, Math.min(0.5, (this.birdPos.y - prev.y) * 3));
+    const flap = Math.sin(t * 55) * 1.1; // hummingbird-fast wingbeats
+    for (const w of this.wings) w.rotation.x = w.userData.side * (0.9 + flap);
+    const m = Number(this.data?.momentum) || 0;
+    const down = m < -0.05;
+    if (down !== this.birdDown) {
+      this.birdDown = down;
+      const col = down ? "#f2545b" : "#22e39a";
+      this.birdMat.color.set(col);
+      this.birdMat.emissive.set(col);
+      this.wingMat.emissive.set(col);
+      this.wingMat.color.set(down ? "#fecaca" : "#a7f3d0");
+    }
+    b.visible = true;
+  }
+
+  // data: { rows, colors, plan, markers, symbol, strategy, price, tf, momentum }
   update(data) {
     const rows = (data.rows || []).slice(-MAX_CANDLES);
     const colors = (data.colors || []).slice(-MAX_CANDLES);
@@ -288,13 +418,33 @@ export class Chart3D {
     this.renderHud();
     if (sig === this.sig) return;
     this.sig = sig;
-    if (fresh) this.view.r = 0;
+    if (fresh) {
+      this.view.r = 0;
+      this.birdPos = null;
+      this.tour = [];
+    }
     if (this.on && this.renderer) this.build();
   }
 
   renderHud() {
     if (!this.hud) return;
     const d = this.data;
+    const ol = this.hud.querySelector(".c3-steps");
+    if (ol) {
+      const si = d.stratInfo;
+      const icon = { done: "✅", wait: "⏳", fail: "❌", todo: "○" };
+      const html = si
+        ? `<li class="c3-phase">${esc(si.title)}</li>` +
+          si.steps
+            .map(
+              (st) =>
+                `<li class="${esc(st.state)}">${icon[st.state] || "○"} ${esc(st.label)}</li>`,
+            )
+            .join("")
+        : "";
+      if (ol.innerHTML !== html) ol.innerHTML = html;
+      ol.hidden = !si;
+    }
     const n = d.rows.length;
     this.hud.querySelector(".c3-title").textContent = n
       ? `🧊 ${d.symbol || ""} · ${d.tf || ""} · ${n} candles`
@@ -318,6 +468,7 @@ export class Chart3D {
     };
     this.root.traverse(kill);
     this.root.clear();
+    this.candles = [];
     this.glow = null;
   }
 
@@ -333,6 +484,7 @@ export class Chart3D {
       price,
     ]);
     const C = layoutCandles(rows, scale, colors);
+    this.candles = C;
     const n = C.length;
     const W = n * STEP;
     const x0 = C[0].x - STEP;
@@ -437,6 +589,38 @@ export class Chart3D {
         0.5,
       );
     }
+    // No plan yet: show the range the strategy is watching (last 20 candles'
+    // high, low and middle) as dashed lines, so you see where it's looking.
+    if (!levels.length && n >= 5) {
+      const R20 = rows.slice(-20);
+      const hi = Math.max(...R20.map((r) => r.high));
+      const lo = Math.min(...R20.map((r) => r.low));
+      const xs = C[Math.max(0, n - 20)].x - STEP / 2;
+      for (const [v, label, color] of [
+        [hi, "Watching · range high", "#f5c04a"],
+        [(hi + lo) / 2, "Watching · 50%", "#94a3b8"],
+        [lo, "Watching · range low", "#22e39a"],
+      ]) {
+        const y = scale.y(v);
+        const ln = new T.Line(
+          new T.BufferGeometry().setFromPoints([
+            new T.Vector3(xs, y, 0),
+            new T.Vector3(x1, y, 0),
+          ]),
+          new T.LineDashedMaterial({ color, dashSize: 0.3, gapSize: 0.2 }),
+        );
+        ln.computeLineDistances();
+        root.add(ln);
+        this.label(
+          `${label} ${fmt(v)}`,
+          color,
+          x1 + 0.4 + this.slot(y),
+          y,
+          0,
+          0.45,
+        );
+      }
+    }
     // Risk (entry → stop) and reward (entry → TP1) boxes, like a position tool.
     if (plan && plan.entry > 0 && plan.stop > 0 && plan.tp1 > 0) {
       const ye = scale.y(plan.entry);
@@ -540,6 +724,15 @@ export class Chart3D {
     this.root.add(s);
   }
 }
+
+const esc = (v) =>
+  String(v).replace(
+    /[&<>"']/g,
+    (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
+        c
+      ],
+  );
 
 function fmt(p) {
   if (!Number.isFinite(p)) return "–";

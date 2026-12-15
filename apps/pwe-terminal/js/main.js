@@ -4051,6 +4051,7 @@ function bindShorts() {
 
 // ---------- 🧊 3D chart ----------
 let chart3d = null;
+let lastStrat = null; // { pool, title, steps, phase } of the active strategy
 function render3d() {
   if (!chart3d || !$("chart-area").classList.contains("view-3d")) return;
   const p = state.selected;
@@ -4081,6 +4082,8 @@ function render3d() {
     symbol: p?.token?.symbol || "",
     tf: state.tf,
     price: rows.at(-1)?.close,
+    momentum: birdMomentum(rows)?.m ?? 0,
+    stratInfo: p && lastStrat?.pool === p.pool ? lastStrat : null,
     strategy:
       $("strategy")?.selectedOptions?.[0]?.textContent?.trim() ||
       state.strategy,
@@ -4344,6 +4347,7 @@ function runStrategy() {
             mtf: mtfArg,
           });
   emit("strategy", { pool: p, result: r, fixed: !!eng.fixed });
+  lastStrat = { pool: p.pool, title: r.title, steps: r.steps, phase: r.phase };
   showCall(r.phase, sopho, eng);
   $("strat-phase").textContent = eng.fixed ? `${r.title} · 5m` : r.title;
   $("strat-phase").className = `strat-phase ${r.phase}`;
@@ -4725,6 +4729,20 @@ function bindStratFloat() {
     src.dispatchEvent(new Event("change"));
   });
   src.addEventListener("change", () => (pick.value = src.value));
+  // The same picker inside the 🧊 3D view.
+  const pick3 = document.querySelector("#chart3d [data-c3='strategy']");
+  if (pick3) {
+    pick3.innerHTML = src.innerHTML;
+    pick3.value = src.value;
+    pick3.addEventListener("change", () => {
+      src.value = pick3.value;
+      src.dispatchEvent(new Event("change"));
+    });
+    src.addEventListener("change", () => {
+      pick3.value = src.value;
+      setTimeout(render3d, 400);
+    });
+  }
   const place = () => {
     const a = $("chart-area").getBoundingClientRect();
     const tf = $("tf-float").getBoundingClientRect();
