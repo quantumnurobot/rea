@@ -25,9 +25,16 @@ import * as strategy from "./strategy.js";
 import * as sophonics from "./sophonics.js";
 import { flipTest } from "./sophoflip.js";
 import { Bird, birdMomentum } from "./bird.js";
-import { shadeColors } from "./shades.js";
+import {
+  shadeColors,
+  momentumSeries,
+  shadeLevel,
+  GREEN,
+  RED,
+} from "./shades.js";
 import * as upnext from "./upnext.js";
 import * as draw from "./draw.js";
+import * as pat from "./patterns.js";
 import * as hotkeys from "./hotkeys.js";
 import { initSplits } from "./splits.js";
 import { SCAN_SOURCES, registerScanSource } from "./scansources.js";
@@ -164,6 +171,7 @@ const state = {
     : (store.set("pwe.wm80", true), store.set("pwe.wmOpacity", 80), 80),
   candleShades: store.get("pwe.candleShades", true), // 7-shade momentum candles
   axisMc: store.get("pwe.axisMc", false), // price scale in market cap
+  patterns: store.get("pwe.patterns", true), // 🐦 pattern lens on the chart
   // 🎯 PWE AI Agents snipe (practice only): exits, guard limits, watch lists.
   agents: {
     ...agents.AGENT_DEFAULTS,
@@ -318,6 +326,67 @@ function notify(message, sound, link) {
     winBurst();
   } else sounds[sound]?.();
   say(message);
+}
+
+// 🔵 Big "Auto closed" pop-up in the Quantum node style: the result in the
+// middle, nodes and links around it. Practice positions only.
+function quantumPop(symbol, token, reason) {
+  const g = paper.positions(paper.closed()).find((x) => x.token === token);
+  const pnl = g?.pnlUsd;
+  const pct = g?.costUsd > 0 ? (g.pnlUsd / g.costUsd) * 100 : null;
+  const rug = /rug/i.test(reason || "");
+  const win = pnl > 0;
+  const emoji = rug ? "🚨" : win ? "💰" : pnl < 0 ? "🛑" : "⚪";
+  const kind = rug ? "rug" : win ? "win" : "loss";
+  const host = $("chart-area");
+  const box = document.createElement("div");
+  box.className = `qpop ${kind}`;
+  box.setAttribute("role", "status");
+  const nodes = ["🐦", "📈", "🛡", "⚡", "🎯", "💎", "🔍", "⏱"];
+  box.innerHTML =
+    `<div class="qpop-field">` +
+    nodes
+      .map((e, i) => {
+        const ang = (i / nodes.length) * 360;
+        return `<i class="qpop-link" style="transform:rotate(${ang}deg)"></i><b class="qpop-node" style="transform:rotate(${ang}deg) translate(130px) rotate(${-ang}deg);animation-delay:${i * 0.06}s">${e}</b>`;
+      })
+      .join("") +
+    `<div class="qpop-core"><span class="qpop-emoji">${emoji}</span></div></div>` +
+    `<div class="qpop-text"><small>🤖 AUTO CLOSED · practice</small><b>${esc(symbol)}</b>` +
+    `<span class="qpop-pnl">${Number.isFinite(pnl) ? `${pnl >= 0 ? "+" : "−"}${fmtUsd(Math.abs(pnl))}${pct != null ? ` (${pct >= 0 ? "+" : ""}${pct.toFixed(1)}%)` : ""}` : ""}</span>` +
+    `<small>${esc(reason || "")}</small></div>`;
+  (host || document.body).append(box);
+  box.addEventListener("click", () => box.remove());
+  setTimeout(() => box.classList.add("out"), 3800);
+  setTimeout(() => box.remove(), 4500);
+}
+
+// ⚠️ Heads-up: when a coin turns "ready" in Auto's queue, warn before Auto
+// may trade it (each coin at most once every 5 minutes).
+const headsUp = new Map();
+function headsUpTick() {
+  if (!state.sig.auto) return;
+  const now = Date.now();
+  const ready = [];
+  for (const p of upnextList()) {
+    const r = upnext.readiness(
+      p,
+      researchVerdict(p.token.address)?.verdict || null,
+      SCAN_MIN_LIQ,
+    );
+    if (r.level !== "ready") continue;
+    if (now - (headsUp.get(p.pool) || 0) < 300_000) continue;
+    headsUp.set(p.pool, now);
+    ready.push(p);
+  }
+  if (!ready.length) return;
+  const names = ready.map((p) => p.token.symbol).join(", ");
+  toast(
+    `⚠️ Heads-up: Auto may trade ${names} next (ready in the queue; it still needs a strategy signal and the rug gate). Practice only.`,
+    "warn",
+  );
+  sounds.review?.();
+  say(`Heads up. Auto may trade ${names} next.`);
 }
 
 // Emoji rising up the screen for a winning trade.
@@ -964,7 +1033,100 @@ function drawRender() {
     }
   }
   ctx.setLineDash([]);
+  drawPatterns(ctx, pane);
 }
+
+// ---------- 🐦 pattern lens: classic patterns drawn on the chart ----------
+const patLens = { list: [], hist: {}, histKey: "", histAt: 0, rows: [] };
+const PAT_COL = { bull: "#4ade80", bear: "#f87171", neutral: "#facc15" };
+function patternRows() {
+  // The candles on screen (Heikin Ashi too); Renko bricks have no fixed
+  // times, so patterns are read only on candles.
+  if (!candles || state.ctype === "renko") return [];
+  return (candles.data?.() || []).filter((r) => r.close != null);
+}
+function updatePatterns() {
+  if (!state.patterns || !state.selected) {
+    patLens.list = [];
+    return;
+  }
+  const rows = patternRows();
+  patLens.rows = rows;
+  patLens.list = pat.detect(rows);
+  // Past hit rates: replayed at most every 30 s per coin and timeframe.
+  const key = `${state.selected.pool}|${state.tf}|${state.ctype}`;
+  if (key !== patLens.histKey || Date.now() - patLens.histAt > 30_000) {
+    patLens.hist = pat.replay(rows.slice(-400));
+    patLens.histKey = key;
+    patLens.histAt = Date.now();
+  }
+}
+function drawPatterns(ctx, pane) {
+  if (!state.patterns || !patLens.list.length) return;
+  const rows = patLens.rows;
+  const at = (pt) =>
+    rows[pt.i] ? toXY({ t: rows[pt.i].time, p: pt.price }) : null;
+  ctx.font = "bold 11px system-ui, sans-serif";
+  patLens.list.slice(0, 2).forEach((p, n) => {
+    const col = PAT_COL[p.bias];
+    ctx.strokeStyle = col;
+    ctx.fillStyle = col;
+    ctx.lineWidth = 2;
+    ctx.setLineDash([]);
+    ctx.globalAlpha = n ? 0.55 : 0.95;
+    for (const [u, v] of p.lines) {
+      const a = at(u);
+      const b = at(v);
+      if (!a || !b) continue;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+    }
+    for (const q of p.points || []) {
+      const a = at(q);
+      if (!a) continue;
+      ctx.beginPath();
+      ctx.arc(a.x, a.y, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillText(q.label, a.x + 5, q.type === "H" ? a.y - 6 : a.y + 14);
+    }
+    // Target: a short dashed line ahead of the last candle.
+    const end = at({ i: p.end, price: p.target });
+    if (end) {
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(end.x, end.y);
+      ctx.lineTo(Math.min(pane.w, end.x + 70), end.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillText("target", Math.min(pane.w - 40, end.x + 30), end.y - 4);
+    }
+    const s0 = at({ i: p.start, price: rows[p.start]?.high ?? p.breakout });
+    if (s0) {
+      const label = `🐦 ${p.name} · ${p.state}`;
+      const w = ctx.measureText(label).width + 10;
+      const y = Math.max(14, s0.y - 12 - n * 18);
+      ctx.globalAlpha = 0.85;
+      ctx.fillStyle = "#0b1414";
+      ctx.fillRect(s0.x - 2, y - 12, w, 16);
+      ctx.fillStyle = col;
+      ctx.globalAlpha = 1;
+      ctx.fillText(label, s0.x + 3, y);
+    }
+  });
+  ctx.globalAlpha = 1;
+}
+function patternSummary() {
+  const p = patLens.list[0];
+  if (!state.patterns || !p) return null;
+  const learnt = pat.learned(paper.positions(paper.closedFrom(journalBooks())));
+  const d = pat.describe(p, patLens.hist, learnt);
+  const opt =
+    d.fit && $("strategy")?.querySelector(`option[value="${d.fit.strategy}"]`);
+  return { p, d, opt };
+}
+
 function drawPick(x, y) {
   // The drawing nearest the click (within 8 px), for the eraser.
   let best = -1;
@@ -2240,6 +2402,20 @@ function chartStatusInfo() {
           : { k: "down", t: "▼ Trending down" };
   return out;
 }
+function patternBadge() {
+  const s = patternSummary();
+  if (!s) return "";
+  const { p, d, opt } = s;
+  const fit = opt
+    ? `fits ${esc(opt.textContent.trim())}${state.strategy === opt.value ? " ✓" : ` <button type="button" class="cs-use" data-use-strategy="${esc(opt.value)}" title="Switch the strategy dropdown to this one">Use</button>`}`
+    : d.fit?.strategy === "wait"
+      ? "wait for the break"
+      : "no long setup";
+  return (
+    `<span class="cs-pat pat-${p.bias}" title="${esc(`${d.fit?.why || ""}. ${d.history}${d.practice ? `. ${d.practice}` : ""}. Past results don't predict future ones; fees and slippage aren't in the replay. Not advice.`)}">🐦 ${esc(p.name)} (${esc(p.state)}) · ${fit}</span>` +
+    `<small class="cs-pat-ev">${esc(d.history)}${d.practice ? ` · ${esc(d.practice)}` : ""}</small>`
+  );
+}
 function renderChartStatus() {
   const el = $("chart-badge");
   if (!el) return;
@@ -2268,6 +2444,7 @@ function renderChartStatus() {
   el.innerHTML =
     `<b class="cs-auto">🤖 AUTO ${i.auto ? "ON" : "OFF"}</b>` +
     `<small class="cs-strat">Strategy: ${esc(strat)}${mode && state.scanMode !== "strategy" ? ` · Auto mode: ${esc(mode)}` : ""}</small>` +
+    patternBadge() +
     (t
       ? `<span class="cs-trade ${t.pct != null && t.pct < 0 ? "neg" : "pos"}">● IN TRADE · ${t.side} (practice)${pct}</span>` +
         `<small>entry ${t.entry ? fmtPrice(t.entry) : "?"}${t.since ? ` · since ${hhmm(t.since)}` : ""}${t.by ? ` · ${esc(t.by)}` : ""}</small>`
@@ -3966,6 +4143,19 @@ const WM_RGB = {
   short: "190, 40, 48",
   neutral: "120, 140, 140",
 };
+// 7 shades like the candles: white → green going long, white → red going
+// short, by the momentum of the candles on screen. The call (▲/▼) picks the
+// colour family when there is one; otherwise momentum does.
+function wmColor(side, a) {
+  const rows = (candles?.data?.() || []).filter((r) => r.close != null);
+  if (!state.candleShades || rows.length < 6)
+    return `rgba(${WM_RGB[side]}, ${side === "neutral" ? a * 0.6 : a})`;
+  const m = momentumSeries(rows.slice(-40)).at(-1) || 0;
+  const long = side === "long" || (side === "neutral" && m >= 0);
+  const hex = (long ? GREEN : RED)[shadeLevel(long, m)];
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  return `rgba(${r}, ${g}, ${b}, ${a})`;
+}
 function drawWatermark(side = wmSide) {
   wmSide = side;
   if (!chart) return;
@@ -3977,7 +4167,7 @@ function drawWatermark(side = wmSide) {
       text: p
         ? `${p.token.symbol}${side === "long" ? " ▲" : side === "short" ? " ▼" : ""}`
         : "",
-      color: `rgba(${WM_RGB[side]}, ${side === "neutral" ? a * 0.6 : a})`,
+      color: wmColor(side, a),
       fontSize: Math.round(
         Math.min(160, Math.max(48, $("chart").clientWidth / 7)),
       ),
@@ -3987,6 +4177,32 @@ function drawWatermark(side = wmSide) {
     },
   });
   $("chart").dataset.watermark = side;
+}
+function bindPatterns() {
+  const el = $("pat-on");
+  if (el) {
+    el.checked = !!state.patterns;
+    el.addEventListener("change", () => {
+      state.patterns = el.checked;
+      store.set("pwe.patterns", el.checked);
+      updatePatterns();
+      drawRender();
+      renderChartStatus();
+    });
+  }
+  // "Use" on the badge switches the strategy dropdown (nothing is bought).
+  $("chart-badge").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-use-strategy]");
+    if (!b) return;
+    $("strategy").value = b.dataset.useStrategy;
+    $("strategy").dispatchEvent(new Event("change"));
+    renderChartStatus();
+  });
+  every(2000, () => {
+    updatePatterns();
+    drawRender();
+    drawWatermark();
+  });
 }
 function bindShades() {
   const el = $("candle-shades");
@@ -4409,7 +4625,12 @@ function tagBuy(p, extra) {
   )
     riskPct = ((entry - lastPlan.plan.stop) / entry) * 100;
   else if (state.stopCfg.on) riskPct = state.stopCfg.stopPct;
-  paper.tagPosition(p.token.address, { preset, label, riskPct });
+  paper.tagPosition(p.token.address, {
+    preset,
+    label,
+    riskPct,
+    pattern: patLens.list[0]?.key || null,
+  });
 }
 
 function addStop(p, extra = null) {
@@ -4596,6 +4817,12 @@ async function fireStop(s, trailing, px, take = null) {
         }`,
         pnl > 0 ? "profit" : "loss",
       );
+      if (paper.tokenBalance(s.token) === 0n)
+        quantumPop(
+          s.symbol,
+          s.token,
+          take?.label || (trailing ? "🎯 Trailing stop" : "🛑 Stop-loss"),
+        );
     }
     if (!take || paper.tokenBalance(s.token) === 0n)
       delete state.stops[stopId(s.book, s.token)];
@@ -6414,6 +6641,8 @@ async function start() {
   bindTfFloat();
   bindShades();
   bindPlanPanel();
+  bindPatterns();
+  every(5000, headsUpTick);
   every(1000, renderPlanPanel);
   renderChartStatus();
   every(2000, renderChartStatus);
