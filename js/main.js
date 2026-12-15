@@ -163,6 +163,7 @@ const state = {
     ? store.get("pwe.wmOpacity", 80)
     : (store.set("pwe.wm80", true), store.set("pwe.wmOpacity", 80), 80),
   candleShades: store.get("pwe.candleShades", true), // 7-shade momentum candles
+  axisMc: store.get("pwe.axisMc", false), // price scale in market cap
   // 🎯 PWE AI Agents snipe (practice only): exits, guard limits, watch lists.
   agents: {
     ...agents.AGENT_DEFAULTS,
@@ -708,16 +709,19 @@ function bindTfFloat() {
   const src = $("tf");
   const box = $("tf-float");
   const build = () => {
-    box.innerHTML = [...src.querySelectorAll("[data-tf]")]
-      .map(
-        (b) =>
-          `<button type="button" data-tf="${esc(b.dataset.tf)}"${b.classList.contains("active") ? ' class="active"' : ""}>${esc(b.dataset.tf)}</button>`,
-      )
-      .join("");
+    box.innerHTML =
+      [...src.querySelectorAll("[data-tf]")]
+        .map(
+          (b) =>
+            `<button type="button" data-tf="${esc(b.dataset.tf)}"${b.classList.contains("active") ? ' class="active"' : ""}>${esc(b.dataset.tf)}</button>`,
+        )
+        .join("") +
+      `<button type="button" data-mc class="mc-toggle${state.axisMc ? " active" : ""}" aria-pressed="${state.axisMc}" title="Price scale in market cap (MC) instead of price">MC</button>`;
   };
   build();
   // The main timeframe bar stays the one source of truth.
   box.addEventListener("click", (e) => {
+    if (e.target.closest("[data-mc]")) return setAxisMc(!state.axisMc);
     const b = e.target.closest("[data-tf]");
     if (b) src.querySelector(`[data-tf="${b.dataset.tf}"]`)?.click();
   });
@@ -727,10 +731,18 @@ function bindTfFloat() {
     const c = $("chart").getBoundingClientRect();
     if (!(c.width > 0)) return;
     const scale = chart?.priceScale?.("right")?.width?.() || 64;
-    box.style.left = `${c.left - a.left + (c.width - scale) / 2}px`;
+    // Centered, but never over the big live price at the top left.
+    const lp = $("live-price");
+    const lpRight =
+      lp && !lp.hidden ? lp.getBoundingClientRect().right - a.left + 8 : 0;
+    const half = box.offsetWidth / 2;
+    box.style.left = `${Math.max(c.left - a.left + (c.width - scale) / 2, lpRight + half)}px`;
     box.style.maxWidth = `${Math.max(160, c.width - scale - 260)}px`;
   };
-  if (window.ResizeObserver) new ResizeObserver(place).observe($("chart"));
+  if (window.ResizeObserver) {
+    new ResizeObserver(place).observe($("chart"));
+    new ResizeObserver(place).observe($("live-price"));
+  }
   place();
   new MutationObserver(build).observe(src, {
     subtree: true,
@@ -1981,6 +1993,35 @@ const RIGHT_GAP = 14; // bars of space after the latest candle
 let shownCount = 0; // candles currently on the chart
 let shownTimes = []; // their times, oldest first
 let fullPlan = false; // double-click: show the whole plan, TP3 to stop
+// 💰 Market cap: price × supply. Supply comes from the coin's own market cap
+// and price (DEX Screener / GeckoTerminal), so it is only as good as theirs.
+function mcSupply(p = state.selected) {
+  const mc = Number(p?.marketCap);
+  const px = Number(p?.priceUsd);
+  return mc > 0 && px > 0 ? mc / px : null;
+}
+const mcOf = (price) => {
+  const sup = mcSupply();
+  return sup && price > 0 ? price * sup : null;
+};
+function axisFormat(v) {
+  if (v < 0) return "";
+  const mc = state.axisMc ? mcOf(v) : null;
+  return mc != null
+    ? fmtUsd(mc).replace("$", "")
+    : fmtPrice(v).replace("$", "");
+}
+function setAxisMc(on) {
+  state.axisMc = on;
+  store.set("pwe.axisMc", on);
+  candles?.applyOptions({
+    priceFormat: { type: "custom", minMove: 1e-12, formatter: axisFormat },
+  });
+  for (const b of document.querySelectorAll("[data-mc]")) {
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-pressed", String(on));
+  }
+}
 function ensureChart() {
   if (chart) return;
   const LC = window.LightweightCharts;
@@ -2034,7 +2075,7 @@ function ensureChart() {
     priceFormat: {
       type: "custom",
       minMove: 1e-12,
-      formatter: (v) => (v < 0 ? "" : fmtPrice(v).replace("$", "")),
+      formatter: axisFormat,
     },
   });
   volumes = chart.addHistogramSeries({
@@ -2098,6 +2139,8 @@ function showLivePrice(rows) {
   $("live-px").textContent = fmtPrice(px);
   $("live-chg").textContent =
     `${chg >= 0 ? "+" : ""}${chg.toFixed(1)}% · ${state.tf}`;
+  const mc = mcOf(px);
+  $("live-mc").textContent = mc != null ? `MC ${fmtUsd(mc)}` : "";
   const dir =
     lastLivePx === null || px === lastLivePx
       ? (box.dataset.dir ?? (chg >= 0 ? "up" : "down"))
@@ -2357,7 +2400,10 @@ function renderPlanPanel() {
   const P = d.pos;
   $("plan-body").innerHTML =
     `<div class="plan-now"><small>${esc(d.sym)} now</small><b>${d.px > 0 ? fmtPrice(d.px) : "–"}</b></div>` +
-    `<div class="plan-cur"><small>Cursor</small><span>${cur ? `${fmtPrice(cur.price)}${cur.time ? ` · ${t(cur.time)}` : ""}${d.px > 0 ? ` · <i class="${cls(cur.price - d.px)}">${sign(((cur.price - d.px) / d.px) * 100)}</i>` : ""}` : "move over the chart"}</span></div>` +
+    (mcOf(d.px) != null
+      ? `<div class="plan-cur"><small>Market cap</small><span>${fmtUsd(mcOf(d.px))}</span></div>`
+      : "") +
+    `<div class="plan-cur"><small>Cursor</small><span>${cur ? `${fmtPrice(cur.price)}${mcOf(cur.price) != null ? ` · MC ${fmtUsd(mcOf(cur.price))}` : ""}${cur.time ? ` · ${t(cur.time)}` : ""}${d.px > 0 ? ` · <i class="${cls(cur.price - d.px)}">${sign(((cur.price - d.px) / d.px) * 100)}</i>` : ""}` : "move over the chart"}</span></div>` +
     (P
       ? `<div class="plan-pnl ${cls(P.pct)}"><small>Profit (practice)</small><b>${sign(P.pct)}</b><span>${P.usd == null ? "" : `${P.usd >= 0 ? "+" : "−"}$${Math.abs(P.usd).toFixed(2)}`}</span></div>` +
         `<small class="muted">${P.since ? `since ${new Date(P.since).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : ""}${P.by ? ` · ${esc(P.by)}` : ""}</small>`
@@ -2366,7 +2412,7 @@ function renderPlanPanel() {
       ? `<table class="plan-levels">${d.rows
           .map(
             (r) =>
-              `<tr class="lv-${r.k.split(" ")[0].toLowerCase()}${r.hit ? " hit" : ""}"><th>${r.hit ? "✓ " : ""}${r.k}</th><td>${fmtPrice(r.v)}</td><td class="${cls(r.to)}">${sign(r.to)}</td></tr>`,
+              `<tr class="lv-${r.k.split(" ")[0].toLowerCase()}${r.hit ? " hit" : ""}"><th>${r.hit ? "✓ " : ""}${r.k}</th><td>${fmtPrice(r.v)}${mcOf(r.v) != null ? `<small>MC ${fmtUsd(mcOf(r.v))}</small>` : ""}</td><td class="${cls(r.to)}">${sign(r.to)}</td></tr>`,
           )
           .join("")}</table>` +
         (d.guide

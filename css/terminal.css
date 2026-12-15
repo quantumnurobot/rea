@@ -2788,3 +2788,25 @@ body.rug-alarm::after {
   margin-top: 4px;
   font-size: 10px;
 }
+
+/* 💰 Market cap on the chart */
+.live-price .live-mc {
+  color: #facc15;
+}
+.live-price .live-mc:empty {
+  display: none;
+}
+.tf-float .mc-toggle {
+  margin-left: 6px;
+  color: #facc15;
+  border-color: #facc1555;
+}
+.tf-float .mc-toggle.active {
+  background: #facc15;
+  color: #111;
+}
+.plan-levels td small {
+  display: block;
+  color: #facc15;
+  font-size: 10px;
+}
