@@ -10,6 +10,26 @@
 // look polished, so the scorecard is not a guarantee.
 
 const KEY = "pwe.sim";
+// 🎯 Realistic mode (default on): a launch mix closer to real memecoin
+// launches (most coins die), slow rugs and sniper-bundle dumps, plus trading
+// costs on every practice fill: 1% bot fee, network/priority fee, 1-3 s fill
+// delay, sandwich bots on some Solana buys and the odd failed transaction.
+const REAL_KEY = "pwe.sim.realistic";
+export function isRealistic() {
+  try {
+    return JSON.parse(localStorage.getItem(REAL_KEY)) ?? true;
+  } catch {
+    return true;
+  }
+}
+export function setRealistic(on) {
+  try {
+    localStorage.setItem(REAL_KEY, JSON.stringify(!!on));
+  } catch {
+    /* private mode */
+  }
+  return restart();
+}
 const LIFE = 7200; // each coin trades for 2 hours
 const SESSION = 7200; // new launches keep arriving for 2 hours
 const PRELOAD = 2400; // launches from the 40 minutes before the session starts
@@ -103,7 +123,12 @@ function loadSession() {
   }
   const now = Math.floor(Date.now() / 1000);
   if (!saved || now - saved.start > SESSION + LIFE)
-    saved = { start: now, seed: (Math.random() * 2 ** 31) | 0 };
+    saved = {
+      start: now,
+      seed: (Math.random() * 2 ** 31) | 0,
+      realistic: isRealistic(),
+    };
+  if (saved.realistic === undefined) saved.realistic = false;
   try {
     localStorage.setItem(KEY, JSON.stringify(saved));
   } catch {
@@ -116,7 +141,12 @@ function loadSession() {
 
 export function info() {
   const s = loadSession();
-  return { start: s.start, end: s.start + SESSION, count: s.coins.length };
+  return {
+    start: s.start,
+    end: s.start + SESSION,
+    count: s.coins.length,
+    realistic: !!s.realistic,
+  };
 }
 
 export function restart() {
@@ -130,6 +160,25 @@ export function restart() {
 }
 
 const nowSec = () => Math.floor(Date.now() / 1000);
+
+// Launch mix. Classic is the original practice mix; realistic leans the way
+// real launches do: few runners, many fakeouts, rugs and duds.
+const CLASSIC_MIX = [
+  ["runner", 0.22],
+  ["pullback", 0.26],
+  ["fakeout", 0.2],
+  ["rug", 0.16],
+  ["dud", 0.16],
+];
+export const REAL_MIX = [
+  ["runner", 0.07],
+  ["pullback", 0.12],
+  ["fakeout", 0.2],
+  ["rug", 0.18],
+  ["slowrug", 0.14],
+  ["bundle", 0.12],
+  ["dud", 0.17],
+];
 
 function buildCoins() {
   const s = session;
@@ -145,13 +194,7 @@ function buildCoins() {
       symbol = (first.slice(0, 2) + second).toUpperCase().slice(0, 7);
     } while (used.has(symbol) && used.size < 200);
     used.add(symbol);
-    const type = weighted(rnd, [
-      ["runner", 0.22],
-      ["pullback", 0.26],
-      ["fakeout", 0.2],
-      ["rug", 0.16],
-      ["dud", 0.16],
-    ]);
+    const type = weighted(rnd, s.realistic ? REAL_MIX : CLASSIC_MIX);
     const quality = weighted(
       rnd,
       {
@@ -174,6 +217,16 @@ function buildCoins() {
           ["strong", 0.2],
           ["medium", 0.2],
           ["weak", 0.6],
+        ],
+        slowrug: [
+          ["strong", 0.3],
+          ["medium", 0.4],
+          ["weak", 0.3],
+        ],
+        bundle: [
+          ["strong", 0.25],
+          ["medium", 0.35],
+          ["weak", 0.4],
         ],
         dud: [
           ["medium", 0.5],
@@ -245,6 +298,22 @@ function keyframes(type, r) {
     const gone = r(0.02, 0.08);
     add(r(3, 8), gone);
     add(600, gone * 0.8);
+  } else if (type === "slowrug") {
+    // The dev keeps selling into every bounce: a pump, then a long bleed.
+    const roof = r(1.8, 3.5);
+    add(r(60, 240), roof);
+    add(r(120, 400), roof * r(0.85, 1.05));
+    add(r(240, 600), roof * r(0.45, 0.65));
+    add(r(30, 90), roof * r(0.55, 0.75), true); // a bounce that traps buyers
+    add(r(600, 1500), r(0.05, 0.2));
+    add(1200, r(0.03, 0.15));
+  } else if (type === "bundle") {
+    // Sniper bundle: wallets that bought in the launch block dump together.
+    const spike = r(2, 4);
+    add(r(20, 60), spike);
+    add(r(10, 30), spike * r(0.2, 0.35));
+    add(r(600, 1800), r(0.2, 0.6));
+    add(r(1800, 3600), r(0.1, 0.5));
   } else {
     add(r(300, 900), r(0.9, 1.4));
     add(r(600, 1800), r(0.6, 1.1));
@@ -296,6 +365,14 @@ function build(coin) {
         (inj ? r(3, 6) : 1) *
         (t > rugAt ? 0.05 : 1);
       vol[t] = size;
+    }
+  }
+  if (coin.type === "bundle") {
+    // The bundle dump: a cluster of big sells in a few seconds.
+    const t0 = k[1][0];
+    for (let t = t0; t <= Math.min(LIFE, t0 + 6); t++) {
+      kind[t] = -1;
+      vol[t] = coin.liq0 * r(0.15, 0.4);
     }
   }
   if (coin.type === "rug") {
@@ -409,7 +486,13 @@ function profile(coin) {
           q === "strong" ? 600 + rnd() * 2500 : 80 + rnd() * 400,
         ),
         distribution_percentage: {
-          top_10: String(q === "strong" ? 18 + rnd() * 20 : 35 + rnd() * 30),
+          top_10: String(
+            coin.type === "bundle"
+              ? 45 + rnd() * 30
+              : q === "strong"
+                ? 18 + rnd() * 20
+                : 35 + rnd() * 30,
+          ),
         },
       },
       is_honeypot: false,
@@ -569,17 +652,86 @@ export function estimateQuote({
 
 // Practice quote at the simulated price, with a 0.3% pool fee and price
 // impact from the pool's liquidity. Amounts are 18-decimal raw integers.
-export function quote({ side, pool, amountIn }) {
-  const c = loadSession().byPool.get(pool);
+export function quote({ side, pool, amountIn }, rand = Math.random) {
+  const s = loadSession();
+  const c = s.byPool.get(pool);
   if (!c) throw new Error("This simulated coin has ended");
   const i = idxNow(c);
-  return estimateQuote({
+  if (!s.realistic)
+    return estimateQuote({
+      side,
+      priceUsd: build(c).price[i],
+      liquidity: liquidityAt(c, i),
+      nativeUsd: NATIVE[c.chain].usd,
+      amountIn,
+    });
+  // The preview shows the fees; delay, sandwich bots and failures only
+  // happen when the trade is actually placed (fill below).
+  return realisticFill(c, i, side, amountIn, rand, true);
+}
+
+// The practice fill itself: in realistic mode this is where the delay,
+// sandwich bots and failed transactions happen.
+export function fill({ side, pool, amountIn }, rand = Math.random) {
+  const s = loadSession();
+  const c = s.byPool.get(pool);
+  if (!c) throw new Error("This simulated coin has ended");
+  if (!s.realistic) return quote({ side, pool, amountIn }, rand);
+  return realisticFill(c, idxNow(c), side, amountIn, rand, false);
+}
+
+// Realistic costs on one practice fill. The price you get is the price
+// 1-3 seconds after you click, as on a real chain.
+export const COSTS = {
+  botFeePct: 1, // trading-bot / platform fee, both ways
+  netFeeUsd: { solana: [0.3, 1.5], base: [0.03, 0.15] }, // priority / gas
+  sandwichChance: 0.15, // Solana buys only
+  sandwichPct: [0.5, 3],
+  failChance: 0.03,
+  delaySec: [1, 3],
+};
+function realisticFill(c, i, side, amountIn, rand, preview) {
+  if (!preview && rand() < COSTS.failChance)
+    throw new Error(
+      "Transaction failed (simulated): price moved past your slippage. Nothing was spent; try again.",
+    );
+  const [d0, d1] = COSTS.delaySec;
+  const delay = preview ? 0 : Math.round(d0 + rand() * (d1 - d0));
+  const j = Math.min(LIFE, i + delay);
+  const q = estimateQuote({
     side,
-    priceUsd: build(c).price[i],
-    liquidity: liquidityAt(c, i),
+    priceUsd: build(c).price[j],
+    liquidity: liquidityAt(c, j),
     nativeUsd: NATIVE[c.chain].usd,
     amountIn,
   });
+  const [n0, n1] = COSTS.netFeeUsd[c.chain] || [0, 0];
+  const netFee = preview ? (n0 + n1) / 2 : n0 + rand() * (n1 - n0);
+  const sandwich =
+    !preview &&
+    side === "buy" &&
+    c.chain === "solana" &&
+    rand() < COSTS.sandwichChance
+      ? COSTS.sandwichPct[0] +
+        rand() * (COSTS.sandwichPct[1] - COSTS.sandwichPct[0])
+      : 0;
+  const botFee = q.amountInUsd * (COSTS.botFeePct / 100);
+  const usdOut = Math.max(
+    0,
+    q.amountOutUsd * (1 - sandwich / 100) - botFee - netFee,
+  );
+  const scale = q.amountOutUsd > 0 ? usdOut / q.amountOutUsd : 0;
+  const out =
+    BigInt(Math.floor(Number(q.amountOut / 10n ** 12n) * scale)) * 10n ** 12n;
+  return {
+    ...q,
+    amountOut: out,
+    amountOutUsd: usdOut,
+    gasUsd: netFee,
+    feesUsd: botFee + netFee,
+    sandwichPct: sandwich,
+    delaySec: delay,
+  };
 }
 
 // After the fact: what kind of launch it was (shown once a coin has been traded).
@@ -591,6 +743,8 @@ export function reveal(token) {
     pullback: "Clean pullback: 50%+ impulse, retrace into the zone, rebound",
     fakeout: "Fakeout: the injection failed and price broke the floor",
     rug: "Rug: liquidity was pulled in seconds",
+    slowrug: "Slow rug: the dev kept selling into every bounce",
+    bundle: "Sniper bundle: launch-block wallets dumped together",
     dud: "Dud: never made a first push",
   }[c.type];
 }

@@ -1086,10 +1086,21 @@ async function main() {
   await page.waitForFunction(() => location.hash.includes("chain=base"));
   await page.waitForSelector("#feed-list .row");
 
-  // Launch simulator: works with no market data at all.
+  // Launch simulator: works with no market data at all. The smoke test uses
+  // the classic mode so fills never fail at random (realistic mode has unit
+  // tests); the toggle itself is checked here.
+  await page.evaluate(() => {
+    localStorage.setItem("pwe.sim.realistic", "false");
+    localStorage.removeItem("pwe.sim");
+  });
   await page.goto(`http://127.0.0.1:${port}/?sim=1`);
   await page.waitForSelector("#feed-list .row .chain-tag");
   assert.ok(await page.locator("#sim-banner").isVisible(), "sim banner");
+  assert.equal(
+    await page.locator("#sim-realistic").isChecked(),
+    false,
+    "classic simulator in smoke",
+  );
   assert.ok(
     (await page.locator("#feed-list .row").count()) >= 8,
     "simulated launches listed",
