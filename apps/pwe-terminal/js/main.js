@@ -35,6 +35,7 @@ import {
 import * as upnext from "./upnext.js";
 import * as draw from "./draw.js";
 import * as pat from "./patterns.js";
+import { Pulley } from "./pulley.js";
 import * as hotkeys from "./hotkeys.js";
 import { initSplits } from "./splits.js";
 import { SCAN_SOURCES, registerScanSource } from "./scansources.js";
@@ -172,6 +173,7 @@ const state = {
   candleShades: store.get("pwe.candleShades", true), // 7-shade momentum candles
   axisMc: store.get("pwe.axisMc", false), // price scale in market cap
   patterns: store.get("pwe.patterns", true), // 🐦 pattern lens on the chart
+  pulley: store.get("pwe.pulley", true), // 🪣 rope and bucket
   // 🎯 PWE AI Agents snipe (practice only): exits, guard limits, watch lists.
   agents: {
     ...agents.AGENT_DEFAULTS,
@@ -803,7 +805,9 @@ function bindTfFloat() {
     // Centered, but never over the big live price at the top left.
     const lp = $("live-price");
     const lpRight =
-      lp && !lp.hidden ? lp.getBoundingClientRect().right - a.left + 8 : 0;
+      lp && !lp.hidden && !lp.classList.contains("rides")
+        ? lp.getBoundingClientRect().right - a.left + 8
+        : 0;
     const half = box.offsetWidth / 2;
     box.style.left = `${Math.max(c.left - a.left + (c.width - scale) / 2, lpRight + half)}px`;
     box.style.maxWidth = `${Math.max(160, c.width - scale - 260)}px`;
@@ -901,9 +905,21 @@ function bindQuickOrder() {
 const DRAW_COLORS = {
   trend: "#f5c04a",
   ray: "#60a5fa",
+  extended: "#93c5fd",
+  arrow: "#fb923c",
   hline: "#e879f9",
+  hray: "#f0abfc",
+  vline: "#a5b4fc",
+  channel: "#2dd4bf",
   rect: "#2dd4bf",
+  ellipse: "#38bdf8",
   fib: "#cbd5e1",
+  fibext: "#fde68a",
+  text: "#f8fafc",
+  pricelabel: "#facc15",
+  ruler: "#e2e8f0",
+  long: "#22c55e",
+  short: "#ef4444",
 };
 const drawState = {
   tool: "cursor",
@@ -912,6 +928,10 @@ const drawState = {
   start: null, // {t, p} while dragging
   preview: null,
   hidden: store.get("pwe.draw.hidden", false),
+  magnet: store.get("pwe.draw.magnet", false),
+  locked: store.get("pwe.draw.locked", false),
+  stage: 0, // 3-point tools: 1 after the first drag
+  groupTool: store.get("pwe.draw.groupTool", {}), // last tool used per group
 };
 const drawKey = (pool) => `pwe.draw.${pool}`;
 function drawLoad() {
@@ -969,70 +989,9 @@ function drawRender() {
     ? [...drawState.list, drawState.preview]
     : drawState.list;
   ctx.font = "11px system-ui, sans-serif";
-  for (const d of items) {
-    const col = DRAW_COLORS[d.type] || "#fff";
-    ctx.strokeStyle = col;
-    ctx.fillStyle = col;
-    ctx.lineWidth = 1.6;
-    ctx.setLineDash(d === drawState.preview ? [5, 4] : []);
-    const a = toXY(d.a);
-    if (!a) continue;
-    if (d.type === "hline") {
-      ctx.beginPath();
-      ctx.moveTo(0, a.y);
-      ctx.lineTo(pane.w, a.y);
-      ctx.stroke();
-      const label = fmtPrice(d.a.p);
-      ctx.fillText(label, pane.w - ctx.measureText(label).width - 6, a.y - 4);
-      continue;
-    }
-    const b = toXY(d.b);
-    if (!b) continue;
-    if (d.type === "trend" || d.type === "ray") {
-      const end = d.type === "ray" ? draw.extendTo(a, b, pane.w) : b;
-      ctx.beginPath();
-      ctx.moveTo(a.x, a.y);
-      ctx.lineTo(end.x, end.y);
-      ctx.stroke();
-      for (const p of [a, b]) {
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    } else if (d.type === "rect") {
-      ctx.globalAlpha = 0.12;
-      ctx.fillRect(a.x, a.y, b.x - a.x, b.y - a.y);
-      ctx.globalAlpha = 1;
-      ctx.strokeRect(a.x, a.y, b.x - a.x, b.y - a.y);
-    } else if (d.type === "fib") {
-      const x1 = Math.min(a.x, b.x);
-      const x2 = Math.max(a.x, b.x, x1 + 60);
-      for (const lv of draw.fibLevels(d.a.p, d.b.p)) {
-        const y = candles.priceToCoordinate(lv.price);
-        if (y === null) continue;
-        ctx.globalAlpha = lv.f === 0.5 || lv.f === 0.618 ? 1 : 0.7;
-        ctx.strokeStyle = lv.f === 0.618 ? "#f5c04a" : col;
-        ctx.beginPath();
-        ctx.moveTo(x1, y);
-        ctx.lineTo(x2, y);
-        ctx.stroke();
-        ctx.fillStyle = ctx.strokeStyle;
-        ctx.fillText(
-          `${(lv.f * 100).toFixed(1)}%  ${fmtPrice(lv.price)}`,
-          x1 + 3,
-          y - 3,
-        );
-      }
-      ctx.globalAlpha = 1;
-      ctx.setLineDash([3, 3]);
-      ctx.strokeStyle = col;
-      ctx.beginPath();
-      ctx.moveTo(a.x, a.y);
-      ctx.lineTo(b.x, b.y);
-      ctx.stroke();
-    }
-  }
+  for (const d of items) drawItem(ctx, d, pane, d === drawState.preview);
   ctx.setLineDash([]);
+  ctx.globalAlpha = 1;
   drawPatterns(ctx, pane);
 }
 
@@ -1127,35 +1086,272 @@ function patternSummary() {
   return { p, d, opt };
 }
 
+function drawItem(ctx, d, pane, preview) {
+  const col = DRAW_COLORS[d.type] || "#fff";
+  ctx.strokeStyle = col;
+  ctx.fillStyle = col;
+  ctx.lineWidth = 1.6;
+  ctx.globalAlpha = 1;
+  ctx.setLineDash(preview ? [5, 4] : []);
+  const a = toXY(d.a);
+  if (!a) return;
+  const line = (p, q) => {
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y);
+    ctx.lineTo(q.x, q.y);
+    ctx.stroke();
+  };
+  const dot = (p) => {
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+  };
+  const tag = (text, x, y, bg = "#0b1414e6", fg = col) => {
+    const w = ctx.measureText(text).width + 8;
+    ctx.fillStyle = bg;
+    ctx.fillRect(x - 2, y - 11, w, 15);
+    ctx.fillStyle = fg;
+    ctx.fillText(text, x + 2, y);
+    ctx.fillStyle = col;
+  };
+  const yOf = (p) => candles.priceToCoordinate(p);
+  // One-point drawings.
+  if (d.type === "hline") {
+    line({ x: 0, y: a.y }, { x: pane.w, y: a.y });
+    const label = fmtPrice(d.a.p);
+    ctx.fillText(label, pane.w - ctx.measureText(label).width - 6, a.y - 4);
+    return;
+  }
+  if (d.type === "hray") {
+    line(a, { x: pane.w, y: a.y });
+    dot(a);
+    ctx.fillText(fmtPrice(d.a.p), a.x + 4, a.y - 4);
+    return;
+  }
+  if (d.type === "vline") {
+    line({ x: a.x, y: 0 }, { x: a.x, y: pane.h });
+    return;
+  }
+  if (d.type === "text") {
+    ctx.font = "bold 13px system-ui, sans-serif";
+    tag(d.text || "", a.x, a.y);
+    ctx.font = "11px system-ui, sans-serif";
+    return;
+  }
+  if (d.type === "pricelabel") {
+    dot(a);
+    tag(`◀ ${fmtPrice(d.a.p)}`, a.x + 5, a.y + 4, col, "#111");
+    return;
+  }
+  if (d.type === "emoji") {
+    ctx.font = "22px system-ui, sans-serif";
+    ctx.fillText(d.text || "", a.x - 11, a.y + 8);
+    ctx.font = "11px system-ui, sans-serif";
+    return;
+  }
+  const b = d.b && toXY(d.b);
+  if (!b) return;
+  if (d.type === "trend" || d.type === "ray") {
+    line(a, d.type === "ray" ? draw.extendTo(a, b, pane.w) : b);
+    dot(a);
+    dot(b);
+  } else if (d.type === "extended") {
+    const [l, r] = draw.extendBoth(a, b, pane.w);
+    line(l, r);
+    dot(a);
+    dot(b);
+  } else if (d.type === "arrow") {
+    line(a, b);
+    const ang = Math.atan2(b.y - a.y, b.x - a.x);
+    ctx.beginPath();
+    ctx.moveTo(b.x, b.y);
+    ctx.lineTo(
+      b.x - 11 * Math.cos(ang - 0.45),
+      b.y - 11 * Math.sin(ang - 0.45),
+    );
+    ctx.lineTo(
+      b.x - 11 * Math.cos(ang + 0.45),
+      b.y - 11 * Math.sin(ang + 0.45),
+    );
+    ctx.closePath();
+    ctx.fill();
+  } else if (d.type === "channel") {
+    line(a, b);
+    const off = d.c ? draw.channelOffset(d.a, d.b, d.c) : 0;
+    const a2 = toXY({ t: d.a.t, p: d.a.p + off });
+    const b2 = toXY({ t: d.b.t, p: d.b.p + off });
+    if (a2 && b2 && d.c) {
+      line(a2, b2);
+      ctx.globalAlpha = 0.1;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.lineTo(b2.x, b2.y);
+      ctx.lineTo(a2.x, a2.y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.globalAlpha = 0.5;
+      ctx.setLineDash([3, 3]);
+      line({ x: a.x, y: (a.y + a2.y) / 2 }, { x: b.x, y: (b.y + b2.y) / 2 });
+      ctx.globalAlpha = 1;
+    }
+  } else if (d.type === "rect") {
+    ctx.globalAlpha = 0.12;
+    ctx.fillRect(a.x, a.y, b.x - a.x, b.y - a.y);
+    ctx.globalAlpha = 1;
+    ctx.strokeRect(a.x, a.y, b.x - a.x, b.y - a.y);
+  } else if (d.type === "ellipse") {
+    ctx.beginPath();
+    ctx.ellipse(
+      (a.x + b.x) / 2,
+      (a.y + b.y) / 2,
+      Math.abs(b.x - a.x) / 2 || 1,
+      Math.abs(b.y - a.y) / 2 || 1,
+      0,
+      0,
+      Math.PI * 2,
+    );
+    ctx.globalAlpha = 0.1;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.stroke();
+  } else if (d.type === "fib" || d.type === "fibext") {
+    const levels =
+      d.type === "fib"
+        ? draw.fibLevels(d.a.p, d.b.p)
+        : d.c
+          ? draw.fibExtLevels(d.a.p, d.b.p, d.c.p)
+          : [];
+    const c = d.c && toXY(d.c);
+    const x1 = Math.min(a.x, b.x, c?.x ?? a.x);
+    const x2 = Math.max(a.x, b.x, c?.x ?? b.x, x1 + 60) + 40;
+    for (const lv of levels) {
+      const y = yOf(lv.price);
+      if (y === null) continue;
+      ctx.globalAlpha =
+        lv.f === 0.5 || lv.f === 0.618 || lv.f === 1.618 ? 1 : 0.7;
+      ctx.strokeStyle = lv.f === 0.618 || lv.f === 1.618 ? "#f5c04a" : col;
+      line({ x: x1, y }, { x: x2, y });
+      ctx.fillStyle = ctx.strokeStyle;
+      ctx.fillText(
+        `${(lv.f * 100).toFixed(1)}%  ${fmtPrice(lv.price)}`,
+        x1 + 3,
+        y - 3,
+      );
+    }
+    ctx.globalAlpha = 1;
+    ctx.setLineDash([3, 3]);
+    ctx.strokeStyle = col;
+    line(a, b);
+    if (c) line(b, c);
+  } else if (d.type === "ruler") {
+    const r = draw.ruler(d.a, d.b, shownTimes);
+    const up = r.dp >= 0;
+    ctx.globalAlpha = 0.14;
+    ctx.fillStyle = up ? "#22c55e" : "#ef4444";
+    ctx.fillRect(a.x, a.y, b.x - a.x, b.y - a.y);
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = up ? "#22c55e" : "#ef4444";
+    line(a, b);
+    const text = `${up ? "+" : ""}${r.pct?.toFixed(2) ?? "–"}% · ${fmtPrice(Math.abs(r.dp))}${r.bars !== null ? ` · ${r.bars} bars` : ""} · ${draw.fmtDuration(r.secs)}`;
+    tag(
+      text,
+      (a.x + b.x) / 2 - ctx.measureText(text).width / 2,
+      Math.min(a.y, b.y) - 6,
+      up ? "#14532d" : "#7f1d1d",
+      "#fff",
+    );
+  } else if (d.type === "long" || d.type === "short") {
+    const bx = draw.positionBox(d.type, d.a, d.b);
+    const yE = yOf(bx.entry);
+    const yT = yOf(bx.target);
+    const yS = yOf(bx.stop);
+    if (yE === null || yT === null || yS === null) return;
+    const x1 = Math.min(a.x, b.x);
+    const w = Math.max(60, Math.abs(b.x - a.x));
+    ctx.globalAlpha = 0.18;
+    ctx.fillStyle = "#22c55e";
+    ctx.fillRect(x1, Math.min(yE, yT), w, Math.abs(yT - yE));
+    ctx.fillStyle = "#ef4444";
+    ctx.fillRect(x1, Math.min(yE, yS), w, Math.abs(yS - yE));
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = "#e2e8f0";
+    line({ x: x1, y: yE }, { x: x1 + w, y: yE });
+    ctx.font = "10px system-ui, sans-serif";
+    tag(
+      `Target ${fmtPrice(bx.target)} (${bx.tpPct >= 0 ? "+" : ""}${bx.tpPct.toFixed(1)}%)`,
+      x1 + 3,
+      yT + (yT < yE ? 12 : -4),
+      "#14532dcc",
+      "#bbf7d0",
+    );
+    tag(
+      `Stop ${fmtPrice(bx.stop)} (${bx.slPct >= 0 ? "+" : ""}${bx.slPct.toFixed(1)}%)`,
+      x1 + 3,
+      yS + (yS > yE ? -4 : 12),
+      "#7f1d1dcc",
+      "#fecaca",
+    );
+    tag(
+      `${d.type === "long" ? "LONG" : "SHORT"} · entry ${fmtPrice(bx.entry)} · R:R ${bx.rr?.toFixed(1)}`,
+      x1 + 3,
+      yE - 4,
+      "#0b1414e6",
+      "#e2e8f0",
+    );
+    ctx.font = "11px system-ui, sans-serif";
+  }
+}
 function drawPick(x, y) {
   // The drawing nearest the click (within 8 px), for the eraser.
   let best = -1;
   let bestD = 8;
   const pane = drawPane();
+  const W = pane?.w || 9e3;
   drawState.list.forEach((d, i) => {
     const a = toXY(d.a);
     if (!a) return;
     let dist = Infinity;
+    const b = d.b && toXY(d.b);
     if (d.type === "hline") dist = Math.abs(y - a.y);
-    else {
-      const b = toXY(d.b);
-      if (!b) return;
-      if (d.type === "rect") {
-        const inX = x >= Math.min(a.x, b.x) - 6 && x <= Math.max(a.x, b.x) + 6;
-        const inY = y >= Math.min(a.y, b.y) - 6 && y <= Math.max(a.y, b.y) + 6;
-        dist = inX && inY ? 0 : Infinity;
-      } else if (d.type === "fib")
-        dist = Math.min(
-          ...draw
-            .fibLevels(d.a.p, d.b.p)
-            .map((lv) =>
-              Math.abs(y - (candles.priceToCoordinate(lv.price) ?? -1e9)),
-            ),
-        );
-      else {
-        const end = d.type === "ray" ? draw.extendTo(a, b, pane?.w || 9e3) : b;
-        dist = draw.distToSegment({ x, y }, a, end);
-      }
+    else if (d.type === "hray")
+      dist = x >= a.x - 6 ? Math.abs(y - a.y) : Infinity;
+    else if (d.type === "vline") dist = Math.abs(x - a.x);
+    else if (["text", "pricelabel", "emoji"].includes(d.type))
+      dist = Math.hypot(x - a.x - 10, y - a.y) / 2;
+    else if (!b) return;
+    else if (["rect", "ellipse", "ruler", "long", "short"].includes(d.type)) {
+      const inX =
+        x >= Math.min(a.x, b.x) - 6 && x <= Math.max(a.x, b.x, a.x + 60) + 6;
+      const inY = y >= Math.min(a.y, b.y) - 6 && y <= Math.max(a.y, b.y) + 6;
+      dist = inX && inY ? 0 : Infinity;
+    } else if (d.type === "fib" || d.type === "fibext") {
+      const lv =
+        d.type === "fib"
+          ? draw.fibLevels(d.a.p, d.b.p)
+          : d.c
+            ? draw.fibExtLevels(d.a.p, d.b.p, d.c.p)
+            : [];
+      dist = Math.min(
+        draw.distToSegment({ x, y }, a, b),
+        ...lv.map((l) =>
+          Math.abs(y - (candles.priceToCoordinate(l.price) ?? -1e9)),
+        ),
+      );
+    } else if (d.type === "extended") {
+      const [l, r] = draw.extendBoth(a, b, W);
+      dist = draw.distToSegment({ x, y }, l, r);
+    } else if (d.type === "channel" && d.c) {
+      const off = draw.channelOffset(d.a, d.b, d.c);
+      const a2 = toXY({ t: d.a.t, p: d.a.p + off });
+      const b2 = toXY({ t: d.b.t, p: d.b.p + off });
+      dist = Math.min(
+        draw.distToSegment({ x, y }, a, b),
+        a2 && b2 ? draw.distToSegment({ x, y }, a2, b2) : Infinity,
+      );
+    } else {
+      const end = d.type === "ray" ? draw.extendTo(a, b, W) : b;
+      dist = draw.distToSegment({ x, y }, a, end);
     }
     if (dist < bestD) {
       bestD = dist;
@@ -1167,43 +1363,158 @@ function drawPick(x, y) {
 function setDrawTool(tool) {
   drawState.tool = tool;
   drawState.start = drawState.preview = null;
-  for (const b of document.querySelectorAll("#draw-bar [data-tool]"))
-    b.classList.toggle("active", b.dataset.tool === tool);
+  drawState.stage = 0;
+  const g = draw.GROUPS.find((x) => x.tools.includes(tool));
+  if (g) {
+    drawState.groupTool[g.key] = tool;
+    store.set("pwe.draw.groupTool", drawState.groupTool);
+  }
+  renderDrawBar();
   drawRender();
+}
+// Magnet: snap a point to the nearest open/high/low/close of its candle.
+function snapPt(pt) {
+  if (!drawState.magnet || !pt) return pt;
+  const rows = candles?.data?.() || [];
+  const L = Math.round(draw.logicalOf(shownTimes, pt.t) ?? -1);
+  const row = rows[L];
+  if (!row || row.close == null) return pt;
+  return { t: row.time, p: draw.snapToCandle(row, pt.p) };
+}
+function renderDrawBar() {
+  const bar = $("draw-bar");
+  const T = draw.TOOLS;
+  bar.innerHTML =
+    draw.GROUPS.map((g) => {
+      const cur = drawState.groupTool[g.key] || g.tools[0];
+      const t = T[cur] ? cur : g.tools[0];
+      const on = g.tools.includes(drawState.tool);
+      return `<button type="button" class="draw-btn${on ? " active" : ""}${g.tools.length > 1 ? " has-more" : ""}" data-group="${g.key}" data-tool="${t}" title="${esc(`${T[t].label}${g.tools.length > 1 ? ` · ${g.label}: click again or right-click for more` : ""}`)}" aria-label="${esc(T[t].label)}">${T[t].icon}</button>`;
+    }).join("") +
+    `<span class="draw-sep"></span>
+     <button type="button" class="draw-btn${drawState.magnet ? " active" : ""}" data-act="magnet" title="Magnet: snap points to the candle's open, high, low or close" aria-label="Magnet" aria-pressed="${drawState.magnet}">🧲</button>
+     <button type="button" class="draw-btn${drawState.locked ? " active" : ""}" data-act="lock" title="Lock drawings: no erasing or clearing" aria-label="Lock drawings" aria-pressed="${drawState.locked}">${drawState.locked ? "🔒" : "🔓"}</button>
+     <button type="button" class="draw-btn${drawState.hidden ? " off" : ""}" data-act="hide" title="Hide or show drawings" aria-label="Hide or show drawings">👁</button>
+     <button type="button" class="draw-btn${drawState.tool === "erase" ? " active" : ""}" data-tool="erase" title="Eraser: click a drawing to remove it" aria-label="Eraser">⌫</button>
+     <button type="button" class="draw-btn" data-act="undo" title="Undo the last drawing" aria-label="Undo">↶</button>
+     <button type="button" class="draw-btn" data-act="clear" title="Clear all drawings on this coin (click twice)" aria-label="Clear all">🗑</button>`;
+}
+function openDrawFly(group, btn) {
+  const fly = $("draw-fly");
+  const g = draw.GROUPS.find((x) => x.key === group);
+  if (!g || g.tools.length < 2) return closeDrawFly();
+  const T = draw.TOOLS;
+  fly.innerHTML =
+    `<div class="draw-fly-head">${esc(g.label)}</div>` +
+    g.tools
+      .map(
+        (t) =>
+          `<button type="button" class="draw-fly-item${drawState.tool === t ? " active" : ""}" data-tool="${t}"><span>${T[t].icon}</span>${esc(T[t].label.split(":")[0])}</button>`,
+      )
+      .join("");
+  const a = $("chart-area").getBoundingClientRect();
+  const r = btn.getBoundingClientRect();
+  fly.style.left = `${r.right - a.left + 6}px`;
+  fly.style.top = `${Math.max(4, r.top - a.top - 4)}px`;
+  fly.hidden = false;
+}
+function closeDrawFly() {
+  const fly = $("draw-fly");
+  if (fly) fly.hidden = true;
+}
+let textBox = null;
+function placeText(pt, x, y) {
+  textBox?.remove();
+  const inp = document.createElement("input");
+  inp.className = "draw-text-input";
+  inp.placeholder = "Type, then Enter";
+  const pane = drawPane();
+  inp.style.left = `${(pane?.left || 0) + x}px`;
+  inp.style.top = `${(pane?.top || 0) + y - 12}px`;
+  $("chart-area").append(inp);
+  textBox = inp;
+  // Focus after the click that placed it has finished, or it blurs at once.
+  setTimeout(() => {
+    inp.focus();
+    inp.addEventListener("blur", () => done(true));
+  }, 60);
+  const done = (save) => {
+    if (textBox !== inp) return;
+    textBox = null;
+    const v = inp.value.trim().slice(0, 80);
+    inp.remove();
+    if (save && v) {
+      drawState.list.push({ type: "text", a: pt, text: v });
+      drawSave();
+    }
+    setDrawTool("cursor");
+  };
+  inp.addEventListener("keydown", (e) => {
+    e.stopPropagation();
+    if (e.key === "Enter") done(true);
+    if (e.key === "Escape") done(false);
+  });
 }
 function bindDraw() {
   const bar = $("draw-bar");
-  const tools = {
-    ...draw.TOOLS,
-    erase: { icon: "⌫", label: "Eraser: click a drawing to remove it" },
-  };
-  bar.innerHTML =
-    Object.entries(tools)
-      .map(
-        ([k, t]) =>
-          `<button type="button" class="draw-btn${k === "cursor" ? " active" : ""}" data-tool="${k}" title="${esc(t.label)}" aria-label="${esc(t.label)}">${t.icon}</button>`,
-      )
-      .join("") +
-    `<span class="draw-sep"></span>
-     <button type="button" class="draw-btn" data-act="undo" title="Undo the last drawing" aria-label="Undo">↶</button>
-     <button type="button" class="draw-btn" data-act="clear" title="Clear all drawings on this coin (click twice)" aria-label="Clear all">🗑</button>
-     <button type="button" class="draw-btn" data-act="hide" title="Hide or show drawings" aria-label="Hide or show drawings">👁</button>`;
+  renderDrawBar();
   $("chart-area").classList.add("has-draw");
   let armed = null;
+  const fly = $("draw-fly");
+  fly.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-tool]");
+    if (!b) return;
+    closeDrawFly();
+    setDrawTool(b.dataset.tool);
+  });
+  document.addEventListener("pointerdown", (e) => {
+    if (!fly.hidden && !e.target.closest("#draw-fly, #draw-bar"))
+      closeDrawFly();
+  });
+  bar.addEventListener("contextmenu", (e) => {
+    const b = e.target.closest("[data-group]");
+    if (!b) return;
+    e.preventDefault();
+    openDrawFly(b.dataset.group, b);
+  });
   bar.addEventListener("click", (e) => {
     const b = e.target.closest("button");
     if (!b) return;
     drawLoad();
-    if (b.dataset.tool) return setDrawTool(b.dataset.tool);
+    if (b.dataset.group) {
+      // A second click on the active group (or a click on its corner) opens
+      // the fly-out with the group's other tools.
+      const r = b.getBoundingClientRect();
+      const corner = e.clientX > r.right - 9 && e.clientY > r.bottom - 9;
+      const g = draw.GROUPS.find((x) => x.key === b.dataset.group);
+      if (g.tools.length > 1 && (corner || g.tools.includes(drawState.tool)))
+        return fly.hidden ? openDrawFly(g.key, b) : closeDrawFly();
+      closeDrawFly();
+      return setDrawTool(b.dataset.tool);
+    }
+    closeDrawFly();
+    if (b.dataset.tool) {
+      if (b.dataset.tool === "erase" && drawState.locked)
+        return toast("🔒 Drawings are locked: unlock them to erase", "soft");
+      return setDrawTool(b.dataset.tool);
+    }
     const act = b.dataset.act;
     if (act === "undo") {
+      if (drawState.locked) return toast("🔒 Drawings are locked", "soft");
       drawState.list.pop();
       drawSave();
     } else if (act === "hide") {
       drawState.hidden = !drawState.hidden;
       store.set("pwe.draw.hidden", drawState.hidden);
-      b.classList.toggle("off", drawState.hidden);
+    } else if (act === "magnet") {
+      drawState.magnet = !drawState.magnet;
+      store.set("pwe.draw.magnet", drawState.magnet);
+    } else if (act === "lock") {
+      drawState.locked = !drawState.locked;
+      store.set("pwe.draw.locked", drawState.locked);
+      if (drawState.locked && drawState.tool === "erase") setDrawTool("cursor");
     } else if (act === "clear") {
+      if (drawState.locked) return toast("🔒 Drawings are locked", "soft");
       if (!armed) {
         b.classList.add("confirm");
         armed = setTimeout(() => {
@@ -1214,19 +1525,21 @@ function bindDraw() {
       }
       clearTimeout(armed);
       armed = null;
-      b.classList.remove("confirm");
       drawState.list = [];
       drawSave();
     }
+    renderDrawBar();
     drawRender();
   });
-  bar
-    .querySelector('[data-act="hide"]')
-    .classList.toggle("off", drawState.hidden);
   const cv = $("draw-layer");
   const at = (e) => {
     const r = cv.getBoundingClientRect();
     return { x: e.clientX - r.left, y: e.clientY - r.top };
+  };
+  const finish = (item) => {
+    drawState.list.push(item);
+    drawSave();
+    setDrawTool("cursor");
   };
   cv.addEventListener("pointerdown", (e) => {
     if (drawState.tool === "cursor" || e.button !== 0) return;
@@ -1241,13 +1554,21 @@ function bindDraw() {
       }
       return;
     }
-    const pt = fromXY(x, y);
+    const pt = snapPt(fromXY(x, y));
     if (!pt) return;
-    if (drawState.tool === "hline") {
-      drawState.list.push({ type: "hline", a: pt });
-      drawSave();
-      setDrawTool("cursor");
+    const spec = draw.TOOLS[drawState.tool] || {};
+    // Third point of a channel or Fib extension.
+    if (drawState.stage === 1 && drawState.preview) {
+      finish({ ...drawState.preview, c: pt });
       return;
+    }
+    if (spec.pts === 1) {
+      if (drawState.tool === "text") {
+        e.preventDefault();
+        return placeText(pt, x, y);
+      }
+      if (spec.emoji) return finish({ type: "emoji", a: pt, text: spec.emoji });
+      return finish({ type: drawState.tool, a: pt });
     }
     cv.setPointerCapture(e.pointerId);
     drawState.start = pt;
@@ -1255,9 +1576,14 @@ function bindDraw() {
     drawRender();
   });
   cv.addEventListener("pointermove", (e) => {
-    if (!drawState.start) return;
     const { x, y } = at(e);
-    const pt = fromXY(x, y);
+    if (drawState.stage === 1 && drawState.preview) {
+      const pt = snapPt(fromXY(x, y));
+      if (pt) drawState.preview = { ...drawState.preview, c: pt };
+      return drawRender();
+    }
+    if (!drawState.start) return;
+    const pt = snapPt(fromXY(x, y));
     if (!pt) return;
     drawState.preview = { type: drawState.tool, a: drawState.start, b: pt };
     drawRender();
@@ -1267,16 +1593,21 @@ function bindDraw() {
     const p = drawState.preview;
     const a = p && toXY(p.a);
     const b = p && toXY(p.b);
+    cv.releasePointerCapture?.(e.pointerId);
     // A click without a drag makes nothing; keep the tool for another try.
     if (a && b && Math.hypot(a.x - b.x, a.y - b.y) > 4) {
-      drawState.list.push({ type: p.type, a: p.a, b: p.b });
-      drawSave();
-      setDrawTool("cursor");
+      drawState.start = null;
+      if ((draw.TOOLS[p.type]?.pts || 2) === 3) {
+        drawState.stage = 1; // now move to the third point and click
+        drawState.preview = { ...p, c: p.b };
+        drawRender();
+        return;
+      }
+      finish({ type: p.type, a: p.a, b: p.b });
     } else {
       drawState.start = drawState.preview = null;
       drawRender();
     }
-    cv.releasePointerCapture?.(e.pointerId);
   });
   window.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && drawState.tool !== "cursor")
@@ -2313,6 +2644,7 @@ function showLivePrice(rows) {
   box.classList.toggle("up", dir === "up");
   box.classList.toggle("down", dir === "down");
   lastLivePx = px;
+  placeLivePrice();
 }
 
 // ---------- chart mouse: drag in any direction, double-click to fit ----------
@@ -4203,6 +4535,102 @@ function bindPatterns() {
     drawRender();
     drawWatermark();
   });
+}
+// 🪣 Rope and bucket: on the Quantum pane when it shows, else on the chart.
+let pulley = null;
+function placePulley() {
+  const box = $("pulley-box");
+  const area = $("chart-area");
+  const off =
+    !state.pulley || !state.selected || area.classList.contains("view-erp");
+  box.hidden = off;
+  if (off) return pulley?.stop();
+  const a = area.getBoundingClientRect();
+  const q = $("quantum").getBoundingClientRect();
+  if (q.width > 160 && q.height > 160) {
+    box.style.left = `${q.left - a.left + 10}px`;
+    box.style.top = `${q.bottom - a.top - box.offsetHeight - 26}px`;
+  } else {
+    const c = $("chart").getBoundingClientRect();
+    box.style.left = `${c.left - a.left + 46}px`;
+    box.style.top = `${c.bottom - a.top - box.offsetHeight - (chart?.timeScale().height() || 28) - 48}px`;
+  }
+  pulley?.start();
+}
+function bindPulley() {
+  pulley = new Pulley($("pulley"));
+  const on = $("pulley-on");
+  const set = (v) => {
+    state.pulley = v;
+    store.set("pwe.pulley", v);
+    on.checked = v;
+    placePulley();
+  };
+  on.checked = state.pulley;
+  on.addEventListener("change", () => set(on.checked));
+  $("pulley-x").addEventListener("click", () => {
+    set(false);
+    toast("🪣 Rope and bucket hidden: turn it back on in Settings", "soft");
+  });
+  every(1000, () => {
+    const rows = (candles?.data?.() || []).filter((r) => r.close != null);
+    pulley.setMomentum(birdMomentum(rows.slice(-60))?.m ?? 0);
+    placePulley();
+  });
+  placePulley();
+}
+
+// 🧭 Strategy picker on the chart (top, next to the timeframes), kept in
+// step with the main strategy dropdown.
+function bindStratFloat() {
+  const src = $("strategy");
+  const pick = $("strat-float-pick");
+  pick.innerHTML = src.innerHTML;
+  pick.value = src.value;
+  pick.addEventListener("change", () => {
+    src.value = pick.value;
+    src.dispatchEvent(new Event("change"));
+  });
+  src.addEventListener("change", () => (pick.value = src.value));
+  const place = () => {
+    const a = $("chart-area").getBoundingClientRect();
+    const tf = $("tf-float").getBoundingClientRect();
+    const box = $("strat-float");
+    box.hidden = !(tf.width > 0);
+    box.style.left = `${tf.right - a.left + 8}px`;
+    box.style.top = `${tf.top - a.top}px`;
+  };
+  if (window.ResizeObserver) new ResizeObserver(place).observe($("tf-float"));
+  every(1000, place);
+  place();
+}
+
+// The big live price rides the current price line just right of the price
+// scale (over the Quantum pane in split view); with no room there it sits
+// just left of the scale.
+function placeLivePrice() {
+  const box = $("live-price");
+  if (!box || box.hidden || !candles || !chart) return;
+  const last = candles.data?.()?.at(-1)?.close;
+  const y = last != null ? candles.priceToCoordinate(last) : null;
+  const a = $("chart-area").getBoundingClientRect();
+  const c = $("chart").getBoundingClientRect();
+  if (y === null || !(c.width > 0)) return;
+  const w = box.offsetWidth;
+  const h = box.offsetHeight;
+  const roomRight = a.right - c.right;
+  const scale = chart.priceScale("right").width() || 64;
+  const left =
+    roomRight >= w + 12
+      ? c.right - a.left + 8
+      : c.right - a.left - scale - w - 8;
+  const top = Math.max(
+    c.top - a.top + 34,
+    Math.min(c.top - a.top + y - h / 2, c.bottom - a.top - h - 40),
+  );
+  box.style.left = `${left}px`;
+  box.style.top = `${top}px`;
+  box.classList.add("rides");
 }
 function bindShades() {
   const el = $("candle-shades");
@@ -6642,6 +7070,9 @@ async function start() {
   bindShades();
   bindPlanPanel();
   bindPatterns();
+  bindPulley();
+  bindStratFloat();
+  every(500, placeLivePrice);
   every(5000, headsUpTick);
   every(1000, renderPlanPanel);
   renderChartStatus();
