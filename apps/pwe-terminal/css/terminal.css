@@ -3116,3 +3116,80 @@ body.rug-alarm::after {
 .live-price.rides {
   z-index: 7;
 }
+
+/* 🧊 3D chart view (reuses the ERP view's hiding of the 2D chart layers) */
+.chart3d {
+  position: relative;
+  display: none;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 40%, #0c2426 0%, #061012 70%);
+}
+.chart-area.view-3d .chart3d {
+  display: block;
+}
+.chart-area.view-3d .erp-view {
+  display: none;
+}
+.chart3d .c3-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: grab;
+  touch-action: none;
+}
+.chart3d .c3-canvas:active {
+  cursor: grabbing;
+}
+.chart3d .c3-hud {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(6, 16, 18, 0.72);
+  border: 1px solid #1f4d48;
+  pointer-events: none;
+  max-width: 300px;
+}
+.chart3d .c3-hud button {
+  pointer-events: auto;
+  margin: 3px 0;
+}
+.chart3d .c3-hud button[aria-pressed="true"] {
+  border-color: #2dd4bf;
+  color: #2dd4bf;
+}
+.chart3d .c3-msg {
+  position: absolute;
+  inset: 45% 0 auto;
+  text-align: center;
+}
+.chart-area.view-3d .hb-sprite {
+  display: none;
+}
+.chart3d.compact .c3-hud {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 3px 6px;
+  max-width: calc(100% - 16px);
+  font-size: 12px;
+}
+.chart3d.compact .c3-hud small.muted {
+  display: none;
+}
+.chart3d.compact .c3-hud button {
+  margin: 0;
+  padding: 1px 6px;
+}

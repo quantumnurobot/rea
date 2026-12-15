@@ -242,7 +242,12 @@
               data-view="erp"
               title="ERP view: how price moved after each PWE entry (winners, all, losers)"
             >
-              ERP
+              ERP</button
+            ><button
+              data-view="3d"
+              title="3D chart: price × time × volume depth, with the strategy plan as planes"
+            >
+              🧊 3D
             </button>
           </div>
           <button
@@ -664,6 +669,36 @@
               signal and the rug gate.
             </p>
           </aside>
+          <div id="chart3d" class="chart3d" aria-label="3D chart">
+            <div class="c3-hud">
+              <b class="c3-title">🧊 3D chart</b>
+              <small class="c3-strat"></small>
+              <small class="muted"
+                >Drag to turn · wheel to zoom · double-click to reset</small
+              >
+              <button
+                type="button"
+                class="btn small-btn"
+                data-c3="spin"
+                aria-pressed="true"
+                title="Slowly turn the scene"
+              >
+                ⟳ Spin
+              </button>
+              <button
+                type="button"
+                class="btn small-btn"
+                data-c3="back"
+                title="Back to the 2D chart"
+              >
+                📊 Back to 2D
+              </button>
+              <small class="muted"
+                >Same data as the 2D chart. Practice view, not advice.</small
+              >
+            </div>
+            <p class="c3-msg small muted" hidden></p>
+          </div>
           <div id="erp-view" class="erp-view">
             <canvas id="erp-view-canvas" aria-label="ERP view"></canvas>
             <p id="erp-view-note" class="small muted"></p>
