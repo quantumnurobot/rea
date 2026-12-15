@@ -45,6 +45,7 @@ import * as agents from "./agents.js";
 import * as rug from "./rugguard.js";
 import * as erp from "./erp.js";
 import { Chart3D } from "./chart3d.js";
+import { buildReport, reportHtml } from "./report.js";
 import * as mood from "./mood.js";
 import * as research from "./research.js";
 import * as strategies from "./strategies.js";
@@ -6459,6 +6460,28 @@ const journalBooks = () =>
   isSim()
     ? ["pwe.paper.sim.solana", "pwe.paper.sim.base"]
     : ["pwe.paper", "pwe.paper.solana"];
+// 🖨 Printable report of the last 3 days across every practice book.
+function openReport(days = 3) {
+  const rows = paper.closedFrom([
+    "pwe.paper",
+    "pwe.paper.solana",
+    "pwe.paper.sim.solana",
+    "pwe.paper.sim.base",
+  ]);
+  const html = reportHtml(buildReport(rows, { days }));
+  const url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+  const w = window.open(url, "_blank");
+  if (!w) {
+    // Pop-ups blocked: save the report as a file instead.
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `pwe-practice-report-${new Date().toISOString().slice(0, 10)}.html`;
+    a.click();
+    toast("🖨 Report saved as a file (pop-ups are blocked).");
+  }
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
 function renderJournal(prices, totalPnl) {
   lastJournal = { prices, totalPnl };
   renderShorts();
@@ -6617,6 +6640,7 @@ function bindJournal() {
     });
   // Two clicks to reset, so a stray click doesn't wipe the journal.
   let armed = null;
+  $("journal-report")?.addEventListener("click", () => openReport(3));
   const btn = $("journal-reset");
   btn.addEventListener("click", () => {
     if (!armed) {
