@@ -3232,3 +3232,6 @@ body.rug-alarm::after {
 .chart3d.compact .c3-steps li:not(.c3-phase) {
   display: none;
 }
+.chart3d.grey {
+  background: radial-gradient(ellipse at 50% 40%, #a1a8b0 0%, #7c838b 75%);
+}
