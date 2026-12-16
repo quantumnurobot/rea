@@ -37,7 +37,10 @@ export function buildReport(rows, { now = Date.now(), days = 3, tz } = {}) {
   }
   const byBook = [...books.entries()].map(([k, list]) => {
     const s = journalStats(list);
-    return { book: k, label: BOOK_LABEL[k] || k, ...s };
+    const [base, name] = k.split(/\.(?=pwe\d+$)/);
+    const label =
+      (BOOK_LABEL[base] || base) + (name ? ` · ${name.toUpperCase()}` : "");
+    return { book: k, label, ...s };
   });
   const daysMap = new Map();
   for (const g of done) {

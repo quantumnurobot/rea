@@ -317,12 +317,104 @@ const decOf = (token) =>
     : isSol()
       ? api.tokenDecimals(token)
       : tokenDecimals(token);
+// 📒 Named practice books. "" = the original books (kept as they are);
+// "pwe300" = a fresh set starting at $300 worth of SOL/ETH per chain.
+const BOOKS = {
+  "": { label: "📒 Original practice book", usd: null },
+  pwe300: { label: "💵 PWE300 · $300", usd: 300 },
+};
+state.book = store.get("pwe.book", "");
+if (!(state.book in BOOKS)) state.book = "";
+const bookKeyFor = (base) => (state.book ? `${base}.${state.book}` : base);
+// A $-sized book whose live price wasn't known yet: rough price for now
+// (ETH $3000, SOL $150, or the last one seen), fixed when the book opens.
+const ROUGH_USD = { "pwe.paper": 3000, "pwe.paper.solana": 150 };
+function bookStart(base, fallback) {
+  if (!state.book) return fallback;
+  const saved = store.get(`pwe.bookStart.${bookKeyFor(base)}`, null);
+  if (saved !== null) return saved;
+  const usd = BOOKS[state.book]?.usd;
+  if (!usd) return fallback;
+  const px =
+    (base === "pwe.paper" ? ethUsdCache.v : null) ||
+    ROUGH_USD[base] ||
+    sim.NATIVE[base.split(".").pop()]?.usd;
+  return px ? (usd / px).toFixed(6) : fallback;
+}
 function syncBook() {
   if (isSim()) {
     const ch = simChain();
-    paper.useBook(`pwe.paper.sim.${ch}`, sim.NATIVE[ch].start);
-  } else if (isSol()) paper.useBook("pwe.paper.solana", "20");
-  else paper.useBook("pwe.paper", paper.START_ETH);
+    const base = `pwe.paper.sim.${ch}`;
+    paper.useBook(bookKeyFor(base), bookStart(base, sim.NATIVE[ch].start));
+  } else if (isSol())
+    paper.useBook(
+      bookKeyFor("pwe.paper.solana"),
+      bookStart("pwe.paper.solana", "20"),
+    );
+  else
+    paper.useBook(
+      bookKeyFor("pwe.paper"),
+      bookStart("pwe.paper", paper.START_ETH),
+    );
+}
+// Starting balances for a $-sized book: $ ÷ the coin's USD price, per chain.
+async function prepareBook(name) {
+  const usd = BOOKS[name]?.usd;
+  if (!usd) return;
+  // Live prices, but never wait more than 4 s for them.
+  const live = (fn) =>
+    Promise.race([
+      fn().catch(() => null),
+      new Promise((r) => setTimeout(() => r(null), 4000)),
+    ]);
+  const [eth, sol] = await Promise.all([live(baseEthUsd), live(solUsd)]);
+  const prices = {
+    "pwe.paper.sim.solana": sim.NATIVE.solana.usd,
+    "pwe.paper.sim.base": sim.NATIVE.base.usd,
+    "pwe.paper": eth,
+    "pwe.paper.solana": sol,
+  };
+  for (const [base, px] of Object.entries(prices)) {
+    const key = `${base}.${name}`;
+    if (store.get(`pwe.bookStart.${key}`, null) !== null) continue;
+    if (!(px > 0)) continue; // live price unknown: set on a later switch
+    store.set(`pwe.bookStart.${key}`, (usd / px).toFixed(6));
+  }
+}
+async function setBook(name, { quiet = false } = {}) {
+  await prepareBook(name);
+  state.book = name;
+  store.set("pwe.book", name);
+  syncBook();
+  const sel = $("book-pick");
+  if (sel) sel.value = name;
+  refreshTokenBalance?.();
+  loadPortfolio?.();
+  if (!quiet)
+    toast(
+      `${BOOKS[name].label}: ${paper.startAmount()} ${nativeSym()} to start${name ? "" : ""}. The other book is kept as it is.`,
+      "ok",
+    );
+}
+function bindBooks() {
+  const sel = $("book-pick");
+  if (!sel) return;
+  sel.innerHTML = Object.entries(BOOKS)
+    .map(([k, b]) => `<option value="${k}">${esc(b.label)}</option>`)
+    .join("");
+  sel.value = state.book;
+  sel.addEventListener("change", () => setBook(sel.value));
+  // Eugenius asked (2026-12-16) to start Auto on a fresh $300 book named
+  // PWE300 and keep the existing one: switch once, on the first load.
+  if (!store.get("pwe.book.v1", false)) {
+    store.set("pwe.book.v1", true);
+    setBook("pwe300", { quiet: true }).then(() =>
+      notify(
+        `💵 New practice book PWE300: $300 (${paper.startAmount()} ${nativeSym()}). Your earlier practice book is saved: switch back in the 📒 journal.`,
+        "review",
+      ),
+    );
+  }
 }
 
 // ---------- toasts ----------
@@ -7176,17 +7268,20 @@ const stamp = (t) =>
     : "–";
 
 const journalBooks = () =>
-  isSim()
+  (isSim()
     ? ["pwe.paper.sim.solana", "pwe.paper.sim.base"]
-    : ["pwe.paper", "pwe.paper.solana"];
+    : ["pwe.paper", "pwe.paper.solana"]
+  ).map(bookKeyFor);
 // 🖨 Printable report of the last 3 days across every practice book.
 function openReport(days = 3) {
-  const rows = paper.closedFrom([
-    "pwe.paper",
-    "pwe.paper.solana",
-    "pwe.paper.sim.solana",
-    "pwe.paper.sim.base",
-  ]);
+  const rows = paper.closedFrom(
+    [
+      "pwe.paper",
+      "pwe.paper.solana",
+      "pwe.paper.sim.solana",
+      "pwe.paper.sim.base",
+    ].map(bookKeyFor),
+  );
   const html = reportHtml(buildReport(rows, { days }));
   const url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
   const w = window.open(url, "_blank");
@@ -7966,6 +8061,7 @@ async function start() {
   bindPatterns();
   bindPak();
   bindTop();
+  bindBooks();
   bindTalk();
   bindPulley();
   bindStratFloat();

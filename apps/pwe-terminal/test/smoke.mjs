@@ -403,6 +403,12 @@ async function main() {
     return r.fulfill({ status: 404, json: {} });
   });
 
+  // The smoke test runs on the original practice book (1 ETH / 20 SOL),
+  // not the one-time switch to the $300 PWE300 book.
+  await page.addInitScript(() => {
+    if (!localStorage.getItem("pwe.book.v1"))
+      localStorage.setItem("pwe.book.v1", "true");
+  });
   // Fake Solana wallet registered through the Wallet Standard.
   await page.addInitScript(() => {
     const account = {
