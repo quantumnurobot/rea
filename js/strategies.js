@@ -49,12 +49,14 @@ function commonChecks(step, { score, reviewScore, reviewed, mtf }) {
     scoreOk === null ? "todo" : scoreOk ? "done" : "fail",
     score === null ? "not scored yet" : `${score}/100`,
   );
-  const mtfOk = mtf ? mtf.agree === "up" : null;
+  // Blocks only when the longer timeframes agree down (young coins and
+  // mixed timeframes may go ahead).
+  const mtfOk = mtf ? mtf.agree !== "down" : null;
   if (mtf)
     step(
-      "Multi-level: 5m ×1 · 15m ×2 · 30m ×3 · 1h ×4 trend up (3 of 4)",
-      mtfOk ? "done" : mtf.agree === "down" ? "fail" : "wait",
-      mtf.total < 2 ? "not enough history yet" : `${mtf.up}/${mtf.total} up`,
+      "Multi-level: 5m ×1 · 15m ×2 · 30m ×3 · 1h ×4 not trending down",
+      mtfOk ? "done" : "fail",
+      mtf.total < 2 ? "young coin: 5m only" : `${mtf.up}/${mtf.total} up`,
     );
   return { scoreOk, mtfBlocks: mtf ? !mtfOk : false };
 }

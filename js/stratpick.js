@@ -12,7 +12,7 @@ const fmtR = (r) => `${r >= 0 ? "+" : ""}${r.toFixed(2)}R`;
 export function pickStrategy(
   stats,
   keys,
-  { minTrades = PICK_MIN_TRADES } = {},
+  { minTrades = PICK_MIN_TRADES, current = null } = {},
 ) {
   const by = new Map((stats || []).map((s) => [s.preset, s]));
   const rows = keys.map((k, i) => {
@@ -29,7 +29,10 @@ export function pickStrategy(
   if (!rows.length) return null;
   const untested = rows.filter((r) => r.n < minTrades);
   if (untested.length) {
-    const r = untested.sort((a, b) => a.n - b.n || a.i - b.i)[0];
+    // Finish testing the one in use before moving to the next.
+    const r =
+      untested.find((x) => x.key === current) ||
+      untested.sort((a, b) => a.n - b.n || a.i - b.i)[0];
     return {
       key: r.key,
       mode: "testing",

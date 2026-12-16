@@ -186,9 +186,23 @@ export function hummingbird({
       lastHa.low >= Math.min(lastHa.open, lastHa.close) * 0.999
     )
       confirm = "green Heikin Ashi candle with no lower wick";
+    else {
+      // Buyers stepping back in: the last candle is green, closes above the
+      // one before and holds the zone floor.
+      const c1 = rows[rows.length - 1];
+      const c0 = rows[rows.length - 2];
+      if (
+        c1 &&
+        c0 &&
+        c1.close > c1.open &&
+        c1.close > c0.close &&
+        (last?.zoneBottom ? c1.low >= last.zoneBottom * 0.995 : true)
+      )
+        confirm = "green candle closing higher in the zone";
+    }
   }
   step(
-    "Dart: buyers confirm (⚡ flash, green Heikin Ashi or volume injection)",
+    "Dart: buyers confirm (⚡ flash, green Heikin Ashi, a green candle closing higher, or volume injection)",
     confirm ? "done" : inZone ? "wait" : "todo",
     confirm || "",
   );
@@ -213,15 +227,17 @@ export function hummingbird({
       `${sopho.score}/100${sopho.hits.length ? ` · ${sopho.hits.join(", ")}` : ""}`,
     );
 
-  // 7. Multi-level: longer timeframes must agree (only when that mode is on).
-  const mtfOk = mtf ? mtf.agree === "up" : null;
+  // 7. Multi-level: the longer timeframes must not agree DOWN (only when
+  // that mode is on). Young coins without longer history, and mixed
+  // timeframes (a 5m pullback inside a 15m+ uptrend), may go ahead.
+  const mtfOk = mtf ? mtf.agree !== "down" : null;
   const mtfBlocks = mtf ? !mtfOk : false;
   if (mtf)
     step(
-      "Multi-level: 5m ×1 · 15m ×2 · 30m ×3 · 1h ×4 trend up (3 of 4)",
-      mtfOk ? "done" : mtf.agree === "down" ? "fail" : "wait",
+      "Multi-level: 5m ×1 · 15m ×2 · 30m ×3 · 1h ×4 not trending down",
+      mtfOk ? "done" : "fail",
       mtf.total < 2
-        ? "not enough history on the longer timeframes yet"
+        ? "young coin: not enough longer history, 5m only"
         : `${mtf.up}/${mtf.total} up${mtf.doubles ? ` · ${mtf.doubles} double solution${mtf.doubles === 1 ? "" : "s"}` : ""}`,
     );
 
@@ -349,8 +365,8 @@ export function overallCall({
     add(-2, `🪜 longer timeframes down ${mtf.down}/${mtf.total}`);
   if (mtf?.nearDoubles) add(1, "📐 double solution at this price");
   let call = pts >= 3 ? "long" : pts <= -2 ? "sell" : "wait";
-  // In multi-level mode a LONG needs the longer timeframes on side.
-  if (call === "long" && mtf && mtf.agree !== "up") call = "wait";
+  // In multi-level mode a LONG waits while the longer timeframes agree down.
+  if (call === "long" && mtf && mtf.agree === "down") call = "wait";
   if (call === "long" && phase === "review") call = "review";
   // Merge repeated reasons ("green Heikin Ashi" twice) and order by weight.
   const merged = new Map();
