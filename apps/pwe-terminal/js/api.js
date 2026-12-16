@@ -5,20 +5,75 @@ import { num } from "./format.js";
 
 const INCLUDE = "include=base_token,quote_token,dex";
 const MIN_GAP_MS = 2100;
+const MAX_GAP_MS = 7000;
+let gapMs = MIN_GAP_MS; // grows after each rate-limit reply, shrinks back on success
 let lastCall = 0;
 let coolUntil = 0; // after a 429, pause all calls briefly
-let chain = Promise.resolve();
+const waiting = []; // { prio, seq, fn, resolve, reject }
+let seq = 0;
+let pumping = false;
 
-// Spaces calls out so the terminal stays under the free rate limit.
-function throttled(fn) {
-  const run = chain.then(async () => {
-    const wait = Math.max(lastCall + MIN_GAP_MS, coolUntil) - Date.now();
-    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-    lastCall = Date.now();
-    return fn();
+// Priority: 0 = the chart's candles, 1 = pool lists, pool and trades,
+// 2 = background extras (token profiles, prices). Background extras are
+// dropped when the line is long, so the chart never waits behind them.
+export const PRIO = { chart: 0, normal: 1, background: 2 };
+const MAX_BACKGROUND_WAITING = 3;
+
+export function apiQueueStats() {
+  return {
+    waiting: waiting.length,
+    gapMs,
+    coolMs: Math.max(0, coolUntil - Date.now()),
+    paths: waiting.map(
+      (j) =>
+        `${j.prio} ${j.label.replace(/0x\w+|\w{32,}/g, "*").split("?")[0]}`,
+    ),
+  };
+}
+
+function noteRateLimit() {
+  coolUntil = Date.now() + 20_000;
+  gapMs = Math.min(MAX_GAP_MS, gapMs + 1500);
+}
+
+function noteOk() {
+  gapMs = Math.max(MIN_GAP_MS, gapMs - 100);
+}
+
+async function pump() {
+  if (pumping) return;
+  pumping = true;
+  try {
+    while (waiting.length) {
+      const wait = Math.max(lastCall + gapMs, coolUntil) - Date.now();
+      if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+      waiting.sort((a, b) => a.prio - b.prio || a.seq - b.seq);
+      const job = waiting.shift();
+      lastCall = Date.now();
+      try {
+        job.resolve(await job.fn());
+      } catch (err) {
+        job.reject(err);
+      }
+    }
+  } finally {
+    pumping = false;
+  }
+}
+
+// Spaces calls out so the terminal stays under the free rate limit,
+// most important first.
+function throttled(fn, prio = PRIO.normal, label = "") {
+  if (
+    prio >= PRIO.background &&
+    waiting.filter((j) => j.prio >= PRIO.background).length >=
+      MAX_BACKGROUND_WAITING
+  )
+    return Promise.reject(new ApiError("Market data busy, skipped", 429));
+  return new Promise((resolve, reject) => {
+    waiting.push({ prio, seq: seq++, fn, resolve, reject, label });
+    pump();
   });
-  chain = run.catch(() => {});
-  return run;
 }
 
 export class ApiError extends Error {
@@ -37,29 +92,60 @@ async function geckoFetch(path) {
       headers: { Accept: "application/json;version=20230302" },
     });
   } catch {
-    coolUntil = Date.now() + 15_000;
+    noteRateLimit();
     return null;
   }
 }
 
-async function gecko(path, retry = true) {
-  const res = await throttled(() => geckoFetch(path));
+// The same request already waiting in line is shared, not queued twice
+// (pollers for the open coin would otherwise stack copies up).
+const sameWaiting = new Map(); // path -> promise of the Response
+function geckoQueued(path, prio) {
+  const had = sameWaiting.get(path);
+  if (had) {
+    const job = waiting.find((j) => j.label === path);
+    if (job && prio < job.prio) job.prio = prio;
+    return had;
+  }
+  const pr = throttled(() => geckoRead(path), prio, path).finally(() =>
+    sameWaiting.delete(path),
+  );
+  sameWaiting.set(path, pr);
+  return pr;
+}
+
+async function gecko(path, retry = true, prio = PRIO.normal) {
+  const res = await geckoQueued(path, prio);
   if (!res) {
-    if (retry) return gecko(path, false);
+    if (retry && prio < PRIO.background) return gecko(path, false, prio);
     throw new ApiError("Market data busy, retrying shortly", 429);
   }
   return readGecko(res);
 }
 
-function readGecko(res) {
+// Fetches and reads the body once, so a shared request can serve every caller.
+async function geckoRead(path) {
+  const res = await geckoFetch(path);
+  if (!res) return null;
   if (res.status === 429) {
-    coolUntil = Date.now() + 15_000;
-    throw new ApiError("Market data rate limit hit, retrying shortly", 429);
+    noteRateLimit();
+    return { status: 429 };
   }
-  if (res.status === 404) return { data: [] };
-  if (!res.ok)
-    throw new ApiError(`Market data error ${res.status}`, res.status);
-  return res.json();
+  noteOk();
+  if (res.status === 404) return { status: 404, json: { data: [] } };
+  if (!res.ok) return { status: res.status };
+  try {
+    return { status: res.status, json: await res.json() };
+  } catch {
+    return { status: 502 };
+  }
+}
+
+function readGecko(r) {
+  if (r.status === 429)
+    throw new ApiError("Market data rate limit hit, retrying shortly", 429);
+  if (!r.json) throw new ApiError(`Market data error ${r.status}`, r.status);
+  return r.json;
 }
 
 const net = () => CHAIN.geckoNetwork;
@@ -186,10 +272,17 @@ export const TIMEFRAMES = {
   "1d": { tf: "day", aggregate: 1 },
 };
 
-export async function ohlcv(poolAddress, label, side = "base") {
+export async function ohlcv(
+  poolAddress,
+  label,
+  side = "base",
+  prio = PRIO.chart,
+) {
   const { tf, aggregate, merge = 1 } = TIMEFRAMES[label] || TIMEFRAMES["5m"];
   const json = await gecko(
     `/networks/${net()}/pools/${poolAddress}/ohlcv/${tf}?aggregate=${aggregate}&limit=300&currency=usd&token=${side}`,
+    true,
+    prio,
   );
   const rows = json?.data?.attributes?.ohlcv_list || [];
   const out = rows
@@ -227,7 +320,11 @@ export function mergeCandles(rows, seconds) {
 // Returns null when GeckoTerminal has no profile for the token.
 export async function tokenInfo(tokenAddress) {
   try {
-    const json = await gecko(`/networks/${net()}/tokens/${tokenAddress}/info`);
+    const json = await gecko(
+      `/networks/${net()}/tokens/${tokenAddress}/info`,
+      true,
+      PRIO.background,
+    );
     return json?.data?.attributes || null;
   } catch (err) {
     if (/404|not found/i.test(err.message)) return null;
@@ -272,6 +369,8 @@ export async function tokenPrices(addresses) {
   if (!addresses.length) return {};
   const json = await gecko(
     `/simple/networks/${net()}/token_price/${addresses.slice(0, 30).join(",")}`,
+    true,
+    PRIO.background,
   );
   const raw = json?.data?.attributes?.token_prices || {};
   const out = {};
