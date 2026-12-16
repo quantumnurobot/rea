@@ -4966,6 +4966,48 @@ function bindTalk() {
     }
   });
   window.pweTalk = (text) => talkDo(text); // console and tests
+  // "/" opens a command box: type what you'd say ("top pick", "5 minute
+  // chart"), Enter runs it like a voice command. Eugenius (PWE's desktop voice
+  // agent) uses it too: "PWE top pick" presses /, types, presses Enter.
+  window.addEventListener("keydown", (e) => {
+    if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || "")) return;
+    if (e.target?.isContentEditable) return;
+    e.preventDefault();
+    cmdBoxOpen();
+  });
+}
+function cmdBoxOpen() {
+  let box = $("cmd-box");
+  if (!box) {
+    box = document.createElement("input");
+    box.id = "cmd-box";
+    box.className = "cmd-box";
+    box.type = "text";
+    box.maxLength = 120;
+    box.autocomplete = "off";
+    box.spellcheck = false;
+    box.placeholder = 'Command, e.g. "top pick" · Enter runs · Esc closes';
+    box.setAttribute("aria-label", "PWE command");
+    box.addEventListener("keydown", (e) => {
+      e.stopPropagation(); // keep type-to-jump and Esc (full page) out of it
+      if (e.key === "Enter") {
+        e.preventDefault();
+        const text = box.value.trim();
+        box.remove();
+        if (text) talkDo(text).catch((err) => toast(err.message, "error"));
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        box.remove();
+      }
+    });
+    box.addEventListener("blur", () =>
+      setTimeout(() => box.isConnected && box.remove(), 300),
+    );
+    document.body.append(box);
+  }
+  box.value = "";
+  box.focus();
 }
 
 // ---------- ⌨️ Type-to-jump: "1m", "15s", "4h" or a coin's first letters ----------

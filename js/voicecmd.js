@@ -36,7 +36,7 @@ export function spokenTf(text) {
 }
 
 export const HELP =
-  'Say: "open top pick", "open <coin>", "five minute chart", "start auto" / "stop auto", "buy" / "sell" / "short" (practice), "full page", "3D", "skydive", "strategy elliott", "white background", "help".';
+  'Say: "open top pick", "open <coin>", "five minute chart", "start auto" / "stop auto", "buy" / "sell" / "short" (practice), "full page", "3D", "skydive", "strategy elliott", "white background", "help". Or press / and type it.';
 
 // Returns { kind, ... } or { kind: "unknown" }.
 export function parse(text, { tfs = [], coins = [] } = {}) {

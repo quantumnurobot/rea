@@ -3502,3 +3502,21 @@ body.rug-alarm::after {
   margin-left: 6px;
   max-width: 190px;
 }
+
+/* "/" command box (main.js cmdBoxOpen) */
+.cmd-box {
+  position: fixed;
+  left: 50%;
+  top: 18%;
+  transform: translateX(-50%);
+  z-index: 1000;
+  width: min(560px, 90vw);
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: #0b1414f5;
+  color: #e6f4f1;
+  border: 1px solid var(--accent, #2dd4bf);
+  font-size: 18px;
+  box-shadow: 0 10px 30px #000c;
+  outline: none;
+}
