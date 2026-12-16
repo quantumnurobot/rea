@@ -114,3 +114,42 @@ export function scan(pools, { quote = "usd", mode = "tf" } = {}) {
   }
   return { index, indexTrend: trend(idxL), indexLetters: idxL, rows, counts };
 }
+
+// Replay on a coin's own candles: at every candle, the higher-timeframe letter
+// is the move over the last `hi` candles and the lower one the last `lo`
+// candles. For each GR and RG, did price rise `ahead` candles later? Hit rate
+// compared with a 50% coin flip. Past candles only; not a prediction.
+export function replay(rows, { hi = 12, lo = 1, ahead = 6, flat = 0 } = {}) {
+  const out = {
+    GR: { n: 0, up: 0, avg: 0 },
+    RG: { n: 0, up: 0, avg: 0 },
+    all: { n: 0, up: 0 },
+    hi,
+    lo,
+    ahead,
+  };
+  const c = (rows || []).map((r) => Number(r.close));
+  for (let i = hi; i + ahead < c.length; i++) {
+    if (!(c[i] > 0 && c[i - hi] > 0 && c[i - lo] > 0)) continue;
+    const H = (c[i] / c[i - hi] - 1) * 100;
+    const L = (c[i] / c[i - lo] - 1) * 100;
+    const fwd = (c[i + ahead] / c[i] - 1) * 100;
+    out.all.n += 1;
+    if (fwd > 0) out.all.up += 1;
+    const code =
+      (H > flat ? "G" : H < -flat ? "R" : "–") +
+      (L > flat ? "G" : L < -flat ? "R" : "–");
+    const b = out[code];
+    if (!b) continue;
+    b.n += 1;
+    if (fwd > 0) b.up += 1;
+    b.avg += fwd;
+  }
+  for (const k of ["GR", "RG"]) {
+    const b = out[k];
+    b.avg = b.n ? b.avg / b.n : null;
+    b.rate = b.n ? (b.up / b.n) * 100 : null;
+  }
+  out.all.rate = out.all.n ? (out.all.up / out.all.n) * 100 : null;
+  return out;
+}

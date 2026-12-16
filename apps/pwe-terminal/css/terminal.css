@@ -3235,3 +3235,57 @@ body.rug-alarm::after {
 .chart3d.grey {
   background: radial-gradient(ellipse at 50% 40%, #d2d6db 0%, #b4bac1 75%);
 }
+/* 🧭 Pakwone Code × JEV scan */
+.pak {
+  margin-top: 8px;
+  border-top: 1px solid #1d3331;
+  padding-top: 6px;
+}
+.pak-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.pak-list {
+  list-style: none;
+  margin: 4px 0;
+  padding: 0;
+}
+.pak-list li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 0;
+  cursor: pointer;
+}
+.pak-list li > span:first-child {
+  min-width: 70px;
+}
+.pak-list .pak-sub {
+  cursor: default;
+  color: #86a19d;
+  font-size: 11px;
+  margin-top: 3px;
+}
+.pk {
+  display: inline-block;
+  width: 14px;
+  text-align: center;
+  font-weight: 700;
+  border-radius: 3px;
+  margin-right: 1px;
+  color: #86a19d;
+}
+.pk.g {
+  background: #22e39a33;
+  color: #22e39a;
+}
+.pk.r {
+  background: #f2545b33;
+  color: #f2545b;
+}
+.cs-pak {
+  display: block;
+}

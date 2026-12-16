@@ -45,3 +45,20 @@ test("code: timeframe mode and quote mode", () => {
   assert.equal(s.counts.GR, 1);
   assert.equal(s.counts.RG, 1);
 });
+
+test("replay counts GR and RG and what happened next", async () => {
+  const { replay } = await import("../js/pakwone.js");
+  // Rising staircase with a dip every 4th candle: GR dips are followed by rises.
+  const rows = [];
+  let px = 100;
+  for (let i = 0; i < 80; i++) {
+    px *= i % 4 === 3 ? 0.99 : 1.02;
+    rows.push({ close: px });
+  }
+  const r = replay(rows, { hi: 8, lo: 1, ahead: 3 });
+  assert.ok(r.GR.n > 10);
+  assert.equal(r.GR.rate, 100);
+  assert.equal(r.RG.n, 0);
+  assert.ok(r.all.n > r.GR.n);
+  assert.equal(replay([]).GR.rate, null);
+});
