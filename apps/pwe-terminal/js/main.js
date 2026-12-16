@@ -3294,7 +3294,7 @@ function renderChartPnl() {
   el.innerHTML =
     `<small class="cp-head">📒 ${esc(bookName)} P&amp;L · practice</small>` +
     `<span class="cp-total"><b class="${cls(total)}">${signedUsd(total)}</b>${startUsd ? ` <small>${total >= 0 ? "+" : ""}${((total / startUsd) * 100).toFixed(1)}% of $${startUsd}</small>` : ""}</span>` +
-    `<span>Subtotal <b class="${cls(subUsd)}">${signedUsd(subUsd)}</b> <small>all closed trades added</small></span>` +
+    `<span>Subtotal <b class="${cls(subUsd)}">${signedUsd(subUsd)}</b> <small>closed trades</small></span>` +
     `<span>Today <b class="${cls(todayUsd)}">${signedUsd(todayUsd)}</b> <small>${todayN} trade${todayN === 1 ? "" : "s"}</small></span>` +
     coin;
   el.append(...flashes);
@@ -3313,6 +3313,88 @@ function renderChartPnl() {
     const db = $("draw-bar")?.getBoundingClientRect();
     const minLeft = db && db.width > 0 ? db.right - a.left + 10 : 8;
     el.style.left = `${Math.max(minLeft, c.left - a.left + 10)}px`;
+  }
+}
+
+// 🧭 Strategy + indicators on the chart: which strategy reads this coin (and
+// whether Auto-pick chose it), its current step, the checklist, and the
+// indicators behind it. Describes the chart now; not advice.
+let chartStratFolded = store.get("pwe.chartStrat.folded", false);
+function renderChartStrat() {
+  const el = $("chart-strat");
+  if (!el) return;
+  const area = $("chart-area");
+  const p = state.selected;
+  const off =
+    !p ||
+    area.classList.contains("view-quantum") ||
+    area.classList.contains("view-erp");
+  el.hidden = off;
+  if (off) return;
+  const name =
+    $("strategy")?.selectedOptions?.[0]?.textContent?.trim() || state.strategy;
+  const st = lastStrat?.pool === p.pool ? lastStrat : null;
+  const mark = { done: "✓", wait: "…", todo: "○", fail: "✗" };
+  const steps = (st?.steps || [])
+    .slice(0, 7)
+    .map(
+      (s) =>
+        `<li class="${esc(s.state)}">${mark[s.state] || "·"} ${esc(String(s.label).split(":")[0])}${s.note ? ` <small>${esc(String(s.note).slice(0, 40))}</small>` : ""}</li>`,
+    )
+    .join("");
+  const ind = [];
+  const pk = pakFor(p);
+  if (pk)
+    ind.push(`🧭 Pakwone <b>${esc(pk.code)}</b> ${pk.trend?.arrow || ""}`);
+  const rows =
+    lastRows.length >= 6 ? lastRows : (candles?.data?.() || []).slice(-60);
+  const m = birdMomentum(rows.filter((r) => r.close != null));
+  if (m)
+    ind.push(
+      `🐦 Momentum <b class="${m.m > 0.2 ? "up" : m.m < -0.2 ? "down" : ""}">${m.m > 0 ? "+" : ""}${m.m.toFixed(2)}</b>`,
+    );
+  if (lastMtf?.agree)
+    ind.push(
+      `🪜 Timeframes <b class="${lastMtf.agree === "up" ? "up" : lastMtf.agree === "down" ? "down" : ""}">${esc(lastMtf.agree)}</b>`,
+    );
+  const ps = patternSummary();
+  if (ps)
+    ind.push(
+      `📐 ${esc(pat.PATTERNS[ps.p.key]?.name || "pattern")}${ps.p.state ? ` (${esc(ps.p.state)})` : ""}`,
+    );
+  if (devw.isNewCoin(p) && state.stopCfg.devGate !== false) {
+    const d = devw.devActivity(
+      [...state.tradeBuf.values()],
+      p.sim ? sim.devOf?.(p.token.address) : p.devAddr || rugLast?.devAddr,
+    );
+    ind.push(devw.DEV_TEXT[d.state]);
+  }
+  const s = state.stops[stopId(paper.bookKey(), p.token.address)];
+  if (s) {
+    const lv = stopLevels(s);
+    ind.push(
+      `${lv.trailing ? "🔒 Trail stop" : "🛑 Stop"} <b>${fmtPrice(lv.level)}</b>`,
+    );
+  }
+  el.classList.toggle("folded", chartStratFolded);
+  el.innerHTML =
+    `<span class="cst-name">🧭 ${esc(name)}${state.stratAuto ? ' <small title="Auto-pick chooses the strategy from your practice results">🧠 Auto-pick</small>' : ""}</span>` +
+    `<span class="cst-phase">${esc(st?.title || "Reading the chart…")}</span>` +
+    (steps ? `<ul>${steps}</ul>` : "") +
+    (ind.length
+      ? `<div class="cst-ind">${ind.map((x) => `<span>${x}</span>`).join("")}</div>`
+      : "");
+  // Stacks under the P&L box (or takes its place when that is hidden).
+  const pnl = $("chart-pnl");
+  if (pnl && !pnl.hidden) {
+    el.style.top = `${pnl.offsetTop + pnl.offsetHeight + 8}px`;
+    el.style.left = pnl.style.left;
+  } else {
+    const c = $("chart").getBoundingClientRect();
+    const a = area.getBoundingClientRect();
+    const db = $("draw-bar")?.getBoundingClientRect();
+    el.style.top = `${Math.max(8, c.top - a.top + 56)}px`;
+    el.style.left = `${Math.max(db && db.width > 0 ? db.right - a.left + 10 : 8, c.left - a.left + 10)}px`;
   }
 }
 
@@ -8403,6 +8485,12 @@ async function start() {
   renderChartStatus();
   every(2000, renderChartStatus);
   every(2000, renderChartPnl);
+  every(2000, renderChartStrat);
+  $("chart-strat").addEventListener("click", () => {
+    chartStratFolded = !chartStratFolded;
+    store.set("pwe.chartStrat.folded", chartStratFolded);
+    renderChartStrat();
+  });
   $("chart-pnl").addEventListener("click", () => $("pnl-pill").click());
   window.addEventListener("pwe:select", () =>
     setTimeout(renderChartStatus, 50),
