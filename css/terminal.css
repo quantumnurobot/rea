@@ -1181,8 +1181,11 @@ body.flash-sell::after {
 /* The red bird fades in over the green one as momentum weakens. */
 .hb-sprite .hb-red {
   z-index: 2;
-  opacity: 0.5;
-  transition: opacity 1.2s ease;
+  opacity: 0;
+}
+.hb-sprite .hb-green,
+.hb-sprite .hb-red {
+  transition: opacity 0.6s ease;
 }
 .hb-sprite .hb-tag {
   position: absolute;

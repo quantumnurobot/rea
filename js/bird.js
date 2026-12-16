@@ -51,12 +51,13 @@ export class Bird {
     this.el.setAttribute("aria-hidden", "true");
     this.el.innerHTML =
       '<span class="hb-body"><i class="wing w1"></i><i class="wing w2"></i>' +
-      '<img class="hb-green" src="assets/hummingbird-green.png" alt="" width="52" height="40" />' +
-      '<img class="hb-red" src="assets/hummingbird-red.png" alt="" width="52" height="40" /></span>' +
+      '<img class="hb-green" src="assets/hummingbird-up.svg" alt="" width="52" height="40" />' +
+      '<img class="hb-red" src="assets/hummingbird-down.svg" alt="" width="52" height="40" /></span>' +
       '<b class="hb-tag"></b>';
     container.append(this.el);
     this.body = this.el.querySelector(".hb-body");
     this.red = this.el.querySelector(".hb-red");
+    this.green = this.el.querySelector(".hb-green");
     this.tag = this.el.querySelector(".hb-tag");
     this.pos = { x: 0, y: 0 };
     this.placed = false;
@@ -68,7 +69,7 @@ export class Bird {
     this.enabled = true;
     this.facing = 1;
     this.mood = { m: 0, label: "" };
-    this.shownRed = 0.5;
+    this.shownRed = -1; // forces the first paint
   }
 
   setEnabled(on) {
@@ -88,7 +89,11 @@ export class Bird {
     const r = redness(m);
     if (Math.abs(r - this.shownRed) > 0.01) {
       this.shownRed = r;
-      this.red.style.opacity = r.toFixed(2); // CSS transition makes it smooth
+      // Two designs: the green bird (beak up) for up moves, the red bird
+      // (diving) for down moves. It switches at the midpoint; CSS crossfades.
+      const down = r > 0.5;
+      this.red.style.opacity = down ? "1" : "0";
+      this.green.style.opacity = down ? "0" : "1";
       this.el.style.setProperty("--wing", r > 0.5 ? "#f2545b" : "#22e39a");
     }
     if (label !== undefined && this.tag.textContent !== label) {
