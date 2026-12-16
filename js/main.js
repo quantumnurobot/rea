@@ -67,6 +67,8 @@ import {
   sample as sampleVoice,
 } from "./voice.js";
 import * as fx from "./sessions.js";
+import * as devw from "./devwatch.js";
+import { lockLevel } from "./trail.js";
 import {
   formatUnits,
   isAddress,
@@ -221,6 +223,8 @@ const state = {
     on: true,
     stopPct: 15,
     trailPct: 10,
+    lock: true, // 🔒 profit lock: the stop tightens as the trade climbs
+    devGate: true, // 👨‍💻 new coins: Auto buys only while the dev is buying
     ...store.get("pwe.stopcfg", {}),
   },
   stops: store.get("pwe.stops", {}), // "book|token" -> practice stop
@@ -2187,7 +2191,12 @@ async function rugGate(p) {
     const { facts, ms, sources } = await rug.fetchRugFacts(token, chain, {
       jupiter: API.jupiter,
     });
-    res = { ...rug.rugVerdict(facts, state.rug), ms, sources };
+    res = {
+      ...rug.rugVerdict(facts, state.rug),
+      ms,
+      sources,
+      devAddr: facts?.devAddr || null,
+    };
   }
   res.symbol = p.token.symbol;
   rugCache.set(token, { at: Date.now(), res });
@@ -3198,6 +3207,31 @@ function realizedSubtotal() {
 }
 const subtotalNote = () => ` · subtotal ${signedUsd(realizedSubtotal())}`;
 
+// Last known open P&L per position, so a missed price fetch or a switch to the
+// other chain's coins never makes the total jump.
+const openPnlMemo = new Map(); // book:token -> usd
+function rememberOpenPnl(prices) {
+  for (const h of paper.holdingsFrom(journalBooks())) {
+    const px = prices?.[h.address];
+    if (!(px > 0)) continue;
+    const units = Number(h.amount) / 10 ** (h.decimals ?? 18);
+    openPnlMemo.set(`${h.book}:${h.address}`, units * px - h.costUsd);
+  }
+}
+// One consistent total for this book: every closed trade (both chains) plus
+// every open position's last known P&L (both chains) plus open paper shorts.
+function bookTotalPnl() {
+  let open = 0;
+  const live = new Set();
+  for (const h of paper.holdingsFrom(journalBooks())) {
+    const k = `${h.book}:${h.address}`;
+    live.add(k);
+    open += openPnlMemo.get(k) ?? 0;
+  }
+  for (const k of openPnlMemo.keys()) if (!live.has(k)) openPnlMemo.delete(k);
+  return { total: realizedSubtotal() + open + shortsOpenPnl(), open };
+}
+
 // "+$X added" pops on the P&L box when a trade closes.
 function flashChartPnl(usd) {
   const el = $("chart-pnl");
@@ -3222,7 +3256,11 @@ function renderChartPnl() {
   el.hidden = off;
   if (off) return;
   const cls = (v) => (v > 0 ? "up" : v < 0 ? "down" : "");
-  const total = (lastJournal.totalPnl || 0) + shortsOpenPnl();
+  if (Number(state.selected?.priceUsd) > 0)
+    rememberOpenPnl({
+      [state.selected.token.address]: Number(state.selected.priceUsd),
+    });
+  const { total } = bookTotalPnl();
   const startUsd = BOOKS[state.book]?.usd || null;
   const day = new Date().toDateString();
   const today = paper
@@ -4153,6 +4191,18 @@ const pakNoted = new Map();
 // red), and only where GR has beaten "any candle" on this coin's own past
 // candles in at least 8 cases. Agent snipes (brand-new launches) skip it.
 const PAK_MIN_CASES = 8;
+// The coin's dev wallet (from the rug facts) and what it did in recent trades.
+async function devFor(p) {
+  let addr = p.devAddr || null;
+  if (!addr && p.sim) addr = sim.devOf?.(p.token.address) || null;
+  if (!addr && !p.sim) {
+    const g = await rugGate(p).catch(() => null);
+    addr = g?.devAddr || null;
+  }
+  const trades = [...state.tradeBuf.values()];
+  return { addr, ...devw.devActivity(trades, addr) };
+}
+
 function pakGate(p) {
   if (state.scanMode === "agents") return { pass: true };
   const r = pakFor(p);
@@ -6160,7 +6210,9 @@ function stopLevels(s) {
   if (s.planStop > 0) hard = Math.max(hard, s.planStop); // whichever is closer
   if (s.tpHit > 0) hard = Math.max(hard, s.entry); // break even after TP1
   const trailOn = trailPct > 0 && s.peak >= s.entry * (1 + trailPct / 100);
-  const trail = trailOn ? s.peak * (1 - trailPct / 100) : 0;
+  let trail = trailOn ? s.peak * (1 - trailPct / 100) : 0;
+  if (state.stopCfg.lock !== false)
+    trail = Math.max(trail, lockLevel(s.entry, s.peak));
   return { level: Math.max(hard, trail), trailing: trail > hard };
 }
 
@@ -6430,8 +6482,19 @@ function bindStops() {
     $("stop-on").checked = state.stopCfg.on;
     $("stop-pct").value = state.stopCfg.stopPct;
     $("trail-pct").value = state.stopCfg.trailPct;
+    $("stop-lock").checked = state.stopCfg.lock !== false;
+    $("dev-gate").checked = state.stopCfg.devGate !== false;
   });
   show();
+  for (const [id, key] of [
+    ["stop-lock", "lock"],
+    ["dev-gate", "devGate"],
+  ])
+    $(id).addEventListener("change", () => {
+      state.stopCfg[key] = $(id).checked;
+      store.set("pwe.stopcfg", state.stopCfg);
+      drawStopLine();
+    });
   const save = () => {
     store.set("pwe.stopcfg", state.stopCfg);
     drawStopLine();
@@ -6685,6 +6748,26 @@ async function practiceBuyNow(
           "review",
         );
         return;
+      }
+    }
+    // 👨‍💻 New coins: buy only while the dev wallet is buying.
+    if (state.stopCfg.devGate !== false && state.scanMode !== "agents") {
+      const p = state.selected;
+      if (devw.isNewCoin(p)) {
+        const d = await devFor(p);
+        if (state.selected?.pool !== p.pool) return;
+        if (d.state !== "buying") {
+          const k = `dev:${p.pool}`;
+          if (Date.now() - (pakNoted.get(k) || 0) > 120_000) {
+            pakNoted.set(k, Date.now());
+            notify(
+              `👨‍💻 Auto waited on ${p.token.symbol}: ${devw.DEV_TEXT[d.state]} (new coin: buys only while the dev buys)`,
+              "review",
+            );
+          }
+          autoWhy.push({ t: Date.now(), why: devw.DEV_TEXT[d.state] });
+          return;
+        }
       }
     }
   }
@@ -7538,8 +7621,11 @@ function renderJournal(prices, totalPnl) {
   lastJournal = { prices, totalPnl };
   renderShorts();
   if (!state.paper) return;
-  totalPnl += shortsOpenPnl();
-  const st = paper.journalStats();
+  // The same total as the chart's P&L box: both chains' closed trades plus
+  // every open position's last known P&L, so it never jumps between books.
+  const bt = bookTotalPnl();
+  totalPnl = bt.total;
+  const st = { realized: realizedSubtotal() };
   // Win rate, Closed and Stats cover both chains' practice books.
   const allClosed = paper.closedFrom(journalBooks());
   const stAll = paper.journalStats(allClosed);
@@ -7767,6 +7853,7 @@ async function loadPaperPortfolio() {
       );
   }
   $("holdings").innerHTML = rows.join("");
+  rememberOpenPnl(prices);
   renderJournal(prices, pnl);
   $("portfolio-total").innerHTML =
     `${fmtUsd(total)} <small class="${pctClass(pnl)}">P&amp;L ${(pnl >= 0 ? "+" : "") + fmtUsd(pnl).replace("$-", "-$")}</small>`;
