@@ -408,6 +408,11 @@ async function main() {
   await page.addInitScript(() => {
     if (!localStorage.getItem("pwe.book.v1"))
       localStorage.setItem("pwe.book.v1", "true");
+    // ...and with the pullback marks shown (off by default), to test them.
+    if (!localStorage.getItem("pwe.sig.offv1")) {
+      localStorage.setItem("pwe.sig.offv1", "true");
+      localStorage.setItem("pwe.signals", JSON.stringify({ on: true }));
+    }
   });
   // Fake Solana wallet registered through the Wallet Standard.
   await page.addInitScript(() => {
