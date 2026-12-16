@@ -49,6 +49,7 @@ import { buildReport, reportHtml } from "./report.js";
 import * as pak from "./pakwone.js";
 import { pickStrategy } from "./stratpick.js";
 import * as top from "./toppicks.js";
+import * as sky from "./skydive.js";
 import * as mood from "./mood.js";
 import * as research from "./research.js";
 import * as strategies from "./strategies.js";
@@ -3725,16 +3726,29 @@ async function topTick(pools) {
     rowsOf,
   });
   renderTop();
-  // Candles for the leaders that have none yet (spares the free APIs).
-  const want = lastTop.list
-    .slice(0, 8)
+  lastSky = sky.freefall(pools, { minLiq: SCAN_MIN_LIQ });
+  renderSky();
+  // Candles for the leaders and the fallers that have none yet (spares the
+  // free APIs): fallers first, their candles move fastest.
+  const want = [...lastSky.slice(0, 4), ...lastTop.list.slice(0, 8)]
     .filter((x) => Date.now() - (topRows.get(x.p.pool)?.t || 0) > 600_000)
-    .slice(0, isSim() ? 6 : 1);
+    .slice(0, isSim() ? 8 : 1);
   for (const x of want) {
-    const rows = await data()
+    let rows = await data()
       .ohlcv(x.p.pool, "5m", x.p.side)
       .catch(() => null);
+    // A young coin has few 5m candles: use 1m ones instead.
+    if ((rows?.length ?? 0) < 30 && (isSim() || !rows?.length)) {
+      const m1 = await data()
+        .ohlcv(x.p.pool, "1m", x.p.side)
+        .catch(() => null);
+      if ((m1?.length ?? 0) > (rows?.length ?? 0)) rows = m1;
+    }
     if (rows?.length) topRows.set(x.p.pool, { rows, t: Date.now() });
+  }
+  if (want.length) {
+    renderSky();
+    renderTop();
   }
   topAlertCheck();
 }
@@ -3752,6 +3766,42 @@ function topAlertCheck() {
     `🏆 Top pick now ${lead.p.token.symbol} (${lead.category.label}, score ${lead.score}): ${lead.reasons.slice(0, 2).join(" · ")}. Past moves, not a forecast.`,
     "review",
   );
+}
+// 🪂 Skydive lanes: a diver falling from the recent top through the floors.
+let lastSky = [];
+function renderSky() {
+  const box = $("sky-lanes");
+  if (!box) return;
+  const list = lastSky.slice(0, 4);
+  $("sky-sum").textContent = lastSky.length
+    ? `${lastSky.length} coin${lastSky.length > 1 ? "s" : ""} falling now`
+    : "";
+  if (!list.length) {
+    box.innerHTML = `<p class="muted small">No coin in freefall right now: nothing dropping 5%+ in 5 minutes or sold off hard in the last hour.</p>`;
+    return;
+  }
+  const pct = (v) =>
+    Number.isFinite(v) ? `${v > 0 ? "+" : ""}${v.toFixed(1)}%` : "–";
+  box.innerHTML = list
+    .map((x) => {
+      const j = sky.jump(topRows.get(x.p.pool)?.rows);
+      const sells =
+        x.sellShare != null
+          ? `sellers ${Math.round(x.sellShare * 100)}%`
+          : "sellers –";
+      if (!j)
+        return `<div class="sky-lane" data-pool="${esc(x.p.pool)}"><b>${esc(x.p.token.symbol)}</b><div class="sky-air"><span class="sky-diver falling" style="top:40%">🤸</span></div><small>5m ${pct(x.m5)} · 1h ${pct(x.h1)} · ${sells}</small><small class="muted">reading candles…</small></div>`;
+      const y = (v) => `${(sky.laneY(v, j) * 100).toFixed(1)}%`;
+      const floors = j.floors
+        .map(
+          (f, i) =>
+            `<i class="sky-floor" style="top:${y(f)}"><em>${i ? "" : "next "}floor ${fmtPrice(f)}</em></i>`,
+        )
+        .join("");
+      const chute = j.state === "parachute";
+      return `<div class="sky-lane ${j.state}" data-pool="${esc(x.p.pool)}" title="Open ${esc(x.p.token.symbol)}"><b>${esc(x.p.token.symbol)} <span class="down">−${j.drop.toFixed(1)}%</span></b><div class="sky-air"><i class="sky-top"><em>top ${fmtPrice(j.top)}</em></i>${floors}<i class="sky-trail" style="height:${y(j.px)}"></i><span class="sky-diver ${j.state}" style="top:${y(j.px)}">${chute ? "🪂" : "🤸"}</span></div><small>${chute ? `🪂 parachute: +${j.bounce.toFixed(1)}% off the low` : j.state === "falling" ? "still falling" : "gliding"}</small><small>${j.nextFloor ? `next floor −${j.toFloor}%` : "no floor below yet"} · ${sells}</small></div>`;
+    })
+    .join("");
 }
 function renderTop() {
   const box = $("top-list");
@@ -3795,6 +3845,11 @@ function bindTop() {
   };
   $("top-list")?.addEventListener("click", open);
   $("top-weak")?.addEventListener("click", open);
+  $("sky-lanes")?.addEventListener("click", (e) => {
+    const el = e.target.closest("[data-pool]");
+    const p = lastSky.find((x) => x.p.pool === el?.dataset.pool)?.p;
+    if (p) selectPool(p);
+  });
   const cb = $("top-alert");
   if (cb) {
     cb.checked = state.topAlert;
