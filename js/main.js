@@ -50,6 +50,7 @@ import * as pak from "./pakwone.js";
 import { pickStrategy } from "./stratpick.js";
 import * as top from "./toppicks.js";
 import * as sky from "./skydive.js";
+import * as vcmd from "./voicecmd.js";
 import * as mood from "./mood.js";
 import * as research from "./research.js";
 import * as strategies from "./strategies.js";
@@ -4631,6 +4632,171 @@ function bindFullpage() {
   });
 }
 
+// ---------- 🎙 Voice control (Skydive-style: talk, the terminal does it) ----------
+// Browser speech recognition (Chrome/Edge; Safari partly), nothing sent to us.
+// Trades by voice are practice only: refused while a real wallet is in use.
+const talk = { rec: null, on: false };
+function talkSay(text, kind = "soft") {
+  toast(`🎙 ${text}`, kind);
+  say(text);
+}
+async function talkDo(text) {
+  const r = vcmd.parse(text, {
+    tfs: [...document.querySelectorAll("#tf [data-tf]")].map(
+      (b) => b.dataset.tf,
+    ),
+    coins: state.feedPools
+      .filter((p) => !p.placeholder && p.token)
+      .map((p) => ({
+        pool: p.pool,
+        symbol: p.token.symbol,
+        name: p.token.name,
+        liquidity: p.liquidity,
+      })),
+  });
+  const practiceOnly = () => {
+    if (state.paper) return true;
+    talkSay(
+      "Voice trades are practice only. Switch to the practice wallet first.",
+      "error",
+    );
+    return false;
+  };
+  const coin = () => {
+    if (state.selected) return true;
+    talkSay("Open a coin first.", "error");
+    return false;
+  };
+  switch (r.kind) {
+    case "help":
+      return talkSay(vcmd.HELP);
+    case "auto":
+      if (!!state.sig.auto !== r.on) $("auto-btn").click();
+      return talkSay(`Auto ${r.on ? "on, practice wallet only" : "off"}`);
+    case "toppick": {
+      const x = lastTop?.list?.find((y) => y.score > 0);
+      if (!x) return talkSay("No top pick yet.");
+      scanPause("you opened a coin by voice");
+      selectPool(x.p);
+      return talkSay(
+        `Opening ${x.p.token.symbol}, top pick, score ${x.score.toFixed(1)}. Past moves, not a forecast.`,
+      );
+    }
+    case "coin": {
+      const p = state.feedPools.find((x) => x.pool === r.pool);
+      if (!p) break;
+      scanPause("you opened a coin by voice");
+      selectPool(p);
+      return talkSay(`Opening ${r.symbol}`);
+    }
+    case "tf":
+      $("tf").querySelector(`[data-tf="${r.tf}"]`)?.click();
+      return talkSay(`${r.tf} chart`);
+    case "skydive":
+      $("skydive")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      return talkSay(
+        lastSky.length
+          ? `${lastSky.length} coins in freefall. Deepest: ${lastSky[0].p.token.symbol}.`
+          : "No coin in freefall right now.",
+      );
+    case "full":
+      if ($("chart-area").classList.contains("fullpage") !== r.on)
+        setFullpage("chart-area", r.on);
+      return talkSay(r.on ? "Full page chart" : "Back to the full terminal");
+    case "view": {
+      const v = r.view === "3d" ? "3d" : store.get("pwe.view2d", "split");
+      $("view").querySelector(`[data-view="${v}"]`)?.click();
+      return talkSay(r.view === "3d" ? "3D chart" : "2D chart");
+    }
+    case "bg":
+      for (let i = 0; i < 3 && state.chartBg !== r.bg; i++) cycleChartBg();
+      return talkSay(`${r.bg} background`);
+    case "strategy": {
+      const src = $("strategy");
+      if (state.stratAuto) setStratAuto(false);
+      src.value = r.key;
+      src.dispatchEvent(new Event("change"));
+      return talkSay(
+        `Strategy ${src.selectedOptions[0]?.textContent?.trim() || r.key}. Auto-pick is off.`,
+      );
+    }
+    case "buy":
+      if (!coin() || !practiceOnly()) return;
+      await practiceBuyNow(tradeSize(), "Voice practice buy", {
+        skipReview: false,
+      });
+      return say(`Practice buy ${state.selected.token.symbol}`);
+    case "sell":
+      if (!coin() || !practiceOnly()) return;
+      await quickOrder("sell", 100);
+      if (!quick.side) return;
+      for (let i = 0; i < 20 && !state.quote; i++)
+        await new Promise((res) => setTimeout(res, 150));
+      if (!state.quote)
+        return talkSay("No price quote yet, try again", "error");
+      quickReset();
+      await onTradeClick();
+      return say(`Practice sell ${state.selected.token.symbol}`);
+    case "short":
+      if (!coin() || !practiceOnly()) return;
+      await openPaperShort();
+      return say(`Practice short ${state.selected.token.symbol}`);
+    case "cover": {
+      const b = document.querySelector("[data-cover]");
+      if (!b) return talkSay("No open practice short.");
+      b.click();
+      return talkSay("Covering the practice short");
+    }
+  }
+  talkSay(
+    `Didn't catch a command in "${text}". ${r.why ? `${r.why}. ` : ""}Say "help".`,
+  );
+}
+function talkStart() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR)
+    return talkSay(
+      "This browser has no speech recognition. Use Chrome or Edge.",
+      "error",
+    );
+  if (talk.on) return talk.rec?.stop();
+  const rec = new SR();
+  rec.lang = "en-US";
+  rec.interimResults = true;
+  rec.maxAlternatives = 1;
+  talk.rec = rec;
+  talk.on = true;
+  $("talk").classList.add("active");
+  typedHint("🎙 Listening…", "tf");
+  rec.onresult = (e) => {
+    const res = e.results[e.results.length - 1];
+    const text = res[0].transcript;
+    typedHint(`🎙 ${text}`, "tf");
+    if (res.isFinal) talkDo(text).catch((err) => toast(err.message, "error"));
+  };
+  rec.onerror = (e) => {
+    if (e.error !== "no-speech" && e.error !== "aborted")
+      toast(`🎙 Microphone: ${e.error}`, "error");
+  };
+  rec.onend = () => {
+    talk.on = false;
+    $("talk").classList.remove("active");
+    setTimeout(() => typedHint(""), 1500);
+  };
+  rec.start();
+}
+function bindTalk() {
+  $("talk")?.addEventListener("click", talkStart);
+  // Ctrl+Space (or ⌘+Space where free) also starts listening.
+  window.addEventListener("keydown", (e) => {
+    if (e.code === "Space" && e.ctrlKey) {
+      e.preventDefault();
+      talkStart();
+    }
+  });
+  window.pweTalk = (text) => talkDo(text); // console and tests
+}
+
 // ---------- ⌨️ Type-to-jump: "1m", "15s", "4h" or a coin's first letters ----------
 const typed = { buf: "", timer: null, hide: null, fullFlip: false };
 function typedHint(text, kind = "") {
@@ -7800,6 +7966,7 @@ async function start() {
   bindPatterns();
   bindPak();
   bindTop();
+  bindTalk();
   bindPulley();
   bindStratFloat();
   every(500, placeLivePrice);
