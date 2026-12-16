@@ -496,6 +496,24 @@
                 (Renko reversal + Heikin Ashi)</label
               >
               <label
+                class="check wide"
+                title="When a ⚡ SHORT · SELL flash fires on the coin you hold, the whole practice position is sold (100%). Practice only."
+                ><input id="sig-flash-exit" type="checkbox" /> ⚡ SELL flash
+                closes the whole practice trade</label
+              >
+              <label
+                class="check wide"
+                title="When price reaches the pattern lens's target line (up target of a bullish pattern, or down target of a bearish one) on the coin you hold, the whole practice position is sold. Practice only."
+                ><input id="sig-target-exit" type="checkbox" /> 🎯 Pattern
+                target closes the whole practice trade</label
+              >
+              <label
+                class="check wide"
+                title="Auto doesn't buy while the latest ⚡ flash on the chart is SHORT · SELL; it waits for a LONG · BUY flash (or a chart with no flash yet and a strategy buy)."
+                ><input id="sig-buy-only" type="checkbox" /> ⚡ Auto buys only
+                after a BUY signal</label
+              >
+              <label
                 >Renko brick (% of price, 0 = 3%)<input
                   id="sig-brick"
                   type="number"
