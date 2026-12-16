@@ -3497,3 +3497,8 @@ body.rug-alarm::after {
     box-shadow: 0 0 0 6px rgba(242, 84, 91, 0.25);
   }
 }
+.book-pick {
+  font-size: 12px;
+  margin-left: 6px;
+  max-width: 190px;
+}
