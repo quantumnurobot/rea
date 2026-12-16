@@ -3289,3 +3289,7 @@ body.rug-alarm::after {
 .cs-pak {
   display: block;
 }
+.pak-auto {
+  display: block;
+  margin: 4px 0;
+}
