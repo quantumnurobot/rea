@@ -139,7 +139,7 @@ const state = {
   chartLight: false,
   pakQuote: store.get("pwe.pak.quote", "usd"), // 🧭 G/R against usd | index
   pakMode: store.get("pwe.pak.mode", "tf"),
-  pakAuto: store.get("pwe.pak.auto", true), // Auto buys need a proven GR // GR = 1h then 5m | usd then index
+  pakAuto: store.get("pwe.pak.strict", false), // strict: Auto buys only a proven GR; off: non-GR buys at half size // GR = 1h then 5m | usd then index
   autoFit: store.get("pwe.autoFit", false), // 📌 keep buy + live price in view
   renkoTrend: store.get("pwe.renkoTrend", true), // 〰 Renko micro-trend line
   stratOverlay: store.get("pwe.stratOverlay", true), // 🗺 plan lines on the chart
@@ -3699,7 +3699,7 @@ const pakNoted = new Map();
 // candles in at least 8 cases. Agent snipes (brand-new launches) skip it.
 const PAK_MIN_CASES = 8;
 function pakGate(p) {
-  if (!state.pakAuto || state.scanMode === "agents") return { pass: true };
+  if (state.scanMode === "agents") return { pass: true };
   const r = pakFor(p);
   if (!r) return { pass: false, why: "no Pakwone reading yet" };
   if (r.code !== "GR") return { pass: false, why: `code ${r.code}, not GR` };
@@ -3788,7 +3788,7 @@ function bindPak() {
     cb.checked = state.pakAuto;
     cb.addEventListener("change", () => {
       state.pakAuto = cb.checked;
-      store.set("pwe.pak.auto", state.pakAuto);
+      store.set("pwe.pak.strict", state.pakAuto);
       renderPak();
     });
   }
@@ -5884,17 +5884,27 @@ async function practiceBuyNow(
     }
     if (adv.factor < 1)
       sizeEth = String(+(Number(sizeEth) * adv.factor).toPrecision(3));
+    // Pakwone: strict blocks anything but a proven GR; otherwise a buy
+    // without a proven GR still goes ahead, at half size.
     const pg = pakGate(state.selected);
     if (!pg.pass) {
       const k = `pak:${state.selected.pool}`;
-      if (Date.now() - (pakNoted.get(k) || 0) > 120_000) {
-        pakNoted.set(k, Date.now());
+      const say = Date.now() - (pakNoted.get(k) || 0) > 120_000;
+      if (say) pakNoted.set(k, Date.now());
+      if (state.pakAuto) {
+        if (say)
+          notify(
+            `🧭 Pakwone strict: Auto skipped ${state.selected.token.symbol} (${pg.why})`,
+            "review",
+          );
+        return;
+      }
+      sizeEth = String(+(Number(sizeEth) * 0.5).toPrecision(3));
+      if (say)
         notify(
-          `🧭 Pakwone filter: Auto skipped ${state.selected.token.symbol} (${pg.why})`,
+          `🧭 Pakwone: ${state.selected.token.symbol} not a proven GR (${pg.why}), buying half size`,
           "review",
         );
-      }
-      return;
     }
     if (state.rug.on) {
       const p = state.selected;
