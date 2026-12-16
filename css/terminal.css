@@ -3389,3 +3389,100 @@ body.rug-alarm::after {
 .top .pak-head small {
   margin-left: 6px;
 }
+/* 🪂 Skydive */
+.sky-lanes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px;
+  margin: 6px 0;
+}
+.sky-lane {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  border: 1px solid #1d3331;
+  border-radius: 8px;
+  background: linear-gradient(#0b1a2a, #0d1615);
+  cursor: pointer;
+  font-size: 12px;
+}
+.sky-lane:hover {
+  border-color: #3a6a66;
+}
+.sky-lane .down {
+  color: #f2545b;
+}
+.sky-lane.parachute {
+  border-color: #22e39a;
+}
+.sky-air {
+  position: relative;
+  height: 170px;
+  margin: 4px 0;
+  background: linear-gradient(#123049 0%, #0e1f2e 60%, #1b1410 100%);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.sky-top,
+.sky-floor {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px dashed #9fb7b4;
+}
+.sky-top {
+  top: 0;
+  border-top-color: #f5c04a;
+}
+.sky-floor {
+  border-top: 2px solid #b0753a;
+}
+.sky-top em,
+.sky-floor em {
+  position: absolute;
+  right: 3px;
+  top: 1px;
+  font-size: 9px;
+  font-style: normal;
+  color: #cfe0dd;
+}
+.sky-trail {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: linear-gradient(transparent, #f2545b);
+}
+.sky-diver {
+  position: absolute;
+  left: 50%;
+  font-size: 22px;
+  line-height: 1;
+  transform: translate(-50%, -50%);
+}
+.sky-diver.falling {
+  animation: sky-fall 0.9s ease-in-out infinite;
+}
+.sky-diver.parachute {
+  animation: sky-float 2.4s ease-in-out infinite;
+}
+@keyframes sky-fall {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) rotate(-12deg);
+  }
+  50% {
+    transform: translate(-50%, -30%) rotate(12deg);
+  }
+}
+@keyframes sky-float {
+  0%,
+  100% {
+    transform: translate(-60%, -50%);
+  }
+  50% {
+    transform: translate(-40%, -56%);
+  }
+}
