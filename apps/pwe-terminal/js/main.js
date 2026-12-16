@@ -29,6 +29,9 @@ import {
   shadeColors,
   momentumSeries,
   shadeLevel,
+  shadeRead,
+  SHADE_BUY_MIN,
+  SHADE_SELL_MIN,
   GREEN,
   RED,
 } from "./shades.js";
@@ -174,6 +177,7 @@ const state = {
     flash: true,
     flashExit: true, // ⚡ SELL flash closes the whole practice position
     targetExit: true, // 🎯 pattern target reached closes it too
+    shadeRule: true, // 🎨 shade color confirms: buy on green, SELL on red
     buyOnlyAtBuy: true, // Auto never buys while the last ⚡ flash is SELL
     brickPct: 0,
     ...store.get("pwe.signals", {}),
@@ -2791,10 +2795,15 @@ function autoFitTick() {
       .map((m) => m.time);
     if (buys.length) start = Math.max(...buys);
   }
+  // The next take-profit line stays on screen too.
+  const st = held
+    ? state.stops[stopId(paper.bookKey(), p.token.address)]
+    : null;
+  const nextTp = st?.tps?.[st.tpHit || 0] || 0;
   if (entry && last > 0)
     autoFitFocus = {
       lo: Math.min(entry, last) * 0.995,
-      hi: Math.max(entry, last) * 1.005,
+      hi: Math.max(entry, last, nextTp) * 1.005,
     };
   else autoFitFocus = null;
   let idx =
@@ -3380,6 +3389,11 @@ function renderChartStrat() {
     ind.push(
       `🪜 Timeframes <b class="${lastMtf.agree === "up" ? "up" : lastMtf.agree === "down" ? "down" : ""}">${esc(lastMtf.agree)}</b>`,
     );
+  const sr = shadeRead(rows);
+  if (sr)
+    ind.push(
+      `🎨 Candle <b class="${sr.dir === "green" ? "up" : "down"}">${sr.dir} ${sr.level + 1}/7</b>`,
+    );
   const ps = patternSummary();
   if (ps)
     ind.push(
@@ -3854,13 +3868,16 @@ function mapMarkers(list) {
 // when the strategy reads this chart's own candles (not the fixed 5m engine
 // behind a different timeframe), so the numbers sit on the right bars.
 let baseMarkers = [];
+// 🌊 Elliott wave numbers on every strategy and timeframe: counted on the
+// chart's own candles (the strategy may read 5m while the chart shows 1s).
 function drawWaveNumbers(waves, fixed) {
   if (!candles) return;
-  const onChart =
-    state.strategy === "elliott" &&
-    Array.isArray(waves) &&
-    (!fixed || state.tf === "5m") &&
-    !isTradeTf();
+  if (state.strategy !== "elliott" || (fixed && state.tf !== "5m") || !waves)
+    waves =
+      lastRows.length >= 30
+        ? strategies.elliottWave({ rows: lastRows }).plan?.waves || null
+        : null;
+  const onChart = Array.isArray(waves) && waves.length > 0;
   const wm = onChart
     ? waves.map((w) => ({
         time: w.time,
@@ -4008,10 +4025,30 @@ function announceFlash(f) {
 // A bullish pattern's target is above (take the profit); a bearish one's is
 // below (the drop the pattern pointed to happened).
 let targetBusy = false;
+// 🎨 Hold: while the open coin's last closed candles are strong green (3/7+)
+// and still rising, take-profits and the pattern target wait; the stop,
+// trailing stop and profit lock keep guarding the trade.
+function holdingStrong(token) {
+  const p = state.selected;
+  if (state.sig.shadeRule === false || p?.token.address !== token) return false;
+  const sr = shadeRead(lastRows);
+  const a = lastRows[lastRows.length - 2];
+  const b = lastRows[lastRows.length - 3];
+  return (
+    !!sr &&
+    sr.dir === "green" &&
+    sr.level >= SHADE_BUY_MIN &&
+    !!a &&
+    !!b &&
+    a.close > b.close
+  );
+}
+
 async function targetExitTick() {
   const p = state.selected;
-  if (targetBusy || state.sig.targetExit === false || !state.paper || !p)
-    return;
+  if (targetBusy || !state.paper || !p) return;
+  await sellOnRedTick(p);
+  if (state.sig.targetExit === false) return;
   const pt = patLens.list[0];
   if (!pt || !(pt.target > 0)) return;
   if (!(paper.tokenBalance(p.token.address) > 0n)) return;
@@ -4020,6 +4057,7 @@ async function targetExitTick() {
   if (!(px > 0)) return;
   const bull = pt.bias !== "bear";
   if (bull ? px < pt.target : px > pt.target) return;
+  if (bull && holdingStrong(p.token.address)) return; // let a strong run ride
   const book = paper.bookKey();
   const rec =
     state.stops[stopId(book, p.token.address)] ||
@@ -4040,9 +4078,44 @@ async function targetExitTick() {
   }
 }
 
-// ⚡ SELL flash on a coin we hold in practice: sell all of it at once.
+// ⚡ SELL flash + 🎨 red candle: with the shade rule on, a SELL flash closes
+// the trade once a candle closes red (2/7+) within 5 candles of the flash.
+async function sellOnRedTick(p) {
+  if (state.sig.flashExit === false || state.sig.shadeRule === false) return;
+  if (!(paper.tokenBalance(p.token.address) > 0n)) return;
+  const lf = lastFlashes[lastFlashes.length - 1];
+  if (!lf || lf.side === "buy" || lastRows.length < 8) return;
+  const closed = lastRows.slice(0, -1);
+  const since = closed.filter((r) => r.time >= lf.time).length;
+  if (since < 1 || since > 5) return;
+  const sr = shadeRead(lastRows);
+  if (!sr || sr.dir !== "red" || sr.level < SHADE_SELL_MIN) return;
+  const book = paper.bookKey();
+  const rec =
+    state.stops[stopId(book, p.token.address)] ||
+    state.rugWatch[rugId(book, p.token.address)];
+  if (!rec) return;
+  const last = lastRows[lastRows.length - 1]?.close;
+  const px = Number(p.priceUsd) > 0 ? Number(p.priceUsd) : last;
+  targetBusy = true;
+  try {
+    await fireStop(rec, false, px, {
+      share: 1n,
+      label: `⚡ SELL flash + 🎨 red candle ${sr.level + 1}/7: closed 100%`,
+    });
+    delete state.stops[stopId(book, p.token.address)];
+    saveStops();
+    renderChartPnl();
+  } finally {
+    targetBusy = false;
+  }
+}
+
+// ⚡ SELL flash on a coin we hold in practice: sell all of it at once
+// (with the shade rule on, sellOnRedTick waits for the red candle instead).
 async function flashExit(p, f) {
   if (state.sig.flashExit === false || !state.paper) return;
+  if (state.sig.shadeRule !== false) return;
   if (!(paper.tokenBalance(p.token.address) > 0n)) return;
   const book = paper.bookKey();
   const rec =
@@ -6494,14 +6567,60 @@ function drawBuyLine() {
     title: `🟢 YOUR BUY${pct === null ? "" : ` ${pct >= 0 ? "+" : ""}${pct.toFixed(1)}%`}`,
   });
 }
+// TP1-TP3 of the open practice trade as solid lines, with what each sells.
+let tpLines = [];
+const TP_LINE_TEXT = ["sell 25%", "sell 25%", "sell ½ rest · 25% rides"];
+function drawTpLines(s) {
+  for (const l of tpLines) candles.removePriceLine(l);
+  tpLines = [];
+  if (!s?.tps) return;
+  s.tps.forEach((v, i) => {
+    if (!(v > 0)) return;
+    const hit = (s.tpHit || 0) > i;
+    tpLines.push(
+      candles.createPriceLine({
+        price: v,
+        color: hit ? "#64748b" : ["#34d399", "#22c55e", "#16a34a"][i],
+        lineWidth: 2,
+        lineStyle: hit ? 2 : 0,
+        axisLabelVisible: true,
+        title: `🌺 TP${i + 1} ${hit ? "✓ taken" : TP_LINE_TEXT[i]}`,
+      }),
+    );
+  });
+}
+
+// The YOUR BUY line flashes for 20 s after a practice buy.
+let buyFlashUntil = 0;
+let buyFlashOn = false;
+function buyFlashTick() {
+  if (!buyLine) return;
+  if (Date.now() > buyFlashUntil) {
+    if (buyFlashOn) {
+      buyFlashOn = false;
+      buyLine.applyOptions({ color: "#22e39a", lineWidth: 3 });
+    }
+    return;
+  }
+  buyFlashOn = !buyFlashOn;
+  buyLine.applyOptions({
+    color: buyFlashOn ? "#ffffff" : "#22e39a",
+    lineWidth: buyFlashOn ? 4 : 2,
+  });
+}
+
 function drawStopLine() {
   if (!candles) return;
   drawBuyLine();
   if (stopLine) candles.removePriceLine(stopLine);
   stopLine = null;
   const p = state.selected;
-  if (!p || !state.paper) return;
+  if (!p || !state.paper) {
+    drawTpLines(null);
+    return;
+  }
   const s = state.stops[stopId(paper.bookKey(), p.token.address)];
+  drawTpLines(s);
   if (!s) return;
   const { level, trailing } = stopLevels(s);
   stopLine = candles.createPriceLine({
@@ -6557,7 +6676,12 @@ async function checkStops({ simOnly = false } = {}) {
       }
       const { level, trailing } = stopLevels(s);
       if (px <= level) await fireStop(s, trailing, px);
-      else if (s.tps && s.tpHit < 3 && px >= s.tps[s.tpHit])
+      else if (
+        s.tps &&
+        s.tpHit < 3 &&
+        px >= s.tps[s.tpHit] &&
+        !holdingStrong(s.token)
+      )
         await fireTarget(s, px);
     }
     saveStops();
@@ -6876,6 +7000,17 @@ async function practiceBuyNow(
       sizeEth = String(+(Number(sizeEth) * adv.factor).toPrecision(3));
     // Pakwone: strict blocks anything but a proven GR; otherwise a buy
     // without a proven GR still goes ahead, at half size.
+    // 🎨 The 7-shade color confirms the buy: last closed candle green 3/7+.
+    if (state.sig.shadeRule !== false && state.scanMode !== "agents") {
+      const sr = shadeRead(lastRows);
+      if (sr && !(sr.dir === "green" && sr.level >= SHADE_BUY_MIN)) {
+        autoWhy.push({
+          t: Date.now(),
+          why: `🎨 candle ${sr.dir} ${sr.level + 1}/7, buy needs green 3/7+`,
+        });
+        return;
+      }
+    }
     // ⚡ Buy only after a BUY signal: never while the last flash is SELL.
     if (state.sig.buyOnlyAtBuy !== false && state.scanMode !== "agents") {
       const lf = lastFlashes[lastFlashes.length - 1];
@@ -7027,6 +7162,11 @@ function bindSignals() {
   });
   $("sig-flash-exit").checked = state.sig.flashExit !== false;
   $("sig-target-exit").checked = state.sig.targetExit !== false;
+  $("sig-shade").checked = state.sig.shadeRule !== false;
+  $("sig-shade").addEventListener("change", () => {
+    state.sig.shadeRule = $("sig-shade").checked;
+    save();
+  });
   $("sig-target-exit").addEventListener("change", () => {
     state.sig.targetExit = $("sig-target-exit").checked;
     save();
@@ -7707,6 +7847,7 @@ async function practiceTrade() {
       moodRemember(p.token.address);
       researchRemember(p.token.address);
     } else dropStopIfFlat(p.token.address);
+    if (state.side === "buy") buyFlashUntil = Date.now() + 20_000;
     if (state.side === "buy")
       notify(
         `🟢 Practice buy: ${p.token.symbol} for ${formatUnits(q.amountIn, 18, 6)} ${nativeSym()}`,
@@ -8606,6 +8747,7 @@ async function start() {
   every(2000, renderChartPnl);
   every(2000, renderChartStrat);
   every(2000, targetExitTick);
+  setInterval(buyFlashTick, 450);
   $("chart-strat").addEventListener("click", () => {
     chartStratFolded = !chartStratFolded;
     store.set("pwe.chartStrat.folded", chartStratFolded);

@@ -62,3 +62,17 @@ export function shadeColors(rows) {
     };
   });
 }
+
+// The last closed candle's shade, for Auto's rules: green or red, level
+// 0 (palest) … 6 (deepest). A forming last candle is skipped.
+export function shadeRead(rows) {
+  if (!rows || rows.length < 8) return null;
+  const m = momentumSeries(rows);
+  const i = rows.length - 2;
+  const r = rows[i];
+  const up = r.close >= r.open;
+  const level = shadeLevel(up, m[i]);
+  return { dir: up ? "green" : "red", level, of: 7 };
+}
+export const SHADE_BUY_MIN = 2; // buy on green shade 3 of 7 or deeper
+export const SHADE_SELL_MIN = 1; // ⚡ SELL closes on red shade 2 of 7 or deeper
