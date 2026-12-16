@@ -138,7 +138,8 @@ const state = {
   ),
   chartLight: false,
   pakQuote: store.get("pwe.pak.quote", "usd"), // 🧭 G/R against usd | index
-  pakMode: store.get("pwe.pak.mode", "tf"), // GR = 1h then 5m | usd then index
+  pakMode: store.get("pwe.pak.mode", "tf"),
+  pakAuto: store.get("pwe.pak.auto", true), // Auto buys need a proven GR // GR = 1h then 5m | usd then index
   autoFit: store.get("pwe.autoFit", false), // 📌 keep buy + live price in view
   renkoTrend: store.get("pwe.renkoTrend", true), // 〰 Renko micro-trend line
   stratOverlay: store.get("pwe.stratOverlay", true), // 🗺 plan lines on the chart
@@ -3692,6 +3693,29 @@ async function moodTick() {
 
 // 🧭 Pakwone Code × JEV: the meme index and each coin's G/R letters.
 let lastPak = null;
+const pakNoted = new Map();
+// Auto filter (practice only): buy only on GR (higher timeframe green, lower
+// red), and only where GR has beaten "any candle" on this coin's own past
+// candles in at least 8 cases. Agent snipes (brand-new launches) skip it.
+const PAK_MIN_CASES = 8;
+function pakGate(p) {
+  if (!state.pakAuto || state.scanMode === "agents") return { pass: true };
+  const r = pakFor(p);
+  if (!r) return { pass: false, why: "no Pakwone reading yet" };
+  if (r.code !== "GR") return { pass: false, why: `code ${r.code}, not GR` };
+  const rp = pak.replay(lastRows);
+  if (rp.GR.n < PAK_MIN_CASES)
+    return {
+      pass: false,
+      why: `only ${rp.GR.n} past GR cases on this chart (needs ${PAK_MIN_CASES})`,
+    };
+  if (!(rp.GR.rate > rp.all.rate))
+    return {
+      pass: false,
+      why: `past GR ${rp.GR.rate.toFixed(0)}% did not beat any candle ${rp.all.rate.toFixed(0)}%`,
+    };
+  return { pass: true };
+}
 const pakLetters = (L) =>
   pak.TFS.map(
     (k) =>
@@ -3759,6 +3783,15 @@ function renderPak() {
     `${s.index.n} coins · letters 24h 6h 1h 5m, G = rose, R = fell ${state.pakQuote === "index" ? "against the meme index" : "in USD"} · code = ${state.pakMode === "tf" ? "1h then 5m" : "USD then index (1h)"} · past moves, not a forecast or advice.`;
 }
 function bindPak() {
+  const cb = $("pak-auto");
+  if (cb) {
+    cb.checked = state.pakAuto;
+    cb.addEventListener("change", () => {
+      state.pakAuto = cb.checked;
+      store.set("pwe.pak.auto", state.pakAuto);
+      renderPak();
+    });
+  }
   $("pak-quote")?.addEventListener("change", (e) => {
     state.pakQuote = e.target.value;
     store.set("pwe.pak.quote", state.pakQuote);
@@ -5851,6 +5884,18 @@ async function practiceBuyNow(
     }
     if (adv.factor < 1)
       sizeEth = String(+(Number(sizeEth) * adv.factor).toPrecision(3));
+    const pg = pakGate(state.selected);
+    if (!pg.pass) {
+      const k = `pak:${state.selected.pool}`;
+      if (Date.now() - (pakNoted.get(k) || 0) > 120_000) {
+        pakNoted.set(k, Date.now());
+        notify(
+          `🧭 Pakwone filter: Auto skipped ${state.selected.token.symbol} (${pg.why})`,
+          "review",
+        );
+      }
+      return;
+    }
     if (state.rug.on) {
       const p = state.selected;
       const g = await rugGate(p);
