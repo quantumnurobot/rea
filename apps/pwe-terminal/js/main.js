@@ -172,6 +172,9 @@ const state = {
     sizeSol: "0.2",
     maxOpen: 3,
     flash: true,
+    flashExit: true, // ⚡ SELL flash closes the whole practice position
+    targetExit: true, // 🎯 pattern target reached closes it too
+    buyOnlyAtBuy: true, // Auto never buys while the last ⚡ flash is SELL
     brickPct: 0,
     ...store.get("pwe.signals", {}),
     // Eugenius (2026-12-16): pullback signals unchecked normally. The box
@@ -889,21 +892,39 @@ async function renderUpnext() {
       ol.innerHTML = `<li class="muted small">Nothing rising with enough liquidity right now.</li>`;
       return;
     }
-    ol.innerHTML = list
-      .map((p, i) => {
-        const v = researchVerdict(p.token.address)?.verdict || null;
-        const r = upnext.readiness(p, v, SCAN_MIN_LIQ);
-        const tag = { ready: "✅ Ready", watch: "👀 Watch", skip: "⛔ Skip" }[
-          r.level
-        ];
-        const m5 = p.change?.m5;
-        return `<li data-pool="${esc(p.pool)}" tabindex="0" title="${esc(r.why.join(" · "))}">
-          <div class="un-row"><span class="un-n">${i + 1}</span><b>${esc(p.token.symbol)}</b><i class="un-tag ${r.level}">${tag}</i></div>
-          <canvas class="un-spark" data-spark="${esc(p.pool)}"></canvas>
-          <div class="un-row small"><span class="${pctClass(m5)}">${m5 === undefined || m5 === null ? "–" : fmtPct(m5)} 5m</span><span class="muted">liq ${fmtUsd(p.liquidity ?? 0)}</span><span class="muted">${fmtAge(p.createdAt)}</span>${researchBadge(p.token.address)}</div>
-        </li>`;
-      })
-      .join("");
+    // Updated in place (same rows kept, only text and order change), so the
+    // panel doesn't blink every refresh.
+    if (ol.querySelector("li:not([data-pool])")) ol.innerHTML = "";
+    const keep = new Map(
+      [...ol.querySelectorAll("li[data-pool]")].map((li) => [
+        li.dataset.pool,
+        li,
+      ]),
+    );
+    list.forEach((p, i) => {
+      const v = researchVerdict(p.token.address)?.verdict || null;
+      const r = upnext.readiness(p, v, SCAN_MIN_LIQ);
+      const tag = { ready: "✅ Ready", watch: "👀 Watch", skip: "⛔ Skip" }[
+        r.level
+      ];
+      const m5 = p.change?.m5;
+      const top = `<span class="un-n">${i + 1}</span><b>${esc(p.token.symbol)}</b><i class="un-tag ${r.level}">${tag}</i>`;
+      const bottom = `<span class="${pctClass(m5)}">${m5 === undefined || m5 === null ? "–" : fmtPct(m5)} 5m</span><span class="muted">liq ${fmtUsd(p.liquidity ?? 0)}</span><span class="muted">${fmtAge(p.createdAt)}</span>${researchBadge(p.token.address)}`;
+      let li = keep.get(p.pool);
+      if (!li) {
+        li = document.createElement("li");
+        li.dataset.pool = p.pool;
+        li.tabIndex = 0;
+        li.innerHTML = `<div class="un-row"></div><canvas class="un-spark" data-spark="${esc(p.pool)}"></canvas><div class="un-row small"></div>`;
+      }
+      keep.delete(p.pool);
+      const [r1, r2] = li.querySelectorAll(".un-row");
+      if (r1.innerHTML !== top) r1.innerHTML = top;
+      if (r2.innerHTML !== bottom) r2.innerHTML = bottom;
+      li.title = r.why.join(" · ");
+      if (ol.children[i] !== li) ol.insertBefore(li, ol.children[i] || null);
+    });
+    for (const li of keep.values()) li.remove();
     for (const p of list) {
       const cv = ol.querySelector(`canvas[data-spark="${CSS.escape(p.pool)}"]`);
       // Live market data is rate-limited and shared with the chart, so the
@@ -2795,6 +2816,8 @@ function autoFitTick() {
 }
 // For tests and the console: what auto-fit sees.
 window.pweQ = () => api.apiQueueStats();
+window.pweFlash = (side) =>
+  announceFlash({ side, time: Math.floor(Date.now() / 1000), price: 0 });
 window.pweFit = () => ({
   times: [shownTimes[0], shownTimes.at(-1), shownCount],
   vis: chart?.timeScale().getVisibleLogicalRange(),
@@ -3978,6 +4001,62 @@ function announceFlash(f) {
       : `🔴 ⚡ SHORT flash on ${p.token.symbol}: sell signal`,
     f.side === "buy" ? "signal" : "sell",
   );
+  if (f.side !== "buy") flashExit(p, f);
+}
+
+// 🎯 The pattern lens's target reached on a coin we hold: sell all of it.
+// A bullish pattern's target is above (take the profit); a bearish one's is
+// below (the drop the pattern pointed to happened).
+let targetBusy = false;
+async function targetExitTick() {
+  const p = state.selected;
+  if (targetBusy || state.sig.targetExit === false || !state.paper || !p)
+    return;
+  const pt = patLens.list[0];
+  if (!pt || !(pt.target > 0)) return;
+  if (!(paper.tokenBalance(p.token.address) > 0n)) return;
+  const last = lastRows[lastRows.length - 1]?.close;
+  const px = Number(p.priceUsd) > 0 ? Number(p.priceUsd) : last;
+  if (!(px > 0)) return;
+  const bull = pt.bias !== "bear";
+  if (bull ? px < pt.target : px > pt.target) return;
+  const book = paper.bookKey();
+  const rec =
+    state.stops[stopId(book, p.token.address)] ||
+    state.rugWatch[rugId(book, p.token.address)];
+  if (!rec) return;
+  targetBusy = true;
+  try {
+    const name = pat.PATTERNS[pt.key]?.name || "pattern";
+    await fireStop(rec, false, px, {
+      share: 1n,
+      label: `🎯 ${name} target reached: closed 100%`,
+    });
+    delete state.stops[stopId(book, p.token.address)];
+    saveStops();
+    renderChartPnl();
+  } finally {
+    targetBusy = false;
+  }
+}
+
+// ⚡ SELL flash on a coin we hold in practice: sell all of it at once.
+async function flashExit(p, f) {
+  if (state.sig.flashExit === false || !state.paper) return;
+  if (!(paper.tokenBalance(p.token.address) > 0n)) return;
+  const book = paper.bookKey();
+  const rec =
+    state.stops[stopId(book, p.token.address)] ||
+    state.rugWatch[rugId(book, p.token.address)];
+  if (!rec) return;
+  const px = Number(p.priceUsd) > 0 ? Number(p.priceUsd) : f.price;
+  await fireStop(rec, false, px, {
+    share: 1n,
+    label: "⚡ SELL flash: closed 100%",
+  });
+  delete state.stops[stopId(book, p.token.address)];
+  saveStops();
+  renderChartPnl();
 }
 
 // ---------- PWE Hummingbird Hover strategy ----------
@@ -6350,7 +6429,7 @@ function addStop(p, extra = null) {
     liq: p.liquidity || 0,
     entry,
     peak: Math.max(state.stops[id]?.peak || 0, entry),
-    // Strategy targets: sell a third at TP1, TP2 and TP3. Only when they fit
+    // Strategy targets: TP1 25%, TP2 25%, TP3 half the rest. Only when they fit
     // the actual fill: targets above it and the plan's stop below it (a fill
     // above TP1 would otherwise "hit" TP1 at a loss).
     ...(!extra &&
@@ -6363,7 +6442,17 @@ function addStop(p, extra = null) {
           planStop: lastPlan.plan.stop,
           tpHit: state.stops[id]?.tpHit || 0,
         }
-      : {}),
+      : !extra && entry > 0
+        ? // No strategy plan that fits: TP1-TP3 at 1R / 2R / 3R from the
+          // hard stop, so every practice trade scales out 25 / 25 / 50%.
+          (() => {
+            const r = entry * (state.stopCfg.stopPct / 100);
+            return {
+              tps: [entry + r, entry + 2 * r, entry + 3 * r],
+              tpHit: state.stops[id]?.tpHit || 0,
+            };
+          })()
+        : {}),
     ...(extra || {}),
   };
   saveStops();
@@ -6479,12 +6568,19 @@ async function checkStops({ simOnly = false } = {}) {
 }
 
 // Sells the whole practice position at the current quote.
-// Take profit: a third of the position at TP1, half the rest at TP2, all at TP3.
+// Take profit (Eugenius, 2026-12-16): TP1 sells 25% of the position, TP2
+// another 25% (a third of what's left), TP3 half of what's left; the last
+// 25% rides long until the trailing stop / profit lock takes it out.
+const TP_SHARE = [4n, 3n, 2n];
+const TP_TEXT = ["25%", "25%", "50% of the rest · 25% rides on the trail"];
 async function fireTarget(s, px) {
   const n = s.tpHit;
-  const share = [3n, 2n, 1n][n];
+  const share = TP_SHARE[n];
   s.tpHit = n + 1;
-  await fireStop(s, false, px, { share, label: `🌺 TP${n + 1} hit` });
+  await fireStop(s, false, px, {
+    share,
+    label: `🌺 TP${n + 1} hit (sold ${TP_TEXT[n]})`,
+  });
   if (s.tpHit < 3 && state.stops[stopId(s.book, s.token)]) saveStops();
 }
 
@@ -6780,6 +6876,14 @@ async function practiceBuyNow(
       sizeEth = String(+(Number(sizeEth) * adv.factor).toPrecision(3));
     // Pakwone: strict blocks anything but a proven GR; otherwise a buy
     // without a proven GR still goes ahead, at half size.
+    // ⚡ Buy only after a BUY signal: never while the last flash is SELL.
+    if (state.sig.buyOnlyAtBuy !== false && state.scanMode !== "agents") {
+      const lf = lastFlashes[lastFlashes.length - 1];
+      if (lf && lf.side !== "buy") {
+        autoWhy.push({ t: Date.now(), why: "⚡ last signal is SELL" });
+        return;
+      }
+    }
     const pg = pakGate(state.selected);
     if (!pg.pass) {
       const k = `pak:${state.selected.pool}`;
@@ -6919,6 +7023,21 @@ function bindSignals() {
   }
   $("sig-flash").addEventListener("change", () => {
     state.sig.flash = $("sig-flash").checked;
+    save();
+  });
+  $("sig-flash-exit").checked = state.sig.flashExit !== false;
+  $("sig-target-exit").checked = state.sig.targetExit !== false;
+  $("sig-target-exit").addEventListener("change", () => {
+    state.sig.targetExit = $("sig-target-exit").checked;
+    save();
+  });
+  $("sig-buy-only").checked = state.sig.buyOnlyAtBuy !== false;
+  $("sig-flash-exit").addEventListener("change", () => {
+    state.sig.flashExit = $("sig-flash-exit").checked;
+    save();
+  });
+  $("sig-buy-only").addEventListener("change", () => {
+    state.sig.buyOnlyAtBuy = $("sig-buy-only").checked;
     save();
   });
   $("sig-brick").addEventListener("change", () => loadChart({ quiet: true }));
@@ -8486,6 +8605,7 @@ async function start() {
   every(2000, renderChartStatus);
   every(2000, renderChartPnl);
   every(2000, renderChartStrat);
+  every(2000, targetExitTick);
   $("chart-strat").addEventListener("click", () => {
     chartStratFolded = !chartStratFolded;
     store.set("pwe.chartStrat.folded", chartStratFolded);
