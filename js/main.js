@@ -136,6 +136,7 @@ const state = {
     store.get("pwe.chartLight", false) ? "white" : "dark",
   ),
   chartLight: false,
+  autoFit: store.get("pwe.autoFit", false), // 📌 keep buy + live price in view
   renkoTrend: store.get("pwe.renkoTrend", true), // 〰 Renko micro-trend line
   stratOverlay: store.get("pwe.stratOverlay", true), // 🗺 plan lines on the chart
   feedSort: store.get("pwe.feedSort", null), // { key, dir } for the coin list
@@ -796,6 +797,7 @@ function bindTfFloat() {
         )
         .join("") +
       `<button type="button" data-mc class="mc-toggle${state.axisMc ? " active" : ""}" aria-pressed="${state.axisMc}" title="Price scale in market cap (MC) instead of price">MC</button>` +
+      `<button type="button" data-autofit class="${state.autoFit ? "active" : ""}" aria-pressed="${state.autoFit}" title="Auto-fit: keep your buy and the live price in view, no panning (a drag pauses it for 10 s)">📌 Auto</button>` +
       `<button type="button" data-light title="Chart background: dark → white → grey">${BG_ICON[state.chartBg] || "🌙"}</button>` +
       `<button type="button" data-to3d title="3D chart with the strategy plan">🧊 3D</button>`;
   };
@@ -803,6 +805,7 @@ function bindTfFloat() {
   // The main timeframe bar stays the one source of truth.
   box.addEventListener("click", (e) => {
     if (e.target.closest("[data-mc]")) return setAxisMc(!state.axisMc);
+    if (e.target.closest("[data-autofit]")) return setAutoFit(!state.autoFit);
     if (e.target.closest("[data-light]")) return cycleChartBg();
     if (e.target.closest("[data-to3d]"))
       return $("view").querySelector('[data-view="3d"]')?.click();
@@ -2519,6 +2522,70 @@ const RIGHT_GAP = 14; // bars of space after the latest candle
 let shownCount = 0; // candles currently on the chart
 let shownTimes = []; // their times, oldest first
 let fullPlan = false; // double-click: show the whole plan, TP3 to stop
+let autoFitFocus = null; // { lo, hi } prices auto-fit keeps on screen
+let autoFitKey = "";
+
+// 📌 Auto-fit: what a double-click does, done for you every 1.5 s. Shows the
+// candles from your open practice buy (or the latest BUY marker) up to the
+// live price, and keeps the entry price and the live price on the scale.
+// A drag pauses it for 10 s.
+function autoFitTick() {
+  if (!state.autoFit || !chart || !shownTimes.length) return;
+  if (Date.now() - lastDragAt < 10_000) return;
+  const p = state.selected;
+  if (!p) return;
+  const held = paper
+    .holdings()
+    .find((h) => h.amount > 0n && h.address === p.token.address);
+  const last = candles?.data?.()?.at(-1)?.close;
+  let entry = null;
+  let start = null;
+  if (held) {
+    const units = Number(held.amount) / 10 ** (held.decimals ?? 18);
+    entry = units > 0 && held.costUsd > 0 ? held.costUsd / units : null;
+    if (held.openedAt) start = Math.floor(Date.parse(held.openedAt) / 1000);
+  }
+  if (start === null) {
+    const buys = baseMarkers
+      .filter((m) => /BUY/.test(m.text || ""))
+      .map((m) => m.time);
+    if (buys.length) start = Math.max(...buys);
+  }
+  if (entry && last > 0)
+    autoFitFocus = {
+      lo: Math.min(entry, last) * 0.995,
+      hi: Math.max(entry, last) * 1.005,
+    };
+  else autoFitFocus = null;
+  let idx =
+    start === null
+      ? Math.max(0, shownCount - 60)
+      : shownTimes.findIndex((t) => t >= start);
+  if (idx < 0) idx = Math.max(0, shownCount - 1);
+  // Keep at least 20 candles on screen so it never zooms in too far.
+  idx = Math.min(idx, Math.max(0, shownCount - 20));
+  const from = Math.max(-1, idx - 4);
+  const to = shownCount - 1 + RIGHT_GAP;
+  const key = `${p.pool}|${from}|${to}|${autoFitFocus?.lo}|${autoFitFocus?.hi}`;
+  if (key === autoFitKey) return;
+  autoFitKey = key;
+  priceView = null;
+  chart.priceScale("right").applyOptions({ autoScale: true });
+  chart.timeScale().setVisibleLogicalRange({ from, to });
+  candles.applyOptions({});
+}
+function setAutoFit(on) {
+  state.autoFit = on;
+  store.set("pwe.autoFit", on);
+  autoFitKey = "";
+  if (!on) autoFitFocus = null;
+  for (const b of document.querySelectorAll("[data-autofit]")) {
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-pressed", String(on));
+  }
+  if (on) autoFitTick();
+  else candles?.applyOptions({});
+}
 // 💰 Market cap: price × supply. Supply comes from the coin's own market cap
 // and price (DEX Screener / GeckoTerminal), so it is only as good as theirs.
 function mcSupply(p = state.selected) {
@@ -2646,7 +2713,18 @@ function ensureChart() {
     // stop stay on screen).
     autoscaleInfoProvider: (orig) => {
       if (priceView) return { priceRange: { ...priceView } };
-      const o = orig();
+      const o0 = orig();
+      // 📌 Auto-fit: the buy (entry) and the live price always stay inside.
+      const o =
+        o0 && state.autoFit && autoFitFocus
+          ? {
+              ...o0,
+              priceRange: {
+                minValue: Math.min(o0.priceRange.minValue, autoFitFocus.lo),
+                maxValue: Math.max(o0.priceRange.maxValue, autoFitFocus.hi),
+              },
+            }
+          : o0;
       if (!o || !overlayRange) return o;
       // Auto-scale keeps the candles big: plan lines far from price (a
       // distant TP3 or stop) don't squash them; those show when you drag.
@@ -7336,6 +7414,7 @@ async function start() {
       $("view").querySelector(`[data-view="${back}"]`)?.click();
     });
   every(2000, render3d);
+  every(1500, autoFitTick);
   window.addEventListener("pwe:select", () => setTimeout(render3d, 300));
   quantum = new QuantumView($("quantum"));
   quantum.start();
