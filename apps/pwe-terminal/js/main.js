@@ -3188,6 +3188,63 @@ function renderChartStatus() {
       : `<span class="cs-mk">⏳ Too few candles to read the trend yet</span>`);
   placeChartStatus();
 }
+// Practice P&L on the chart: the book's total, today's closed trades and
+// the open trade on this coin. Practice money only, never a forecast.
+function renderChartPnl() {
+  const el = $("chart-pnl");
+  if (!el) return;
+  const area = $("chart-area");
+  const off =
+    !state.paper ||
+    !state.selected ||
+    !lastJournal ||
+    area.classList.contains("view-quantum") ||
+    area.classList.contains("view-erp");
+  el.hidden = off;
+  if (off) return;
+  const cls = (v) => (v > 0 ? "up" : v < 0 ? "down" : "");
+  const total = (lastJournal.totalPnl || 0) + shortsOpenPnl();
+  const startUsd = BOOKS[state.book]?.usd || null;
+  const day = new Date().toDateString();
+  const today = paper
+    .closedFrom(journalBooks())
+    .filter((t) => t.closedAt && new Date(t.closedAt).toDateString() === day);
+  const todayUsd = today.reduce(
+    (s, t) => s + (Number.isFinite(t.pnlUsd) ? t.pnlUsd : 0),
+    0,
+  );
+  const todayN = paper.positions(today).length;
+  // This coin's open practice trade, in dollars and percent.
+  const p = state.selected;
+  const last =
+    lastRows[lastRows.length - 1]?.close ?? candles?.data?.()?.at(-1)?.close;
+  const px = Number(p.priceUsd) > 0 ? Number(p.priceUsd) : last;
+  let coin = "";
+  const h = paper
+    .holdings()
+    .find((x) => x.address === p.token.address && x.amount > 0n);
+  const sh = h ? null : paper.shorts().find((x) => x.token === p.token.address);
+  if (h && px > 0 && h.costUsd > 0) {
+    const v = (Number(h.amount) / 10 ** h.decimals) * px - h.costUsd;
+    coin = `<span>${esc(p.token.symbol)} open <b class="${cls(v)}">${signedUsd(v)}</b> <small>(${v >= 0 ? "+" : ""}${((v / h.costUsd) * 100).toFixed(1)}%)</small></span>`;
+  } else if (sh && px > 0 && sh.entryPx > 0) {
+    const pct = ((sh.entryPx - px) / sh.entryPx) * 100;
+    coin = `<span>${esc(p.token.symbol)} short <b class="${cls(pct)}">${pct >= 0 ? "+" : ""}${pct.toFixed(1)}%</b></span>`;
+  }
+  const bookName = state.book ? state.book.toUpperCase() : "Practice";
+  el.innerHTML =
+    `<span>📒 ${esc(bookName)} <b class="${cls(total)}">${signedUsd(total)}</b>${startUsd ? ` <small>(${total >= 0 ? "+" : ""}${((total / startUsd) * 100).toFixed(1)}% of $${startUsd})</small>` : ""}</span>` +
+    `<span>Today <b class="${cls(todayUsd)}">${signedUsd(todayUsd)}</b> <small>${todayN} trade${todayN === 1 ? "" : "s"}</small></span>` +
+    coin;
+  const c = $("chart").getBoundingClientRect();
+  const a = area.getBoundingClientRect();
+  let bottom = a.bottom - c.bottom + (chart?.timeScale().height() || 26) + 8;
+  // Sits above the ⚡ quick order bar when that is showing.
+  const qo = $("quick-order")?.getBoundingClientRect();
+  if (qo && qo.height > 0) bottom = Math.max(bottom, a.bottom - qo.top + 6);
+  el.style.bottom = `${Math.max(0, bottom)}px`;
+}
+
 function placeChartStatus() {
   const el = $("chart-badge");
   const chartEl = $("chart");
@@ -8156,6 +8213,8 @@ async function start() {
   every(1000, renderPlanPanel);
   renderChartStatus();
   every(2000, renderChartStatus);
+  every(2000, renderChartPnl);
+  $("chart-pnl").addEventListener("click", () => $("pnl-pill").click());
   window.addEventListener("pwe:select", () =>
     setTimeout(renderChartStatus, 50),
   );
