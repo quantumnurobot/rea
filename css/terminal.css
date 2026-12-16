@@ -3315,3 +3315,77 @@ body.rug-alarm::after {
   border-color: #22e39a;
   color: #eafff6;
 }
+/* 🏆 Top picks */
+.top {
+  margin-top: 10px;
+  border-top: 1px solid #1d3331;
+  padding-top: 8px;
+}
+.top-cats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 4px 0;
+}
+.top-cat {
+  padding: 1px 6px;
+  border-radius: 8px;
+  background: #13201f;
+}
+.top-cat.up {
+  color: #22e39a;
+}
+.top-cat.down {
+  color: #f2545b;
+}
+.top-list {
+  list-style: none;
+  padding: 0;
+  margin: 4px 0;
+}
+.top-list li {
+  display: grid;
+  grid-template-columns: 18px auto 1fr 70px 34px;
+  gap: 2px 6px;
+  align-items: center;
+  padding: 4px 2px;
+  border-bottom: 1px solid #142624;
+  cursor: pointer;
+}
+.top-list li:hover {
+  background: #102220;
+}
+.top-rank {
+  color: #f5c04a;
+  font-weight: 700;
+}
+.top-bar {
+  height: 6px;
+  background: #13201f;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.top-bar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #f5c04a, #22e39a);
+}
+.top-score {
+  text-align: right;
+  font-weight: 700;
+}
+.top-why {
+  grid-column: 2 / -1;
+  color: #8fa9a5;
+}
+.top-rank.down,
+.top-score.down {
+  color: #f2545b;
+}
+.top-list li.muted {
+  display: block;
+  cursor: default;
+}
+.top .pak-head small {
+  margin-left: 6px;
+}

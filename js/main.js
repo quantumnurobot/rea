@@ -48,6 +48,7 @@ import { Chart3D } from "./chart3d.js";
 import { buildReport, reportHtml } from "./report.js";
 import * as pak from "./pakwone.js";
 import { pickStrategy } from "./stratpick.js";
+import * as top from "./toppicks.js";
 import * as mood from "./mood.js";
 import * as research from "./research.js";
 import * as strategies from "./strategies.js";
@@ -3707,6 +3708,102 @@ async function moodPools() {
   return [...byPool.values()];
 }
 
+// 🏆 Top picks: every coin in the lists ranked (js/toppicks.js), and an
+// alert when a new coin holds the top spot. 5m candles come from coins you
+// opened plus a few fetched per tick (all in the simulator, 1 a minute live).
+state.topAlert = store.get("pwe.top.alert", true);
+const topRows = new Map(); // pool -> { rows, t }
+let lastTop = null;
+const topSeen = { pool: null, ticks: 0, alerted: null, at: 0 };
+async function topTick(pools) {
+  const verdictOf = (p) => researchVerdict(p.token.address)?.verdict || null;
+  const rowsOf = (p) => topRows.get(p.pool)?.rows || null;
+  lastTop = top.rank(pools, {
+    quote: state.pakQuote,
+    minLiq: SCAN_MIN_LIQ,
+    verdictOf,
+    rowsOf,
+  });
+  renderTop();
+  // Candles for the leaders that have none yet (spares the free APIs).
+  const want = lastTop.list
+    .slice(0, 8)
+    .filter((x) => Date.now() - (topRows.get(x.p.pool)?.t || 0) > 600_000)
+    .slice(0, isSim() ? 6 : 1);
+  for (const x of want) {
+    const rows = await data()
+      .ohlcv(x.p.pool, "5m", x.p.side)
+      .catch(() => null);
+    if (rows?.length) topRows.set(x.p.pool, { rows, t: Date.now() });
+  }
+  topAlertCheck();
+}
+function topAlertCheck() {
+  const lead = lastTop?.list?.[0];
+  if (!lead) return;
+  if (topSeen.pool === lead.p.pool) topSeen.ticks += 1;
+  else Object.assign(topSeen, { pool: lead.p.pool, ticks: 1 });
+  if (!state.topAlert || lead.score < 3 || topSeen.ticks < 2) return;
+  if (topSeen.alerted === lead.p.pool) return;
+  if (Date.now() - topSeen.at < 5 * 60_000) return;
+  topSeen.alerted = lead.p.pool;
+  topSeen.at = Date.now();
+  notify(
+    `🏆 Top pick now ${lead.p.token.symbol} (${lead.category.label}, score ${lead.score}): ${lead.reasons.slice(0, 2).join(" · ")}. Past moves, not a forecast.`,
+    "review",
+  );
+}
+function renderTop() {
+  const box = $("top-list");
+  if (!box) return;
+  const t = lastTop;
+  if (!t?.list.length) {
+    box.innerHTML = `<li class="muted">Reading the coin lists…</li>`;
+    return;
+  }
+  const max = Math.max(1, ...t.list.map((x) => Math.abs(x.score)));
+  const li = (x, i) =>
+    `<li data-pool="${esc(x.p.pool)}" title="${esc(x.reasons.join("\n"))}"><span class="top-rank">${i + 1}</span><b>${esc(x.p.token.symbol)}</b> <span class="muted">${esc(x.category.label)}</span><span class="top-bar"><i style="width:${Math.max(4, (Math.max(0, x.score) / max) * 100)}%"></i></span><span class="top-score">${x.score.toFixed(1)}</span><small class="top-why">${x.reasons.map(esc).join(" · ")}</small></li>`;
+  const ups = t.list.filter((x) => x.score > 0).slice(0, 5);
+  box.innerHTML = ups.length
+    ? ups.map(li).join("")
+    : `<li class="muted">No coin scores above zero right now.</li>`;
+  const weak = top.weakest(t.list);
+  $("top-weak").innerHTML = weak.length
+    ? weak
+        .map(
+          (x, i) =>
+            `<li data-pool="${esc(x.p.pool)}"><span class="top-rank down">${i + 1}</span><b>${esc(x.p.token.symbol)}</b> <span class="muted">${esc(x.category.label)}</span><span></span><span class="top-score down">${x.score.toFixed(1)}</span><small class="top-why">${x.why.map(esc).join(" · ")}</small></li>`,
+        )
+        .join("")
+    : `<li class="muted">No coin with sellers in charge in a red category right now.</li>`;
+  const pct = (v) =>
+    Number.isFinite(v) ? `${v > 0 ? "+" : ""}${v.toFixed(1)}%` : "–";
+  $("top-cats").innerHTML = t.cats
+    .filter((c) => c.n >= 2)
+    .map(
+      (c) =>
+        `<span class="top-cat ${c.h1 > 0 ? "up" : c.h1 < 0 ? "down" : ""}">${esc(c.label)} ${pct(c.h1)} <small>(${c.n})</small></span>`,
+    )
+    .join("");
+}
+function bindTop() {
+  const open = (e) => {
+    const li = e.target.closest("li[data-pool]");
+    const p = lastTop?.list.find((x) => x.p.pool === li?.dataset.pool)?.p;
+    if (p) selectPool(p);
+  };
+  $("top-list")?.addEventListener("click", open);
+  $("top-weak")?.addEventListener("click", open);
+  const cb = $("top-alert");
+  if (cb) {
+    cb.checked = state.topAlert;
+    cb.addEventListener("change", () => {
+      state.topAlert = cb.checked;
+      store.set("pwe.top.alert", cb.checked);
+    });
+  }
+}
 async function moodTick() {
   const pools = await moodPools();
   const r = mood.features(pools);
@@ -3728,6 +3825,7 @@ async function moodTick() {
   hermesStudy();
   researchStudy();
   renderMood();
+  topTick(pools).catch(() => {});
   renderPak();
 }
 
@@ -5819,6 +5917,8 @@ function bindStops() {
 
 function runSignals(rows) {
   lastRows = rows;
+  if (state.tf === "5m" && state.selected && rows.length >= 30)
+    topRows.set(state.selected.pool, { rows, t: Date.now() });
   bird?.setMood(birdMomentum(rows));
   if (!candles) return;
   for (const l of zoneLines) candles.removePriceLine(l);
@@ -7644,6 +7744,7 @@ async function start() {
   bindPlanPanel();
   bindPatterns();
   bindPak();
+  bindTop();
   bindPulley();
   bindStratFloat();
   every(500, placeLivePrice);
