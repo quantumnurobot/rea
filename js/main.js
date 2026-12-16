@@ -994,6 +994,7 @@ function drawRender() {
   if (cv.height !== Math.round(pane.h * dpr))
     cv.height = Math.round(pane.h * dpr);
   const ctx = cv.getContext("2d");
+  haloText(ctx);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, pane.w, pane.h);
   cv.classList.toggle("active", drawState.tool !== "cursor");
@@ -1011,6 +1012,25 @@ function drawRender() {
 // ---------- 🐦 pattern lens: classic patterns drawn on the chart ----------
 const patLens = { list: [], hist: {}, histKey: "", histAt: 0, rows: [] };
 const PAT_COL = { bull: "#4ade80", bear: "#f87171", neutral: "#facc15" };
+// Text on the drawing canvas gets a thin outline on white/grey so colored
+// labels stay readable on any background; on light colors the fill deepens.
+function haloText(ctx) {
+  if (ctx.__halo) return;
+  ctx.__halo = true;
+  const fill = ctx.fillText.bind(ctx);
+  ctx.fillText = (text, x, y, max) => {
+    if (!state.chartLight) return fill(text, x, y, max);
+    ctx.save();
+    const deep = lc(String(ctx.fillStyle));
+    ctx.fillStyle = deep;
+    ctx.lineWidth = 3;
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = "rgba(255,255,255,0.9)";
+    ctx.strokeText(text, x, y, max);
+    fill(text, x, y, max);
+    ctx.restore();
+  };
+}
 function patternRows() {
   // The candles on screen (Heikin Ashi too); Renko bricks have no fixed
   // times, so patterns are read only on candles.
@@ -1040,7 +1060,7 @@ function drawPatterns(ctx, pane) {
     rows[pt.i] ? toXY({ t: rows[pt.i].time, p: pt.price }) : null;
   ctx.font = "bold 11px system-ui, sans-serif";
   patLens.list.slice(0, 2).forEach((p, n) => {
-    const col = PAT_COL[p.bias];
+    const col = lc(PAT_COL[p.bias]);
     ctx.strokeStyle = col;
     ctx.fillStyle = col;
     ctx.lineWidth = 2;
@@ -2521,9 +2541,33 @@ function axisFormat(v) {
 const CHART_THEME = {
   dark: { bg: "#0b1414", text: "#9fb8b4", grid: "#132322", border: "#1d3331" },
   white: { bg: "#ffffff", text: "#334155", grid: "#eef2f4", border: "#cbd5e1" },
-  grey: { bg: "#8a9199", text: "#0f172a", grid: "#979ea6", border: "#6b7280" },
+  grey: { bg: "#c3c8ce", text: "#0f172a", grid: "#b3b9c0", border: "#8a929b" },
 };
 const BG_ORDER = ["dark", "white", "grey"];
+// Pale colors made for the dark chart, and the deeper ones used on white and
+// grey so every line, label and marker stays readable.
+const LIGHT_SWAP = {
+  "#e6f2f0": "#1e293b",
+  "#f9a8d4": "#be185d",
+  "#f472b6": "#9d174d",
+  "#ec4899": "#831843",
+  "#86a19d": "#334155",
+  "#f5c04a": "#92400e",
+  "#facc15": "#854d0e",
+  "#4ade80": "#15803d",
+  "#22e39a": "#047857",
+  "#2dd4bf": "#0f766e",
+  "#f87171": "#b91c1c",
+  "#f2545b": "#b91c1c",
+  "#a78bfa": "#6d28d9",
+  "#c4b5fd": "#6d28d9",
+  "#93c5fd": "#1d4ed8",
+  "#60a5fa": "#1d4ed8",
+};
+function lc(c) {
+  if (!state.chartLight || typeof c !== "string") return c;
+  return LIGHT_SWAP[c.toLowerCase()] || c;
+}
 const BG_ICON = { dark: "🌙", white: "☀️", grey: "🌫" };
 state.chartBg = BG_ORDER.includes(state.chartBg) ? state.chartBg : "dark";
 state.chartLight = state.chartBg !== "dark";
@@ -2533,6 +2577,8 @@ function lightEdge(row, sh) {
 }
 function applyChartTheme() {
   const t = CHART_THEME[state.chartBg] || CHART_THEME.dark;
+  // Candle outlines only on white/grey, where pale candles need an edge.
+  candles?.applyOptions({ borderVisible: state.chartLight });
   chart?.applyOptions({
     layout: { background: { color: t.bg }, textColor: t.text },
     grid: { vertLines: { color: t.grid }, horzLines: { color: t.grid } },
@@ -2627,6 +2673,9 @@ function ensureChart() {
       formatter: axisFormat,
     },
   });
+  // On white/grey backgrounds, pale line colors swap for deeper ones.
+  const createLine = candles.createPriceLine.bind(candles);
+  candles.createPriceLine = (o) => createLine({ ...o, color: lc(o.color) });
   volumes = chart.addHistogramSeries({
     priceScaleId: "vol",
     priceFormat: { type: "volume" },
@@ -3266,7 +3315,9 @@ function mapMarkers(list) {
       if (t !== null) out.push({ ...m, time: t });
     }
   }
-  return out.sort((a, b) => a.time - b.time);
+  return out
+    .map((m) => (state.chartLight ? { ...m, color: lc(m.color) } : m))
+    .sort((a, b) => a.time - b.time);
 }
 
 // 🌊 Elliott wave numbers (0, 1, 2, 3) on the candles they belong to. Only
