@@ -536,6 +536,18 @@ const scan = {
   watch: new Map(), // pool -> { p, until }: close to a buy, revisit
 };
 
+// Coins Auto never spends time on: ones whose list check says ⛔ gibberish,
+// and fake-looking pools (huge "liquidity" with almost no volume, or a
+// 5-minute move over 10,000%, which is a broken price, not a pump).
+function autoJunk(p) {
+  if (p.pweWatch) return false;
+  if (researchVerdict(p.token?.address)?.verdict === "gibberish") return true;
+  const liq = p.liquidity ?? 0;
+  const vol = p.volume?.h24 ?? p.volume?.h1 ?? 0;
+  if (liq >= 1_000_000 && vol < liq * 0.002) return true;
+  return Math.max(p.change?.m5 ?? 0, p.change?.h1 ?? 0) > 10_000;
+}
+
 function scanCandidates(pools = state.feedPools) {
   const held = new Set(
     paper
@@ -549,6 +561,7 @@ function scanCandidates(pools = state.feedPools) {
         !p.placeholder &&
         (p.liquidity ?? 0) >= SCAN_MIN_LIQ &&
         (p.change?.m5 ?? 0) > 0 &&
+        !autoJunk(p) &&
         !held.has(p.token.address),
     )
     .sort(
@@ -606,7 +619,11 @@ function renderScan() {
     text = `paused ${Math.round((scan.pausedUntil - now) / 1000)} s (${scan.why})${p ? ` · on ${p.token.symbol}` : ""}`;
   else
     text = `${p ? `checking ${p.token.symbol}` : "starting"} · ${scanCandidates().length} coins in the queue · next in ${left} s · ${open}/${autoMaxOpen()} positions open${open >= autoMaxOpen() ? " (full: looking only, no new buys)" : ""}`;
-  $("scan-text").textContent = `${text} · practice wallet only${autoWhyText()}`;
+  const junk = state.feedPools.filter(
+    (x) => !x.placeholder && autoJunk(x),
+  ).length;
+  $("scan-text").textContent =
+    `${text} · practice wallet only${junk ? ` · ${junk} ⛔/fake coins skipped` : ""}${autoWhyText()}`;
 }
 
 // Candidate sources (js/scansources.js); the default is this strategy scan.
@@ -663,7 +680,9 @@ async function scanQueue() {
       chain: CHAIN.key,
       isSim: isSim(),
     });
-    return (list || []).filter((p) => p?.pool && !held.has(p.token?.address));
+    return (list || []).filter(
+      (p) => p?.pool && !held.has(p.token?.address) && !autoJunk(p),
+    );
   } catch {
     return scanCandidates();
   }
@@ -697,18 +716,27 @@ async function scanStep() {
   let list = queue.filter((p) => p.pool !== state.selected?.pool);
   // Quiet market: nothing rising, so look at the other listed coins anyway
   // (least recently checked first) instead of sitting on one coin.
-  if (!list.length && state.scanMode === "strategy")
-    list = state.feedPools
-      .filter(
-        (p) =>
-          !p.placeholder &&
-          !p.pweWatch &&
-          p.pool !== state.selected?.pool &&
-          (p.liquidity ?? 0) >= SCAN_MIN_LIQ,
-      )
-      .sort(
-        (a, b) => (scan.seen.get(a.pool) || 0) - (scan.seen.get(b.pool) || 0),
-      );
+  // When this list is all junk (new Base pairs often are), Trending is read too.
+  if (!list.length && state.scanMode === "strategy") {
+    const ok = (p) =>
+      !p.placeholder &&
+      !p.pweWatch &&
+      !autoJunk(p) &&
+      p.pool !== state.selected?.pool &&
+      (p.liquidity ?? 0) >= SCAN_MIN_LIQ;
+    let pool = state.feedPools.filter(ok);
+    if (!pool.length && !state.scanFeeds.includes("trending")) {
+      // Use Trending from the cache; a fetch runs in the background so Auto
+      // never stands still waiting in the market-data line.
+      const c = feedCache.get("trending");
+      if (!c || Date.now() - c.at > 60_000)
+        feedPools("trending").catch(() => {});
+      pool = (c?.pools || []).filter(ok);
+    }
+    list = pool.sort(
+      (a, b) => (scan.seen.get(a.pool) || 0) - (scan.seen.get(b.pool) || 0),
+    );
+  }
   if (!list.length) {
     scan.next = now + 10_000;
     return renderScan();
@@ -2757,6 +2785,7 @@ function autoFitTick() {
   candles.applyOptions({});
 }
 // For tests and the console: what auto-fit sees.
+window.pweQ = () => api.apiQueueStats();
 window.pweFit = () => ({
   times: [shownTimes[0], shownTimes.at(-1), shownCount],
   vis: chart?.timeScale().getVisibleLogicalRange(),
@@ -3878,12 +3907,12 @@ async function topTick(pools) {
     .slice(0, isSim() ? 8 : 1);
   for (const x of want) {
     let rows = await data()
-      .ohlcv(x.p.pool, "5m", x.p.side)
+      .ohlcv(x.p.pool, "5m", x.p.side, 2)
       .catch(() => null);
     // A young coin has few 5m candles: use 1m ones instead.
     if ((rows?.length ?? 0) < 30 && (isSim() || !rows?.length)) {
       const m1 = await data()
-        .ohlcv(x.p.pool, "1m", x.p.side)
+        .ohlcv(x.p.pool, "1m", x.p.side, 2)
         .catch(() => null);
       if ((m1?.length ?? 0) > (rows?.length ?? 0)) rows = m1;
     }
@@ -5667,7 +5696,7 @@ async function loadMtf() {
     tf === state.tf && lastRows.length
       ? Promise.resolve(lastRows)
       : cached(`mtf:${p.pool}:${tf}`, ttl, () =>
-          data().ohlcv(p.pool, tf, p.side),
+          data().ohlcv(p.pool, tf, p.side, 1),
         );
   let m5 = [];
   let m15 = [];
@@ -6713,7 +6742,7 @@ async function runLaunch() {
       const rows = await cached(
         `lc:${p.pool}:${label}`,
         p.sim ? 5_000 : 30_000,
-        () => data().ohlcv(p.pool, label, p.side),
+        () => data().ohlcv(p.pool, label, p.side, 1),
       );
       const since = Date.parse(p.createdAt) / 1000 - 300;
       ev = launch.evaluateLaunch(
@@ -8204,10 +8233,15 @@ async function start() {
         .catch(() => null));
     if (p) selectPool(p);
   }
-  every(REFRESH_MS.feed, () => loadFeed({ quiet: true }));
-  every(REFRESH_MS.pool, refreshPool);
-  every(REFRESH_MS.trades, () => !isTradeTf() && loadTrades());
-  every(REFRESH_MS.tradesFast, () => isTradeTf() && loadTrades());
+  // Live polls wait their turn when the market-data line is already long.
+  const lineLong = () => !isSim() && api.apiQueueStats().waiting > 4;
+  every(REFRESH_MS.feed, () => !lineLong() && loadFeed({ quiet: true }));
+  every(REFRESH_MS.pool, () => !lineLong() && refreshPool());
+  every(REFRESH_MS.trades, () => !isTradeTf() && !lineLong() && loadTrades());
+  every(
+    REFRESH_MS.tradesFast,
+    () => isTradeTf() && !lineLong() && loadTrades(),
+  );
   every(REFRESH_MS.chart, () => loadChart({ quiet: true }));
   every(REFRESH_MS.chart, runLaunch);
   every(15_000, loadMtf); // cached: 15 s in the simulator, 2 min live
