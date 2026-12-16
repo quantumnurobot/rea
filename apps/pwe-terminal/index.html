@@ -828,6 +828,17 @@
                 step="1"
               />%</label
             >
+            <label
+              class="check"
+              title="Profit lock: at +5% the stop moves to break even; at +10% it trails 8% under the peak, at +25% 6%, at +50% 5%, at +100% 4%. Practice positions only."
+              ><input id="stop-lock" type="checkbox" /> 🔒 Lock profits</label
+            >
+            <label
+              class="check"
+              title="Coins under 24 h old: Auto buys only while the coin's dev wallet bought in the last 30 minutes and hasn't sold. Practice only."
+              ><input id="dev-gate" type="checkbox" /> 👨‍💻 New coins: only while
+              dev buys</label
+            >
           </div>
           <div id="balance-line" class="muted small"></div>
           <dl id="quote" class="quote"></dl>

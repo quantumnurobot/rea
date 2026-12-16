@@ -67,6 +67,26 @@ export const holdings = () =>
   }));
 export const history = () => load().history;
 
+// Open positions from several books (for example both chains), with the book
+// key. The open book is read from memory, others from storage.
+export function holdingsFrom(keys) {
+  const out = [];
+  for (const k of new Set(keys)) {
+    let t = {};
+    if (k === KEY) t = load().tokens || {};
+    else
+      try {
+        t = JSON.parse(localStorage.getItem(k))?.tokens || {};
+      } catch {
+        t = {};
+      }
+    for (const [address, h] of Object.entries(t))
+      if (BigInt(h.amount || "0") > 0n)
+        out.push({ address, ...h, amount: BigInt(h.amount), book: k });
+  }
+  return out;
+}
+
 // Closed trades from several books (for example the Solana and Base practice
 // wallets), newest first. The open book is read from memory, others from
 // storage, so the journal covers every chain instead of the one on screen.

@@ -593,21 +593,43 @@ export async function trades(pool) {
   const out = [];
   const rnd = mulberry32(c.seed ^ 0x2c1b3c6d);
   const wallets = Array.from({ length: 40 }, () => hex(rnd));
-  for (let i = idxNow(c); i >= 0 && out.length < 60; i--) {
+  const dev = devOf(c.token);
+  const nowI = idxNow(c);
+  for (let i = nowI; i >= 0 && out.length < 60; i--) {
     if (!d.kind[i]) continue;
     const priceUsd = d.price[i];
+    // Every 9th trade is the dev's own: a healthy coin's dev keeps buying, a
+    // rug dev sells, a fakeout dev buys early and sells later.
+    const isDev = i % 9 === 0;
+    const devKind =
+      c.type === "rug" || c.type === "slowrug"
+        ? i > 120
+          ? "sell"
+          : "buy"
+        : c.type === "fakeout"
+          ? i > nowI * 0.6
+            ? "sell"
+            : "buy"
+          : "buy";
     out.push({
       time: new Date((c.launch + i) * 1000).toISOString(),
-      kind: d.kind[i] === 1 ? "buy" : "sell",
+      kind: isDev ? devKind : d.kind[i] === 1 ? "buy" : "sell",
       usd: d.vol[i],
       amount: String(d.vol[i] / priceUsd),
-      wallet: wallets[(i * 7) % wallets.length],
+      wallet: isDev ? dev : wallets[(i * 7) % wallets.length],
       tx: "",
       id: `${c.pool}-${i}`,
       priceUsd,
     });
   }
   return out;
+}
+
+// The simulated coin's dev wallet (a stable made-up address per coin).
+export function devOf(token) {
+  const c = loadSession().byToken.get(token);
+  if (!c) return null;
+  return hex(mulberry32(c.seed ^ 0x5eed_de5));
 }
 
 export async function tokenInfo(token) {

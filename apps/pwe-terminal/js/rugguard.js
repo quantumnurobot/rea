@@ -70,6 +70,7 @@ export function factsFromGoPlus(r) {
     sellTax: num(r.sell_tax) == null ? null : num(r.sell_tax) * 100,
     top10,
     dev: num(r.creator_percent) == null ? null : num(r.creator_percent) * 100,
+    devAddr: r.creator_address || null,
     lpSafe,
     holders: num(r.holder_count),
   };
@@ -90,6 +91,7 @@ export function factsFromJupiter(t, raydiumBurnPct = null) {
     sellTax: null,
     top10: num(a.topHoldersPercentage),
     dev: num(a.devBalancePercentage),
+    devAddr: t.dev || null,
     devLaunches: num(a.devMints),
     lpSafe: raydiumBurnPct,
     holders: num(t.holderCount),
