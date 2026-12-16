@@ -4966,16 +4966,29 @@ function bindTalk() {
     }
   });
   window.pweTalk = (text) => talkDo(text); // console and tests
-  // "/" opens a command box: type what you'd say ("top pick", "5 minute
-  // chart"), Enter runs it like a voice command. Eugenius (PWE's desktop voice
-  // agent) uses it too: "PWE top pick" presses /, types, presses Enter.
-  window.addEventListener("keydown", (e) => {
-    if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || "")) return;
-    if (e.target?.isContentEditable) return;
+  $("cmd-btn")?.addEventListener("click", (e) => {
     e.preventDefault();
     cmdBoxOpen();
   });
+  // "/" opens a command box: type what you'd say ("top pick", "5 minute
+  // chart"), Enter runs it like a voice command. Eugenius (PWE's desktop voice
+  // agent) uses it too: "PWE top pick" presses /, types, presses Enter.
+  // Ctrl+/ opens it from anywhere, even from a text box (Eugenius uses it).
+  window.addEventListener(
+    "keydown",
+    (e) => {
+      const slash = e.key === "/" || e.code === "Slash";
+      if (!slash || e.metaKey || e.altKey || e.target?.id === "cmd-box") return;
+      const typing =
+        /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || "") ||
+        e.target?.isContentEditable;
+      if (!e.ctrlKey && (typing || e.shiftKey)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      cmdBoxOpen();
+    },
+    { capture: true },
+  );
 }
 function cmdBoxOpen() {
   let box = $("cmd-box");
