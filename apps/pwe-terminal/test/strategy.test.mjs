@@ -131,7 +131,7 @@ test("overall call weighs every signal", async () => {
   );
 });
 
-test("multi-level mode waits for the longer timeframes", async () => {
+test("multi-level mode waits only while the longer timeframes trend down", async () => {
   const { overallCall } = await import("../js/strategy.js");
   const base = {
     rows,
@@ -141,10 +141,16 @@ test("multi-level mode waits for the longer timeframes", async () => {
   };
   let r = hummingbird({
     ...base,
-    mtf: { agree: "mixed", up: 2, total: 4, doubles: 1 },
+    mtf: { agree: "down", up: 0, down: 4, total: 4, doubles: 1 },
   });
   assert.equal(r.phase, "hover-zone");
   assert.equal(r.buy, false);
+  // Mixed timeframes or a young coin (no longer history) may go ahead.
+  for (const mtf of [
+    { agree: "mixed", up: 2, total: 4, doubles: 1 },
+    { agree: "none", up: 0, total: 0, doubles: 0 },
+  ])
+    assert.equal(hummingbird({ ...base, mtf }).phase, "dart");
   r = hummingbird({
     ...base,
     mtf: { agree: "up", up: 4, total: 4, doubles: 0 },

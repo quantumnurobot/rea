@@ -14,6 +14,11 @@ test("tests the strategy with the fewest trades first", () => {
   );
   assert.equal(r.key, "breakout");
   assert.equal(r.mode, "testing");
+  // The one in use keeps going until it has its trades.
+  const k = pickStrategy([{ preset: "elliott", count: 2 }], K, {
+    current: "elliott",
+  });
+  assert.equal(k.key, "elliott");
 });
 
 test("then picks the best average R", () => {

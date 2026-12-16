@@ -523,7 +523,14 @@ function winBurst() {
 // practice wallet only (see practiceBuyNow's limits).
 const SCAN_DWELL = () => (isSim() ? 15_000 : 45_000);
 const SCAN_MIN_LIQ = 5_000;
-const scan = { idx: 0, next: 0, pausedUntil: 0, why: "", seen: new Map() };
+const scan = {
+  idx: 0,
+  next: 0,
+  pausedUntil: 0,
+  why: "",
+  seen: new Map(),
+  watch: new Map(), // pool -> { p, until }: close to a buy, revisit
+};
 
 function scanCandidates(pools = state.feedPools) {
   const held = new Set(
@@ -560,6 +567,20 @@ function emit(name, detail) {
   window.dispatchEvent(new CustomEvent(`pwe:${name}`, { detail }));
 }
 
+// 🤖 Why Auto hasn't bought: the strategy step of each coin it left (30 min).
+const autoWhy = [];
+function autoWhyText() {
+  const cut = Date.now() - 30 * 60_000;
+  const m = new Map();
+  for (const x of autoWhy)
+    if (x.t >= cut) m.set(x.why, (m.get(x.why) || 0) + 1);
+  if (!m.size) return "";
+  return ` · not bought (30 min): ${[...m.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3)
+    .map(([w, n]) => `${n}× ${w}`)
+    .join(", ")}`;
+}
 function renderScan() {
   const on = !!state.sig.auto;
   renderAgentsStatus();
@@ -581,7 +602,7 @@ function renderScan() {
     text = `paused ${Math.round((scan.pausedUntil - now) / 1000)} s (${scan.why})${p ? ` · on ${p.token.symbol}` : ""}`;
   else
     text = `${p ? `checking ${p.token.symbol}` : "starting"} · ${scanCandidates().length} coins in the queue · next in ${left} s · ${open}/${autoMaxOpen()} positions open${open >= autoMaxOpen() ? " (full: looking only, no new buys)" : ""}`;
-  $("scan-text").textContent = `${text} · practice wallet only`;
+  $("scan-text").textContent = `${text} · practice wallet only${autoWhyText()}`;
 }
 
 // Candidate sources (js/scansources.js); the default is this strategy scan.
@@ -688,7 +709,32 @@ async function scanStep() {
     scan.next = now + 10_000;
     return renderScan();
   }
-  const p = list[0];
+  // Why the coin we are leaving wasn't bought: its strategy step.
+  const prev = state.selected;
+  if (prev && !paper.tokenBalance(prev.token.address)) {
+    const why =
+      lastStrat?.pool === prev.pool
+        ? lastStrat.title.replace(/\s*·.*$/, "")
+        : "no strategy reading yet";
+    autoWhy.push({ t: now, why });
+    // A coin close to a buy (pushing, hovering, in the zone) gets revisited
+    // for 10 minutes, so a setup that needs a few candles isn't missed.
+    if (
+      lastStrat?.pool === prev.pool &&
+      ["hover-zone", "hover", "push"].includes(lastStrat.phase)
+    )
+      scan.watch.set(prev.pool, { p: prev, until: now + 10 * 60_000 });
+  }
+  autoWhy.splice(0, autoWhy.findIndex((x) => now - x.t < 30 * 60_000) >>> 0);
+  const gap = isSim() ? 40_000 : 90_000;
+  for (const [k, w] of scan.watch) if (now > w.until) scan.watch.delete(k);
+  const back = [...scan.watch.values()].find(
+    (w) =>
+      w.p.pool !== state.selected?.pool &&
+      now - (scan.seen.get(w.p.pool) || 0) >= gap &&
+      !paper.tokenBalance(w.p.token.address),
+  );
+  const p = back?.p || list[0];
   scan.seen.set(p.pool, now);
   scan.next = now + SCAN_DWELL();
   scan.extra = null;
@@ -5029,7 +5075,7 @@ function runStrategy() {
     // Custom strategy in Multi-level mode: auto buys on 5m pullback signals,
     // only while the longer timeframes trend up.
     const last = eng.setups[eng.setups.length - 1];
-    if (p && eng.fixed && last?.signal && lastMtf?.agree === "up")
+    if (p && eng.fixed && last?.signal && lastMtf?.agree !== "down")
       maybeAutoBuy(last, eng.rows);
     return;
   }
@@ -5444,7 +5490,7 @@ function stratAutoTick() {
   if (!state.stratAuto || !state.sig.auto) return;
   const keys = [...$("strategy").options].map((o) => o.value);
   const stats = paper.presetStats(paper.closedFrom(journalBooks()));
-  const r = pickStrategy(stats, keys);
+  const r = pickStrategy(stats, keys, { current: state.strategy });
   if (!r) return;
   const label =
     $("strategy").querySelector(`option[value="${r.key}"]`)?.textContent ||
