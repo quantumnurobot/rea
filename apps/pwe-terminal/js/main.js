@@ -3190,6 +3190,25 @@ function renderChartStatus() {
 }
 // Practice P&L on the chart: the book's total, today's closed trades and
 // the open trade on this coin. Practice money only, never a forecast.
+// Every closed practice trade's P&L (wins and losses) added up, this book.
+function realizedSubtotal() {
+  return paper
+    .closedFrom(journalBooks())
+    .reduce((s, t) => s + (Number.isFinite(t.pnlUsd) ? t.pnlUsd : 0), 0);
+}
+const subtotalNote = () => ` · subtotal ${signedUsd(realizedSubtotal())}`;
+
+// "+$X added" pops on the P&L box when a trade closes.
+function flashChartPnl(usd) {
+  const el = $("chart-pnl");
+  if (!el || el.hidden || !Number.isFinite(usd) || usd === 0) return;
+  const f = document.createElement("i");
+  f.className = `cp-flash ${usd > 0 ? "up" : "down"}`;
+  f.textContent = `${signedUsd(usd)} ${usd > 0 ? "added" : "taken off"}`;
+  el.append(f);
+  setTimeout(() => f.remove(), 2600);
+}
+
 function renderChartPnl() {
   const el = $("chart-pnl");
   if (!el) return;
@@ -3214,6 +3233,7 @@ function renderChartPnl() {
     0,
   );
   const todayN = paper.positions(today).length;
+  const subUsd = realizedSubtotal();
   // This coin's open practice trade, in dollars and percent.
   const p = state.selected;
   const last =
@@ -3232,11 +3252,14 @@ function renderChartPnl() {
     coin = `<span>${esc(p.token.symbol)} short <b class="${cls(pct)}">${pct >= 0 ? "+" : ""}${pct.toFixed(1)}%</b></span>`;
   }
   const bookName = state.book ? state.book.toUpperCase() : "Practice";
+  const flashes = [...el.querySelectorAll(".cp-flash")];
   el.innerHTML =
     `<small class="cp-head">📒 ${esc(bookName)} P&amp;L · practice</small>` +
     `<span class="cp-total"><b class="${cls(total)}">${signedUsd(total)}</b>${startUsd ? ` <small>${total >= 0 ? "+" : ""}${((total / startUsd) * 100).toFixed(1)}% of $${startUsd}</small>` : ""}</span>` +
+    `<span>Subtotal <b class="${cls(subUsd)}">${signedUsd(subUsd)}</b> <small>all closed trades added</small></span>` +
     `<span>Today <b class="${cls(todayUsd)}">${signedUsd(todayUsd)}</b> <small>${todayN} trade${todayN === 1 ? "" : "s"}</small></span>` +
     coin;
+  el.append(...flashes);
   const c = $("chart").getBoundingClientRect();
   const a = area.getBoundingClientRect();
   // Large, just under the PWE CALL card at the top left; without that card,
@@ -4672,7 +4695,7 @@ async function coverPaperShort(id, why = "covered") {
     const r = paper.coverShort(id, px, why);
     shortPx.delete(id);
     notify(
-      `📈 ${why === "covered" ? "Covered" : why} short ${r.symbol}: ${signedUsd(r.pnlUsd)} (${r.pnlPct >= 0 ? "+" : ""}${r.pnlPct.toFixed(1)}%)`,
+      `📈 ${why === "covered" ? "Covered" : why} short ${r.symbol}: ${signedUsd(r.pnlUsd)} (${r.pnlPct >= 0 ? "+" : ""}${r.pnlPct.toFixed(1)}%)${subtotalNote()}`,
       r.pnlUsd > 0 ? "profit" : "loss",
     );
   } catch (err) {
@@ -7407,15 +7430,22 @@ async function practiceTrade() {
       );
     else if (res?.pnlUsd > 0)
       notify(
-        `💰 Sold ${p.token.symbol} +${fmtUsd(res.pnlUsd)}${res.pnlPct !== null ? ` (${fmtPct(res.pnlPct)})` : ""} profit 🎉`,
+        `💰 Sold ${p.token.symbol} +${fmtUsd(res.pnlUsd)}${res.pnlPct !== null ? ` (${fmtPct(res.pnlPct)})` : ""} profit 🎉 added${subtotalNote()}`,
         "profit",
       );
     else if (res?.pnlUsd < 0)
       notify(
-        `🔴 Sold ${p.token.symbol} −${fmtUsd(-res.pnlUsd)}${res.pnlPct !== null ? ` (${fmtPct(res.pnlPct)})` : ""}`,
+        `🔴 Sold ${p.token.symbol} −${fmtUsd(-res.pnlUsd)}${res.pnlPct !== null ? ` (${fmtPct(res.pnlPct)})` : ""} taken off${subtotalNote()}`,
         "loss",
       );
     else notify(`🟠 Practice sell: ${p.token.symbol}`, "sell");
+    if (state.side === "sell") {
+      loadPortfolio()
+        ?.then?.(renderChartPnl)
+        ?.catch?.(() => {});
+      renderChartPnl();
+      flashChartPnl(res?.pnlUsd);
+    }
     if (p.sim && state.side === "sell") {
       const what = sim.reveal(p.token.address);
       if (what)
@@ -7583,13 +7613,20 @@ function renderJournal(prices, totalPnl) {
       : `<tr><td colspan="4" class="muted">No finished practice trades yet.</td></tr>`;
   } else {
     const list = allClosed.slice(0, 50);
+    // Running subtotal: every closed trade's P&L added, oldest first.
+    const runAt = new Map();
+    let run = 0;
+    for (const t of [...allClosed].reverse()) {
+      if (Number.isFinite(t.pnlUsd)) run += t.pnlUsd;
+      runAt.set(t, run);
+    }
     $("journal-head").innerHTML =
-      "<tr><th>Coin · entry → closed</th><th>Entry</th><th>Exit</th><th>P&amp;L</th></tr>";
+      "<tr><th>Coin · entry → closed</th><th>Entry</th><th>Exit</th><th>P&amp;L · subtotal</th></tr>";
     $("journal-rows").innerHTML = list.length
       ? list
           .map(
             (t) =>
-              `<tr><td>${esc(t.symbol)}${t.side === "short" ? ' <small style="display:inline" class="down">SHORT</small>' : ""}${t.partial ? ' <small style="display:inline">part</small>' : ""}<small>${stamp(t.openedAt)} → ${stamp(t.closedAt)}</small></td><td>${t.entryPx === null ? "–" : fmtPrice(t.entryPx)}</td><td>${t.exitPx === null ? "–" : fmtPrice(t.exitPx)}</td><td class="${pctClass(t.pnlUsd)}">${signedUsd(t.pnlUsd)}<small>${t.pnlPct === null ? "" : `${t.pnlPct >= 0 ? "+" : ""}${t.pnlPct.toFixed(1)}%`}</small></td></tr>`,
+              `<tr><td>${esc(t.symbol)}${t.side === "short" ? ' <small style="display:inline" class="down">SHORT</small>' : ""}${t.partial ? ' <small style="display:inline">part</small>' : ""}<small>${stamp(t.openedAt)} → ${stamp(t.closedAt)}</small></td><td>${t.entryPx === null ? "–" : fmtPrice(t.entryPx)}</td><td>${t.exitPx === null ? "–" : fmtPrice(t.exitPx)}</td><td class="${pctClass(t.pnlUsd)}">${signedUsd(t.pnlUsd)}<small>${t.pnlPct === null ? "" : `${t.pnlPct >= 0 ? "+" : ""}${t.pnlPct.toFixed(1)}%`} · Σ <b class="${pctClass(runAt.get(t))}">${signedUsd(runAt.get(t))}</b></small></td></tr>`,
           )
           .join("")
       : `<tr><td colspan="4" class="muted">No closed practice trades yet.</td></tr>`;
