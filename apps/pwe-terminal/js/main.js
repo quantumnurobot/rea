@@ -4025,23 +4025,14 @@ function announceFlash(f) {
 // A bullish pattern's target is above (take the profit); a bearish one's is
 // below (the drop the pattern pointed to happened).
 let targetBusy = false;
-// 🎨 Hold: while the open coin's last closed candles are strong green (3/7+)
-// and still rising, take-profits and the pattern target wait; the stop,
-// trailing stop and profit lock keep guarding the trade.
-function holdingStrong(token) {
+// 🎨 A sell (take-profit or target) needs the candle color to match: the last
+// closed candle must be red. Stops, trailing stop and profit lock don't wait.
+// Coins not on screen have no candles here, so their TPs go ahead.
+function sellColorOk(token) {
   const p = state.selected;
-  if (state.sig.shadeRule === false || p?.token.address !== token) return false;
+  if (state.sig.shadeRule === false || p?.token.address !== token) return true;
   const sr = shadeRead(lastRows);
-  const a = lastRows[lastRows.length - 2];
-  const b = lastRows[lastRows.length - 3];
-  return (
-    !!sr &&
-    sr.dir === "green" &&
-    sr.level >= SHADE_BUY_MIN &&
-    !!a &&
-    !!b &&
-    a.close > b.close
-  );
+  return !sr || sr.dir === "red";
 }
 
 async function targetExitTick() {
@@ -4057,7 +4048,7 @@ async function targetExitTick() {
   if (!(px > 0)) return;
   const bull = pt.bias !== "bear";
   if (bull ? px < pt.target : px > pt.target) return;
-  if (bull && holdingStrong(p.token.address)) return; // let a strong run ride
+  if (!sellColorOk(p.token.address)) return; // target sells only on a red candle
   const book = paper.bookKey();
   const rec =
     state.stops[stopId(book, p.token.address)] ||
@@ -6680,7 +6671,7 @@ async function checkStops({ simOnly = false } = {}) {
         s.tps &&
         s.tpHit < 3 &&
         px >= s.tps[s.tpHit] &&
-        !holdingStrong(s.token)
+        sellColorOk(s.token)
       )
         await fireTarget(s, px);
     }
