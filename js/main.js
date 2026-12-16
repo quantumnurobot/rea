@@ -46,6 +46,7 @@ import * as rug from "./rugguard.js";
 import * as erp from "./erp.js";
 import { Chart3D } from "./chart3d.js";
 import { buildReport, reportHtml } from "./report.js";
+import * as pak from "./pakwone.js";
 import * as mood from "./mood.js";
 import * as research from "./research.js";
 import * as strategies from "./strategies.js";
@@ -136,6 +137,8 @@ const state = {
     store.get("pwe.chartLight", false) ? "white" : "dark",
   ),
   chartLight: false,
+  pakQuote: store.get("pwe.pak.quote", "usd"), // 🧭 G/R against usd | index
+  pakMode: store.get("pwe.pak.mode", "tf"), // GR = 1h then 5m | usd then index
   autoFit: store.get("pwe.autoFit", false), // 📌 keep buy + live price in view
   renkoTrend: store.get("pwe.renkoTrend", true), // 〰 Renko micro-trend line
   stratOverlay: store.get("pwe.stratOverlay", true), // 🗺 plan lines on the chart
@@ -2960,6 +2963,7 @@ function renderChartStatus() {
     `<b class="cs-auto">🤖 AUTO ${i.auto ? "ON" : "OFF"}</b>` +
     `<small class="cs-strat">Strategy: ${esc(strat)}${mode && state.scanMode !== "strategy" ? ` · Auto mode: ${esc(mode)}` : ""}</small>` +
     patternBadge() +
+    pakBadge() +
     (t
       ? `<span class="cs-trade ${t.pct != null && t.pct < 0 ? "neg" : "pos"}">● IN TRADE · ${t.side} (practice)${pct}</span>` +
         `<small>entry ${t.entry ? fmtPrice(t.entry) : "?"}${t.since ? ` · since ${hhmm(t.since)}` : ""}${t.by ? ` · ${esc(t.by)}` : ""}</small>`
@@ -3677,9 +3681,95 @@ async function moodTick() {
     if (pts.length > 1500) pts.splice(0, pts.length - 1500);
     store.set("pwe.mood.day", state.moodDay);
   }
+  lastPak = pools.length
+    ? pak.scan(pools, { quote: state.pakQuote, mode: state.pakMode })
+    : null;
   hermesStudy();
   researchStudy();
   renderMood();
+  renderPak();
+}
+
+// 🧭 Pakwone Code × JEV: the meme index and each coin's G/R letters.
+let lastPak = null;
+const pakLetters = (L) =>
+  pak.TFS.map(
+    (k) =>
+      `<span class="pk ${L[k] === "G" ? "g" : L[k] === "R" ? "r" : ""}" title="${pak.TF_LABEL[k]}">${L[k]}</span>`,
+  ).join("");
+function pakFor(p) {
+  if (!p || !lastPak) return null;
+  const row = lastPak.rows.find((r) => r.p.pool === p.pool);
+  if (row) return row;
+  if (!p.change) return null;
+  const L = pak.letters(p, lastPak.index, state.pakQuote);
+  return {
+    p,
+    letters: L,
+    trend: pak.trend(L),
+    code: pak.code(p, lastPak.index, state.pakMode, state.pakQuote),
+  };
+}
+function pakBadge() {
+  const r = pakFor(state.selected);
+  if (!r) return "";
+  const txt = pak.CODE_TEXT[state.pakMode]?.[r.code] || "";
+  // Replay on this chart's candles: 12-candle move = higher, last candle =
+  // lower; what happened 6 candles later, against all candles and a coin flip.
+  const rp = state.pakMode === "tf" ? pak.replay(lastRows) : null;
+  const rate = (b) =>
+    b.n ? `${b.up}/${b.n} rose (${b.rate.toFixed(0)}%)` : "no cases yet";
+  const past =
+    rp && rp.all.n >= 20
+      ? `<small class="cs-pak muted">Past on this chart, ${rp.ahead} candles later: GR ${rate(rp.GR)} · RG ${rate(rp.RG)} · any candle ${rp.all.rate.toFixed(0)}% · coin flip 50%</small>`
+      : "";
+  return `<small class="cs-pak">🧭 ${pakLetters(r.letters)} ${r.trend.arrow} · <b>${esc(r.code)}</b>${txt ? ` ${esc(txt)}` : ""}</small>${past}`;
+}
+function renderPak() {
+  const box = $("pak");
+  if (!box) return;
+  const s = lastPak;
+  $("pak-quote").value = state.pakQuote;
+  if (!s || !s.rows.length) {
+    $("pak-index").textContent = "Reading the coin lists…";
+    $("pak-list").innerHTML = "";
+    return;
+  }
+  const ix = s.index.tf;
+  const pct = (v) =>
+    Number.isFinite(v) ? `${v > 0 ? "+" : ""}${v.toFixed(1)}%` : "–";
+  $("pak-index").innerHTML =
+    `Meme index ${s.indexTrend.arrow} ${pakLetters(s.indexLetters)} · ` +
+    pak.TFS.map((k) => `${pak.TF_LABEL[k]} ${pct(ix[k].change)}`).join(" · ") +
+    ` · codes: ${Object.entries(s.counts)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 4)
+      .map(([c, n]) => `${esc(c)} ${n}`)
+      .join(", ")}`;
+  const top = s.rows.slice(0, 4);
+  const low = s.rows.slice(-3).reverse();
+  const li = (r) =>
+    `<li data-pak-pool="${esc(r.p.pool)}"><span>${esc(r.p.token?.symbol || "?")}</span> ${pakLetters(r.letters)} <b>${r.trend.arrow}</b> <small>${esc(r.code)}</small></li>`;
+  $("pak-list").innerHTML =
+    `<li class="pak-sub">Strongest</li>${top.map(li).join("")}` +
+    (s.rows.length > 4
+      ? `<li class="pak-sub">Weakest</li>${low.map(li).join("")}`
+      : "");
+  $("pak-note").textContent =
+    `${s.index.n} coins · letters 24h 6h 1h 5m, G = rose, R = fell ${state.pakQuote === "index" ? "against the meme index" : "in USD"} · code = ${state.pakMode === "tf" ? "1h then 5m" : "USD then index (1h)"} · past moves, not a forecast or advice.`;
+}
+function bindPak() {
+  $("pak-quote")?.addEventListener("change", (e) => {
+    state.pakQuote = e.target.value;
+    store.set("pwe.pak.quote", state.pakQuote);
+    moodTick();
+  });
+  $("pak-list")?.addEventListener("click", (e) => {
+    const li = e.target.closest("[data-pak-pool]");
+    const row =
+      li && lastPak?.rows.find((r) => r.p.pool === li.dataset.pakPool);
+    if (row) selectPool(row.p);
+  });
 }
 
 // Remember the mood features when a practice position opens.
@@ -7388,6 +7478,7 @@ async function start() {
   bindShades();
   bindPlanPanel();
   bindPatterns();
+  bindPak();
   bindPulley();
   bindStratFloat();
   every(500, placeLivePrice);
