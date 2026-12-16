@@ -130,7 +130,12 @@ const store = {
 }
 
 const state = {
-  chartLight: store.get("pwe.chartLight", false), // ☀️ white chart background
+  // Chart background: dark, white or grey (🌙 → ☀️ → 🌫). chartLight = not dark.
+  chartBg: store.get(
+    "pwe.chartBg",
+    store.get("pwe.chartLight", false) ? "white" : "dark",
+  ),
+  chartLight: false,
   renkoTrend: store.get("pwe.renkoTrend", true), // 〰 Renko micro-trend line
   stratOverlay: store.get("pwe.stratOverlay", true), // 🗺 plan lines on the chart
   feedSort: store.get("pwe.feedSort", null), // { key, dir } for the coin list
@@ -791,15 +796,14 @@ function bindTfFloat() {
         )
         .join("") +
       `<button type="button" data-mc class="mc-toggle${state.axisMc ? " active" : ""}" aria-pressed="${state.axisMc}" title="Price scale in market cap (MC) instead of price">MC</button>` +
-      `<button type="button" data-light class="${state.chartLight ? "active" : ""}" aria-pressed="${state.chartLight}" title="White chart background (on/off)">${state.chartLight ? "☀️" : "🌙"}</button>` +
+      `<button type="button" data-light title="Chart background: dark → white → grey">${BG_ICON[state.chartBg] || "🌙"}</button>` +
       `<button type="button" data-to3d title="3D chart with the strategy plan">🧊 3D</button>`;
   };
   build();
   // The main timeframe bar stays the one source of truth.
   box.addEventListener("click", (e) => {
     if (e.target.closest("[data-mc]")) return setAxisMc(!state.axisMc);
-    if (e.target.closest("[data-light]"))
-      return setChartLight(!state.chartLight);
+    if (e.target.closest("[data-light]")) return cycleChartBg();
     if (e.target.closest("[data-to3d]"))
       return $("view").querySelector('[data-view="3d"]')?.click();
     const b = e.target.closest("[data-tf]");
@@ -2513,17 +2517,22 @@ function axisFormat(v) {
     ? fmtUsd(mc).replace("$", "")
     : fmtPrice(v).replace("$", "");
 }
-// ☀️ Chart background: dark (default) or white.
+// ☀️ Chart background: dark (default), white or grey.
 const CHART_THEME = {
   dark: { bg: "#0b1414", text: "#9fb8b4", grid: "#132322", border: "#1d3331" },
-  light: { bg: "#ffffff", text: "#334155", grid: "#eef2f4", border: "#cbd5e1" },
+  white: { bg: "#ffffff", text: "#334155", grid: "#eef2f4", border: "#cbd5e1" },
+  grey: { bg: "#8a9199", text: "#0f172a", grid: "#979ea6", border: "#6b7280" },
 };
+const BG_ORDER = ["dark", "white", "grey"];
+const BG_ICON = { dark: "🌙", white: "☀️", grey: "🌫" };
+state.chartBg = BG_ORDER.includes(state.chartBg) ? state.chartBg : "dark";
+state.chartLight = state.chartBg !== "dark";
 function lightEdge(row, sh) {
   if (!state.chartLight || sh.level >= 3) return sh.borderColor;
   return (row.close >= row.open ? GREEN : RED)[4];
 }
 function applyChartTheme() {
-  const t = CHART_THEME[state.chartLight ? "light" : "dark"];
+  const t = CHART_THEME[state.chartBg] || CHART_THEME.dark;
   chart?.applyOptions({
     layout: { background: { color: t.bg }, textColor: t.text },
     grid: { vertLines: { color: t.grid }, horzLines: { color: t.grid } },
@@ -2531,16 +2540,21 @@ function applyChartTheme() {
     timeScale: { borderColor: t.border },
   });
   $("chart-area")?.classList.toggle("chart-light", state.chartLight);
+  $("chart-area")?.classList.toggle("chart-grey", state.chartBg === "grey");
+  const next =
+    BG_ORDER[(BG_ORDER.indexOf(state.chartBg) + 1) % BG_ORDER.length];
   for (const b of document.querySelectorAll("[data-light]")) {
     b.classList.toggle("active", state.chartLight);
-    b.setAttribute("aria-pressed", String(state.chartLight));
-    b.textContent = state.chartLight ? "☀️" : "🌙";
+    b.textContent = BG_ICON[state.chartBg];
+    b.title = `Chart background: ${state.chartBg} (click for ${next})`;
   }
-  chart3d?.setLight(state.chartLight);
+  chart3d?.setLight(state.chartBg);
 }
-function setChartLight(on) {
-  state.chartLight = on;
-  store.set("pwe.chartLight", on);
+function cycleChartBg() {
+  const bg = BG_ORDER[(BG_ORDER.indexOf(state.chartBg) + 1) % BG_ORDER.length];
+  state.chartBg = bg;
+  state.chartLight = bg !== "dark";
+  store.set("pwe.chartBg", bg);
   applyChartTheme();
   if (state.selected) loadChart();
   drawWatermark();
@@ -7257,10 +7271,10 @@ async function start() {
   );
   initSplits();
   chart3d = new Chart3D($("chart3d"));
-  chart3d.setLight(state.chartLight);
+  chart3d.setLight(state.chartBg);
   $("chart3d")
     .querySelector("[data-light]")
-    .addEventListener("click", () => setChartLight(!state.chartLight));
+    .addEventListener("click", () => cycleChartBg());
   $("chart3d")
     .querySelector("[data-c3='spin']")
     .addEventListener("click", () => chart3d.setAuto(!chart3d.auto));

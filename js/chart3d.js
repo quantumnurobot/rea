@@ -162,6 +162,7 @@ export class Chart3D {
     this.root = new T.Group();
     this.scene.add(this.root);
     this.makeBird();
+    this.setLight(this.bg);
     this.bindOrbit();
     new ResizeObserver(() => this.resize()).observe(this.el);
     this.resize();
@@ -233,10 +234,16 @@ export class Chart3D {
     if (!this.zoomed && this.data) this.view.r = this.fitR();
   }
 
-  setLight(on) {
-    this.light = on;
-    this.el.classList.toggle("light", on);
-    if (this.scene) this.scene.fog.color.set(on ? 0xf4f7f8 : 0x061012);
+  // bg: "dark" | "white" | "grey" (true/false still mean white/dark).
+  setLight(bg) {
+    if (bg === true) bg = "white";
+    if (!bg) bg = "dark";
+    this.bg = bg;
+    this.light = bg !== "dark";
+    this.el.classList.toggle("light", bg === "white");
+    this.el.classList.toggle("grey", bg === "grey");
+    const fog = { dark: 0x061012, white: 0xf4f7f8, grey: 0x8a9199 }[bg];
+    if (this.scene) this.scene.fog.color.set(fog ?? 0x061012);
     if (this.on && this.renderer && this.data) this.build();
   }
 
@@ -505,9 +512,12 @@ export class Chart3D {
     };
 
     // Floor grid and back wall.
-    const grid = this.light
-      ? new T.GridHelper(Math.max(W, 20) + 8, 24, 0x94a3b8, 0xdbe3e8)
-      : new T.GridHelper(Math.max(W, 20) + 8, 24, 0x1f4d48, 0x123230);
+    const grid =
+      this.bg === "grey"
+        ? new T.GridHelper(Math.max(W, 20) + 8, 24, 0x4b5563, 0x9aa1aa)
+        : this.light
+          ? new T.GridHelper(Math.max(W, 20) + 8, 24, 0x94a3b8, 0xdbe3e8)
+          : new T.GridHelper(Math.max(W, 20) + 8, 24, 0x1f4d48, 0x123230);
     grid.position.set((x0 + x1) / 2, -0.02, 0);
     root.add(grid);
 
@@ -706,7 +716,7 @@ export class Chart3D {
     let k = 0;
     while (this.slots.some((s) => s.k === k && Math.abs(s.y - y) < 0.55)) k++;
     this.slots.push({ y, k });
-    return k * 5.2;
+    return k * 9;
   }
 
   label(text, color, x, y, z, h) {
