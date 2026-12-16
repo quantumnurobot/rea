@@ -242,7 +242,7 @@ export class Chart3D {
     this.light = bg !== "dark";
     this.el.classList.toggle("light", bg === "white");
     this.el.classList.toggle("grey", bg === "grey");
-    const fog = { dark: 0x061012, white: 0xf4f7f8, grey: 0x8a9199 }[bg];
+    const fog = { dark: 0x061012, white: 0xf4f7f8, grey: 0xc3c8ce }[bg];
     if (this.scene) this.scene.fog.color.set(fog ?? 0x061012);
     if (this.on && this.renderer && this.data) this.build();
   }
