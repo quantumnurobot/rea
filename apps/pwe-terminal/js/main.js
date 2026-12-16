@@ -3233,16 +3233,26 @@ function renderChartPnl() {
   }
   const bookName = state.book ? state.book.toUpperCase() : "Practice";
   el.innerHTML =
-    `<span>📒 ${esc(bookName)} <b class="${cls(total)}">${signedUsd(total)}</b>${startUsd ? ` <small>(${total >= 0 ? "+" : ""}${((total / startUsd) * 100).toFixed(1)}% of $${startUsd})</small>` : ""}</span>` +
+    `<small class="cp-head">📒 ${esc(bookName)} P&amp;L · practice</small>` +
+    `<span class="cp-total"><b class="${cls(total)}">${signedUsd(total)}</b>${startUsd ? ` <small>${total >= 0 ? "+" : ""}${((total / startUsd) * 100).toFixed(1)}% of $${startUsd}</small>` : ""}</span>` +
     `<span>Today <b class="${cls(todayUsd)}">${signedUsd(todayUsd)}</b> <small>${todayN} trade${todayN === 1 ? "" : "s"}</small></span>` +
     coin;
   const c = $("chart").getBoundingClientRect();
   const a = area.getBoundingClientRect();
-  let bottom = a.bottom - c.bottom + (chart?.timeScale().height() || 26) + 8;
-  // Sits above the ⚡ quick order bar when that is showing.
-  const qo = $("quick-order")?.getBoundingClientRect();
-  if (qo && qo.height > 0) bottom = Math.max(bottom, a.bottom - qo.top + 6);
-  el.style.bottom = `${Math.max(0, bottom)}px`;
+  // Large, just under the PWE CALL card at the top left; without that card,
+  // at the top left of the chart.
+  const call = $("pwe-call");
+  const cr = call && !call.hidden ? call.getBoundingClientRect() : null;
+  if (cr && cr.height > 0) {
+    el.style.top = `${cr.bottom - a.top + 8}px`;
+    el.style.left = `${cr.left - a.left}px`;
+  } else {
+    el.style.top = `${Math.max(8, c.top - a.top + 56)}px`;
+    // Clear of the drawing toolbar on the left edge.
+    const db = $("draw-bar")?.getBoundingClientRect();
+    const minLeft = db && db.width > 0 ? db.right - a.left + 10 : 8;
+    el.style.left = `${Math.max(minLeft, c.left - a.left + 10)}px`;
+  }
 }
 
 function placeChartStatus() {
