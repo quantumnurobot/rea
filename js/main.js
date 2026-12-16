@@ -164,7 +164,7 @@ const state = {
   tradeBuf: new Map(), // trade id -> trade, for 5-second candles
   sig: {
     ...signals.DEFAULTS,
-    on: true,
+    on: false,
     auto: false,
     size: "0.01",
     sizeSol: "0.2",
@@ -172,6 +172,10 @@ const state = {
     flash: true,
     brickPct: 0,
     ...store.get("pwe.signals", {}),
+    // Eugenius (2026-12-16): pullback signals unchecked normally. The box
+    // only shows or hides the raw pullback marks and alerts; the strategies
+    // (Hummingbird dart etc.) still read pullbacks, so Auto keeps trading.
+    ...(store.get("pwe.sig.offv1", false) ? {} : { on: false }),
   },
   sigSeen: new Set(), // signals already acted on
   announced: new Set(), // signals already announced with a sound and toast
@@ -5638,7 +5642,7 @@ function engine() {
     };
   return {
     rows: f5,
-    setups: state.sig.on ? signals.detect(f5, sigOpts()) : [],
+    setups: signals.detect(f5, sigOpts()),
     flashes: state.sig.flash
       ? ct.quantumFlashes(f5, Number(state.sig.brickPct) || 0)
       : [],
@@ -6291,8 +6295,11 @@ function runSignals(rows) {
     candles.setMarkers(mapMarkers(flashMarkers));
     keepTradeInView(flashMarkers);
     feedQuantumSignals([]);
-    $("sig-status").textContent = state.sig.on ? "" : "Signals off";
-    lastSetups = [];
+    $("sig-status").textContent = state.sig.on
+      ? ""
+      : "Pullback marks hidden (strategies still read pullbacks)";
+    // Hidden, not off: the strategies still need the pullback setups.
+    lastSetups = rows.length ? signals.detect(rows, sigOpts()) : [];
     runStrategy();
     return;
   }
@@ -6567,6 +6574,10 @@ function bindSignals() {
     state.sig.on = $("sig-on").checked;
     save();
   });
+  if (!store.get("pwe.sig.offv1", false)) {
+    store.set("pwe.sig.offv1", true);
+    save();
+  }
   $("sig-flash").addEventListener("change", () => {
     state.sig.flash = $("sig-flash").checked;
     save();
