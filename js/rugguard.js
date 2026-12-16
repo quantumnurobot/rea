@@ -20,6 +20,8 @@ export const RUG_DEFAULTS = {
   // rug-watch
   liqDropPct: 40, // pool liquidity down this much from entry: exit
   fastDropPct: 30, // price down this much inside a minute: exit
+  retracePct: 35, // price down this much from its high since entry: exit
+  pakDropPct: 15, // ...or this much when the Pakwone code has turned RR
 };
 
 const BURN = new Set([
@@ -160,8 +162,10 @@ export function rugVerdict(f, cfg = RUG_DEFAULTS) {
 }
 
 // Rug-watch: should an open position be dumped right now?
-// pos = { liqEntry, liqNow, pxHistory: [{t, px}] }
+// pos = { liqEntry, liqNow, pxHistory: [{t, px}], peak, pakCode }
+// peak = highest price since entry; pakCode = the coin's Pakwone code now.
 export function rugAlarm(pos, nowMs, cfg = RUG_DEFAULTS) {
+  cfg = { ...RUG_DEFAULTS, ...cfg };
   if (pos.liqEntry > 0 && pos.liqNow >= 0) {
     const drop = (1 - pos.liqNow / pos.liqEntry) * 100;
     if (drop >= cfg.liqDropPct)
@@ -174,6 +178,14 @@ export function rugAlarm(pos, nowMs, cfg = RUG_DEFAULTS) {
     const drop = (1 - last / hi) * 100;
     if (drop >= cfg.fastDropPct)
       return `price −${drop.toFixed(0)}% inside a minute (dump)`;
+  }
+  const last = h.length ? h[h.length - 1].px : null;
+  if (pos.peak > 0 && last > 0) {
+    const drop = (1 - last / pos.peak) * 100;
+    if (drop >= cfg.retracePct)
+      return `retraced −${drop.toFixed(0)}% from its high since entry`;
+    if (pos.pakCode === "RR" && drop >= cfg.pakDropPct)
+      return `Pakwone RR (1h and 5m red) and −${drop.toFixed(0)}% from its high`;
   }
   return null;
 }
