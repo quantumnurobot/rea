@@ -3486,3 +3486,14 @@ body.rug-alarm::after {
     transform: translate(-40%, -56%);
   }
 }
+/* 🎙 Voice control */
+.talk-btn.active {
+  background: #7a1d2a;
+  border-color: #f2545b;
+  animation: talk-pulse 1s ease-in-out infinite;
+}
+@keyframes talk-pulse {
+  50% {
+    box-shadow: 0 0 0 6px rgba(242, 84, 91, 0.25);
+  }
+}
