@@ -1,0 +1,116 @@
+// 🧭 Pakwone Code for memecoins: a meme index from the coin lists, and a G/R
+// letter per timeframe for each coin, against USD or against that index.
+// Timeframes run high to low (24h, 6h, 1h, 5m), the most the free screener
+// data gives for new coins. It describes moves that already happened; it is a
+// status, not a buy or sell call.
+
+export const TFS = ["h24", "h6", "h1", "m5"];
+export const TF_LABEL = { h24: "24h", h6: "6h", h1: "1h", m5: "5m" };
+const TF_WEIGHT = { h24: 4, h6: 3, h1: 2, m5: 1 };
+
+const median = (xs) => {
+  const s = xs.filter(Number.isFinite).sort((a, b) => a - b);
+  if (!s.length) return null;
+  const m = Math.floor(s.length / 2);
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+};
+
+// Meme index: the median % change of the coins on each timeframe, plus
+// breadth (share of coins up). Median, so one +5000% launch can't swing it.
+export function memeIndex(pools) {
+  const ps = (pools || []).filter((p) => p && !p.placeholder && p.change);
+  const out = { n: ps.length, tf: {} };
+  for (const k of TFS) {
+    const xs = ps.map((p) => Number(p.change?.[k])).filter(Number.isFinite);
+    out.tf[k] = {
+      change: median(xs),
+      breadth: xs.length ? xs.filter((x) => x > 0).length / xs.length : null,
+      n: xs.length,
+    };
+  }
+  return out;
+}
+
+// One letter per timeframe: G when the coin rose against the quote (USD or
+// the meme index), R when it fell, "–" with no data or a flat move.
+export function letters(p, index, quote = "usd", flat = 0.5) {
+  const out = {};
+  for (const k of TFS) {
+    const c = Number(p?.change?.[k]);
+    const base = quote === "index" ? index?.tf?.[k]?.change : 0;
+    if (!Number.isFinite(c) || !Number.isFinite(base)) {
+      out[k] = "–";
+      continue;
+    }
+    const d = c - base;
+    out[k] = d > flat ? "G" : d < -flat ? "R" : "–";
+  }
+  return out;
+}
+
+// Trend direction: weighted vote of the letters, 24h counts most.
+// Returns score −1 … +1 and ▲ / ▼ / 〰.
+export function trend(L) {
+  let s = 0;
+  let w = 0;
+  for (const k of TFS) {
+    if (L[k] === "–") continue;
+    s += (L[k] === "G" ? 1 : -1) * TF_WEIGHT[k];
+    w += TF_WEIGHT[k];
+  }
+  const score = w ? s / w : 0;
+  return {
+    score,
+    dir: score >= 0.34 ? "up" : score <= -0.34 ? "down" : "flat",
+    arrow: score >= 0.34 ? "▲" : score <= -0.34 ? "▼" : "〰",
+  };
+}
+
+// The two-letter code. mode "tf": higher timeframe letter, then lower (1h then
+// 5m): GR = up on 1h with a red 5m pullback, RG = down on 1h with a green 5m
+// bounce. mode "quote": letter vs USD, then vs the meme index (1h).
+export function code(p, index, mode = "tf", quote = "usd") {
+  if (mode === "quote") {
+    const a = letters(p, index, "usd").h1;
+    const b = letters(p, index, "index").h1;
+    return a + b;
+  }
+  const L = letters(p, index, quote);
+  return L.h1 + L.m5;
+}
+
+export const CODE_TEXT = {
+  tf: {
+    GR: "uptrend, red pullback",
+    RG: "downtrend, green bounce",
+    GG: "up on both",
+    RR: "down on both",
+  },
+  quote: {
+    GR: "up in USD, weaker than the index",
+    RG: "down in USD, stronger than the index",
+    GG: "up in USD and beating the index",
+    RR: "down in USD and lagging the index",
+  },
+};
+
+// Market scan: every coin rated, strongest first, with code counts.
+export function scan(pools, { quote = "usd", mode = "tf" } = {}) {
+  const index = memeIndex(pools);
+  const rows = (pools || [])
+    .filter((p) => p && !p.placeholder && p.change)
+    .map((p) => {
+      const L = letters(p, index, quote);
+      const t = trend(L);
+      return { p, letters: L, trend: t, code: code(p, index, mode, quote) };
+    })
+    .sort((a, b) => b.trend.score - a.trend.score);
+  const counts = {};
+  for (const r of rows) counts[r.code] = (counts[r.code] || 0) + 1;
+  const idxL = {};
+  for (const k of TFS) {
+    const c = index.tf[k].change;
+    idxL[k] = !Number.isFinite(c) ? "–" : c > 0.5 ? "G" : c < -0.5 ? "R" : "–";
+  }
+  return { index, indexTrend: trend(idxL), indexLetters: idxL, rows, counts };
+}
