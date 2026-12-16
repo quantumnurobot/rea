@@ -3565,3 +3565,33 @@ body.rug-alarm::after {
   box-shadow: 0 10px 30px #000c;
   outline: none;
 }
+
+.chart-pnl .cp-flash {
+  position: absolute;
+  left: 10px;
+  top: calc(100% + 4px);
+  white-space: nowrap;
+  text-shadow: 0 1px 3px #000;
+  font-style: normal;
+  font-size: 18px;
+  font-weight: 800;
+  animation: cp-flash 2.6s ease-out forwards;
+  pointer-events: none;
+}
+@keyframes cp-flash {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.9);
+  }
+  15% {
+    opacity: 1;
+    transform: translateY(0) scale(1.1);
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+}
