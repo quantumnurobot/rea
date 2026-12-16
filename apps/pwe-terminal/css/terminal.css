@@ -1928,7 +1928,12 @@ body.scanning {
   grid-column: 1 / -1;
 }
 body.rug-alarm::after {
-  content: "🚨 RUG-WATCH: practice position sold";
+  content: attr(data-rug-msg);
+  text-align: center;
+  padding: 0 8%;
+  text-shadow:
+    0 0 6px #000,
+    0 2px 12px #000;
   position: fixed;
   inset: 0;
   display: flex;
@@ -3292,4 +3297,21 @@ body.rug-alarm::after {
 .pak-auto {
   display: block;
   margin: 4px 0;
+}
+/* 🧠 Strategy auto-pick button on the floating strategy picker */
+.strat-auto {
+  margin-left: 4px;
+  font: inherit;
+  font-size: 11px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  border: 1px solid #2b4a47;
+  background: #0f1d1c;
+  color: #9fb7b4;
+  cursor: pointer;
+}
+.strat-auto.active {
+  background: #134a3c;
+  border-color: #22e39a;
+  color: #eafff6;
 }

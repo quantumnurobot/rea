@@ -112,3 +112,21 @@ test("rug-watch fires on a liquidity pull or a fast dump", () => {
     null,
   );
 });
+
+test("rug-watch: slow retrace from the high, and Pakwone RR exits sooner", () => {
+  const now = 1_000_000;
+  const px = [{ t: now - 5_000, px: 0.6 }];
+  assert.match(
+    rug.rugAlarm({ liqEntry: 0, pxHistory: px, peak: 1 }, now),
+    /retraced −40%/,
+  );
+  const px2 = [{ t: now - 5_000, px: 0.8 }];
+  assert.equal(
+    rug.rugAlarm({ pxHistory: px2, peak: 1, pakCode: "GR" }, now),
+    null,
+  );
+  assert.match(
+    rug.rugAlarm({ pxHistory: px2, peak: 1, pakCode: "RR" }, now),
+    /Pakwone RR/,
+  );
+});

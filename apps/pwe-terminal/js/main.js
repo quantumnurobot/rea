@@ -47,6 +47,7 @@ import * as erp from "./erp.js";
 import { Chart3D } from "./chart3d.js";
 import { buildReport, reportHtml } from "./report.js";
 import * as pak from "./pakwone.js";
+import { pickStrategy } from "./stratpick.js";
 import * as mood from "./mood.js";
 import * as research from "./research.js";
 import * as strategies from "./strategies.js";
@@ -139,8 +140,9 @@ const state = {
   chartLight: false,
   pakQuote: store.get("pwe.pak.quote", "usd"), // 🧭 G/R against usd | index
   pakMode: store.get("pwe.pak.mode", "tf"),
+  stratAuto: store.get("pwe.stratAuto", true), // 🧠 Auto picks the strategy from the journal
   pakAuto: store.get("pwe.pak.strict", false), // strict: Auto buys only a proven GR; off: non-GR buys at half size // GR = 1h then 5m | usd then index
-  autoFit: store.get("pwe.autoFit", false), // 📌 keep buy + live price in view
+  autoFit: store.get("pwe.autoFit.on", true), // 📌 keep buy + live price in view (on by default since 2026-12-16)
   renkoTrend: store.get("pwe.renkoTrend", true), // 〰 Renko micro-trend line
   stratOverlay: store.get("pwe.stratOverlay", true), // 🗺 plan lines on the chart
   feedSort: store.get("pwe.feedSort", null), // { key, dir } for the coin list
@@ -2022,8 +2024,8 @@ async function rugGate(p) {
 }
 
 const rugId = (book, token) => `${book}|${token}`;
+// Rug-watch runs on every practice position, gate on or off.
 function rugWatchAdd(p) {
-  if (!state.rug.on) return;
   const book = paper.bookKey();
   const id = rugId(book, p.token.address);
   if (state.rugWatch[id]) return;
@@ -2043,7 +2045,28 @@ function rugWatchAdd(p) {
 }
 
 let rugBusy = false;
+// Practice positions opened before rug-watch knew them (or from another
+// screen) join the watch when their pool is on the coin list.
+function rugWatchAdopt() {
+  for (const h of paper.holdings()) {
+    if (!(h.amount > 0n)) continue;
+    if (state.rugWatch[rugId(paper.bookKey(), h.address)]) continue;
+    const p =
+      state.selected?.token?.address === h.address
+        ? state.selected
+        : state.feedPools.find((x) => x.token?.address === h.address);
+    if (p?.pool) rugWatchAdd(p);
+  }
+}
+function rugAlert(msg) {
+  document.body.dataset.rugMsg = `🚨 ${msg}`;
+  document.body.classList.remove("rug-alarm");
+  void document.body.offsetWidth;
+  document.body.classList.add("rug-alarm");
+  setTimeout(() => document.body.classList.remove("rug-alarm"), 5000);
+}
 async function rugWatchTick() {
+  rugWatchAdopt();
   const list = Object.entries(state.rugWatch);
   if (!list.length || rugBusy) return;
   rugBusy = true;
@@ -2066,15 +2089,24 @@ async function rugWatchTick() {
       w.px.push({ t: Date.now(), px: pool.priceUsd });
       w.px = w.px.filter((x) => Date.now() - x.t <= 90_000);
       w.liqNow = pool.liquidity ?? w.liqNow;
+      if (pool.priceUsd > 0) w.peak = Math.max(w.peak || 0, pool.priceUsd);
+      let pakCode = null;
+      if (pool.change && lastPak)
+        pakCode = pak.code(pool, lastPak.index, "tf", state.pakQuote);
       const alarm = rug.rugAlarm(
-        { liqEntry: w.liqEntry, liqNow: w.liqNow, pxHistory: w.px },
+        {
+          liqEntry: w.liqEntry,
+          liqNow: w.liqNow,
+          pxHistory: w.px,
+          peak: w.peak,
+          pakCode,
+        },
         Date.now(),
         state.rug,
       );
       if (!alarm) continue;
       delete state.rugWatch[id];
-      document.body.classList.add("rug-alarm");
-      setTimeout(() => document.body.classList.remove("rug-alarm"), 4000);
+      rugAlert(`RUG-WATCH ${w.symbol}: ${alarm}. Practice trade closed`);
       toast(
         `🚨 RUG-WATCH ${w.symbol}: ${alarm}. Selling the practice position now.`,
         "error",
@@ -2534,6 +2566,7 @@ let autoFitKey = "";
 // live price, and keeps the entry price and the live price on the scale.
 // A drag pauses it for 10 s.
 function autoFitTick() {
+  drawBuyLine();
   if (!state.autoFit || !chart || !shownTimes.length) return;
   if (Date.now() - lastDragAt < 10_000) return;
   const p = state.selected;
@@ -2578,9 +2611,16 @@ function autoFitTick() {
   chart.timeScale().setVisibleLogicalRange({ from, to });
   candles.applyOptions({});
 }
+// For tests and the console: what auto-fit sees.
+window.pweFit = () => ({
+  times: [shownTimes[0], shownTimes.at(-1), shownCount],
+  vis: chart?.timeScale().getVisibleLogicalRange(),
+  focus: autoFitFocus,
+  key: autoFitKey,
+});
 function setAutoFit(on) {
   state.autoFit = on;
-  store.set("pwe.autoFit", on);
+  store.set("pwe.autoFit.on", on);
   autoFitKey = "";
   if (!on) autoFitFocus = null;
   for (const b of document.querySelectorAll("[data-autofit]")) {
@@ -4986,7 +5026,48 @@ function bindPulley() {
 
 // 🧭 Strategy picker on the chart (top, next to the timeframes), kept in
 // step with the main strategy dropdown.
+// 🧠 Strategy auto-pick (practice Auto only): each strategy gets a few
+// practice trades first, then the best average R in the journal is used.
+let stratPickKey = "";
+function stratAutoTick() {
+  if (!state.stratAuto || !state.sig.auto) return;
+  const keys = [...$("strategy").options].map((o) => o.value);
+  const stats = paper.presetStats(paper.closedFrom(journalBooks()));
+  const r = pickStrategy(stats, keys);
+  if (!r) return;
+  const label =
+    $("strategy").querySelector(`option[value="${r.key}"]`)?.textContent ||
+    r.key;
+  const b = $("strat-auto");
+  if (b)
+    b.title = `🧠 Auto-pick on: ${label}, ${r.why}. Past practice results, not a forecast.`;
+  if (r.key === state.strategy) return void (stratPickKey = r.key);
+  const src = $("strategy");
+  src.value = r.key;
+  src.dispatchEvent(new Event("change"));
+  if (stratPickKey !== r.key)
+    notify(
+      `🧠 Auto picked ${label}: ${r.why}. Practice only, not a forecast.`,
+      "review",
+    );
+  stratPickKey = r.key;
+}
+function setStratAuto(on) {
+  state.stratAuto = on;
+  store.set("pwe.stratAuto", on);
+  const b = $("strat-auto");
+  if (!b) return;
+  b.classList.toggle("active", on);
+  b.setAttribute("aria-pressed", String(on));
+  if (on) stratAutoTick();
+  else b.title = "🧠 Auto-pick off: you choose the strategy";
+}
 function bindStratFloat() {
+  $("strat-auto")?.addEventListener("click", (e) => {
+    e.preventDefault();
+    setStratAuto(!state.stratAuto);
+  });
+  setStratAuto(state.stratAuto);
   const src = $("strategy");
   const pick = $("strat-float-pick");
   pick.innerHTML = src.innerHTML;
@@ -5528,8 +5609,36 @@ function dropStopIfFlat(token) {
   drawStopLine();
 }
 
+// 🟢 Your buy: a solid line at the open practice position's entry price, so
+// the buy is always on the chart (auto-fit keeps it on the price scale).
+let buyLine = null;
+function drawBuyLine() {
+  if (!candles) return;
+  if (buyLine) candles.removePriceLine(buyLine);
+  buyLine = null;
+  const p = state.selected;
+  if (!p || !state.paper) return;
+  const h = paper
+    .holdings()
+    .find((x) => x.amount > 0n && x.address === p.token.address);
+  if (!h) return;
+  const units = Number(h.amount) / 10 ** (h.decimals ?? 18);
+  const entry = units > 0 && h.costUsd > 0 ? h.costUsd / units : null;
+  if (!(entry > 0)) return;
+  const last = candles.data?.()?.at(-1)?.close;
+  const pct = last > 0 ? ((last - entry) / entry) * 100 : null;
+  buyLine = candles.createPriceLine({
+    price: entry,
+    color: "#22e39a",
+    lineWidth: 3,
+    lineStyle: 0,
+    axisLabelVisible: true,
+    title: `🟢 YOUR BUY${pct === null ? "" : ` ${pct >= 0 ? "+" : ""}${pct.toFixed(1)}%`}`,
+  });
+}
 function drawStopLine() {
   if (!candles) return;
+  drawBuyLine();
   if (stopLine) candles.removePriceLine(stopLine);
   stopLine = null;
   const p = state.selected;
@@ -6023,6 +6132,7 @@ function bindSignals() {
         "🤖 Auto on: scanning the screener for setups. Practice wallet only, nothing real is traded.",
         "signal",
       );
+      setTimeout(stratAutoTick, 1500);
     } else toast("🤖 Auto practice buying off", "soft");
     renderScan();
     save();
@@ -7561,6 +7671,7 @@ async function start() {
     });
   every(2000, render3d);
   every(1500, autoFitTick);
+  every(30_000, stratAutoTick);
   window.addEventListener("pwe:select", () => setTimeout(render3d, 300));
   quantum = new QuantumView($("quantum"));
   quantum.start();
