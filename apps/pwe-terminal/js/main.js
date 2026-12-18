@@ -73,6 +73,7 @@ import * as fx from "./sessions.js";
 import * as devw from "./devwatch.js";
 import * as fibm from "./fib.js";
 import * as pp from "./pumpportal.js";
+import * as hype from "./hype.js";
 import { lockLevel } from "./trail.js";
 import {
   formatUnits,
@@ -1010,6 +1011,7 @@ function bindTfFloat() {
         .join("") +
       `<button type="button" data-mc class="mc-toggle${state.axisMc ? " active" : ""}" aria-pressed="${state.axisMc}" title="Price scale in market cap (MC) instead of price">MC</button>` +
       `<button type="button" data-autofit class="${state.autoFit ? "active" : ""}" aria-pressed="${state.autoFit}" title="Auto-fit: keep your buy and the live price in view, no panning (a drag pauses it for 10 s)">📌 Auto</button>` +
+      `<button type="button" data-hype title="🔥 Hype score 1-10 for this coin (click to read it)">🔥 <b class="hype-n">–</b></button>` +
       `<button type="button" data-fib class="${state.fib ? "active" : ""}" aria-pressed="${state.fib}" title="📐 Fibonacci on the last swing: entry zone 0.5-0.786, TP1 swing high, TP2 1.272, TP3 1.618. When on, Auto buys only in the zone and uses these TPs">📐 Fib</button>` +
       `<button type="button" data-light title="Chart background: dark → white → grey">${BG_ICON[state.chartBg] || "🌙"}</button>` +
       `<button type="button" data-to3d title="3D chart with the strategy plan">🧊 3D</button>`;
@@ -1020,6 +1022,7 @@ function bindTfFloat() {
     if (e.target.closest("[data-mc]")) return setAxisMc(!state.axisMc);
     if (e.target.closest("[data-autofit]")) return setAutoFit(!state.autoFit);
     if (e.target.closest("[data-fib]")) return setFib(!state.fib);
+    if (e.target.closest("[data-hype]")) return showHype(true);
     if (e.target.closest("[data-light]")) return cycleChartBg();
     if (e.target.closest("[data-to3d]"))
       return $("view").querySelector('[data-view="3d"]')?.click();
@@ -3395,6 +3398,84 @@ function initPumpLive() {
     if (li) runSearch(li.dataset.mint);
   });
   pumpTick();
+}
+
+// 🔥 Hype popup: score 1-10 for the coin on screen. "Read" pops it up on each
+// new coin (and when the score jumps by 2+); "Pause" only opens it on a click.
+let hypeRead = store.get("pwe.hype.read", true);
+let hypeShownFor = "";
+let hypeLastScore = null;
+let hypeHideAt = 0;
+function hypeNow() {
+  const p = state.selected;
+  if (!p) return null;
+  const cut = Date.now() - 60_000;
+  let buys = 0;
+  let sells = 0;
+  for (const t of state.tradeBuf.values())
+    if (Date.parse(t.time) >= cut) t.kind === "buy" ? buys++ : sells++;
+  const facts = researchCache.get(p.token.address)?.res?.facts || null;
+  return { p, ...hype.hypeScore({ pool: p, facts, flow: { buys, sells } }) };
+}
+function showHype(open = false) {
+  const h = hypeNow();
+  for (const n of document.querySelectorAll("[data-hype] .hype-n"))
+    n.textContent = h ? String(h.score) : "–";
+  const pop = $("hype-pop");
+  if (!h) return;
+  const key = h.p.pool;
+  const jump =
+    hypeLastScore != null &&
+    key === hypeShownFor &&
+    h.score - hypeLastScore >= 2;
+  const auto = hypeRead && (key !== hypeShownFor || jump);
+  if (key !== hypeShownFor || jump) hypeLastScore = h.score;
+  if (!open && !auto && pop.hidden) return;
+  if (open || auto) {
+    hypeShownFor = key;
+    pop.hidden = false;
+    hypeHideAt = open ? Date.now() + 60_000 : Date.now() + 15_000;
+  }
+  $("hype-title").textContent =
+    `🔥 Hype ${h.score}/10 · ${hype.HYPE_WORD(h.score)} · ${h.p.token.symbol}`;
+  $("hype-meter").innerHTML = Array.from(
+    { length: 10 },
+    (_, i) => `<i class="${i < h.score ? "on" : ""}"></i>`,
+  ).join("");
+  $("hype-parts").innerHTML = h.parts
+    .map(
+      (q) =>
+        `<li><span>${esc(q.label)}</span><b>${q.pts.toFixed(1)}/${q.max}</b></li>`,
+    )
+    .join("");
+  const sym = encodeURIComponent(`$${h.p.token.symbol}`);
+  $("hype-links").innerHTML =
+    (h.x
+      ? `<a href="https://x.com/${encodeURIComponent(h.x)}" target="_blank" rel="noopener">𝕏 @${esc(h.x)}</a>`
+      : `<span class="muted">No X account linked</span>`) +
+    `<a href="https://x.com/search?q=${sym}&f=live" target="_blank" rel="noopener">𝕏 Live posts about ${esc(h.p.token.symbol)}</a>`;
+}
+function hypeTick() {
+  const pop = $("hype-pop");
+  if (!pop.hidden && Date.now() > hypeHideAt && !pop.matches(":hover"))
+    pop.hidden = true;
+  showHype(false);
+}
+function initHype() {
+  const setMode = () => {
+    $("hype-read").checked = hypeRead;
+    $("hype-mode").textContent = hypeRead ? "▶ Read" : "⏸ Pause";
+  };
+  setMode();
+  $("hype-read").addEventListener("change", (e) => {
+    hypeRead = e.target.checked;
+    store.set("pwe.hype.read", hypeRead);
+    setMode();
+  });
+  $("hype-x").addEventListener("click", () => ($("hype-pop").hidden = true));
+  $("hype-pop").addEventListener("mousemove", () => {
+    hypeHideAt = Math.max(hypeHideAt, Date.now() + 8000);
+  });
 }
 
 // 📊 Open practice trades table (right-edge tab): P&L, entry, stop, TP1-TP3
@@ -9138,6 +9219,8 @@ async function start() {
   every(2000, renderTrades);
   initPumpLive();
   every(5000, pumpTick);
+  initHype();
+  every(3000, hypeTick);
   every(2000, targetExitTick);
   setInterval(buyFlashTick, 450);
   $("chart-strat").addEventListener("click", () => {

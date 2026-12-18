@@ -411,6 +411,8 @@ async function main() {
     // The cloud test box can't reach PumpPortal's websocket.
     if (localStorage.getItem("pwe.pumpLive") == null)
       localStorage.setItem("pwe.pumpLive", "false");
+    if (localStorage.getItem("pwe.hype.read") == null)
+      localStorage.setItem("pwe.hype.read", "false");
     // ...and with the pullback marks shown (off by default), to test them.
     if (!localStorage.getItem("pwe.sig.offv1")) {
       localStorage.setItem("pwe.sig.offv1", "true");
