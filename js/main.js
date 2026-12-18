@@ -2836,6 +2836,11 @@ function autoFitTick() {
 }
 // For tests and the console: what auto-fit sees.
 window.pweQ = () => api.apiQueueStats();
+window.pweWhy = () => {
+  const m = {};
+  for (const x of autoWhy) m[x.why] = (m[x.why] || 0) + 1;
+  return m;
+};
 window.pweFib = () => ({
   n: lastRows.length,
   fib: lastFib,
@@ -3415,7 +3420,31 @@ function hypeNow() {
   for (const t of state.tradeBuf.values())
     if (Date.parse(t.time) >= cut) t.kind === "buy" ? buys++ : sells++;
   const facts = researchCache.get(p.token.address)?.res?.facts || null;
-  return { p, ...hype.hypeScore({ pool: p, facts, flow: { buys, sells } }) };
+  const cat = top.category(p);
+  const narr = hype.narrativeLevel({
+    cat,
+    stats: lastTop?.cats?.find((c) => c.key === cat.key) || null,
+    indexH1: lastTop?.index?.tf?.h1?.change ?? null,
+    coinH1: Number(p.change?.h1),
+    facts,
+  });
+  const holders = holdersOf(p.token.address);
+  if (holders == null) fetchHolders(p.token.address);
+  const sentiment =
+    buys + sells >= 5
+      ? buys / (buys + sells)
+      : (() => {
+          const b = Number(p.txns?.h1?.buys) || 0;
+          const s = Number(p.txns?.h1?.sells) || 0;
+          return b + s ? b / (b + s) : null;
+        })();
+  return {
+    p,
+    narr,
+    holders,
+    sentiment,
+    ...hype.hypeScore({ pool: p, facts, flow: { buys, sells } }),
+  };
 }
 function showHype(open = false) {
   const h = hypeNow();
@@ -3442,6 +3471,14 @@ function showHype(open = false) {
     { length: 10 },
     (_, i) => `<i class="${i < h.score ? "on" : ""}"></i>`,
   ).join("");
+  const sent =
+    h.sentiment == null
+      ? "–"
+      : `${Math.round(h.sentiment * 100)}% buyers · ${h.sentiment >= 0.55 ? "😀 bullish" : h.sentiment <= 0.45 ? "😟 bearish" : "😐 mixed"}`;
+  $("hype-facts").innerHTML =
+    `<div><span>🧭 Narrative</span><b>${h.narr.level}/5</b><em>${esc(h.narr.why.join(" · "))}</em></div>` +
+    `<div><span>👥 Holders</span><b>${h.holders == null ? "–" : h.holders.toLocaleString()}</b></div>` +
+    `<div><span>💬 Sentiment</span><b>${esc(sent)}</b></div>`;
   $("hype-parts").innerHTML = h.parts
     .map(
       (q) =>
@@ -6242,12 +6279,20 @@ function bindPatterns() {
 }
 // ⚛ Quantum position gauge: on the Quantum pane when it shows, else on the
 // chart. (Replaced the rope-and-bucket figure on 2026-12-15.)
+// While a practice trade is open it always shows (the IN TRADE card), even
+// with the Settings switch off; × hides it for that one trade only.
 let pulley = null;
+let pulleyTrade = null; // key of the open trade on screen, or null
+let pulleyHidFor = store.get("pwe.pulley.hidFor", null);
 function placePulley() {
   const box = $("pulley-box");
   const area = $("chart-area");
+  const inTrade = pulleyTrade && pulleyTrade !== pulleyHidFor;
   const off =
-    !state.pulley || !state.selected || area.classList.contains("view-erp");
+    !(state.pulley || inTrade) ||
+    !state.selected ||
+    area.classList.contains("view-erp") ||
+    (pulleyTrade && pulleyTrade === pulleyHidFor);
   box.hidden = off;
   if (off) return pulley?.stop();
   const a = area.getBoundingClientRect();
@@ -6256,9 +6301,12 @@ function placePulley() {
     box.style.left = `${q.left - a.left + 10}px`;
     box.style.top = `${q.bottom - a.top - box.offsetHeight - 26}px`;
   } else {
+    // Chart only: lower right, clear of the P&L box, Auto-pick and the
+    // timeframe strip on the left (they used to cover it).
     const c = $("chart").getBoundingClientRect();
-    box.style.left = `${c.left - a.left + 46}px`;
-    box.style.top = `${c.bottom - a.top - box.offsetHeight - (chart?.timeScale().height() || 28) - 48}px`;
+    const ps = chart?.priceScale("right").width() || 70;
+    box.style.left = `${c.right - a.left - ps - box.offsetWidth - 12}px`;
+    box.style.top = `${Math.max(c.top - a.top + 4, c.bottom - a.top - box.offsetHeight - (chart?.timeScale().height() || 28) - 48)}px`;
   }
   pulley?.start();
 }
@@ -6323,11 +6371,29 @@ function bindPulley() {
   on.checked = state.pulley;
   on.addEventListener("change", () => set(on.checked));
   $("pulley-x").addEventListener("click", () => {
+    if (pulleyTrade) {
+      pulleyHidFor = pulleyTrade;
+      store.set("pwe.pulley.hidFor", pulleyHidFor);
+      placePulley();
+      toast(
+        "⚛ IN TRADE card hidden for this trade: it comes back on your next one",
+        "soft",
+      );
+      return;
+    }
     set(false);
-    toast("⚛ Quantum position hidden: turn it back on in Settings", "soft");
+    toast(
+      "⚛ Quantum position hidden: it still shows while you're in a practice trade",
+      "soft",
+    );
   });
   every(1000, () => {
     const rows = (candles?.data?.() || []).filter((r) => r.close != null);
+    const pd = planData();
+    pulleyTrade =
+      pd?.pos && state.selected
+        ? `${state.selected.token.address}:${pd.pos.since || ""}`
+        : null;
     pulley.set(gaugeData(rows));
     placePulley();
   });
