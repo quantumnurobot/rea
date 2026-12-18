@@ -1209,13 +1209,18 @@
                 <option value="usd">vs USD</option>
                 <option value="index">vs meme index</option>
               </select>
+              <select id="pak-mode" aria-label="Code">
+                <option value="pair">Front/back: coin vs USD</option>
+                <option value="tf">Timeframes: 1h then 5m</option>
+              </select>
             </div>
             <div id="pak-index" class="small"></div>
             <ol id="pak-list" class="pak-list small"></ol>
             <label class="small pak-auto"
               ><input id="pak-auto" type="checkbox" /> Strict: practice Auto
               buys only a proven GR (past GR on that coin's chart beat any
-              candle, 8+ cases). Off: other buys go ahead at half size</label
+              candle, 8+ cases). Off: a GR without that proof buys half size. GG
+              and RR never buy: only GR follows the trend</label
             >
             <p id="pak-note" class="small muted"></p>
           </div>

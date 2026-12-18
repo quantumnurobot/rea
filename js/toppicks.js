@@ -82,7 +82,8 @@ export function patternEvidence(rows) {
   return best;
 }
 
-const CODE_PTS = { GR: 2, GG: 1, RG: -1, RR: -2 };
+// Only GR (long) and RG (short) follow the trend; GG and RR count for nothing.
+const CODE_PTS = { GR: 2, GG: 0, RG: -2, RR: 0 };
 
 // One coin's score. ctx: { index, cats, quote, verdict, rows, minLiq }.
 // Returns null when the coin is left out (safety), else { score, reasons }.
@@ -146,7 +147,7 @@ export function scoreCoin(p, ctx) {
 }
 
 // 📉 Weakest side, for practice paper shorts: sellers make up most trades,
-// the Pakwone code is red on 1h (RR or RG), and the coin's category is
+// the Pakwone code is RG (the short trend; RR doesn't count), and the coin's category is
 // below the meme index or falling. Lowest score first.
 export function weakest(list, { minSellShare = 0.55, n = 5 } = {}) {
   const sign = (v) => `${v > 0 ? "+" : ""}${v.toFixed(1)}%`;
@@ -154,7 +155,7 @@ export function weakest(list, { minSellShare = 0.55, n = 5 } = {}) {
     .filter(
       (x) =>
         x.sellShare >= minSellShare &&
-        (x.code === "RR" || x.code === "RG") &&
+        x.code === "RG" &&
         ((x.catVsIndex ?? 0) < 0 || (x.catH1 ?? 0) < 0),
     )
     .sort((a, b) => a.score - b.score)
