@@ -3304,7 +3304,128 @@ function rememberOpenPnl(prices) {
     if (!(px > 0)) continue;
     const units = Number(h.amount) / 10 ** (h.decimals ?? 18);
     openPnlMemo.set(`${h.book}:${h.address}`, units * px - h.costUsd);
+    lastPxMemo.set(h.address, px);
   }
+}
+const lastPxMemo = new Map(); // token -> last USD price seen
+
+// 📊 Open practice trades table (right-edge tab): P&L, entry, stop, TP1-TP3
+// for every open practice position, both chains. Fades when the mouse is away.
+let tradesOpen = store.get("pwe.trades.open", false);
+let tradesFilter = store.get("pwe.trades.filter", "all");
+let tradesFade = store.get("pwe.trades.fade", true);
+let tradesIdleAt = Date.now();
+function setTradesOpen(on) {
+  tradesOpen = on;
+  store.set("pwe.trades.open", on);
+  $("trades-panel").hidden = !on;
+  $("trades-tab").classList.toggle("open", on);
+  $("trades-tab").setAttribute("aria-expanded", String(on));
+  tradesIdleAt = Date.now();
+  renderTrades();
+}
+function openTradeRows() {
+  const sel = state.selected;
+  if (sel?.token?.address && sel.priceUsd > 0)
+    lastPxMemo.set(sel.token.address, Number(sel.priceUsd));
+  const out = [];
+  for (const h of paper.holdingsFrom(journalBooks())) {
+    const units = Number(h.amount) / 10 ** (h.decimals ?? 18);
+    const entry = units > 0 && h.costUsd > 0 ? h.costUsd / units : 0;
+    const s = state.stops[stopId(h.book, h.address)];
+    const px = lastPxMemo.get(h.address) || 0;
+    const pnl = openPnlMemo.get(`${h.book}:${h.address}`);
+    const via =
+      h.tag?.via === "auto" || h.tag?.preset === "agents" ? "auto" : "manual";
+    out.push({
+      h,
+      symbol: h.symbol || s?.symbol || "?",
+      via,
+      entry,
+      px,
+      pnl: Number.isFinite(pnl) ? pnl : px > 0 ? units * px - h.costUsd : null,
+      pct: entry > 0 && px > 0 ? (px / entry - 1) * 100 : null,
+      stop: s ? stopLevels(s) : null,
+      tps: s?.tps || [],
+      tpHit: s?.tpHit || 0,
+      fib: !!s?.fib,
+      sel: sel?.token?.address === h.address,
+    });
+  }
+  return out;
+}
+function renderTrades() {
+  const rows = openTradeRows();
+  $("trades-count").textContent = String(rows.length);
+  if (!tradesOpen) return;
+  const shown = rows.filter((r) =>
+    tradesFilter === "auto"
+      ? r.via === "auto"
+      : tradesFilter === "manual"
+        ? r.via === "manual"
+        : tradesFilter === "coin"
+          ? r.sel
+          : true,
+  );
+  const pc = (v) =>
+    v == null ? "" : `<small class="${pctClass(v)}">${fmtPct(v)}</small>`;
+  const vsEntry = (lvl, entry) =>
+    lvl > 0 && entry > 0 ? pc((lvl / entry - 1) * 100) : "";
+  $("trades-body").innerHTML = shown.length
+    ? shown
+        .map((r) => {
+          const tp = (i) => {
+            const v = r.tps[i];
+            if (!(v > 0)) return "<td>–</td>";
+            const done = r.tpHit > i;
+            return `<td class="${done ? "tp-done" : "tp"}">${done ? "✓ " : ""}${esc(fmtPrice(v))}${done ? "" : vsEntry(v, r.entry)}</td>`;
+          };
+          return (
+            `<tr class="${r.sel ? "sel" : ""}">` +
+            `<td><b>${esc(r.symbol)}</b><small>${r.via === "auto" ? "🤖 Auto" : "✋ Manual"}${r.fib ? " · 📐" : ""}</small></td>` +
+            `<td class="${pctClass(r.pnl ?? 0)}"><b>${r.pnl == null ? "…" : signedUsd(r.pnl)}</b>${pc(r.pct)}</td>` +
+            `<td>${esc(fmtPrice(r.entry))}</td>` +
+            `<td>${r.px > 0 ? `${esc(fmtPrice(r.px))}` : "…"}</td>` +
+            `<td class="stop">${r.stop ? `${r.stop.trailing ? "〰 " : ""}${esc(fmtPrice(r.stop.level))}${vsEntry(r.stop.level, r.entry)}` : "off"}</td>` +
+            tp(0) +
+            tp(1) +
+            tp(2) +
+            "</tr>"
+          );
+        })
+        .join("")
+    : `<tr><td colspan="8" class="muted">${rows.length ? "No open trades match this filter" : "No open practice trades"}</td></tr>`;
+  const tot = shown.reduce((s, r) => s + (r.pnl || 0), 0);
+  $("trades-foot").textContent = shown.length
+    ? `Open P&L ${signedUsd(tot)} · ${shown.length} trade${shown.length === 1 ? "" : "s"} · 〰 = trailing stop · ✓ = TP taken · practice only, not advice`
+    : "Practice only, not advice";
+  $("trades-panel").classList.toggle(
+    "faded",
+    tradesFade && Date.now() - tradesIdleAt > 5000,
+  );
+}
+function initTrades() {
+  $("trades-filter").value = tradesFilter;
+  $("trades-fade").checked = tradesFade;
+  $("trades-tab").addEventListener("click", () => setTradesOpen(!tradesOpen));
+  $("trades-hide").addEventListener("click", () => setTradesOpen(false));
+  $("trades-filter").addEventListener("change", (e) => {
+    tradesFilter = e.target.value;
+    store.set("pwe.trades.filter", tradesFilter);
+    renderTrades();
+  });
+  $("trades-fade").addEventListener("change", (e) => {
+    tradesFade = e.target.checked;
+    store.set("pwe.trades.fade", tradesFade);
+    renderTrades();
+  });
+  const wake = () => {
+    tradesIdleAt = Date.now();
+    $("trades-panel").classList.remove("faded");
+  };
+  $("trades-panel").addEventListener("mousemove", wake);
+  $("trades-panel").addEventListener("focusin", wake);
+  setTradesOpen(tradesOpen);
 }
 // One consistent total for this book: every closed trade (both chains) plus
 // every open position's last known P&L (both chains) plus open paper shorts.
@@ -7194,6 +7315,8 @@ async function practiceBuyNow(
   toast(why, "info");
   const pool = state.selected;
   await practiceTrade();
+  if (!why.startsWith("Voice"))
+    paper.tagPosition(pool.token.address, { via: "auto" });
   emit("buy", { pool, reason: why });
 }
 
@@ -8831,6 +8954,8 @@ async function start() {
   every(2000, renderChartStatus);
   every(2000, renderChartPnl);
   every(2000, renderChartStrat);
+  initTrades();
+  every(2000, renderTrades);
   every(2000, targetExitTick);
   setInterval(buyFlashTick, 450);
   $("chart-strat").addEventListener("click", () => {
