@@ -1,0 +1,88 @@
+{
+  "_comment": "PWE coins on Solana. Shares are percent of supply and must add up to 100. The five coins without a supply are waiting for their details.",
+  "decimals": 6,
+  "coins": {
+    "pwe3d": {
+      "name": "PWE3D",
+      "symbol": "PWE3D",
+      "supply": "3000000000",
+      "split": [
+        { "label": "Liquidity pool", "wallet": "pool", "percent": 60 },
+        {
+          "label": "Community and airdrops",
+          "wallet": "community",
+          "percent": 20
+        },
+        { "label": "Team (vested)", "wallet": "team", "percent": 10 },
+        {
+          "label": "Marketing and listings",
+          "wallet": "marketing",
+          "percent": 10
+        }
+      ]
+    },
+    "pwevetterland": {
+      "name": "PWEVetterland",
+      "symbol": "PWEVETTERLAND",
+      "supply": "6941000000",
+      "split": [
+        { "label": "Liquidity pool", "wallet": "pool", "percent": 60 },
+        {
+          "label": "Community and airdrops",
+          "wallet": "community",
+          "percent": 20
+        },
+        { "label": "Team (vested)", "wallet": "team", "percent": 10 },
+        {
+          "label": "Marketing and listings",
+          "wallet": "marketing",
+          "percent": 10
+        }
+      ]
+    },
+    "pwedating": {
+      "name": "PWEDating",
+      "symbol": "PWEDATING",
+      "supply": "300000000",
+      "split": [
+        { "label": "Liquidity pool", "wallet": "pool", "percent": 60 },
+        {
+          "label": "Community and airdrops",
+          "wallet": "community",
+          "percent": 20
+        },
+        { "label": "Team (vested)", "wallet": "team", "percent": 10 },
+        {
+          "label": "Marketing and listings",
+          "wallet": "marketing",
+          "percent": 10
+        }
+      ]
+    },
+    "pwememeauto": {
+      "name": "PWEMemeAuto",
+      "symbol": "PWEMEMEAUTO",
+      "supply": "1000000000",
+      "split": [
+        { "label": "Liquidity pool", "wallet": "pool", "percent": 50 },
+        {
+          "label": "Community and airdrops",
+          "wallet": "community",
+          "percent": 20
+        },
+        { "label": "Team (vested)", "wallet": "team", "percent": 10 },
+        {
+          "label": "Marketing and listings",
+          "wallet": "marketing",
+          "percent": 10
+        },
+        { "label": "Reserve (multisig)", "wallet": "reserve", "percent": 10 }
+      ]
+    },
+    "pwebfp": { "name": "PWEBFP", "symbol": "PWEBFP", "supply": null },
+    "pwefxauto": { "name": "PWEFXAuto", "symbol": "PWEFXAUTO", "supply": null },
+    "pwesnmr": { "name": "PWESNMR", "symbol": "PWESNMR", "supply": null },
+    "pwelock": { "name": "PWELock", "symbol": "PWELOCK", "supply": null },
+    "pwevvue": { "name": "PWEVVUE", "symbol": "PWEVVUE", "supply": null }
+  }
+}
