@@ -722,6 +722,92 @@
           >
             📊 Trades <b id="trades-count">0</b>
           </button>
+          <button
+            id="creator-tab"
+            class="trades-tab creator-tab"
+            type="button"
+            aria-expanded="false"
+            aria-controls="creator-panel"
+            title="Your own PWE coins: live status, holders, hype, Pakwone, dev wallet, launch checklist"
+          >
+            🛠 Creator <b id="creator-count">0</b>
+          </button>
+          <aside
+            id="creator-panel"
+            class="trades-panel creator-panel"
+            aria-label="Creator: your PWE coins"
+            hidden
+          >
+            <div class="trades-head">
+              <b>🛠 Creator · your PWE coins</b>
+              <span class="small muted"
+                >watch and alert only, never auto-bought</span
+              >
+              <button
+                id="creator-hide"
+                class="btn small-btn"
+                type="button"
+                title="Hide"
+              >
+                ✕
+              </button>
+            </div>
+            <div class="trades-scroll">
+              <table class="trades-table creator-table">
+                <thead>
+                  <tr>
+                    <th>Coin</th>
+                    <th>Status</th>
+                    <th>Price · 1h</th>
+                    <th>Liquidity</th>
+                    <th>Holders</th>
+                    <th title="Hype 1-10">🔥</th>
+                    <th title="Pakwone front/back code">🧭</th>
+                    <th title="Your dev wallet on this coin">Dev</th>
+                    <th
+                      title="Sepolia test · verified · LP locked/burned · team vested"
+                    >
+                      Launch ✓
+                    </th>
+                  </tr>
+                </thead>
+                <tbody id="creator-body"></tbody>
+              </table>
+            </div>
+            <details class="creator-edit">
+              <summary>Set a contract or dev wallet address</summary>
+              <div class="creator-form">
+                <select id="creator-coin" aria-label="Coin"></select>
+                <input
+                  id="creator-addr"
+                  placeholder="Token contract (0x… on Base)"
+                  spellcheck="false"
+                />
+                <input
+                  id="creator-dev"
+                  placeholder="Your dev wallet (public address)"
+                  spellcheck="false"
+                />
+                <button id="creator-save" class="btn small-btn" type="button">
+                  Save
+                </button>
+              </div>
+              <small class="muted"
+                >Public addresses only, kept in this browser. Never paste a
+                private key or seed phrase here.</small
+              >
+            </details>
+            <small class="muted"
+              >Launch guide:
+              <a
+                href="https://claude.ai/artifact/TPqPz1Xy4BqX1SDMnVnMXA"
+                target="_blank"
+                rel="noopener"
+                >step by step</a
+              >. Live numbers read every minute, one coin at a time. Not
+              advice.</small
+            >
+          </aside>
           <aside id="hype-pop" class="hype-pop" aria-live="polite" hidden>
             <div class="hype-head">
               <b id="hype-title">🔥 Hype</b>
