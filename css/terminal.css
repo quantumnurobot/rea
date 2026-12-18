@@ -3310,6 +3310,20 @@ body.rug-alarm::after {
   color: #9fb7b4;
   cursor: pointer;
 }
+/* lower left of the chart, just above the BUY/SELL bar */
+.strat-auto-ll {
+  position: absolute;
+  left: 46px;
+  bottom: 74px;
+  z-index: 6;
+  margin: 0;
+  padding: 4px 9px;
+  font-size: 12px;
+  background: #0b1414e0;
+}
+.chart-area.short .strat-auto-ll {
+  display: none;
+}
 .strat-auto.active {
   background: #134a3c;
   border-color: #22e39a;

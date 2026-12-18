@@ -71,6 +71,7 @@ import {
 } from "./voice.js";
 import * as fx from "./sessions.js";
 import * as devw from "./devwatch.js";
+import * as fibm from "./fib.js";
 import { lockLevel } from "./trail.js";
 import {
   formatUnits,
@@ -202,6 +203,7 @@ const state = {
     ? store.get("pwe.wmOpacity", 80)
     : (store.set("pwe.wm80", true), store.set("pwe.wmOpacity", 80), 80),
   candleShades: store.get("pwe.candleShades", true), // 7-shade momentum candles
+  fib: store.get("pwe.fib", false), // 📐 Fibonacci levels + Auto uses them
   axisMc: store.get("pwe.axisMc", false), // price scale in market cap
   patterns: store.get("pwe.patterns", true), // 🐦 pattern lens on the chart
   pulley: store.get("pwe.pulley", true), // ⚛ quantum position gauge
@@ -1006,6 +1008,7 @@ function bindTfFloat() {
         .join("") +
       `<button type="button" data-mc class="mc-toggle${state.axisMc ? " active" : ""}" aria-pressed="${state.axisMc}" title="Price scale in market cap (MC) instead of price">MC</button>` +
       `<button type="button" data-autofit class="${state.autoFit ? "active" : ""}" aria-pressed="${state.autoFit}" title="Auto-fit: keep your buy and the live price in view, no panning (a drag pauses it for 10 s)">📌 Auto</button>` +
+      `<button type="button" data-fib class="${state.fib ? "active" : ""}" aria-pressed="${state.fib}" title="📐 Fibonacci on the last swing: entry zone 0.5-0.786, TP1 swing high, TP2 1.272, TP3 1.618. When on, Auto buys only in the zone and uses these TPs">📐 Fib</button>` +
       `<button type="button" data-light title="Chart background: dark → white → grey">${BG_ICON[state.chartBg] || "🌙"}</button>` +
       `<button type="button" data-to3d title="3D chart with the strategy plan">🧊 3D</button>`;
   };
@@ -1014,6 +1017,7 @@ function bindTfFloat() {
   box.addEventListener("click", (e) => {
     if (e.target.closest("[data-mc]")) return setAxisMc(!state.axisMc);
     if (e.target.closest("[data-autofit]")) return setAutoFit(!state.autoFit);
+    if (e.target.closest("[data-fib]")) return setFib(!state.fib);
     if (e.target.closest("[data-light]")) return cycleChartBg();
     if (e.target.closest("[data-to3d]"))
       return $("view").querySelector('[data-view="3d"]')?.click();
@@ -2774,6 +2778,7 @@ let autoFitKey = "";
 // A drag pauses it for 10 s.
 function autoFitTick() {
   drawBuyLine();
+  drawFib();
   if (!state.autoFit || !chart || !shownTimes.length) return;
   if (Date.now() - lastDragAt < 10_000) return;
   const p = state.selected;
@@ -2825,6 +2830,11 @@ function autoFitTick() {
 }
 // For tests and the console: what auto-fit sees.
 window.pweQ = () => api.apiQueueStats();
+window.pweFib = () => ({
+  n: lastRows.length,
+  fib: lastFib,
+  sw: fibm.swing(lastRows),
+});
 window.pweFlash = (side) =>
   announceFlash({ side, time: Math.floor(Date.now() / 1000), price: 0 });
 window.pweFit = () => ({
@@ -2833,6 +2843,52 @@ window.pweFit = () => ({
   focus: autoFitFocus,
   key: autoFitKey,
 });
+// 📐 Fibonacci levels on the chart (and in Auto's entry and TPs when on).
+let fibLines = [];
+let fibKey = "";
+let lastFib = null;
+function setFib(on) {
+  state.fib = on;
+  store.set("pwe.fib", on);
+  for (const b of document.querySelectorAll("[data-fib]")) {
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-pressed", String(on));
+  }
+  fibKey = "";
+  drawFib();
+  toast(
+    on
+      ? "📐 Fibonacci on: Auto buys only in the 0.5-0.786 zone, TPs at the swing high, 1.272 and 1.618"
+      : "📐 Fibonacci off: back to the strategy's own entry and TPs",
+    "soft",
+  );
+}
+function drawFib() {
+  if (!candles) return;
+  lastFib = state.fib && lastRows.length >= 6 ? fibm.fibPlan(lastRows) : null;
+  const key = lastFib
+    ? `${state.selected?.pool}|${lastFib.low}|${lastFib.high}`
+    : "";
+  if (key === fibKey) return;
+  fibKey = key;
+  for (const l of fibLines) candles.removePriceLine(l);
+  fibLines = [];
+  if (!lastFib) return;
+  for (const l of lastFib.levels) {
+    const zone = l.k >= fibm.ENTRY_ZONE[0] && l.k <= fibm.ENTRY_ZONE[1];
+    fibLines.push(
+      candles.createPriceLine({
+        price: l.price,
+        color: l.kind === "extend" ? "#c084fc" : zone ? "#f5c04a" : "#94a3b8",
+        lineWidth: zone ? 2 : 1,
+        lineStyle: l.kind === "extend" ? 0 : 3,
+        axisLabelVisible: zone || l.kind === "extend",
+        title: `📐 ${l.k}${zone ? " entry" : ""}${l.kind === "extend" ? " ext" : ""}`,
+      }),
+    );
+  }
+}
+
 function setAutoFit(on) {
   state.autoFit = on;
   store.set("pwe.autoFit.on", on);
@@ -3389,6 +3445,13 @@ function renderChartStrat() {
     ind.push(
       `🪜 Timeframes <b class="${lastMtf.agree === "up" ? "up" : lastMtf.agree === "down" ? "down" : ""}">${esc(lastMtf.agree)}</b>`,
     );
+  if (state.fib && lastFib) {
+    const px0 = Number(p.priceUsd) || rows.at(-1)?.close;
+    ind.push(
+      `📐 Fib <b>${fibm.inZone(lastFib, px0) ? "in entry zone" : px0 > lastFib.zone[1] ? "above zone" : "below zone"}</b>`,
+    );
+  } else if (state.fib)
+    ind.push("📐 Fib <b>no swing yet</b> (needs 6+ candles)");
   const sr = shadeRead(rows);
   if (sr)
     ind.push(
@@ -6497,6 +6560,23 @@ function addStop(p, extra = null) {
     // the actual fill: targets above it and the plan's stop below it (a fill
     // above TP1 would otherwise "hit" TP1 at a loss).
     ...(!extra &&
+    state.fib &&
+    (() => {
+      const f = fibm.fibPlan(lastRows);
+      return f && f.tps[0] > entry && f.stop < entry;
+    })()
+      ? (() => {
+          const f = fibm.fibPlan(lastRows);
+          return {
+            tps: f.tps,
+            planStop: f.stop,
+            tpHit: state.stops[id]?.tpHit || 0,
+            fib: true,
+          };
+        })()
+      : {}),
+    ...(!extra &&
+    !state.fib &&
     state.strategy !== "custom" &&
     lastPlan?.pool === p.pool &&
     lastPlan.plan.tp1 > entry &&
@@ -6991,6 +7071,20 @@ async function practiceBuyNow(
       sizeEth = String(+(Number(sizeEth) * adv.factor).toPrecision(3));
     // Pakwone: strict blocks anything but a proven GR; otherwise a buy
     // without a proven GR still goes ahead, at half size.
+    // 📐 Fibonacci on: buy only inside the 0.5-0.786 retracement zone.
+    if (state.fib && state.scanMode !== "agents") {
+      const f = fibm.fibPlan(lastRows);
+      const px = Number(state.selected.priceUsd) || lastRows.at(-1)?.close;
+      if (!f || !fibm.inZone(f, px)) {
+        autoWhy.push({
+          t: Date.now(),
+          why: f
+            ? "📐 price outside the Fib entry zone"
+            : "📐 no Fib swing yet",
+        });
+        return;
+      }
+    }
     // 🎨 The 7-shade color confirms the buy: last closed candle green 3/7+.
     if (state.sig.shadeRule !== false && state.scanMode !== "agents") {
       const sr = shadeRead(lastRows);
