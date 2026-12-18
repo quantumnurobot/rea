@@ -113,3 +113,42 @@ export const HYPE_WORD = (s) =>
         : s >= 2
           ? "quiet"
           : "cold";
+
+// 🧭 Narrative level, 1 to 5: how easy the coin's story is to get and
+// whether that story is in fashion right now. +1 a known meme category
+// (dogs, cats, frogs, AI…), +1 that category beats the meme index over 1h,
+// +1 the coin leads its category, +1 it explains itself (website or a
+// description). Starts at 1. A read of the story, not a forecast.
+// cat: { key, label }, stats: { n, h1 } for that category, indexH1: number
+export function narrativeLevel({
+  cat = null,
+  stats = null,
+  indexH1 = null,
+  coinH1 = null,
+  facts = null,
+} = {}) {
+  const why = [];
+  let level = 1;
+  const known = cat && cat.key !== "other";
+  if (known) {
+    level++;
+    why.push(cat.label);
+  } else why.push("No clear meme category");
+  const ok = (v) => Number.isFinite(v);
+  if (known && stats?.n >= 2 && ok(stats.h1) && ok(indexH1)) {
+    if (stats.h1 > indexH1) {
+      level++;
+      why.push("category beats the meme index");
+    } else why.push("category lags the meme index");
+    if (ok(coinH1) && coinH1 > stats.h1) {
+      level++;
+      why.push("leads its category");
+    }
+  }
+  const p = facts?.project;
+  if (p?.ownSite || p?.description) {
+    level++;
+    why.push(p.ownSite ? "own website" : "has a description");
+  }
+  return { level: Math.min(5, level), why };
+}

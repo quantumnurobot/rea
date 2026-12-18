@@ -3067,7 +3067,7 @@ body.rug-alarm::after {
 /* ⚛ Quantum position gauge (was the rope and bucket) */
 .pulley-box {
   position: absolute;
-  z-index: 5;
+  z-index: 7;
   width: 200px;
   height: 170px;
   border-radius: 10px;
@@ -4048,4 +4048,26 @@ body.rug-alarm::after {
 }
 [data-hype] .hype-n {
   color: #f5a524;
+}
+
+/* 🧭 Narrative / holders / sentiment lines in the hype popup */
+.hype-facts {
+  display: grid;
+  gap: 4px;
+  margin: 6px 0;
+  font-size: 12px;
+}
+.hype-facts div {
+  display: grid;
+  grid-template-columns: 96px auto 1fr;
+  gap: 6px;
+  align-items: baseline;
+}
+.hype-facts b {
+  color: #f5c04a;
+}
+.hype-facts em {
+  color: var(--muted);
+  font-style: normal;
+  font-size: 11px;
 }

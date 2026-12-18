@@ -40,3 +40,24 @@ test("xHandle reads links and handles", () => {
   assert.equal(xHandle("@pwe"), "pwe");
   assert.equal(xHandle("not a handle!"), null);
 });
+
+import { narrativeLevel } from "../js/hype.js";
+test("narrative level 1 with nothing known, 5 with everything", () => {
+  assert.equal(narrativeLevel({}).level, 1);
+  const full = narrativeLevel({
+    cat: { key: "frogs", label: "🐸 Frogs" },
+    stats: { n: 4, h1: 12 },
+    indexH1: 3,
+    coinH1: 30,
+    facts: { project: { ownSite: true } },
+  });
+  assert.equal(full.level, 5);
+  assert.ok(full.why.includes("leads its category"));
+  const lag = narrativeLevel({
+    cat: { key: "cats", label: "🐱 Cats" },
+    stats: { n: 3, h1: -5 },
+    indexH1: 2,
+    coinH1: 1,
+  });
+  assert.equal(lag.level, 3);
+});
