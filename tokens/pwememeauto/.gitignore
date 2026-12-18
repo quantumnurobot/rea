@@ -1,0 +1,13 @@
+node_modules/
+artifacts/
+cache/
+typechain-types/
+coverage/
+.env
+allocation.json
+scripts/args.js
+
+# trading bot
+bot/**/__pycache__/
+bot/config.json
+bot/state/

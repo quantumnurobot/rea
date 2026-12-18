@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "PWE3D: open in glasses-free 3D",
+  "short_name": "PWE3D",
+  "version": "0.1.0",
+  "description": "Right-click any picture or video on a web page and open it in the PWE3D 3D Studio. Nothing to install beyond this extension.",
+  "permissions": ["contextMenus", "storage", "scripting"],
+  "host_permissions": ["<all_urls>"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_title": "Open the PWE3D 3D Studio" },
+  "options_page": "options.html"
+}
