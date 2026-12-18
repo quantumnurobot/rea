@@ -11,3 +11,4 @@ scripts/args.js
 bot/**/__pycache__/
 bot/config.json
 bot/state/
+practice-wallets.json

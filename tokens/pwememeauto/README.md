@@ -76,3 +76,21 @@ python -m unittest discover -s tests -t .
 - [Bot guide](bot/README.md)
 - [Tokenomics](docs/TOKENOMICS.md)
 - [Compliance brief: trading bots, tokens and securities rules](docs/COMPLIANCE-BRIEF.md)
+
+## Practice run (simulated wallets)
+
+Rehearse the whole launch on a private, throwaway chain with simulated wallets
+and fake ETH. Nothing touches Base:
+
+```bash
+npm install
+npx hardhat run scripts/practice.js
+```
+
+It deploys the coin with the split in `allocation.example.json`, adds a pool
+(5 ETH by default, change it with `PRACTICE_POOL_ETH`), burns the LP tokens and
+checks the liquidity can't be pulled, puts the team tokens in a 90-day-cliff,
+12-month vesting wallet, and makes a few practice trades. The simulated wallet
+addresses are saved to `practice-wallets.json`. They are Hardhat's public test
+accounts, so never send real funds to them. `contracts/practice/` is for this
+rehearsal only and is never deployed.

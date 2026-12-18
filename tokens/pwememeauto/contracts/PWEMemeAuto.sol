@@ -11,7 +11,7 @@ import {ERC20Permit} from "@openzeppelin/contracts/token/ERC20/extensions/ERC20P
 ///         no claim on any fund, account or company, and promises no return.
 ///         It has no owner, no admin keys, no minting after deployment, no
 ///         fees, no blacklist and no pause.
-contract PWEMEMEAUTO is ERC20, ERC20Burnable, ERC20Permit {
+contract PWEMemeAuto is ERC20, ERC20Burnable, ERC20Permit {
     /// @notice 1,000,000,000 tokens with 18 decimals, all minted once at deployment.
     uint256 public constant TOTAL_SUPPLY = 1_000_000_000 ether;
 

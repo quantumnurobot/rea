@@ -6,7 +6,7 @@ const SUPPLY = ethers.parseEther("1000000000");
 describe("PWEMemeAuto", function () {
   async function deploy(split = [SUPPLY / 2n, SUPPLY / 2n]) {
     const [a, b, c] = await ethers.getSigners();
-    const token = await ethers.deployContract("PWEMEMEAUTO", [
+    const token = await ethers.deployContract("PWEMemeAuto", [
       [a.address, b.address],
       split,
     ]);
@@ -30,7 +30,7 @@ describe("PWEMemeAuto", function () {
 
   it("rejects allocations that do not add up to the total supply", async function () {
     const [a] = await ethers.getSigners();
-    const f = await ethers.getContractFactory("PWEMEMEAUTO");
+    const f = await ethers.getContractFactory("PWEMemeAuto");
     await expect(
       f.deploy([a.address], [SUPPLY - 1n]),
     ).to.be.revertedWithCustomError(f, "AllocationTotalMismatch");
@@ -38,7 +38,7 @@ describe("PWEMemeAuto", function () {
 
   it("rejects mismatched arrays and the zero address", async function () {
     const [a] = await ethers.getSigners();
-    const f = await ethers.getContractFactory("PWEMEMEAUTO");
+    const f = await ethers.getContractFactory("PWEMemeAuto");
     await expect(f.deploy([a.address], [])).to.be.revertedWithCustomError(
       f,
       "LengthMismatch",
@@ -109,7 +109,7 @@ describe("PWEMemeAuto", function () {
 
 describe("PWEMemeAuto separation from trading", function () {
   it("exposes no profit, dividend, reward or claim functions", async function () {
-    const f = await ethers.getContractFactory("PWEMEMEAUTO");
+    const f = await ethers.getContractFactory("PWEMemeAuto");
     const names = f.interface.fragments
       .filter((x) => x.type === "function")
       .map((x) => x.name.toLowerCase());

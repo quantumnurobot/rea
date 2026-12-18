@@ -12,7 +12,7 @@ async function main() {
     hre.ethers.parseEther(String(a.tokens)),
   );
 
-  const token = await hre.ethers.deployContract("PWEMEMEAUTO", [
+  const token = await hre.ethers.deployContract("PWEMemeAuto", [
     recipients,
     amounts,
   ]);
