@@ -706,6 +706,61 @@
             >
           </aside>
           <button
+            id="trades-tab"
+            class="trades-tab"
+            type="button"
+            aria-expanded="false"
+            aria-controls="trades-panel"
+            title="Open practice trades: P&amp;L, entry, stop, TP1-TP3"
+          >
+            📊 Trades <b id="trades-count">0</b>
+          </button>
+          <aside
+            id="trades-panel"
+            class="trades-panel"
+            aria-label="Open practice trades"
+            hidden
+          >
+            <div class="trades-head">
+              <b>📊 Open practice trades</b>
+              <select id="trades-filter" aria-label="Filter trades">
+                <option value="all">All</option>
+                <option value="auto">Auto</option>
+                <option value="manual">Manual</option>
+                <option value="coin">This coin</option>
+              </select>
+              <label class="small" title="Fade the table when the mouse is away"
+                ><input id="trades-fade" type="checkbox" checked /> Fade</label
+              >
+              <button
+                id="trades-hide"
+                class="btn small-btn"
+                type="button"
+                title="Hide"
+              >
+                ✕
+              </button>
+            </div>
+            <div class="trades-scroll">
+              <table class="trades-table">
+                <thead>
+                  <tr>
+                    <th>Coin</th>
+                    <th>P&amp;L</th>
+                    <th>Entry</th>
+                    <th>Now</th>
+                    <th>Stop</th>
+                    <th>TP1</th>
+                    <th>TP2</th>
+                    <th>TP3</th>
+                  </tr>
+                </thead>
+                <tbody id="trades-body"></tbody>
+              </table>
+            </div>
+            <small id="trades-foot" class="muted trades-foot"></small>
+          </aside>
+          <button
             id="upnext-tab"
             class="upnext-tab"
             type="button"
