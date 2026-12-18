@@ -704,9 +704,24 @@ async function scanQueue() {
       chain: CHAIN.key,
       isSim: isSim(),
     });
-    return (list || []).filter(
+    const out = (list || []).filter(
       (p) => p?.pool && !held.has(p.token?.address) && !autoJunk(p),
     );
+    // 🏆 The Top picks survey decides the order Auto visits coins in
+    // (Eugenius, 2026-12-18): ranked coins first, best score first; a coin
+    // with Pakwone GR ahead of the rest. Coins the survey hasn't ranked go last.
+    if (state.scanMode !== "agents" && lastTop?.list?.length) {
+      const rank = new Map(lastTop.list.map((x, i) => [x.p.pool, i]));
+      const gr = (p) => (lastTop.list[rank.get(p.pool)]?.code === "GR" ? 0 : 1);
+      out.sort((a, b) => {
+        const ra = rank.has(a.pool) ? 0 : 1;
+        const rb = rank.has(b.pool) ? 0 : 1;
+        if (ra !== rb) return ra - rb;
+        if (!ra) return gr(a) - gr(b) || rank.get(a.pool) - rank.get(b.pool);
+        return 0;
+      });
+    }
+    return out;
   } catch {
     return scanCandidates();
   }
@@ -7563,6 +7578,22 @@ async function practiceBuyNow(
         "review",
       );
       return;
+    }
+    // 📈 Chart patterns: a bearish pattern on screen whose past hit rate on
+    // this chart beat a 50% coin flip (3+ cases) blocks an Auto buy.
+    if (state.patterns && state.scanMode !== "agents") {
+      const bad = (patLens.list || []).find((q) => {
+        const h = patLens.hist?.[q.key];
+        return q.bias === "bear" && h?.n >= 3 && h.rate > 0.5;
+      });
+      if (bad) {
+        const h = patLens.hist[bad.key];
+        autoWhy.push({
+          t: Date.now(),
+          why: `📈 bearish ${pat.PATTERNS[bad.key]?.name || bad.key} (${Math.round(h.rate * 100)}% of ${h.n} past cases)`,
+        });
+        return;
+      }
     }
     const adv = mood.moodAdvice(lastMood?.score ?? null, state.moodMode);
     if (adv.pause) {
