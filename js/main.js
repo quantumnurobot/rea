@@ -651,8 +651,17 @@ function renderScan() {
 }
 
 // Candidate sources (js/scansources.js); the default is this strategy scan.
+// 🛠 Creator: your coins, with any address you saved in the Creator tab
+// taking the place of the one in config.js.
+const creatorStore = store.get("pwe.creator", {}); // sym -> { addr, dev, ck: [] }
+const creatorCoins = () =>
+  PWE_COINS.map((c) => ({
+    ...c,
+    address: creatorStore[c.symbol]?.addr || c.address,
+    dev: creatorStore[c.symbol]?.dev || "",
+  }));
 const isPweCoin = (addr) =>
-  PWE_COINS.some(
+  creatorCoins().some(
     (c) => isChainAddress(c.address) && normAddr(c.address) === normAddr(addr),
   );
 
@@ -2594,7 +2603,7 @@ function launchScan(pools) {
 
 async function loadPweCoins() {
   const out = [];
-  for (const coin of PWE_COINS) {
+  for (const coin of creatorCoins()) {
     if (!isChainAddress(coin.address)) {
       out.push({ placeholder: true, ...coin });
       continue;
@@ -3668,6 +3677,145 @@ function renderTrades() {
     tradesFade && Date.now() - tradesIdleAt > 5000,
   );
 }
+// ---------- 🛠 Creator tab ----------
+const CREATOR_CHECKS = [
+  "Sepolia test",
+  "Verified",
+  "LP locked/burned",
+  "Team vested",
+];
+const creatorPools = new Map(); // sym -> { p, at }
+let creatorOpen = store.get("pwe.creator.open", false);
+let creatorTurn = 0;
+function creatorSave() {
+  store.set("pwe.creator", creatorStore);
+}
+async function creatorFetch() {
+  const live = creatorCoins().filter((c) => isChainAddress(c.address));
+  if (!live.length) return;
+  const c = live[creatorTurn++ % live.length];
+  const old = creatorPools.get(c.symbol);
+  if (old && Date.now() - old.at < 60_000) return;
+  const pools = await market()
+    .tokenPools(normAddr(c.address))
+    .catch(() => null);
+  creatorPools.set(c.symbol, { p: pools?.[0] || null, at: Date.now() });
+  if (pools?.[0] && holdersOf(c.address) == null) fetchHolders(c.address);
+}
+function renderCreator() {
+  const coins = creatorCoins();
+  const live = coins.filter((c) => isChainAddress(c.address));
+  $("creator-count").textContent = `${live.length}/${coins.length}`;
+  if (!creatorOpen) return;
+  const pct = (v) =>
+    Number.isFinite(Number(v))
+      ? `${v > 0 ? "+" : ""}${Number(v).toFixed(1)}%`
+      : "–";
+  $("creator-body").innerHTML = coins
+    .map((c) => {
+      const ok = isChainAddress(c.address);
+      const p = creatorPools.get(c.symbol)?.p || null;
+      const ck = creatorStore[c.symbol]?.ck || [];
+      const checks = CREATOR_CHECKS.map(
+        (t, i) =>
+          `<input type="checkbox" data-ck="${esc(c.symbol)}:${i}" title="${esc(t)}"${ck[i] ? " checked" : ""}/>`,
+      ).join("");
+      let status = `<span class="wait">not deployed</span>`;
+      if (ok)
+        status = p
+          ? `<span class="live">● live</span>`
+          : `<span class="wait">deployed · no pool yet</span>`;
+      const h = p ? hype.hypeScore({ pool: p }).score : null;
+      const pk = p ? pakFor(p)?.code || "–" : "–";
+      let dev = c.dev ? `${esc(c.dev.slice(0, 6))}…` : "–";
+      if (c.dev && p && state.selected?.pool === p.pool) {
+        const a = devw.devActivity([...state.tradeBuf.values()], c.dev);
+        dev = `${a.buys || 0} buys · ${a.sells || 0} sells`;
+      }
+      const hold = ok ? holdersOf(c.address) : null;
+      return (
+        `<tr${p ? ` data-pool="${esc(p.pool)}"` : ""}>` +
+        `<td><b>$${esc(c.symbol)}</b><br><small class="muted">${esc(c.name)}</small></td>` +
+        `<td>${status}</td>` +
+        `<td>${p ? `${fmtPrice(p.priceUsd)} · ${pct(p.change?.h1)}` : "–"}</td>` +
+        `<td>${p?.liquidity != null ? `$${Math.round(p.liquidity).toLocaleString()}` : "–"}</td>` +
+        `<td>${hold == null ? "–" : hold.toLocaleString()}</td>` +
+        `<td>${h == null ? "–" : `${h}/10`}</td>` +
+        `<td>${esc(pk)}</td>` +
+        `<td>${dev}</td>` +
+        `<td class="ck">${checks} <small>${ck.filter(Boolean).length}/4</small></td>` +
+        `</tr>`
+      );
+    })
+    .join("");
+}
+function setCreatorOpen(v) {
+  creatorOpen = v;
+  store.set("pwe.creator.open", v);
+  $("creator-panel").hidden = !v;
+  $("creator-tab").classList.toggle("open", v);
+  $("creator-tab").setAttribute("aria-expanded", String(v));
+  renderCreator();
+}
+function initCreator() {
+  const sel = $("creator-coin");
+  sel.innerHTML = PWE_COINS.map(
+    (c) => `<option value="${esc(c.symbol)}">$${esc(c.symbol)}</option>`,
+  ).join("");
+  const fill = () => {
+    const c = creatorCoins().find((x) => x.symbol === sel.value);
+    $("creator-addr").value = c?.address || "";
+    $("creator-dev").value = c?.dev || "";
+  };
+  sel.addEventListener("change", fill);
+  fill();
+  $("creator-save").addEventListener("click", () => {
+    const addr = $("creator-addr").value.trim();
+    const dev = $("creator-dev").value.trim();
+    if ((addr && !isChainAddress(addr)) || (dev && !isChainAddress(dev))) {
+      toast("🛠 That isn't a valid address for this chain", "soft");
+      return;
+    }
+    const e = (creatorStore[sel.value] ||= {});
+    e.addr = addr;
+    e.dev = dev;
+    creatorSave();
+    creatorPools.delete(sel.value);
+    toast(
+      `🛠 Saved $${sel.value}: watch and alert only, never auto-bought`,
+      "soft",
+    );
+    renderCreator();
+  });
+  $("creator-body").addEventListener("change", (ev) => {
+    const k = ev.target.dataset?.ck;
+    if (!k) return;
+    const [sym, i] = k.split(":");
+    const e = (creatorStore[sym] ||= {});
+    (e.ck ||= [])[Number(i)] = ev.target.checked;
+    creatorSave();
+    renderCreator();
+  });
+  $("creator-body").addEventListener("click", (ev) => {
+    if (ev.target.closest("input")) return;
+    const tr = ev.target.closest("tr[data-pool]");
+    if (!tr) return;
+    const sym = [...creatorPools].find(
+      ([, v]) => v.p?.pool === tr.dataset.pool,
+    );
+    if (sym) selectPool(sym[1].p);
+  });
+  $("creator-tab").addEventListener("click", () =>
+    setCreatorOpen(!creatorOpen),
+  );
+  $("creator-hide").addEventListener("click", () => setCreatorOpen(false));
+  setCreatorOpen(creatorOpen);
+  every(15_000, async () => {
+    if (!isSim()) await creatorFetch();
+    renderCreator();
+  });
+}
+
 function initTrades() {
   $("trades-filter").value = tradesFilter;
   $("trades-fade").checked = tradesFade;
@@ -9386,6 +9534,7 @@ async function start() {
   every(2000, renderChartPnl);
   every(2000, renderChartStrat);
   initTrades();
+  initCreator();
   every(2000, renderTrades);
   initPumpLive();
   every(5000, pumpTick);

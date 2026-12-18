@@ -4071,3 +4071,43 @@ body.rug-alarm::after {
   font-style: normal;
   font-size: 11px;
 }
+
+/* 🛠 Creator tab: your own PWE coins */
+.creator-tab {
+  top: 66%;
+}
+.creator-tab b {
+  color: #f5c04a;
+}
+.creator-panel {
+  top: 30%;
+  width: min(820px, calc(100vw - 60px));
+}
+.creator-table .live {
+  color: #22e39a;
+}
+.creator-table .wait {
+  color: var(--muted);
+}
+.creator-table tr[data-pool] {
+  cursor: pointer;
+}
+.creator-table .ck {
+  white-space: nowrap;
+}
+.creator-table .ck input {
+  margin: 0 1px;
+}
+.creator-edit {
+  margin-top: 6px;
+}
+.creator-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0;
+}
+.creator-form input {
+  flex: 1 1 200px;
+  min-width: 0;
+}

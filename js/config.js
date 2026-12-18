@@ -78,11 +78,16 @@ export const isChainAddress = (a) =>
 // Your own coins, pinned in the "PWE coins" tab. Fill in each address once
 // the token is deployed on Base; rows without an address show as "not live".
 export const PWE_COINS = [
-  { symbol: "PWENI", name: "PWENI43-101", address: "" },
   { symbol: "PWE3D", name: "PWE3D", address: "" },
-  { symbol: "PWELI", name: "PWE-Lithium_vetterland", address: "" },
-  { symbol: "BFPDATE", name: "BFPDating", address: "" },
-  { symbol: "PWEAT", name: "PWEAutoTrade", address: "" },
+  { symbol: "PWEDATING", name: "PWE Dating", address: "" },
+  { symbol: "PWEBFP", name: "PWE BFP", address: "" },
+  { symbol: "PWEFXAUTO", name: "PWE FX Auto", address: "" },
+  { symbol: "PWEMEMEAUTO", name: "PWE Meme Auto", address: "" },
+  { symbol: "PWEVETTERLAND", name: "PWE Vetterland", address: "" },
+  { symbol: "PWELOCK", name: "PWE Lock", address: "" },
+  { symbol: "PWESNMR", name: "PWE SNMR", address: "" },
+  { symbol: "PWEVVUE", name: "PWE VVUE", address: "" },
+  { symbol: "PWENI", name: "PWENI43-101", address: "" },
 ];
 
 export const API = {
