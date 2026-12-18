@@ -509,6 +509,13 @@
               >
               <label
                 class="check wide"
+                title="Once the first wave has climbed 5%+ above your entry, the first sell sign closes 100% at once: a SELL flash, a red candle or momentum turning down after a 2% pullback from the top (coins not on screen: a 5% pullback). No waiting for TPs. Practice only."
+                ><input id="sig-wave-exit" type="checkbox" /> 🌊 First-wave
+                exit: close at once when wave 1 tops and a sell sign
+                shows</label
+              >
+              <label
+                class="check wide"
                 title="Auto doesn't buy while the latest ⚡ flash on the chart is SHORT · SELL; it waits for a LONG · BUY flash (or a chart with no flash yet and a strategy buy)."
                 ><input id="sig-buy-only" type="checkbox" /> ⚡ Auto buys only
                 after a BUY signal</label
@@ -746,6 +753,7 @@
                 <thead>
                   <tr>
                     <th>Coin</th>
+                    <th title="Wallets holding this coin">Holders</th>
                     <th>P&amp;L</th>
                     <th>Entry</th>
                     <th>Now</th>
