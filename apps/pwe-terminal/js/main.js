@@ -4400,8 +4400,10 @@ function quantumFlashMarkers(rows) {
   const flashes = ct.quantumFlashes(rows, Number(state.sig.brickPct) || 0);
   lastFlashes = flashes;
   const last = flashes[flashes.length - 1];
-  if (last && rows.slice(-2).some((r) => r.time === last.time))
+  if (last && rows.slice(-2).some((r) => r.time === last.time)) {
     announceFlash(last);
+    if (last.side !== "buy") setTimeout(() => waveFast(), 0);
+  }
   // Green LONG arrows under the candle, red SHORT arrows over it.
   return flashes.map((f) => ({
     time: f.time,
@@ -7204,7 +7206,8 @@ async function checkStops({ simOnly = false } = {}) {
 // price 5%+ above the entry, the first sell sign closes the whole trade at
 // once instead of waiting for TP2/TP3. On the coin on screen a sell sign is a
 // ⚡ SELL flash within 5 closed candles, or a red candle (2/7+) or momentum
-// turning down after a 2% pullback from the top. Coins off screen have no
+// turning down after a 2% pullback from the top. On seconds charts the flash
+// counts on the forming candle, 1% pullback, checked every second. Coins off screen have no
 // candles here, so a 5% pullback from the top counts as the sign.
 const WAVE_MIN = 1.05;
 function waveExitWhy(s, px) {
@@ -7214,14 +7217,17 @@ function waveExitWhy(s, px) {
   const off = 1 - px / s.peak;
   const p = state.selected;
   if (p?.token.address === s.token && lastRows.length >= 8) {
+    // Seconds charts (Eugenius: "make it more responsive"): a SELL flash on
+    // the forming candle counts at once, and a 1% pullback is enough.
+    const fast = isTradeTf();
     const lf = lastFlashes[lastFlashes.length - 1];
     if (lf && lf.side !== "buy") {
       const since = lastRows
         .slice(0, -1)
         .filter((r) => r.time >= lf.time).length;
-      if (since >= 1 && since <= 5) return "⚡ SELL flash";
+      if (since >= (fast ? 0 : 1) && since <= 5) return "⚡ SELL flash";
     }
-    if (off < 0.02) return null;
+    if (off < (fast ? 0.01 : 0.02)) return null;
     const sr = shadeRead(lastRows);
     if (sr && sr.dir === "red" && sr.level >= SHADE_SELL_MIN)
       return `🎨 red candle ${sr.level + 1}/7`;
@@ -7229,6 +7235,36 @@ function waveExitWhy(s, px) {
     return null;
   }
   return off >= 0.05 ? "5% off the wave top" : null;
+}
+
+// ⚡ Fast first-wave check for the coin on screen, every second, from the
+// live candle price (no price fetch), so a SELL on a seconds chart closes
+// the trade within about a second instead of at the next stop check.
+async function waveFast() {
+  const p = state.selected;
+  const px = Number(lastRows[lastRows.length - 1]?.close);
+  if (!p || !(px > 0) || checkingStops) return;
+  const list = Object.values(state.stops).filter(
+    (s) => s.token === p.token.address && !s.agents,
+  );
+  if (!list.length) return;
+  checkingStops = true;
+  try {
+    for (const s of list) {
+      if (px > s.peak) s.peak = px;
+      const wave = waveExitWhy(s, px);
+      if (!wave) continue;
+      await fireStop(s, false, px, {
+        share: 1n,
+        label: `🌊 First wave topped +${((s.peak / s.entry - 1) * 100).toFixed(1)}% · ${wave}: closed 100%`,
+      });
+      delete state.stops[stopId(s.book, s.token)];
+      saveStops();
+      drawStopLine();
+    }
+  } finally {
+    checkingStops = false;
+  }
 }
 
 // Sells the whole practice position at the current quote.
@@ -9430,6 +9466,7 @@ async function start() {
   });
   every(10_000, () => isSim() && runLaunch());
   every(5_000, () => checkStops({ simOnly: true }));
+  every(1_000, () => waveFast());
   every(10_000, () => {
     if (Object.values(state.stops).some((s) => s.agents && !s.sim))
       checkStops();
