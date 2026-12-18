@@ -21,7 +21,7 @@ export const RUG_DEFAULTS = {
   liqDropPct: 40, // pool liquidity down this much from entry: exit
   fastDropPct: 30, // price down this much inside a minute: exit
   retracePct: 35, // price down this much from its high since entry: exit
-  pakDropPct: 15, // ...or this much when the Pakwone code has turned RR
+  pakDropPct: 15, // ...or this much when the Pakwone code has turned RG (the short trend)
 };
 
 const BURN = new Set([
@@ -186,8 +186,8 @@ export function rugAlarm(pos, nowMs, cfg = RUG_DEFAULTS) {
     const drop = (1 - last / pos.peak) * 100;
     if (drop >= cfg.retracePct)
       return `retraced −${drop.toFixed(0)}% from its high since entry`;
-    if (pos.pakCode === "RR" && drop >= cfg.pakDropPct)
-      return `Pakwone RR (1h and 5m red) and −${drop.toFixed(0)}% from its high`;
+    if (pos.pakCode === "RG" && drop >= cfg.pakDropPct)
+      return `Pakwone RG (short trend) and −${drop.toFixed(0)}% from its high`;
   }
   return null;
 }

@@ -33,7 +33,10 @@ test("rank: safety drops coins, uptrend with a red pullback ranks high", () => {
   assert.ok(!syms.includes("THIN") && !syms.includes("JUNK"));
   assert.equal(syms[0], "APUP");
   assert.equal(r.list[0].code, "GR");
-  assert.equal(syms.at(-1), "CKITTY");
+  // RG (1h down, 5m up) is the short trend and ranks last; CKITTY is RR,
+  // which follows no trend (Eugenius: only GR and RG count).
+  assert.equal(syms.at(-1), "DKITTY");
+  assert.equal(r.list.at(-1).code, "RG");
   const ck = r.cats.map((c) => c.key);
   assert.ok(ck.indexOf("dogs") < ck.indexOf("cats"));
 });
@@ -43,9 +46,10 @@ test("weakest: sellers in charge in a red category", () => {
   const pools = [
     coin("APUP", 40, 3),
     coin("BPUP", 30, 2),
-    coin("CKITTY", -30, -5, { txns: sells }),
-    coin("DKITTY", -10, -1, { txns: { m5: { buys: 12, sells: 3 } } }),
-    coin("EKITTY", -12, -2, { txns: sells }),
+    coin("CKITTY", -30, 2, { txns: sells }),
+    coin("DKITTY", -10, 1, { txns: { m5: { buys: 12, sells: 3 } } }),
+    coin("EKITTY", -12, 1, { txns: sells }),
+    coin("FKITTY", -20, -3, { txns: sells }), // RR: not the short trend
   ];
   const r = tp.rank(pools);
   const w = tp.weakest(r.list).map((x) => x.p.token.symbol);

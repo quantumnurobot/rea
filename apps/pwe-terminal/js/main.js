@@ -150,9 +150,17 @@ const state = {
   ),
   chartLight: false,
   pakQuote: store.get("pwe.pak.quote", "usd"), // 🧭 G/R against usd | index
-  pakMode: store.get("pwe.pak.mode", "tf"),
+  // Front/back pair code (coin vs USD, like EURUSD) is the default from
+  // 2026-12-18 (Eugenius); one-time switch for saved "tf" settings.
+  pakMode: (() => {
+    if (!store.get("pwe.pak.mode.v2", false)) {
+      store.set("pwe.pak.mode.v2", true);
+      store.set("pwe.pak.mode", "pair");
+    }
+    return store.get("pwe.pak.mode", "pair");
+  })(),
   stratAuto: store.get("pwe.stratAuto", true), // 🧠 Auto picks the strategy from the journal
-  pakAuto: store.get("pwe.pak.strict", false), // strict: Auto buys only a proven GR; off: non-GR buys at half size // GR = 1h then 5m | usd then index
+  pakAuto: store.get("pwe.pak.strict", false), // non-GR (GG, RR, RG) never buys; strict: only a proven GR; off: unproven GR at half size // GR = 1h then 5m | usd then index
   autoFit: store.get("pwe.autoFit.on", true), // 📌 keep buy + live price in view (on by default since 2026-12-16)
   renkoTrend: store.get("pwe.renkoTrend", true), // 〰 Renko micro-trend line
   stratOverlay: store.get("pwe.stratOverlay", true), // 🗺 plan lines on the chart
@@ -4865,16 +4873,25 @@ function pakGate(p) {
   if (state.scanMode === "agents") return { pass: true };
   const r = pakFor(p);
   if (!r) return { pass: false, why: "no Pakwone reading yet" };
-  if (r.code !== "GR") return { pass: false, why: `code ${r.code}, not GR` };
+  if (r.code !== "GR")
+    return {
+      pass: false,
+      code: r.code,
+      why: `code ${r.code}: only GR follows the trend for a long`,
+    };
+  // The candle replay proves the timeframe code only; a pair GR passes.
+  if (state.pakMode !== "tf") return { pass: true };
   const rp = pak.replay(lastRows);
   if (rp.GR.n < PAK_MIN_CASES)
     return {
       pass: false,
+      code: "GR",
       why: `only ${rp.GR.n} past GR cases on this chart (needs ${PAK_MIN_CASES})`,
     };
   if (!(rp.GR.rate > rp.all.rate))
     return {
       pass: false,
+      code: "GR",
       why: `past GR ${rp.GR.rate.toFixed(0)}% did not beat any candle ${rp.all.rate.toFixed(0)}%`,
     };
   return { pass: true };
@@ -4943,7 +4960,7 @@ function renderPak() {
       ? `<li class="pak-sub">Weakest</li>${low.map(li).join("")}`
       : "");
   $("pak-note").textContent =
-    `${s.index.n} coins · letters 24h 6h 1h 5m, G = rose, R = fell ${state.pakQuote === "index" ? "against the meme index" : "in USD"} · code = ${state.pakMode === "tf" ? "1h then 5m" : "USD then index (1h)"} · past moves, not a forecast or advice.`;
+    `${s.index.n} coins · letters 24h 6h 1h 5m, G = rose, R = fell ${state.pakQuote === "index" ? "against the meme index" : "in USD"} · code = ${state.pakMode === "pair" ? "front coin vs basket, back USD vs basket (1h): GR long, RG short, GG/RR no trade" : state.pakMode === "tf" ? "1h then 5m" : "USD then index (1h)"} · past moves, not a forecast or advice.`;
 }
 function bindPak() {
   const cb = $("pak-auto");
@@ -4960,6 +4977,15 @@ function bindPak() {
     store.set("pwe.pak.quote", state.pakQuote);
     moodTick();
   });
+  const pm = $("pak-mode");
+  if (pm) {
+    pm.value = state.pakMode;
+    pm.addEventListener("change", () => {
+      state.pakMode = pm.value;
+      store.set("pwe.pak.mode", state.pakMode);
+      moodTick();
+    });
+  }
   $("pak-list")?.addEventListener("click", (e) => {
     const li = e.target.closest("[data-pak-pool]");
     const row =
@@ -7512,8 +7538,8 @@ async function practiceBuyNow(
     }
     if (adv.factor < 1)
       sizeEth = String(+(Number(sizeEth) * adv.factor).toPrecision(3));
-    // Pakwone: strict blocks anything but a proven GR; otherwise a buy
-    // without a proven GR still goes ahead, at half size.
+    // Pakwone: only GR follows the trend (GG/RR are skipped); strict also
+    // skips a GR without past proof, otherwise that one buys half size.
     // 📐 Fibonacci on: buy only inside the 0.5-0.786 retracement zone.
     if (state.fib && state.scanMode !== "agents") {
       const f = fibm.fibPlan(lastRows);
@@ -7548,6 +7574,17 @@ async function practiceBuyNow(
       }
     }
     const pg = pakGate(state.selected);
+    // Eugenius' rule: only GR (long) follows the trend; GG and RR never do,
+    // so a coin without GR is skipped. A GR without enough past proof on
+    // this chart buys half size (or is skipped with Strict on).
+    if (!pg.pass && pg.code !== "GR") {
+      const k = `pak:${state.selected.pool}`;
+      if (Date.now() - (pakNoted.get(k) || 0) > 120_000) {
+        pakNoted.set(k, Date.now());
+        autoWhy.push({ t: Date.now(), why: `🧭 ${pg.why}` });
+      }
+      return;
+    }
     if (!pg.pass) {
       const k = `pak:${state.selected.pool}`;
       const say = Date.now() - (pakNoted.get(k) || 0) > 120_000;

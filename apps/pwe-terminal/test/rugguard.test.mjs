@@ -113,7 +113,7 @@ test("rug-watch fires on a liquidity pull or a fast dump", () => {
   );
 });
 
-test("rug-watch: slow retrace from the high, and Pakwone RR exits sooner", () => {
+test("rug-watch: slow retrace from the high, and Pakwone RG exits sooner", () => {
   const now = 1_000_000;
   const px = [{ t: now - 5_000, px: 0.6 }];
   assert.match(
@@ -126,7 +126,7 @@ test("rug-watch: slow retrace from the high, and Pakwone RR exits sooner", () =>
     null,
   );
   assert.match(
-    rug.rugAlarm({ pxHistory: px2, peak: 1, pakCode: "RR" }, now),
-    /Pakwone RR/,
+    rug.rugAlarm({ pxHistory: px2, peak: 1, pakCode: "RG" }, now),
+    /Pakwone RG/,
   );
 });
