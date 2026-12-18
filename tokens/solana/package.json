@@ -1,0 +1,17 @@
+{
+  "name": "pwe-solana-coins",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "PWE coins on Solana: create, practice and launch helpers",
+  "license": "MIT",
+  "scripts": {
+    "practice": "node scripts/practice.mjs"
+  },
+  "dependencies": {
+    "@solana-program/system": "^0.14.0",
+    "@solana-program/token-2022": "^0.21.0",
+    "@solana/kit": "^8.6.0",
+    "litesvm": "^1.6.4"
+  }
+}
