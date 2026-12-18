@@ -9,7 +9,7 @@ right after, so nobody can ever create more. No transfer fees or hooks are used.
 
 ```bash
 npm install
-node scripts/practice.mjs pwe3d --pool-sol 5
+node scripts/practice.mjs pwe3d --pool-sol 2
 ```
 
 This runs on a private in-memory Solana (LiteSVM) with simulated wallets and

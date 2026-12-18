@@ -2,7 +2,7 @@
 // wallets and fake SOL. Nothing touches devnet or mainnet. Prices in USD use
 // the live SOL price when the internet is reachable.
 //
-//   node scripts/practice.mjs pwe3d            (pool size: --pool-sol 5)
+//   node scripts/practice.mjs pwe3d            (pool size: --pool-sol 2)
 import { FailedTransactionMetadata, LiteSVM } from "litesvm";
 import {
   appendTransactionMessageInstructions,
@@ -30,7 +30,7 @@ const opt = (name, dflt) => {
   const i = args.indexOf(`--${name}`);
   return i >= 0 ? args[i + 1] : dflt;
 };
-const poolSol = Number(opt("pool-sol", "5"));
+const poolSol = Number(opt("pool-sol", "2"));
 const FEE = 0.0025; // Raydium CPMM standard pool fee, 0.25%
 
 const coin = loadCoin(slug);
