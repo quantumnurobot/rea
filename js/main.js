@@ -178,6 +178,7 @@ const state = {
     flash: true,
     flashExit: true, // ⚡ SELL flash closes the whole practice position
     targetExit: true, // 🎯 pattern target reached closes it too
+    waveExit: true, // 🌊 first wave topped + a sell sign: close 100% at once
     shadeRule: true, // 🎨 shade color confirms: buy on green, SELL on red
     buyOnlyAtBuy: true, // Auto never buys while the last ⚡ flash is SELL
     brickPct: 0,
@@ -2225,6 +2226,7 @@ async function rugGate(p) {
       ms,
       sources,
       devAddr: facts?.devAddr || null,
+      holders: Number.isFinite(facts?.holders) ? facts.holders : null,
     };
   }
   res.symbol = p.token.symbol;
@@ -3349,11 +3351,43 @@ function openTradeRows() {
       tps: s?.tps || [],
       tpHit: s?.tpHit || 0,
       fib: !!s?.fib,
+      holders: holdersOf(h.address),
       sel: sel?.token?.address === h.address,
     });
   }
   return out;
 }
+// 👥 Wallets holding a coin: from research, the rug gate or the list check,
+// else one token-info read per tick (cached 10 min, background priority).
+const holdersMemo = new Map(); // token -> { n, at }
+let holdersBusy = false;
+function holdersOf(token) {
+  const n =
+    researchCache.get(token)?.res?.facts?.market?.holders ??
+    rugCache.get(token)?.res?.holders ??
+    quickRes.get(token)?.holders ??
+    holdersMemo.get(token)?.n;
+  return Number.isFinite(Number(n)) && n !== null ? Number(n) : null;
+}
+async function fetchHolders(token) {
+  if (holdersBusy) return;
+  const m = holdersMemo.get(token);
+  if (m && Date.now() - m.at < 600_000) return;
+  holdersBusy = true;
+  try {
+    const info = await cached(`info:${token}`, 600_000, () =>
+      data().tokenInfo(token),
+    ).catch(() => null);
+    const n = info?.holders?.count;
+    holdersMemo.set(token, {
+      n: Number.isFinite(Number(n)) && n != null ? Number(n) : null,
+      at: Date.now(),
+    });
+  } finally {
+    holdersBusy = false;
+  }
+}
+
 function renderTrades() {
   const rows = openTradeRows();
   $("trades-count").textContent = String(rows.length);
@@ -3367,6 +3401,8 @@ function renderTrades() {
           ? r.sel
           : true,
   );
+  const need = shown.find((r) => r.holders == null);
+  if (need) fetchHolders(need.h.address);
   const pc = (v) =>
     v == null ? "" : `<small class="${pctClass(v)}">${fmtPct(v)}</small>`;
   const vsEntry = (lvl, entry) =>
@@ -3383,6 +3419,7 @@ function renderTrades() {
           return (
             `<tr class="${r.sel ? "sel" : ""}">` +
             `<td><b>${esc(r.symbol)}</b><small>${r.via === "auto" ? "🤖 Auto" : "✋ Manual"}${r.fib ? " · 📐" : ""}</small></td>` +
+            `<td>${r.holders == null ? (holdersMemo.has(r.h.address) ? "–" : "…") : `👥 ${r.holders.toLocaleString()}`}</td>` +
             `<td class="${pctClass(r.pnl ?? 0)}"><b>${r.pnl == null ? "…" : signedUsd(r.pnl)}</b>${pc(r.pct)}</td>` +
             `<td>${esc(fmtPrice(r.entry))}</td>` +
             `<td>${r.px > 0 ? `${esc(fmtPrice(r.px))}` : "…"}</td>` +
@@ -3394,7 +3431,7 @@ function renderTrades() {
           );
         })
         .join("")
-    : `<tr><td colspan="8" class="muted">${rows.length ? "No open trades match this filter" : "No open practice trades"}</td></tr>`;
+    : `<tr><td colspan="9" class="muted">${rows.length ? "No open trades match this filter" : "No open practice trades"}</td></tr>`;
   const tot = shown.reduce((s, r) => s + (r.pnl || 0), 0);
   $("trades-foot").textContent = shown.length
     ? `Open P&L ${signedUsd(tot)} · ${shown.length} trade${shown.length === 1 ? "" : "s"} · 〰 = trailing stop · ✓ = TP taken · practice only, not advice`
@@ -5040,7 +5077,11 @@ async function quickResearchTick() {
       },
       { quick: true },
     );
-    quickRes.set(tok, { ...r, at: Date.now() });
+    quickRes.set(tok, {
+      ...r,
+      holders: info?.holders?.count ?? null,
+      at: Date.now(),
+    });
     updateBadge(tok);
   } finally {
     quickBusy = false;
@@ -6866,6 +6907,15 @@ async function checkStops({ simOnly = false } = {}) {
         }
         continue;
       }
+      const wave = waveExitWhy(s, px);
+      if (wave) {
+        await fireStop(s, false, px, {
+          share: 1n,
+          label: `🌊 First wave topped +${((s.peak / s.entry - 1) * 100).toFixed(1)}% · ${wave}: closed 100%`,
+        });
+        delete state.stops[stopId(s.book, s.token)];
+        continue;
+      }
       const { level, trailing } = stopLevels(s);
       if (px <= level) await fireStop(s, trailing, px);
       else if (
@@ -6881,6 +6931,37 @@ async function checkStops({ simOnly = false } = {}) {
   } finally {
     checkingStops = false;
   }
+}
+
+// 🌊 First-wave exit (Eugenius, 2026-12-18): once the first wave has carried
+// price 5%+ above the entry, the first sell sign closes the whole trade at
+// once instead of waiting for TP2/TP3. On the coin on screen a sell sign is a
+// ⚡ SELL flash within 5 closed candles, or a red candle (2/7+) or momentum
+// turning down after a 2% pullback from the top. Coins off screen have no
+// candles here, so a 5% pullback from the top counts as the sign.
+const WAVE_MIN = 1.05;
+function waveExitWhy(s, px) {
+  if (state.sig.waveExit === false || s.agents) return null;
+  if (!(s.entry > 0) || !(s.peak >= s.entry * WAVE_MIN) || !(px > 0))
+    return null;
+  const off = 1 - px / s.peak;
+  const p = state.selected;
+  if (p?.token.address === s.token && lastRows.length >= 8) {
+    const lf = lastFlashes[lastFlashes.length - 1];
+    if (lf && lf.side !== "buy") {
+      const since = lastRows
+        .slice(0, -1)
+        .filter((r) => r.time >= lf.time).length;
+      if (since >= 1 && since <= 5) return "⚡ SELL flash";
+    }
+    if (off < 0.02) return null;
+    const sr = shadeRead(lastRows);
+    if (sr && sr.dir === "red" && sr.level >= SHADE_SELL_MIN)
+      return `🎨 red candle ${sr.level + 1}/7`;
+    if (birdMomentum(lastRows) < -0.2) return "momentum turned down";
+    return null;
+  }
+  return off >= 0.05 ? "5% off the wave top" : null;
 }
 
 // Sells the whole practice position at the current quote.
@@ -7373,6 +7454,11 @@ function bindSignals() {
   $("sig-shade").checked = state.sig.shadeRule !== false;
   $("sig-shade").addEventListener("change", () => {
     state.sig.shadeRule = $("sig-shade").checked;
+    save();
+  });
+  $("sig-wave-exit").checked = state.sig.waveExit !== false;
+  $("sig-wave-exit").addEventListener("change", () => {
+    state.sig.waveExit = $("sig-wave-exit").checked;
     save();
   });
   $("sig-target-exit").addEventListener("change", () => {
