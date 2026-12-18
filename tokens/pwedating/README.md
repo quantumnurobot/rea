@@ -22,7 +22,7 @@ personal or brain data.
 | Item         | Value                                                   |
 | ------------ | ------------------------------------------------------- |
 | Name         | `PWEDating`                                             |
-| Symbol       | `PWEDATING`                                               |
+| Symbol       | `PWEDATING`                                             |
 | Decimals     | 18                                                      |
 | Total supply | 300,000,000 (a nod to the P300 brain wave)              |
 | Minting      | Once, in the constructor. No owner, no further minting. |

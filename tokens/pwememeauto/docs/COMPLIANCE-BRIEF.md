@@ -27,7 +27,7 @@ check current guidance before launch._
 
 ## 1. Why the token cannot share in trading results
 
-| If PWEMEMEAUTO...                                  | Likely treatment                                                                                  |
+| If PWEMEMEAUTO...                            | Likely treatment                                                                                  |
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------- |
 | is a meme token with no rights (this PR)     | Lowest risk. SEC staff said in Feb 2025 that typical meme coins are generally not securities.     |
 | pays holders a share of bot profits          | Investment contract (security); if the profits come from futures or forex, also a commodity pool. |

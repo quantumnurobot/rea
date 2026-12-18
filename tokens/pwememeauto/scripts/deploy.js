@@ -12,7 +12,10 @@ async function main() {
     hre.ethers.parseEther(String(a.tokens)),
   );
 
-  const token = await hre.ethers.deployContract("PWEMEMEAUTO", [recipients, amounts]);
+  const token = await hre.ethers.deployContract("PWEMEMEAUTO", [
+    recipients,
+    amounts,
+  ]);
   await token.waitForDeployment();
   const address = await token.getAddress();
   console.log(`PWEMemeAuto deployed to ${address} on ${hre.network.name}`);

@@ -19,8 +19,8 @@ compliance brief before launch.
 
 | Item         | Value                                                   |
 | ------------ | ------------------------------------------------------- |
-| Name         | `PWEVetterland`                                |
-| Symbol       | `PWEVETTERLAND` (placeholder until confirmed)                   |
+| Name         | `PWEVetterland`                                         |
+| Symbol       | `PWEVETTERLAND` (placeholder until confirmed)           |
 | Decimals     | 18                                                      |
 | Total supply | 6,941,000,000 (a nod to lithium's atomic weight, 6.941) |
 | Minting      | Once, in the constructor. No owner, no further minting. |

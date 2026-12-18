@@ -10,7 +10,10 @@ describe("PWEVetterland", function () {
   });
 
   it("has the right name, symbol, decimals and supply", async () => {
-    const t = await ethers.deployContract("PWEVetterland", [[a.address], [TOTAL]]);
+    const t = await ethers.deployContract("PWEVetterland", [
+      [a.address],
+      [TOTAL],
+    ]);
     expect(await t.name()).to.equal("PWEVetterland");
     expect(await t.symbol()).to.equal("PWEVETTERLAND");
     expect(await t.decimals()).to.equal(18n);
@@ -55,7 +58,10 @@ describe("PWEVetterland", function () {
   });
 
   it("transfers and burns, and has no mint function", async () => {
-    const t = await ethers.deployContract("PWEVetterland", [[a.address], [TOTAL]]);
+    const t = await ethers.deployContract("PWEVetterland", [
+      [a.address],
+      [TOTAL],
+    ]);
     await t.transfer(b.address, 100n);
     expect(await t.balanceOf(b.address)).to.equal(100n);
     await t.connect(b).burn(40n);
@@ -65,7 +71,10 @@ describe("PWEVetterland", function () {
   });
 
   it("supports EIP-2612 permit", async () => {
-    const t = await ethers.deployContract("PWEVetterland", [[a.address], [TOTAL]]);
+    const t = await ethers.deployContract("PWEVetterland", [
+      [a.address],
+      [TOTAL],
+    ]);
     const { chainId } = await ethers.provider.getNetwork();
     const deadline = BigInt(Math.floor(Date.now() / 1000) + 3600);
     const value = 500n;

@@ -18,8 +18,8 @@ Two separate things live in this folder:
 
 | Item         | Value                                                                                |
 | ------------ | ------------------------------------------------------------------------------------ |
-| Name         | PWEMemeAuto                                                                         |
-| Symbol       | PWEMEMEAUTO (placeholder; change it in `contracts/PWEMEMEAUTO.sol` before deploying)             |
+| Name         | PWEMemeAuto                                                                          |
+| Symbol       | PWEMEMEAUTO (placeholder; change it in `contracts/PWEMEMEAUTO.sol` before deploying) |
 | Decimals     | 18                                                                                   |
 | Total supply | 1,000,000,000, minted once at deployment (placeholder)                               |
 | Chain        | Base (chain id 8453); Base Sepolia (84532) for testing                               |
