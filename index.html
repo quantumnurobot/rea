@@ -722,6 +722,35 @@
           >
             📊 Trades <b id="trades-count">0</b>
           </button>
+          <aside id="hype-pop" class="hype-pop" aria-live="polite" hidden>
+            <div class="hype-head">
+              <b id="hype-title">🔥 Hype</b>
+              <label
+                class="hype-switch"
+                title="Read: the hype card pops up on each new coin. Pause: it only opens when you click 🔥."
+                ><input id="hype-read" type="checkbox" checked /><span
+                  id="hype-mode"
+                  >▶ Read</span
+                ></label
+              >
+              <button
+                id="hype-x"
+                class="btn small-btn"
+                type="button"
+                title="Close"
+              >
+                ✕
+              </button>
+            </div>
+            <div id="hype-meter" class="hype-meter"></div>
+            <ul id="hype-parts" class="hype-parts"></ul>
+            <div id="hype-links" class="hype-links"></div>
+            <small class="muted"
+              >From buys, volume, crowd, momentum and linked socials. X posts
+              and likes need X's paid API and a server, so read them yourself
+              with the links above. Not advice.</small
+            >
+          </aside>
           <aside
             id="trades-panel"
             class="trades-panel"

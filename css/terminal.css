@@ -3966,3 +3966,86 @@ body.rug-alarm::after {
 #pp-state.live {
   color: #22e39a;
 }
+
+/* 🔥 Hype popup */
+.hype-pop {
+  position: fixed;
+  top: 70px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 45;
+  width: min(380px, calc(100vw - 40px));
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #0b1414f5;
+  border: 1px solid #f5a524;
+  box-shadow:
+    0 10px 30px #000c,
+    0 0 24px #f5a52433;
+  font-size: 12px;
+  animation: hype-in 0.35s ease;
+}
+.hype-pop[hidden] {
+  display: none;
+}
+@keyframes hype-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -10px);
+  }
+}
+.hype-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.hype-head b {
+  flex: 1;
+  font-size: 15px;
+}
+.hype-switch {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  padding: 2px 8px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+}
+.hype-meter {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 3px;
+  margin: 8px 0;
+}
+.hype-meter i {
+  height: 10px;
+  border-radius: 3px;
+  background: #1d3331;
+}
+.hype-meter i.on {
+  background: linear-gradient(90deg, #f5c04a, #ff6b3d);
+}
+.hype-parts {
+  list-style: none;
+  margin: 0 0 6px;
+  padding: 0;
+}
+.hype-parts li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 0;
+  border-bottom: 1px solid #1d3331;
+}
+.hype-links {
+  display: flex;
+  gap: 8px;
+  margin: 6px 0;
+}
+.hype-links a {
+  color: #7dd3fc;
+}
+[data-hype] .hype-n {
+  color: #f5a524;
+}
