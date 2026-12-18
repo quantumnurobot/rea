@@ -408,6 +408,9 @@ async function main() {
   await page.addInitScript(() => {
     if (!localStorage.getItem("pwe.book.v1"))
       localStorage.setItem("pwe.book.v1", "true");
+    // The cloud test box can't reach PumpPortal's websocket.
+    if (localStorage.getItem("pwe.pumpLive") == null)
+      localStorage.setItem("pwe.pumpLive", "false");
     // ...and with the pullback marks shown (off by default), to test them.
     if (!localStorage.getItem("pwe.sig.offv1")) {
       localStorage.setItem("pwe.sig.offv1", "true");
@@ -1360,6 +1363,7 @@ async function main() {
   await page.click("#auto-btn");
   assert.ok(await page.locator("#agents").isHidden(), "agents panel hides");
 
+  if (errors.length) console.log("console errors:", errors);
   assert.deepEqual(errors, [], "no console errors");
   await browser.close();
   server.close();

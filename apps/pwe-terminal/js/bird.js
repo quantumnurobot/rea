@@ -51,13 +51,17 @@ export class Bird {
     this.el.setAttribute("aria-hidden", "true");
     this.el.innerHTML =
       '<span class="hb-body"><i class="wing w1"></i><i class="wing w2"></i>' +
-      '<img class="hb-green" src="assets/hummingbird-up.svg" alt="" width="52" height="40" />' +
-      '<img class="hb-red" src="assets/hummingbird-down.svg" alt="" width="52" height="40" /></span>' +
+      // Eugenius's own Quantum hummingbird (photo), cut into body + two wings;
+      // the wings beat in a figure 8 like a real hummingbird's.
+      '<span class="hb-photo">' +
+      '<img class="hb-wing-r" src="assets/hb-photo-wing-r.png" alt="" />' +
+      '<img class="hb-wing-l" src="assets/hb-photo-wing-l.png" alt="" />' +
+      '<img class="hb-pbody" src="assets/hb-photo-body.png" alt="" />' +
+      "</span></span>" +
       '<b class="hb-tag"></b>';
     container.append(this.el);
     this.body = this.el.querySelector(".hb-body");
-    this.red = this.el.querySelector(".hb-red");
-    this.green = this.el.querySelector(".hb-green");
+    this.photo = this.el.querySelector(".hb-photo");
     this.tag = this.el.querySelector(".hb-tag");
     this.pos = { x: 0, y: 0 };
     this.placed = false;
@@ -92,8 +96,7 @@ export class Bird {
       // Two designs: the green bird (beak up) for up moves, the red bird
       // (diving) for down moves. It switches at the midpoint; CSS crossfades.
       const down = r > 0.5;
-      this.red.style.opacity = down ? "1" : "0";
-      this.green.style.opacity = down ? "0" : "1";
+      this.photo.classList.toggle("red", down);
       this.el.style.setProperty("--wing", r > 0.5 ? "#f2545b" : "#22e39a");
     }
     if (label !== undefined && this.tag.textContent !== label) {

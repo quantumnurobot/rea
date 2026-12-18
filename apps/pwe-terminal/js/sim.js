@@ -598,9 +598,13 @@ export async function trades(pool) {
   for (let i = nowI; i >= 0 && out.length < 60; i--) {
     if (!d.kind[i]) continue;
     const priceUsd = d.price[i];
-    // Every 9th trade is the dev's own: a healthy coin's dev keeps buying, a
-    // rug dev sells, a fakeout dev buys early and sells later.
-    const isDev = i % 9 === 0;
+    // The dev trades in bursts like a person: some 40-second stretches the dev
+    // is active (about 1 in 3), and then only some trades are theirs, with a
+    // bigger size. A healthy coin's dev keeps buying, a rug dev sells, a
+    // fakeout dev buys early and sells later.
+    const roll = (salt) =>
+      mulberry32((c.seed ^ Math.imul(salt, 2654435761)) >>> 0)();
+    const isDev = roll(Math.floor(i / 40) + 7) < 0.35 && roll(i * 3 + 1) < 0.28;
     const devKind =
       c.type === "rug" || c.type === "slowrug"
         ? i > 120
@@ -614,8 +618,10 @@ export async function trades(pool) {
     out.push({
       time: new Date((c.launch + i) * 1000).toISOString(),
       kind: isDev ? devKind : d.kind[i] === 1 ? "buy" : "sell",
-      usd: d.vol[i],
-      amount: String(d.vol[i] / priceUsd),
+      usd: isDev ? d.vol[i] * (1.5 + roll(i + 99) * 2.5) : d.vol[i],
+      amount: String(
+        (isDev ? d.vol[i] * (1.5 + roll(i + 99) * 2.5) : d.vol[i]) / priceUsd,
+      ),
       wallet: isDev ? dev : wallets[(i * 7) % wallets.length],
       tx: "",
       id: `${c.pool}-${i}`,
