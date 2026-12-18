@@ -25,6 +25,12 @@ export function devActivity(
   const recent = mine.filter((t) => t.at >= since);
   const buys = recent.filter((t) => t.kind === "buy").length;
   const sells = recent.filter((t) => t.kind === "sell").length;
+  const usd = (k) =>
+    recent
+      .filter((t) => t.kind === k)
+      .reduce((s, t) => s + (Number(t.usd) || 0), 0);
+  const buyUsd = usd("buy");
+  const sellUsd = usd("sell");
   const last = mine[0] || null;
   let state = "quiet";
   // Any dev sell in the window, or a last move that was a sell, means selling.
@@ -34,6 +40,8 @@ export function devActivity(
     state,
     buys,
     sells,
+    buyUsd,
+    sellUsd,
     lastAt: last ? new Date(last.at).toISOString() : null,
     lastKind: last?.kind || null,
   };

@@ -3777,3 +3777,192 @@ body.rug-alarm::after {
 .trades-foot {
   margin-top: 6px;
 }
+
+/* 📷 Photo hummingbird (Eugenius's Quantum logo): body + wings in a figure 8 */
+.hb-sprite,
+.hb-sprite .hb-body {
+  width: 84px;
+  height: 63px;
+}
+.hb-sprite .wing {
+  display: none;
+}
+.hb-sprite .hb-photo {
+  position: absolute;
+  inset: 0;
+  transition: filter 0.6s ease;
+}
+.hb-sprite .hb-photo img {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 84px;
+  height: 63px;
+}
+.hb-sprite .hb-photo .hb-wing-l {
+  transform-origin: 53% 65.2%;
+  animation: hb-fig8-l 0.18s linear infinite;
+  filter: blur(0.3px);
+}
+.hb-sprite .hb-photo .hb-wing-r {
+  transform-origin: 62.9% 61.7%;
+  animation: hb-fig8-r 0.18s linear infinite;
+  animation-delay: -0.02s;
+  filter: blur(0.3px);
+}
+.hb-sprite .hb-photo .hb-pbody {
+  z-index: 2;
+}
+/* Momentum down: the same bird in ruby */
+.hb-sprite .hb-photo.red {
+  filter: hue-rotate(-115deg) saturate(1.4);
+}
+.hb-sprite .hb-tag {
+  top: 65px;
+}
+@keyframes hb-fig8-l {
+  0% {
+    transform: translateY(0px) rotate(0deg) scaleX(1);
+  }
+  6.25% {
+    transform: translateY(1.56px) rotate(9.95deg) scaleX(0.993);
+  }
+  12.5% {
+    transform: translateY(2.2px) rotate(18.38deg) scaleX(0.974);
+  }
+  18.75% {
+    transform: translateY(1.56px) rotate(24.02deg) scaleX(0.944);
+  }
+  25% {
+    transform: translateY(0px) rotate(26deg) scaleX(0.91);
+  }
+  31.25% {
+    transform: translateY(-1.56px) rotate(24.02deg) scaleX(0.876);
+  }
+  37.5% {
+    transform: translateY(-2.2px) rotate(18.38deg) scaleX(0.846);
+  }
+  43.75% {
+    transform: translateY(-1.56px) rotate(9.95deg) scaleX(0.827);
+  }
+  50% {
+    transform: translateY(-0px) rotate(0deg) scaleX(0.82);
+  }
+  56.25% {
+    transform: translateY(1.56px) rotate(-9.95deg) scaleX(0.827);
+  }
+  62.5% {
+    transform: translateY(2.2px) rotate(-18.38deg) scaleX(0.846);
+  }
+  68.75% {
+    transform: translateY(1.56px) rotate(-24.02deg) scaleX(0.876);
+  }
+  75% {
+    transform: translateY(0px) rotate(-26deg) scaleX(0.91);
+  }
+  81.25% {
+    transform: translateY(-1.56px) rotate(-24.02deg) scaleX(0.944);
+  }
+  87.5% {
+    transform: translateY(-2.2px) rotate(-18.38deg) scaleX(0.974);
+  }
+  93.75% {
+    transform: translateY(-1.56px) rotate(-9.95deg) scaleX(0.993);
+  }
+  100% {
+    transform: translateY(-0px) rotate(-0deg) scaleX(1);
+  }
+}
+@keyframes hb-fig8-r {
+  0% {
+    transform: translateY(0px) rotate(-0deg) scaleX(1);
+  }
+  6.25% {
+    transform: translateY(1.27px) rotate(-8.42deg) scaleX(0.993);
+  }
+  12.5% {
+    transform: translateY(1.8px) rotate(-15.56deg) scaleX(0.974);
+  }
+  18.75% {
+    transform: translateY(1.27px) rotate(-20.33deg) scaleX(0.944);
+  }
+  25% {
+    transform: translateY(0px) rotate(-22deg) scaleX(0.91);
+  }
+  31.25% {
+    transform: translateY(-1.27px) rotate(-20.33deg) scaleX(0.876);
+  }
+  37.5% {
+    transform: translateY(-1.8px) rotate(-15.56deg) scaleX(0.846);
+  }
+  43.75% {
+    transform: translateY(-1.27px) rotate(-8.42deg) scaleX(0.827);
+  }
+  50% {
+    transform: translateY(-0px) rotate(-0deg) scaleX(0.82);
+  }
+  56.25% {
+    transform: translateY(1.27px) rotate(8.42deg) scaleX(0.827);
+  }
+  62.5% {
+    transform: translateY(1.8px) rotate(15.56deg) scaleX(0.846);
+  }
+  68.75% {
+    transform: translateY(1.27px) rotate(20.33deg) scaleX(0.876);
+  }
+  75% {
+    transform: translateY(0px) rotate(22deg) scaleX(0.91);
+  }
+  81.25% {
+    transform: translateY(-1.27px) rotate(20.33deg) scaleX(0.944);
+  }
+  87.5% {
+    transform: translateY(-1.8px) rotate(15.56deg) scaleX(0.974);
+  }
+  93.75% {
+    transform: translateY(-1.27px) rotate(8.42deg) scaleX(0.993);
+  }
+  100% {
+    transform: translateY(-0px) rotate(0deg) scaleX(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hb-sprite .hb-photo img {
+    animation: none;
+  }
+}
+
+/* 🔴 Live pump.fun launches (PumpPortal) */
+.pp-list {
+  list-style: none;
+  margin: 6px 0;
+  padding: 0;
+  max-height: 260px;
+  overflow: auto;
+  font-size: 12px;
+}
+.pp-list li {
+  display: grid;
+  grid-template-columns: 1fr auto auto auto;
+  gap: 8px;
+  padding: 3px 4px;
+  border-bottom: 1px solid #1d3331;
+  cursor: pointer;
+}
+.pp-list li:hover {
+  background: #10251f;
+}
+.pp-list li.fresh {
+  animation: pp-in 1.2s ease;
+}
+@keyframes pp-in {
+  from {
+    background: #134a3c;
+  }
+}
+.pp-list small {
+  color: #7f9693;
+}
+#pp-state.live {
+  color: #22e39a;
+}

@@ -6,7 +6,7 @@
     <title>PWE Terminal</title>
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' https://api.geckoterminal.com https://api.dexscreener.com https://aggregator-api.kyberswap.com https://api.jup.ag https://api-v3.raydium.io https://base.blockscout.com https://api.honeypot.is https://api.gopluslabs.io https://mainnet.base.org"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' wss://pumpportal.fun https://api.geckoterminal.com https://api.dexscreener.com https://aggregator-api.kyberswap.com https://api.jup.ag https://api-v3.raydium.io https://base.blockscout.com https://api.honeypot.is https://api.gopluslabs.io https://mainnet.base.org"
     />
     <link rel="icon" href="assets/favicon-bird.png" type="image/png" />
     <link rel="stylesheet" href="css/terminal.css" />
@@ -1223,6 +1223,28 @@
             low on a green candle. Click a lane to open the coin, then use 📉
             Sell first for a practice paper short (real DEX coins can't be
             shorted). Past moves, not a forecast or advice.
+          </p>
+        </section>
+        <section
+          id="pumplive"
+          class="panel pumplive"
+          aria-label="Live pump.fun launches"
+        >
+          <div class="strat-head">
+            <h3>🔴 Live pump.fun · PumpPortal</h3>
+            <span id="pp-state" class="muted small">off</span>
+          </div>
+          <label class="check small"
+            ><input id="pp-on" type="checkbox" checked /> Live feed on Solana
+            (new launches as they happen + live trades of the coin on
+            screen)</label
+          >
+          <ol id="pp-list" class="pp-list"></ol>
+          <p class="small muted">
+            Straight from PumpPortal's free websocket, no key. Brand-new
+            pump.fun coins are the riskiest there are: most fail within hours.
+            Click one to look it up (new coins can take a few minutes to show up
+            on GeckoTerminal). Data only, not advice.
           </p>
         </section>
         <section

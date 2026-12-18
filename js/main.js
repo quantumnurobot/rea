@@ -72,6 +72,7 @@ import {
 import * as fx from "./sessions.js";
 import * as devw from "./devwatch.js";
 import * as fibm from "./fib.js";
+import * as pp from "./pumpportal.js";
 import { lockLevel } from "./trail.js";
 import {
   formatUnits,
@@ -3311,6 +3312,91 @@ function rememberOpenPnl(prices) {
 }
 const lastPxMemo = new Map(); // token -> last USD price seen
 
+// 🔴 PumpPortal live feed (Solana live mode): new pump.fun launches and the
+// live trades of the coin on screen and of open Solana practice positions.
+let pumpLive = null;
+let pumpOn = store.get("pwe.pumpLive", true);
+const pumpNew = []; // newest first
+const pumpDevs = new Map(); // mint -> dev wallet (the creator, from the launch)
+let pumpRenderAt = 0;
+let pumpChartAt = 0;
+function pumpTradeIn(t) {
+  const tr = pp.toTerminalTrade(t);
+  if (t.priceUsd > 0) lastPxMemo.set(t.mint, t.priceUsd);
+  const sel = state.selected;
+  if (!sel || sel.token.address !== t.mint) return;
+  state.tradeBuf.set(tr.id, tr);
+  if (t.priceUsd > 0) sel.priceUsd = t.priceUsd;
+  const now = Date.now();
+  if (now - pumpChartAt < 1000) return;
+  pumpChartAt = now;
+  feedQuantum();
+  if (isTradeTf()) loadChart({ quiet: true });
+}
+function renderPumpList(force = false) {
+  const el = $("pp-list");
+  if (!el || (!force && Date.now() - pumpRenderAt < 800)) return;
+  pumpRenderAt = Date.now();
+  el.innerHTML = pumpNew.length
+    ? pumpNew
+        .slice(0, 25)
+        .map(
+          (c, i) =>
+            `<li data-mint="${esc(c.mint)}" class="${i === 0 && Date.now() - c.at < 2000 ? "fresh" : ""}" title="${esc(c.name)} · ${esc(c.mint)}"><b>${esc(c.symbol || "?")}</b><span>${c.mcUsd ? `MC ${fmtUsd(c.mcUsd)}` : c.mcSol ? `${c.mcSol.toFixed(1)} SOL` : ""}</span><small>dev ${c.devBuySol != null ? `${c.devBuySol.toFixed(2)} SOL` : "–"}</small><small>${fmtAge(new Date(c.at).toISOString())}</small></li>`,
+        )
+        .join("")
+    : `<li class="muted">${CHAIN.key === "solana" && !isSim() ? "Waiting for the next launch…" : "Switch to Solana (live, not the simulator) to stream pump.fun launches"}</li>`;
+}
+async function pumpTick() {
+  const want = pumpOn && isSol();
+  if (!want) {
+    if (pumpLive?.want) pumpLive.stop();
+    $("pp-state").textContent = pumpOn ? "Solana live only" : "off";
+    $("pp-state").className = "muted small";
+    renderPumpList(true);
+    return;
+  }
+  if (!pumpLive)
+    pumpLive = new pp.PumpLive({
+      onNew: (c) => {
+        if (c.trader) pumpDevs.set(c.mint, c.trader);
+        pumpNew.unshift(c);
+        if (pumpNew.length > 60) pumpNew.length = 60;
+        renderPumpList();
+      },
+      onTrade: pumpTradeIn,
+      onState: (s) => {
+        $("pp-state").textContent =
+          s === "live" ? "● live" : s === "retrying" ? "reconnecting…" : s;
+        $("pp-state").className = `small ${s === "live" ? "live" : "muted"}`;
+      },
+    });
+  pumpLive.solUsd = (await solUsd().catch(() => null)) || pumpLive.solUsd;
+  pumpLive.start();
+  pumpLive.watchNew(true);
+  pumpLive.watchTokens([
+    state.selected?.token?.address,
+    ...paper
+      .holdings()
+      .filter((h) => h.amount > 0n)
+      .map((h) => h.address),
+  ]);
+  renderPumpList(true);
+}
+function initPumpLive() {
+  $("pp-on").checked = pumpOn;
+  $("pp-on").addEventListener("change", (e) => {
+    pumpOn = e.target.checked;
+    store.set("pwe.pumpLive", pumpOn);
+    pumpTick();
+  });
+  $("pp-list").addEventListener("click", (e) => {
+    const li = e.target.closest("[data-mint]");
+    if (li) runSearch(li.dataset.mint);
+  });
+  pumpTick();
+}
+
 // 📊 Open practice trades table (right-edge tab): P&L, entry, stop, TP1-TP3
 // for every open practice position, both chains. Fades when the mouse is away.
 let tradesOpen = store.get("pwe.trades.open", false);
@@ -3623,9 +3709,17 @@ function renderChartStrat() {
   if (devw.isNewCoin(p) && state.stopCfg.devGate !== false) {
     const d = devw.devActivity(
       [...state.tradeBuf.values()],
-      p.sim ? sim.devOf?.(p.token.address) : p.devAddr || rugLast?.devAddr,
+      p.sim
+        ? sim.devOf?.(p.token.address)
+        : p.devAddr || pumpDevs.get(p.token.address) || rugLast?.devAddr,
     );
-    ind.push(devw.DEV_TEXT[d.state]);
+    const live =
+      pumpLive?.state === "live" && pumpLive.tokens.has(p.token.address);
+    const sz =
+      d.buys || d.sells
+        ? ` · ${d.buys} buy${d.buys === 1 ? "" : "s"} ${fmtUsd(d.buyUsd || 0)}${d.sells ? ` · ${d.sells} sell${d.sells === 1 ? "" : "s"} ${fmtUsd(d.sellUsd || 0)}` : ""}${d.lastAt ? ` · ${fmtAge(d.lastAt)}` : ""}`
+        : "";
+    ind.push(`${devw.DEV_TEXT[d.state]}${sz}${live ? " · 🔴 live" : ""}`);
   }
   const s = state.stops[stopId(paper.bookKey(), p.token.address)];
   if (s) {
@@ -4639,7 +4733,7 @@ const pakNoted = new Map();
 const PAK_MIN_CASES = 8;
 // The coin's dev wallet (from the rug facts) and what it did in recent trades.
 async function devFor(p) {
-  let addr = p.devAddr || null;
+  let addr = p.devAddr || pumpDevs.get(p.token.address) || null;
   if (!addr && p.sim) addr = sim.devOf?.(p.token.address) || null;
   if (!addr && !p.sim) {
     const g = await rugGate(p).catch(() => null);
@@ -9042,6 +9136,8 @@ async function start() {
   every(2000, renderChartStrat);
   initTrades();
   every(2000, renderTrades);
+  initPumpLive();
+  every(5000, pumpTick);
   every(2000, targetExitTick);
   setInterval(buyFlashTick, 450);
   $("chart-strat").addEventListener("click", () => {
