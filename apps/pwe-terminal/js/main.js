@@ -371,6 +371,9 @@ const decOf = (token) =>
 const BOOKS = {
   "": { label: "📒 Original practice book", usd: null },
   pwe300: { label: "💵 PWE300 · $300", usd: 300 },
+  // Eugenius (2026-12-19): a second $-sized book, $1,000 of SOL (and of ETH
+  // on Base), kept apart from PWE300.
+  qta1: { label: "🪙 QTA1 · $1,000", usd: 1000 },
 };
 state.book = store.get("pwe.book", "");
 if (!(state.book in BOOKS)) state.book = "";
