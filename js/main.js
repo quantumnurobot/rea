@@ -12,53 +12,54 @@ import {
   REFRESH_MS,
   RISK,
   TRADING,
-} from "./config.js?v=8e27bb3";
-import * as api from "./api.js?v=8e27bb3";
-import * as dexscreener from "./dexscreener.js?v=8e27bb3";
-import * as paper from "./paper.js?v=8e27bb3";
-import * as signals from "./signals.js?v=8e27bb3";
-import { QuantumView } from "./quantum.js?v=8e27bb3";
-import * as launch from "./launch.js?v=8e27bb3";
-import * as sim from "./sim.js?v=8e27bb3";
-import * as ct from "./charttypes.js?v=8e27bb3";
-import * as strategy from "./strategy.js?v=8e27bb3";
-import * as sophonics from "./sophonics.js?v=8e27bb3";
-import { flipTest } from "./sophoflip.js?v=8e27bb3";
-import { Bird, birdMomentum } from "./bird.js?v=8e27bb3";
+} from "./config.js?v=b79d31b";
+import * as api from "./api.js?v=b79d31b";
+import * as dexscreener from "./dexscreener.js?v=b79d31b";
+import * as paper from "./paper.js?v=b79d31b";
+import * as signals from "./signals.js?v=b79d31b";
+import { QuantumView } from "./quantum.js?v=b79d31b";
+import * as launch from "./launch.js?v=b79d31b";
+import * as sim from "./sim.js?v=b79d31b";
+import * as ct from "./charttypes.js?v=b79d31b";
+import * as strategy from "./strategy.js?v=b79d31b";
+import * as sophonics from "./sophonics.js?v=b79d31b";
+import { flipTest } from "./sophoflip.js?v=b79d31b";
+import { Bird, birdMomentum } from "./bird.js?v=b79d31b";
 import {
   shadeColors,
   momentumSeries,
   shadeLevel,
   shadeRead,
   candleUp,
+  whiteThenRed,
   SHADE_BUY_MIN,
   SHADE_SELL_MIN,
   GREEN,
   RED,
-} from "./shades.js?v=8e27bb3";
-import * as upnext from "./upnext.js?v=8e27bb3";
-import * as draw from "./draw.js?v=8e27bb3";
-import * as pat from "./patterns.js?v=8e27bb3";
-import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=8e27bb3";
-import * as hotkeys from "./hotkeys.js?v=8e27bb3";
-import { initSplits } from "./splits.js?v=8e27bb3";
-import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=8e27bb3";
-import "./proscan.js?v=8e27bb3";
-import "./tradecard.js?v=8e27bb3";
-import * as agents from "./agents.js?v=8e27bb3";
-import * as rug from "./rugguard.js?v=8e27bb3";
-import * as erp from "./erp.js?v=8e27bb3";
-import { Chart3D } from "./chart3d.js?v=8e27bb3";
-import { buildReport, reportHtml } from "./report.js?v=8e27bb3";
-import * as pak from "./pakwone.js?v=8e27bb3";
-import { pickStrategy } from "./stratpick.js?v=8e27bb3";
-import * as top from "./toppicks.js?v=8e27bb3";
-import * as sky from "./skydive.js?v=8e27bb3";
-import * as vcmd from "./voicecmd.js?v=8e27bb3";
-import * as mood from "./mood.js?v=8e27bb3";
-import * as research from "./research.js?v=8e27bb3";
-import * as strategies from "./strategies.js?v=8e27bb3";
-import { sounds, isMuted, setMuted } from "./sound.js?v=8e27bb3";
+} from "./shades.js?v=b79d31b";
+import * as upnext from "./upnext.js?v=b79d31b";
+import * as draw from "./draw.js?v=b79d31b";
+import * as pat from "./patterns.js?v=b79d31b";
+import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=b79d31b";
+import * as hotkeys from "./hotkeys.js?v=b79d31b";
+import { initSplits } from "./splits.js?v=b79d31b";
+import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=b79d31b";
+import "./proscan.js?v=b79d31b";
+import "./tradecard.js?v=b79d31b";
+import * as agents from "./agents.js?v=b79d31b";
+import * as rug from "./rugguard.js?v=b79d31b";
+import * as erp from "./erp.js?v=b79d31b";
+import { Chart3D } from "./chart3d.js?v=b79d31b";
+import { buildReport, reportHtml } from "./report.js?v=b79d31b";
+import * as pak from "./pakwone.js?v=b79d31b";
+import { pickStrategy } from "./stratpick.js?v=b79d31b";
+import * as top from "./toppicks.js?v=b79d31b";
+import * as sky from "./skydive.js?v=b79d31b";
+import * as vcmd from "./voicecmd.js?v=b79d31b";
+import * as mood from "./mood.js?v=b79d31b";
+import * as research from "./research.js?v=b79d31b";
+import * as strategies from "./strategies.js?v=b79d31b";
+import { sounds, isMuted, setMuted } from "./sound.js?v=b79d31b";
 import {
   say,
   setVoice,
@@ -69,21 +70,21 @@ import {
   voiceScore,
   setVoiceName,
   sample as sampleVoice,
-} from "./voice.js?v=8e27bb3";
-import * as fx from "./sessions.js?v=8e27bb3";
-import * as devw from "./devwatch.js?v=8e27bb3";
-import * as fibm from "./fib.js?v=8e27bb3";
-import * as scalpm from "./scalpi.js?v=8e27bb3";
-import * as pp from "./pumpportal.js?v=8e27bb3";
-import * as hype from "./hype.js?v=8e27bb3";
-import { lockLevel } from "./trail.js?v=8e27bb3";
+} from "./voice.js?v=b79d31b";
+import * as fx from "./sessions.js?v=b79d31b";
+import * as devw from "./devwatch.js?v=b79d31b";
+import * as fibm from "./fib.js?v=b79d31b";
+import * as scalpm from "./scalpi.js?v=b79d31b";
+import * as pp from "./pumpportal.js?v=b79d31b";
+import * as hype from "./hype.js?v=b79d31b";
+import { lockLevel } from "./trail.js?v=b79d31b";
 import {
   formatUnits,
   isAddress,
   minOut,
   parseUnits,
   percentOf,
-} from "./abi.js?v=8e27bb3";
+} from "./abi.js?v=b79d31b";
 import {
   esc,
   fmtAge,
@@ -94,7 +95,7 @@ import {
   pctClass,
   safeImageUrl,
   shortAddr,
-} from "./format.js?v=8e27bb3";
+} from "./format.js?v=b79d31b";
 import {
   connect,
   disconnect,
@@ -105,8 +106,8 @@ import {
   tokenBalance,
   tokenDecimals,
   wallet,
-} from "./wallet.js?v=8e27bb3";
-import { executeSwap, quote } from "./swap.js?v=8e27bb3";
+} from "./wallet.js?v=b79d31b";
+import { executeSwap, quote } from "./swap.js?v=b79d31b";
 import {
   connectSol,
   disconnectSol,
@@ -114,14 +115,14 @@ import {
   listSolWallets,
   onSolChange,
   solWallet,
-} from "./solwallet.js?v=8e27bb3";
+} from "./solwallet.js?v=b79d31b";
 import {
   executeSol,
   getJupKey,
   holdingsSol,
   quoteSol,
   setJupKey,
-} from "./solswap.js?v=8e27bb3";
+} from "./solswap.js?v=b79d31b";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -232,6 +233,7 @@ const state = {
   // skip line still showed "Pakwone skipped MOTACO: code GG").
   devEntry: store.get("pwe.devEntry", true),
   emaBuy: store.get("pwe.emaBuy", true),
+  whiteRed: store.get("pwe.whiteRed", true),
   // 🕰 Original strategy (Eugenius, 2026-12-19: "bring back the strategy of
   // what we had for last few days"): tonight's extra buy triggers (💉 dev
   // entry, 🎯 consensus buy, 🔥 second firing, 🌊 wave-2 re-buy) stay off.
@@ -278,7 +280,7 @@ const state = {
   source: store.get("pwe.source", "gecko"), // "gecko" | "dexscreener"
   feedPools: [],
   selected: null,
-  tf: "5m",
+  tf: "2m", // Eugenius, 2026-12-19: "use 2 minute time frame instead of 5 minutes for now"
   side: "buy",
   slippageBps: store.get("pwe.slippageBps", TRADING.defaultSlippageBps),
   watch: store.get("pwe.watch", []), // [{ pool, token, symbol }]
@@ -971,7 +973,7 @@ async function scanStep() {
       (a, b) => (scan.seen.get(a.pool) || 0) - (scan.seen.get(b.pool) || 0),
     );
   }
-  if (!list.length) {
+  if (!list.length && !scan.fireNext) {
     scan.next = now + 10_000;
     return renderScan();
   }
@@ -1012,6 +1014,10 @@ async function scanStep() {
     fire.pool !== state.selected?.pool &&
     !paper.tokenBalance(fire.token.address);
   const p = (fireOk && fire) || back?.p || list[0];
+  if (!p) {
+    scan.next = now + 10_000;
+    return renderScan();
+  }
   scan.seen.set(p.pool, now);
   scan.next = now + SCAN_DWELL();
   scan.extra = null;
@@ -1245,6 +1251,7 @@ function bindTfFloat() {
       `<button type="button" data-tradelamp class="trade-lamp" title="Auto light: dim = Auto off · glowing = Auto searching · flashing = in a practice trade. Click to turn Auto on or off">💡</button>` +
       `<button type="button" data-hype title="🔥 Hype score 1-10 for this coin (click to read it)">🔥 <b class="hype-n">–</b></button>` +
       `<button type="button" data-classic class="${state.classicFire ? "active" : ""}" aria-pressed="${state.classicFire}" title="🔁 Classic firing: the earlier, looser Auto gates. Pakwone doesn't block (non-GR buys at half size, snipes skip it), no bearish-pattern skip. Stops and the color rule stay. Practice only">🔁 Classic</button>` +
+      `<button type="button" data-whitered class="${state.whiteRed ? "active" : ""}" aria-pressed="${state.whiteRed}" title="⚪→🔴 Exit hold: on the coin on screen, SELL signals, wave exits, targets and the trailing stop wait until a candle turns white and then red and the hummingbird has been red for 5 seconds. The hard stop-loss still fires. Practice only">⚪→🔴 Exit</button>` +
       `<button type="button" data-emabuy class="${state.emaBuy ? "active" : ""}" aria-pressed="${state.emaBuy}" title="📈 EMA buy: with Auto on, the coin on screen gets a practice buy the moment price crosses over the EMA 34, without waiting for the strategy. Rug gate and slots stay. Practice only">📈 EMA buy</button>` +
       `<button type="button" data-original class="${state.original ? "active" : ""}" aria-pressed="${state.original}" title="🕰 Original strategy: Auto buys the way it did over the last few days. Tonight's extra buy triggers (💉 dev entry, 🎯 consensus buy, 🔥 second firing, 🌊 wave-2 re-buy) stay off. Click to switch them on. Practice only">🕰 Original</button>` +
       `<button type="button" data-deventry class="${state.devEntry ? "active" : ""}" aria-pressed="${state.devEntry}" title="💉 Dev injection entry: on a new coin (under 24 h), Auto buys right after the dev wallet's own buy shows up, before the strategy confirms. Rug gate, slots and PWE-coin rule stay. Practice only">💉 Dev</button>` +
@@ -1261,6 +1268,20 @@ function bindTfFloat() {
     if (e.target.closest("[data-fib]")) return setFib(!state.fib);
     if (e.target.closest("[data-scalpi]")) return setScalpi(!state.scalpi);
     if (e.target.closest("[data-emabuy]")) return setEmaBuy(!state.emaBuy);
+    if (e.target.closest("[data-whitered]")) {
+      state.whiteRed = !state.whiteRed;
+      store.set("pwe.whiteRed", state.whiteRed);
+      for (const b of document.querySelectorAll("[data-whitered]")) {
+        b.classList.toggle("active", state.whiteRed);
+        b.setAttribute("aria-pressed", String(state.whiteRed));
+      }
+      return toast(
+        state.whiteRed
+          ? "⚪→🔴 Exit hold on: closes wait for a white then red candle and a hummingbird red for 5 s (hard stop-loss still fires)"
+          : "⚪→🔴 Exit hold off: exits close on their own signals again",
+        "soft",
+      );
+    }
     if (e.target.closest("[data-original]"))
       return setOriginal(!state.original);
     if (e.target.closest("[data-deventry]"))
@@ -3231,29 +3252,33 @@ async function emaBuyTick() {
   const p = state.selected;
   if (!state.emaBuy || !state.sig.auto || !p || emaBuyBusy) return;
   if (paper.tokenBalance(p.token.address) > 0n) return;
-  const rows = lastRows.filter((r) => r.close > 0);
-  if (rows.length < 12) return;
-  const closes = rows.map((r) => r.close);
-  const e = scalpm.emaSeries(closes, EMA_BUY_LEN);
-  const e89 = scalpm.emaSeries(closes, 89);
+  const fromSweep =
+    scan.emaPending?.pool === p.pool &&
+    Date.now() - scan.emaPending.at < 90_000;
+  let rows = lastRows.filter((r) => r.close > 0);
+  if (rows.length < 12 && !fromSweep) return;
+  if (!rows.length)
+    rows = [
+      { close: Number(p.priceUsd) || 0, time: Math.floor(Date.now() / 1000) },
+    ];
   const n = rows.length - 1;
   const live = Number(p.priceUsd) > 0 ? Number(p.priceUsd) : rows[n].close;
-  // Price over the EMAs (34 and 89) right after crossing them: a close at or
-  // under the EMA 34 in the last 5 candles, a fresh ⚡ SCALPI LONG, or a
-  // young chart whose EMAs only just started under the price (FRGOAT,
-  // Eugenius's screenshot, 2026-12-19). The forming candle counts.
-  if (!(live > e[n] && live > e89[n])) return;
+  // Price over the EMAs (34 and 89) right after crossing them, a fresh
+  // ⚡ SCALPI LONG over them, or a coin the 📈 EMA sweep just found crossing
+  // on its 1m chart (the forming candle counts).
   const last = emaBuyLast.get(p.pool) || 0;
-  const recent = rows
-    .slice(-6, -1)
-    .some((r, i) => r.time > last && r.close <= e[n - 5 + i]);
+  const x = scalpm.emaCrossUp(
+    rows.filter((r) => r.time > last || !last),
+    { live },
+  );
   const sig = lastScalpi?.signals?.at?.(-1);
   const scalpiLong =
     sig?.side === "buy" &&
     sig.time >= rows[Math.max(0, n - 3)].time &&
-    sig.time > last;
-  const young = rows.length <= 40 && !last;
-  if (!(recent || scalpiLong || young)) return;
+    sig.time > last &&
+    !!scalpm.emaCrossUp(rows, { live, within: 40, young: 1e9 });
+  if (!(fromSweep || x || scalpiLong)) return;
+  if (fromSweep) scan.emaPending = null;
   const key = `${p.pool}:${rows[n].time}`;
   if (emaBuySeen.has(key)) return;
   emaBuySeen.add(key);
@@ -3264,7 +3289,7 @@ async function emaBuyTick() {
     ml.push({ ts: rows[n].time, text: "📈 EMA · BUY" });
     stratMarks.set(p.pool, ml.slice(-20));
     notify(
-      `📈 ${p.token.symbol} is over the EMAs ${EMA_BUY_LEN}/89${scalpiLong ? " (⚡ SCALPI LONG)" : ""}`,
+      `📈 ${p.token.symbol} is over the EMAs ${EMA_BUY_LEN}/89${fromSweep ? " (found by the EMA sweep)" : scalpiLong ? " (⚡ SCALPI LONG)" : ""}`,
       "signal",
     );
     await practiceBuyNow(
@@ -3274,6 +3299,72 @@ async function emaBuyTick() {
     );
   } finally {
     emaBuyBusy = false;
+  }
+}
+
+// 📈 EMA sweep (Eugenius, 2026-12-19: "scan all tokens at new, and trending
+// to activate a buy order scanning that price goes across ema's"): with Auto
+// and EMA buy on, New and Trending coins get their 1m candles read a few at
+// a time (least recently read first); one that just went over its EMAs 34/89
+// is where Auto goes next, and it buys there at once (all gates but the
+// strategy wait still apply). Practice only.
+const emaSwept = new Map(); // pool -> last read time
+let emaSweepBusy = false;
+async function emaSweep() {
+  if (!state.emaBuy || !state.sig.auto || emaSweepBusy) return;
+  if (scan.emaPending && Date.now() - scan.emaPending.at < 90_000) return;
+  const open = paper.holdings().filter((h) => h.amount > 0n);
+  if (open.length >= autoMaxOpen()) return;
+  emaSweepBusy = true;
+  try {
+    const held = new Set(open.map((h) => h.address));
+    const byPool = new Map();
+    for (const k of ["new", "trending"]) {
+      const c = feedCache.get(k);
+      if (!c || Date.now() - c.at > 60_000) feedPools(k).catch(() => {});
+      for (const p of c?.pools || []) byPool.set(p.pool, p);
+    }
+    const now = Date.now();
+    const pick = [...byPool.values()]
+      .filter(
+        (p) =>
+          p?.token &&
+          !p.placeholder &&
+          !p.pweWatch &&
+          !isPweCoin(p.token.address) &&
+          !held.has(p.token.address) &&
+          !autoJunk(p) &&
+          p.pool !== state.selected?.pool &&
+          (p.liquidity ?? 0) >= minLiqFor(p) &&
+          now - (emaSwept.get(p.pool) || 0) > 120_000,
+      )
+      .sort((a, b) => (emaSwept.get(a.pool) || 0) - (emaSwept.get(b.pool) || 0))
+      .slice(0, isSim() ? 8 : 2);
+    for (const p of pick) {
+      emaSwept.set(p.pool, Date.now());
+      let rows = await data()
+        .ohlcv(p.pool, "2m", p.side, 2)
+        .catch(() => null);
+      if ((rows?.length ?? 0) < 12)
+        rows = await data()
+          .ohlcv(p.pool, "1m", p.side, 2)
+          .catch(() => null);
+      const x = scalpm.emaCrossUp(rows, {
+        live: Number(p.priceUsd) || undefined,
+      });
+      if (!x) continue;
+      scan.emaPending = { pool: p.pool, at: Date.now() };
+      scan.fireNext = p;
+      scan.pausedUntil = 0;
+      scan.next = Date.now() + 1000;
+      toast(
+        `📈 EMA sweep: ${p.token.symbol} just went over its EMAs 34/89 on the 2m chart, Auto moves to it`,
+        "info",
+      );
+      return;
+    }
+  } finally {
+    emaSweepBusy = false;
   }
 }
 
@@ -5553,6 +5644,36 @@ let targetBusy = false;
 // 🎨 A sell (take-profit or target) needs the candle color to match: the last
 // closed candle must be red. Stops, trailing stop and profit lock don't wait.
 // Coins not on screen have no candles here, so their TPs go ahead.
+// ⚪→🔴 Exit hold (Eugenius, 2026-12-19): on the coin on screen, signal,
+// wave, target and trailing-stop closes wait until a candle has turned white
+// and then red. The hard stop-loss is not held. Coins off screen have no
+// candles here, so they aren't held.
+// …and the 🐦 hummingbird has been red (momentum below 0) for at least
+// BIRD_RED_MS ("when the humming bird turns red for at least few more
+// seconds"), read every second.
+const BIRD_RED_MS = 5_000;
+let birdRedSince = null;
+let birdRedPool = null;
+function birdRedTick() {
+  const p = state.selected;
+  const m = birdMomentum(lastRows)?.m;
+  if (!p || !Number.isFinite(m) || m >= 0 || birdRedPool !== p.pool) {
+    birdRedSince = p && Number.isFinite(m) && m < 0 ? Date.now() : null;
+    birdRedPool = p?.pool ?? null;
+    return;
+  }
+  birdRedSince ??= Date.now();
+}
+function exitColorOk(token) {
+  if (state.whiteRed === false) return true;
+  const p = state.selected;
+  if (p?.token.address !== token || lastRows.length < 9) return true;
+  return (
+    whiteThenRed(lastRows) &&
+    birdRedSince !== null &&
+    Date.now() - birdRedSince >= BIRD_RED_MS
+  );
+}
 function sellColorOk(token) {
   const p = state.selected;
   if (state.sig.shadeRule === false || p?.token.address !== token) return true;
@@ -5574,6 +5695,7 @@ async function targetExitTick() {
   const bull = pt.bias !== "bear";
   if (bull ? px < pt.target : px > pt.target) return;
   if (!sellColorOk(p.token.address)) return; // target sells only on a red candle
+  if (!exitColorOk(p.token.address)) return; // ⚪→🔴 hold
   const book = paper.bookKey();
   const rec =
     state.stops[stopId(book, p.token.address)] ||
@@ -5606,6 +5728,7 @@ async function sellOnRedTick(p) {
   if (since < 1 || since > 5) return;
   const sr = shadeRead(lastRows);
   if (!sr || sr.dir !== "red" || sr.level < SHADE_SELL_MIN) return;
+  if (!exitColorOk(p.token.address)) return; // ⚪→🔴 hold
   const book = paper.bookKey();
   const rec =
     state.stops[stopId(book, p.token.address)] ||
@@ -5669,6 +5792,10 @@ async function flashExit(p, f) {
   await closeOnSell(rec, px, "⚡ SELL flash: closed 100%");
 }
 async function closeOnSell(rec, px, label) {
+  if (!exitColorOk(rec.token)) {
+    rec.sellHold = rec.sellHold || Date.now(); // ⚪→🔴: wait, checked every second
+    return;
+  }
   const book = rec.book || paper.bookKey();
   const top = Math.max(Number(rec.peak) || 0, px);
   await fireStop(rec, false, px, { share: 1n, label });
@@ -8180,7 +8307,7 @@ function bindMtf() {
     if (mtfOn()) {
       toast("🪜 Multi-level: confirming on 5m, 15m, 30m and 1h", "soft");
       // Longer view: leave the seconds charts for 5m.
-      if (isTradeTf()) $("tf").querySelector('[data-tf="5m"]')?.click();
+      if (isTradeTf()) $("tf").querySelector('[data-tf="2m"]')?.click();
       loadMtf();
     } else runStrategy();
   });
@@ -8495,7 +8622,7 @@ async function checkStops({ simOnly = false } = {}) {
         continue;
       }
       const wave = waveExitWhy(s, px);
-      if (wave) {
+      if (wave && exitColorOk(s.token)) {
         await fireStop(s, false, px, {
           share: 1n,
           label: `🌊 First wave topped +${((s.peak / s.entry - 1) * 100).toFixed(1)}% · ${wave}: closed 100%`,
@@ -8514,6 +8641,8 @@ async function checkStops({ simOnly = false } = {}) {
         !lastCandleRed()
       ) {
         // Green candle under the trail: leave it alone until it turns red.
+      } else if (px <= level && trailing && !exitColorOk(s.token)) {
+        // ⚪→🔴: the trail waits for a white then red candle.
       } else if (px <= level) await fireStop(s, trailing, px);
       else if (
         s.tps &&
@@ -8597,7 +8726,12 @@ async function waveFast() {
       // live candle, and crossing it closes the whole trade at once (it used
       // to wait for the 5 s / portfolio stop check).
       const lv = stopLevels(s);
-      if (lv.trailing && px <= lv.level && (!elliottW1() || lastCandleRed())) {
+      if (
+        lv.trailing &&
+        px <= lv.level &&
+        (!elliottW1() || lastCandleRed()) &&
+        exitColorOk(s.token)
+      ) {
         const up = (px / s.entry - 1) * 100;
         await fireStop(s, lv.trailing, px, {
           share: 1n,
@@ -8611,14 +8745,17 @@ async function waveFast() {
       }
       if (s.sellHold) {
         const mo = birdMomentum(lastRows);
-        if (!momentumStrong(mo) || Date.now() - s.sellHold > 5 * 60_000) {
+        if (
+          (!momentumStrong(mo) || Date.now() - s.sellHold > 5 * 60_000) &&
+          exitColorOk(s.token)
+        ) {
           delete s.sellHold;
           await closeOnSell(s, px, "⚡ SELL, momentum faded: closed 100%");
           continue;
         }
       }
       const wave = waveExitWhy(s, px);
-      if (!wave) continue;
+      if (!wave || !exitColorOk(s.token)) continue;
       await fireStop(s, false, px, {
         share: 1n,
         label: `🌊 First wave topped +${((s.peak / s.entry - 1) * 100).toFixed(1)}% · ${wave}: closed 100%`,
@@ -10948,6 +11085,7 @@ async function start() {
     if (!isTradeTf()) loadTrades();
   });
   every(10_000, () => isSim() && runLaunch());
+  every(isSim() ? 15_000 : 30_000, () => emaSweep());
   every(5_000, () => checkStops({ simOnly: true }));
   {
     const c = $("dev-entry");
@@ -10955,6 +11093,7 @@ async function start() {
     c.addEventListener("change", () => setDevEntry(c.checked));
   }
   every(1_000, () => {
+    birdRedTick();
     waveFast();
     rebuyTick();
     devEntryTick();

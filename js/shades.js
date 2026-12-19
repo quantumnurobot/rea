@@ -90,3 +90,18 @@ export function shadeRead(rows) {
 }
 export const SHADE_BUY_MIN = 2; // buy on green shade 3 of 7 or deeper
 export const SHADE_SELL_MIN = 1; // ⚡ SELL closes on red shade 2 of 7 or deeper
+
+// ⚪→🔴 Exit hold (Eugenius, 2026-12-19: "do not close the trade until the
+// candle turns white and to red"): the last closed candle is red (shade 2/7
+// or deeper) and one of the `lookback` closed candles before it was white
+// (shade 1/7, the palest, either way). Reads closed candles only.
+export function whiteThenRed(rows, lookback = 4) {
+  if (!rows || rows.length < 9) return false;
+  const m = momentumSeries(rows);
+  const i = rows.length - 2;
+  const lvl = (j) => shadeLevel(candleUp(rows, j), m[j]);
+  if (candleUp(rows, i) || lvl(i) < SHADE_SELL_MIN) return false;
+  for (let j = Math.max(1, i - lookback); j < i; j++)
+    if (lvl(j) === 0) return true;
+  return false;
+}

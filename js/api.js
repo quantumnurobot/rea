@@ -1,7 +1,7 @@
 // Market data from the public GeckoTerminal API (no key; the free tier allows a few calls a minute, so calls are spaced out).
 
-import { API, CHAIN, QUOTE_TOKENS, normAddr } from "./config.js?v=8e27bb3";
-import { num } from "./format.js?v=8e27bb3";
+import { API, CHAIN, QUOTE_TOKENS, normAddr } from "./config.js?v=b79d31b";
+import { num } from "./format.js?v=b79d31b";
 
 const INCLUDE = "include=base_token,quote_token,dex";
 const MIN_GAP_MS = 2100;
@@ -263,6 +263,8 @@ export async function getPools(poolAddresses) {
 // Timeframes shown on the chart: label -> GeckoTerminal resolution.
 export const TIMEFRAMES = {
   "1m": { tf: "minute", aggregate: 1 },
+  // 2m (Eugenius, 2026-12-19): pairs of 1m candles merged.
+  "2m": { tf: "minute", aggregate: 1, merge: 2 },
   "5m": { tf: "minute", aggregate: 5 },
   "15m": { tf: "minute", aggregate: 15 },
   // GeckoTerminal's minute candles come in 1, 5 and 15; 30m merges pairs of 15m.

@@ -141,6 +141,7 @@ export const NATIVE = {
 
 export const TIMEFRAME_SECONDS = {
   "1m": 60,
+  "2m": 120,
   "5m": 300,
   "15m": 900,
   "30m": 1800,
