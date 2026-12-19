@@ -230,6 +230,7 @@ const state = {
   // Stops, color rule, PWE-coin, mood and slots stay.
   // On by default once (he approved going back if nothing else fired; his
   // skip line still showed "Pakwone skipped MOTACO: code GG").
+  devEntry: store.get("pwe.devEntry", true),
   classicFire: store.get("pwe.classicFire.v1", false)
     ? store.get("pwe.classicFire", true)
     : (store.set("pwe.classicFire.v1", true),
@@ -1214,6 +1215,7 @@ function bindTfFloat() {
       `<button type="button" data-tradelamp class="trade-lamp" title="Auto light: dim = Auto off · glowing = Auto searching · flashing = in a practice trade. Click to turn Auto on or off">💡</button>` +
       `<button type="button" data-hype title="🔥 Hype score 1-10 for this coin (click to read it)">🔥 <b class="hype-n">–</b></button>` +
       `<button type="button" data-classic class="${state.classicFire ? "active" : ""}" aria-pressed="${state.classicFire}" title="🔁 Classic firing: the earlier, looser Auto gates. Pakwone doesn't block (non-GR buys at half size, snipes skip it), no bearish-pattern skip. Stops and the color rule stay. Practice only">🔁 Classic</button>` +
+      `<button type="button" data-deventry class="${state.devEntry ? "active" : ""}" aria-pressed="${state.devEntry}" title="💉 Dev injection entry: on a new coin (under 24 h), Auto buys right after the dev wallet's own buy shows up, before the strategy confirms. Rug gate, slots and PWE-coin rule stay. Practice only">💉 Dev</button>` +
       `<button type="button" data-scalpi class="${state.scalpi ? "active" : ""}" aria-pressed="${state.scalpi}" title="⚡ Scalpi Pro: VWAP, EMA 34/89 and the opening range, LONG/SHORT arrows where 3 of 4 line up. A reading, not advice">⚡ Scalpi</button>` +
       `<button type="button" data-fib class="${state.fib ? "active" : ""}" aria-pressed="${state.fib}" title="📐 Fibonacci on the last swing: entry zone 0.5-0.786, TP1 swing high, TP2 1.272, TP3 1.618. When on, Auto buys only in the zone and uses these TPs">📐 Fib</button>` +
       `<button type="button" data-light title="Chart background: dark → white → grey">${BG_ICON[state.chartBg] || "🌙"}</button>` +
@@ -1226,6 +1228,8 @@ function bindTfFloat() {
     if (e.target.closest("[data-autofit]")) return setAutoFit(!state.autoFit);
     if (e.target.closest("[data-fib]")) return setFib(!state.fib);
     if (e.target.closest("[data-scalpi]")) return setScalpi(!state.scalpi);
+    if (e.target.closest("[data-deventry]"))
+      return setDevEntry(!state.devEntry);
     if (e.target.closest("[data-classic]"))
       return setClassic(!state.classicFire);
     if (e.target.closest("[data-hype]")) return showHype(true);
@@ -3116,6 +3120,88 @@ function drawFib() {
 let scalpiSeries = null;
 let lastScalpi = null;
 let scalpiLines = [];
+function setDevEntry(on) {
+  state.devEntry = on;
+  store.set("pwe.devEntry", on);
+  for (const b of document.querySelectorAll("[data-deventry]")) {
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-pressed", String(on));
+  }
+  const c = $("dev-entry");
+  if (c) c.checked = on;
+  toast(
+    on
+      ? "💉 Dev injection entry on: Auto buys a new coin right after its dev wallet buys (rug gate still on). Practice only"
+      : "💉 Dev injection entry off: Auto waits for the strategy's BUY",
+    "soft",
+  );
+}
+
+// 💉 Dev injection entry (Eugenius, 2026-12-19: "entry of buying should be
+// earliest possible injection of buy from the dev"). On the coin on screen,
+// a new coin (<24 h) whose dev wallet just bought (last 90 s, no dev sell
+// seen) gets an Auto practice buy at once, without waiting for the
+// strategy. Rug gate, research, slots, mood pause and the PWE-coin rule stay.
+const devEntrySeen = new Set(); // mint:tradeId already acted on
+const devEntryDone = new Set(); // mints bought this way this page session
+let devEntryBusy = false;
+function devEntryProbe() {
+  const p = state.selected;
+  if (!state.devEntry || !state.sig.auto || !p) return { why: "off" };
+  if (!devw.isNewCoin(p)) return { why: "not a new coin" };
+  if (devEntryDone.has(p.token.address)) return { why: "already entered" };
+  if (paper.tokenBalance(p.token.address) > 0n) return { why: "holding" };
+  const addr =
+    p.devAddr ||
+    pumpDevs.get(p.token.address) ||
+    (p.sim ? sim.devOf?.(p.token.address) : null) ||
+    (rugLast?.symbol === p.token.symbol ? rugLast.devAddr : null);
+  if (!addr) return { why: "dev wallet unknown" };
+  const low = String(addr).toLowerCase();
+  const mine = [...state.tradeBuf.values()]
+    .filter((t) => String(t.wallet || "").toLowerCase() === low)
+    .sort((a, b) => Date.parse(b.time) - Date.parse(a.time));
+  const last = mine[0];
+  if (!last) return { why: "no dev trade seen" };
+  if (last.kind !== "buy" || mine.some((t) => t.kind === "sell"))
+    return { why: "dev sold" };
+  const age = Date.now() - Date.parse(last.time);
+  if (!(age >= -5000 && age <= 90_000))
+    return { why: `last dev buy ${Math.round(age / 1000)} s ago` };
+  return { p, last, age: Math.max(0, age) };
+}
+window.pweDev = () => {
+  const r = devEntryProbe();
+  return r.why || `ready: dev bought ${Math.round(r.age / 1000)} s ago`;
+};
+async function devEntryTick() {
+  if (devEntryBusy) return;
+  const { p, last, age } = devEntryProbe();
+  if (!p) return;
+  const key = `${p.token.address}:${last.id}`;
+  if (devEntrySeen.has(key)) return;
+  devEntrySeen.add(key);
+  devEntryBusy = true;
+  try {
+    await practiceBuyNow(
+      tradeSize(),
+      `Auto practice buy on 💉 dev injection: the dev bought ${fmtUsd(last.usd || 0)} ${Math.round(age / 1000)} s ago`,
+      { early: true },
+    );
+    if (paper.tokenBalance(p.token.address) > 0n) {
+      devEntryDone.add(p.token.address);
+      const ml = stratMarks.get(p.pool) || [];
+      ml.push({
+        ts: Math.floor(Date.parse(last.time) / 1000),
+        text: "💉 DEV · BUY",
+      });
+      stratMarks.set(p.pool, ml.slice(-20));
+    }
+  } finally {
+    devEntryBusy = false;
+  }
+}
+
 function setClassic(on) {
   state.classicFire = on;
   store.set("pwe.classicFire", on);
@@ -8575,7 +8661,7 @@ const autoMaxOpen = () => Number(state.sig.maxOpen) || 3;
 async function practiceBuyNow(
   sizeEth,
   why = "Practice buy on signal",
-  { skipReview = false } = {},
+  { skipReview = false, early = false } = {},
 ) {
   if (!state.selected) return;
   if (why.startsWith("Auto")) {
@@ -8600,7 +8686,12 @@ async function practiceBuyNow(
     }
     // 📈 Chart patterns: a bearish pattern on screen whose past hit rate on
     // this chart beat a 50% coin flip (3+ cases) blocks an Auto buy.
-    if (state.patterns && state.scanMode !== "agents" && !state.classicFire) {
+    if (
+      state.patterns &&
+      state.scanMode !== "agents" &&
+      !state.classicFire &&
+      !early
+    ) {
       const bad = (patLens.list || []).find((q) => {
         const h = patLens.hist?.[q.key];
         return q.bias === "bear" && h?.n >= 3 && h.rate > 0.5;
@@ -8627,7 +8718,7 @@ async function practiceBuyNow(
     // Pakwone: only GR follows the trend (GG/RR are skipped); strict also
     // skips a GR without past proof, otherwise that one buys half size.
     // 📐 Fibonacci on: buy only inside the 0.5-0.786 retracement zone.
-    if (state.fib && state.scanMode !== "agents") {
+    if (state.fib && state.scanMode !== "agents" && !early) {
       const f = fibm.fibPlan(lastRows);
       const px = Number(state.selected.priceUsd) || lastRows.at(-1)?.close;
       if (!f || !fibm.inZone(f, px)) {
@@ -8641,7 +8732,11 @@ async function practiceBuyNow(
       }
     }
     // 🎨 The 7-shade color confirms the buy: last closed candle green 3/7+.
-    if (state.sig.shadeRule !== false && state.scanMode !== "agents") {
+    if (
+      state.sig.shadeRule !== false &&
+      state.scanMode !== "agents" &&
+      !early
+    ) {
       const sr = shadeRead(lastRows);
       if (sr && !(sr.dir === "green" && sr.level >= SHADE_BUY_MIN)) {
         autoWhy.push({
@@ -8652,7 +8747,11 @@ async function practiceBuyNow(
       }
     }
     // ⚡ Buy only after a BUY signal: never while the last flash is SELL.
-    if (state.sig.buyOnlyAtBuy !== false && state.scanMode !== "agents") {
+    if (
+      state.sig.buyOnlyAtBuy !== false &&
+      state.scanMode !== "agents" &&
+      !early
+    ) {
       const lf = lastFlashes[lastFlashes.length - 1];
       if (lf && lf.side !== "buy") {
         autoWhy.push({ t: Date.now(), why: "⚡ last signal is SELL" });
@@ -8663,7 +8762,7 @@ async function practiceBuyNow(
     // Eugenius' rule: only GR (long) follows the trend; GG and RR never do,
     // so a coin without GR is skipped. A GR without enough past proof on
     // this chart buys half size (or is skipped with Strict on).
-    if (!pg.pass && state.classicFire) {
+    if (!pg.pass && (state.classicFire || early)) {
       sizeEth = String(+(Number(sizeEth) * 0.5).toPrecision(3));
     } else if (!pg.pass && pg.code !== pakLong()) {
       const k = `pak:${state.selected.pool}`;
@@ -8678,7 +8777,7 @@ async function practiceBuyNow(
         );
       return;
     }
-    if (!pg.pass && !state.classicFire) {
+    if (!pg.pass && !state.classicFire && !early) {
       const k = `pak:${state.selected.pool}`;
       const say = Date.now() - (pakNoted.get(k) || 0) > 120_000;
       if (say) pakNoted.set(k, Date.now());
@@ -8730,7 +8829,11 @@ async function practiceBuyNow(
       }
     }
     // 👨‍💻 New coins: buy only while the dev wallet is buying.
-    if (state.stopCfg.devGate !== false && state.scanMode !== "agents") {
+    if (
+      state.stopCfg.devGate !== false &&
+      state.scanMode !== "agents" &&
+      !early
+    ) {
       const p = state.selected;
       if (devw.isNewCoin(p)) {
         const d = await devFor(p);
@@ -10561,9 +10664,15 @@ async function start() {
   });
   every(10_000, () => isSim() && runLaunch());
   every(5_000, () => checkStops({ simOnly: true }));
+  {
+    const c = $("dev-entry");
+    c.checked = state.devEntry;
+    c.addEventListener("change", () => setDevEntry(c.checked));
+  }
   every(1_000, () => {
     waveFast();
     rebuyTick();
+    devEntryTick();
   });
   every(10_000, () => {
     if (Object.values(state.stops).some((s) => s.agents && !s.sim))
