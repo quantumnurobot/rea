@@ -108,6 +108,7 @@ import {
   wallet,
 } from "./wallet.js";
 import { executeSwap, quote } from "./swap.js";
+import * as lv from "./levels.js";
 import {
   connectSol,
   disconnectSol,
@@ -234,6 +235,10 @@ const state = {
   // skip line still showed "Pakwone skipped MOTACO: code GG").
   devEntry: store.get("pwe.devEntry", true),
   emaBuy: store.get("pwe.emaBuy", true),
+  // ▥ Right panel (Eugenius, 2026-12-19: "fix the right side of the chart ...
+  // similar to tradingview"): the chart cards stack in a docked side panel.
+  rail: store.get("pwe.rail", true),
+  levelLines: store.get("pwe.levels.lines", true),
   // ⏱ Auto candles (Eugenius, 2026-12-19: "create a option buy in seconds of
   // 30 second candle for auto trading instead of 2 minutes"): "30s" | "2m".
   autoTf: AUTO_TFS.includes(store.get("pwe.autoTf", "30s"))
@@ -1261,6 +1266,7 @@ function bindTfFloat() {
       `<button type="button" data-hype title="🔥 Hype score 1-10 for this coin (click to read it)">🔥 <b class="hype-n">–</b></button>` +
       `<button type="button" data-classic class="${state.classicFire ? "active" : ""}" aria-pressed="${state.classicFire}" title="🔁 Classic firing: the earlier, looser Auto gates. Pakwone doesn't block (non-GR buys at half size, snipes skip it), no bearish-pattern skip. Stops and the color rule stay. Practice only">🔁 Classic</button>` +
       `<button type="button" data-whitered class="${state.whiteRed ? "active" : ""}" aria-pressed="${state.whiteRed}" title="⚪→🔴 Exit hold: on the coin on screen, SELL signals, wave exits, targets and the trailing stop wait until a candle turns white and then red and the hummingbird has been red for 5 seconds. The hard stop-loss still fires. Practice only">⚪→🔴 Exit</button>` +
+      `<button type="button" data-rail class="${state.rail ? "active" : ""}" aria-pressed="${state.rail}" title="▥ Side panel: the chart cards (P&L, levels and strength, cross rates, strategy, Auto) stack in a panel on the right, like TradingView, so they don't cover the chart. Click to float them on the chart again">▥ Panel</button>` +
       `<button type="button" data-autotf class="active" title="⏱ Auto candles: Auto trades on ${state.autoTf} candles (the chart switches to them when Auto moves to a coin, and the 📈 EMA sweep reads them). Click to switch 30s ⇄ 2m. Practice only">⏱ Auto ${state.autoTf}</button>` +
       `<button type="button" data-emabuy class="${state.emaBuy ? "active" : ""}" aria-pressed="${state.emaBuy}" title="📈 EMA buy: with Auto on, the coin on screen gets a practice buy the moment price crosses over the EMA 34, without waiting for the strategy. Rug gate and slots stay. Practice only">📈 EMA buy</button>` +
       `<button type="button" data-original class="${state.original ? "active" : ""}" aria-pressed="${state.original}" title="🕰 Original strategy: Auto buys the way it did over the last few days. Tonight's extra buy triggers (💉 dev entry, 🎯 consensus buy, 🔥 second firing, 🌊 wave-2 re-buy) stay off. Click to switch them on. Practice only">🕰 Original</button>` +
@@ -1278,6 +1284,7 @@ function bindTfFloat() {
     if (e.target.closest("[data-fib]")) return setFib(!state.fib);
     if (e.target.closest("[data-scalpi]")) return setScalpi(!state.scalpi);
     if (e.target.closest("[data-emabuy]")) return setEmaBuy(!state.emaBuy);
+    if (e.target.closest("[data-rail]")) return setRail(!state.rail);
     if (e.target.closest("[data-autotf]"))
       return setAutoTf(state.autoTf === "30s" ? "2m" : "30s");
     if (e.target.closest("[data-whitered]")) {
@@ -3235,6 +3242,174 @@ function drawFib() {
 let scalpiSeries = null;
 let lastScalpi = null;
 let scalpiLines = [];
+// ▥ Side panel ---------------------------------------------------------------
+const RAIL_IDS = [
+  "chart-pnl",
+  "chart-levels",
+  "chart-cross",
+  "chart-strat",
+  "chart-badge",
+  "pulley-box",
+];
+function setRail(on) {
+  state.rail = on;
+  store.set("pwe.rail", on);
+  for (const b of document.querySelectorAll("[data-rail]")) {
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-pressed", String(on));
+  }
+  syncRail();
+}
+function railWanted() {
+  const a = $("chart-area");
+  if (!state.rail || !a || !state.selected) return false;
+  if (
+    a.classList.contains("view-quantum") ||
+    a.classList.contains("view-erp") ||
+    a.classList.contains("cramped")
+  )
+    return false;
+  // Split view keeps the Quantum panel on the right: the panel needs the
+  // chart on its own (Chart view or full page) and room for it.
+  const solo =
+    a.classList.contains("view-candles") || a.classList.contains("fullpage");
+  return solo && a.clientWidth >= 720;
+}
+function syncRail() {
+  const a = $("chart-area");
+  const rail = $("chart-rail");
+  if (!a || !rail) return;
+  const on = railWanted();
+  if (on !== a.classList.contains("has-rail")) {
+    a.classList.toggle("has-rail", on);
+    rail.hidden = !on;
+    if (on) for (const id of RAIL_IDS) $(id) && rail.append($(id));
+    else {
+      for (const id of RAIL_IDS) $(id) && a.append($(id));
+      $("chart-levels").hidden = true;
+      renderCross();
+      renderChartPnl();
+    }
+  }
+}
+
+// 📊 Levels & strength card (in the side panel) + PDH/PDL/PWH/PWL lines.
+const lvDaily = { pool: "", at: 0, rows: [], busy: false };
+let lvLines = { series: null, key: "", objs: [] };
+async function lvLoadDaily(p) {
+  if (lvDaily.busy) return;
+  if (lvDaily.pool === p.pool && Date.now() - lvDaily.at < 300_000) return;
+  lvDaily.busy = true;
+  try {
+    const rows = await data()
+      .ohlcv(p.pool, "1d", p.side, 1)
+      .catch(() => null);
+    if (state.selected?.pool !== p.pool) return;
+    lvDaily.pool = p.pool;
+    lvDaily.at = Date.now();
+    lvDaily.rows = Array.isArray(rows) ? rows : [];
+  } finally {
+    lvDaily.busy = false;
+  }
+}
+function lvDrawLines(L) {
+  const want =
+    state.levelLines && L && candles
+      ? L.lines.filter((l) => ["pdh", "pdl", "pwh", "pwl"].includes(l.key))
+      : [];
+  const key = want.map((l) => `${l.key}:${l.price}`).join("|");
+  if (lvLines.series === candles && lvLines.key === key) return;
+  if (lvLines.series === candles)
+    for (const o of lvLines.objs) {
+      try {
+        candles.removePriceLine(o);
+      } catch {}
+    }
+  const TITLE = { pdh: "PDH", pdl: "PDL", pwh: "PWH", pwl: "PWL" };
+  lvLines = {
+    series: candles,
+    key,
+    objs: want.map((l) =>
+      candles.createPriceLine({
+        price: l.price,
+        color: l.key.startsWith("pd") ? "#f0a020" : "#a77bff",
+        lineWidth: 1,
+        lineStyle: 2,
+        axisLabelVisible: true,
+        title: TITLE[l.key],
+      }),
+    ),
+  };
+}
+function renderLevels() {
+  const el = $("chart-levels");
+  const p = state.selected;
+  if (!el) return;
+  const show = !!p && $("chart-area")?.classList.contains("has-rail");
+  if (!p) return lvDrawLines(null);
+  lvLoadDaily(p);
+  const px = Number(p.priceUsd);
+  const L = lvDaily.pool === p.pool ? lv.computeLevels(lvDaily.rows, px) : null;
+  lvDrawLines(L);
+  el.hidden = !show;
+  if (!show) return;
+  const ixH1 = lastPak?.index?.tf?.h1?.change;
+  const cH1 = Number(p.change?.h1);
+  const b = Number(p.txns?.h1?.buys);
+  const sl = Number(p.txns?.h1?.sells);
+  const st = lv.strength({
+    vsIndex:
+      Number.isFinite(cH1) && Number.isFinite(ixH1) ? cH1 - ixH1 : undefined,
+    rsi: lv.rsi(lastRows) ?? undefined,
+    momentum: birdMomentum(lastRows)?.m,
+    buyShare: b + sl > 0 ? b / (b + sl) : undefined,
+    dayPos: L?.dayPos ?? undefined,
+  });
+  const pctTxt = (v) =>
+    Number.isFinite(v)
+      ? `<i class="${v > 0 ? "up" : v < 0 ? "down" : ""}">${v > 0 ? "+" : ""}${Math.abs(v) >= 100 ? v.toFixed(0) : v.toFixed(1)}%</i>`
+      : "<i>–</i>";
+  const bar = (f, cls = "") =>
+    Number.isFinite(f)
+      ? `<span class="lv-bar ${cls}"><b style="left:${Math.round(Math.max(0, Math.min(1, f)) * 100)}%"></b></span>`
+      : `<span class="lv-bar"></span>`;
+  let ladder = "";
+  if (L) {
+    const rows = [...L.lines];
+    const at = rows.findIndex((l) => l.price < px);
+    rows.splice(at < 0 ? rows.length : at, 0, { key: "px", price: px });
+    ladder = rows
+      .map((l) =>
+        l.key === "px"
+          ? `<div class="lv-row lv-now"><span>▶ Price</span><b>${fmtPrice(px)}</b><i></i></div>`
+          : `<div class="lv-row lv-${l.key.startsWith("pw") ? "pw" : l.key.startsWith("pd") ? "pd" : l.key.startsWith("w") ? "w" : "d"}"><span>${esc(l.label)}</span><b>${fmtPrice(l.price)}</b>${pctTxt(l.away)}</div>`,
+      )
+      .join("");
+  } else ladder = `<div class="lv-row"><span>Loading day candles…</span></div>`;
+  const young =
+    L && !L.prevDay
+      ? `<div class="lv-note">New coin: no previous day yet${L.ageDays < 1 ? ` (${Math.max(1, Math.round(L.ageDays * 24))} h old)` : ""}</div>`
+      : "";
+  const elev =
+    L?.abovePdh === true
+      ? `<div class="lv-tag up">⬆ Above previous day high</div>`
+      : L?.belowPdl === true
+        ? `<div class="lv-tag down">⬇ Below previous day low</div>`
+        : "";
+  el.innerHTML =
+    `<div class="lv-head">📊 Levels &amp; strength <label title="Draw PDH/PDL/PWH/PWL on the chart"><input type="checkbox" data-lvlines${state.levelLines ? " checked" : ""}/> lines</label></div>` +
+    ladder +
+    young +
+    elev +
+    `<div class="lv-rng"><span>Day range</span>${bar(L?.dayPos)}<em>${Number.isFinite(L?.dayPos) ? Math.round(L.dayPos * 100) + "%" : "–"}</em></div>` +
+    `<div class="lv-rng"><span>Week range</span>${bar(L?.weekPos)}<em>${Number.isFinite(L?.weekPos) ? Math.round(L.weekPos * 100) + "%" : "–"}</em></div>` +
+    (st
+      ? `<div class="lv-str ${st.label.toLowerCase()}"><span>💪 Strength</span>${bar(st.score / 100, "str")}<b>${st.score} ${st.label}</b></div>` +
+        `<div class="lv-parts">${st.parts.map((q) => `${esc(q.k)} ${Math.round(q.v)}`).join(" · ")}</div>`
+      : "") +
+    `<div class="lv-note">A reading of past prices, not advice</div>`;
+}
+
 function setAutoTf(tf) {
   if (!AUTO_TFS.includes(tf)) return;
   state.autoTf = tf;
@@ -4828,6 +5003,7 @@ function makeDraggable(el, key, redraw) {
   el.title = el.title || "Drag to move · double-click to reset";
   el.addEventListener("pointerdown", (e) => {
     if (e.button !== 0 || e.target.closest("button,select,input,a")) return;
+    if (el.closest("#chart-rail")) return; // docked in the ▥ side panel
     const a = $("chart-area").getBoundingClientRect();
     const r = el.getBoundingClientRect();
     const dx = e.clientX - r.left;
@@ -11037,6 +11213,12 @@ async function start() {
     renderChartStrat();
   });
   $("chart-pnl").addEventListener("click", () => $("pnl-pill").click());
+  $("chart-levels").addEventListener("change", (e) => {
+    if (!e.target.closest("[data-lvlines]")) return;
+    state.levelLines = e.target.checked;
+    store.set("pwe.levels.lines", state.levelLines);
+    renderLevels();
+  });
   makeDraggable($("chart-strat"), "strat", renderChartStrat);
   makeDraggable($("chart-pnl"), "pnl", renderChartPnl);
   makeDraggable($("chart-cross"), "cross", renderCross);
@@ -11148,6 +11330,8 @@ async function start() {
     c.addEventListener("change", () => setDevEntry(c.checked));
   }
   every(1_000, () => {
+    syncRail();
+    renderLevels();
     birdRedTick();
     waveFast();
     rebuyTick();
