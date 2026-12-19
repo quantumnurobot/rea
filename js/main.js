@@ -12,19 +12,19 @@ import {
   REFRESH_MS,
   RISK,
   TRADING,
-} from "./config.js?v=7445d35";
-import * as api from "./api.js?v=7445d35";
-import * as dexscreener from "./dexscreener.js?v=7445d35";
-import * as paper from "./paper.js?v=7445d35";
-import * as signals from "./signals.js?v=7445d35";
-import { QuantumView } from "./quantum.js?v=7445d35";
-import * as launch from "./launch.js?v=7445d35";
-import * as sim from "./sim.js?v=7445d35";
-import * as ct from "./charttypes.js?v=7445d35";
-import * as strategy from "./strategy.js?v=7445d35";
-import * as sophonics from "./sophonics.js?v=7445d35";
-import { flipTest } from "./sophoflip.js?v=7445d35";
-import { Bird, birdMomentum } from "./bird.js?v=7445d35";
+} from "./config.js?v=0d083b7";
+import * as api from "./api.js?v=0d083b7";
+import * as dexscreener from "./dexscreener.js?v=0d083b7";
+import * as paper from "./paper.js?v=0d083b7";
+import * as signals from "./signals.js?v=0d083b7";
+import { QuantumView } from "./quantum.js?v=0d083b7";
+import * as launch from "./launch.js?v=0d083b7";
+import * as sim from "./sim.js?v=0d083b7";
+import * as ct from "./charttypes.js?v=0d083b7";
+import * as strategy from "./strategy.js?v=0d083b7";
+import * as sophonics from "./sophonics.js?v=0d083b7";
+import { flipTest } from "./sophoflip.js?v=0d083b7";
+import { Bird, birdMomentum } from "./bird.js?v=0d083b7";
 import {
   shadeColors,
   momentumSeries,
@@ -34,30 +34,30 @@ import {
   SHADE_SELL_MIN,
   GREEN,
   RED,
-} from "./shades.js?v=7445d35";
-import * as upnext from "./upnext.js?v=7445d35";
-import * as draw from "./draw.js?v=7445d35";
-import * as pat from "./patterns.js?v=7445d35";
-import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=7445d35";
-import * as hotkeys from "./hotkeys.js?v=7445d35";
-import { initSplits } from "./splits.js?v=7445d35";
-import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=7445d35";
-import "./proscan.js?v=7445d35";
-import "./tradecard.js?v=7445d35";
-import * as agents from "./agents.js?v=7445d35";
-import * as rug from "./rugguard.js?v=7445d35";
-import * as erp from "./erp.js?v=7445d35";
-import { Chart3D } from "./chart3d.js?v=7445d35";
-import { buildReport, reportHtml } from "./report.js?v=7445d35";
-import * as pak from "./pakwone.js?v=7445d35";
-import { pickStrategy } from "./stratpick.js?v=7445d35";
-import * as top from "./toppicks.js?v=7445d35";
-import * as sky from "./skydive.js?v=7445d35";
-import * as vcmd from "./voicecmd.js?v=7445d35";
-import * as mood from "./mood.js?v=7445d35";
-import * as research from "./research.js?v=7445d35";
-import * as strategies from "./strategies.js?v=7445d35";
-import { sounds, isMuted, setMuted } from "./sound.js?v=7445d35";
+} from "./shades.js?v=0d083b7";
+import * as upnext from "./upnext.js?v=0d083b7";
+import * as draw from "./draw.js?v=0d083b7";
+import * as pat from "./patterns.js?v=0d083b7";
+import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=0d083b7";
+import * as hotkeys from "./hotkeys.js?v=0d083b7";
+import { initSplits } from "./splits.js?v=0d083b7";
+import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=0d083b7";
+import "./proscan.js?v=0d083b7";
+import "./tradecard.js?v=0d083b7";
+import * as agents from "./agents.js?v=0d083b7";
+import * as rug from "./rugguard.js?v=0d083b7";
+import * as erp from "./erp.js?v=0d083b7";
+import { Chart3D } from "./chart3d.js?v=0d083b7";
+import { buildReport, reportHtml } from "./report.js?v=0d083b7";
+import * as pak from "./pakwone.js?v=0d083b7";
+import { pickStrategy } from "./stratpick.js?v=0d083b7";
+import * as top from "./toppicks.js?v=0d083b7";
+import * as sky from "./skydive.js?v=0d083b7";
+import * as vcmd from "./voicecmd.js?v=0d083b7";
+import * as mood from "./mood.js?v=0d083b7";
+import * as research from "./research.js?v=0d083b7";
+import * as strategies from "./strategies.js?v=0d083b7";
+import { sounds, isMuted, setMuted } from "./sound.js?v=0d083b7";
 import {
   say,
   setVoice,
@@ -68,21 +68,21 @@ import {
   voiceScore,
   setVoiceName,
   sample as sampleVoice,
-} from "./voice.js?v=7445d35";
-import * as fx from "./sessions.js?v=7445d35";
-import * as devw from "./devwatch.js?v=7445d35";
-import * as fibm from "./fib.js?v=7445d35";
-import * as scalpm from "./scalpi.js?v=7445d35";
-import * as pp from "./pumpportal.js?v=7445d35";
-import * as hype from "./hype.js?v=7445d35";
-import { lockLevel } from "./trail.js?v=7445d35";
+} from "./voice.js?v=0d083b7";
+import * as fx from "./sessions.js?v=0d083b7";
+import * as devw from "./devwatch.js?v=0d083b7";
+import * as fibm from "./fib.js?v=0d083b7";
+import * as scalpm from "./scalpi.js?v=0d083b7";
+import * as pp from "./pumpportal.js?v=0d083b7";
+import * as hype from "./hype.js?v=0d083b7";
+import { lockLevel } from "./trail.js?v=0d083b7";
 import {
   formatUnits,
   isAddress,
   minOut,
   parseUnits,
   percentOf,
-} from "./abi.js?v=7445d35";
+} from "./abi.js?v=0d083b7";
 import {
   esc,
   fmtAge,
@@ -93,7 +93,7 @@ import {
   pctClass,
   safeImageUrl,
   shortAddr,
-} from "./format.js?v=7445d35";
+} from "./format.js?v=0d083b7";
 import {
   connect,
   disconnect,
@@ -104,8 +104,8 @@ import {
   tokenBalance,
   tokenDecimals,
   wallet,
-} from "./wallet.js?v=7445d35";
-import { executeSwap, quote } from "./swap.js?v=7445d35";
+} from "./wallet.js?v=0d083b7";
+import { executeSwap, quote } from "./swap.js?v=0d083b7";
 import {
   connectSol,
   disconnectSol,
@@ -113,14 +113,14 @@ import {
   listSolWallets,
   onSolChange,
   solWallet,
-} from "./solwallet.js?v=7445d35";
+} from "./solwallet.js?v=0d083b7";
 import {
   executeSol,
   getJupKey,
   holdingsSol,
   quoteSol,
   setJupKey,
-} from "./solswap.js?v=7445d35";
+} from "./solswap.js?v=0d083b7";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -223,6 +223,11 @@ const state = {
   candleShades: store.get("pwe.candleShades", true), // 7-shade momentum candles
   fib: store.get("pwe.fib", false), // 📐 Fibonacci levels + Auto uses them
   scalpi: store.get("pwe.scalpi", true), // ⚡ Scalpi Pro indicator on the chart
+  // 🔁 Classic firing (Eugenius, 2026-12-19: "go back to original firing
+  // where it worked great"): Pakwone no longer blocks (non-long codes buy at
+  // half size, agent snipes skip it) and the bearish-pattern skip is off.
+  // Stops, color rule, PWE-coin, mood and slots stay.
+  classicFire: store.get("pwe.classicFire", false),
   axisMc: store.get("pwe.axisMc", false), // price scale in market cap
   patterns: store.get("pwe.patterns", true), // 🐦 pattern lens on the chart
   pulley: store.get("pwe.pulley", true), // ⚛ quantum position gauge
@@ -1201,6 +1206,7 @@ function bindTfFloat() {
       `<button type="button" data-pakfollow title="🧭 Pakwone codes Auto follows: GR/RG (long GR, short RG) or GG/RR (long GG, short RR). Click to switch">🧭 ${pakLong()}/${pakShort()}</button>` +
       `<button type="button" data-tradelamp class="trade-lamp" title="Auto light: dim = Auto off · glowing = Auto searching · flashing = in a practice trade. Click to turn Auto on or off">💡</button>` +
       `<button type="button" data-hype title="🔥 Hype score 1-10 for this coin (click to read it)">🔥 <b class="hype-n">–</b></button>` +
+      `<button type="button" data-classic class="${state.classicFire ? "active" : ""}" aria-pressed="${state.classicFire}" title="🔁 Classic firing: the earlier, looser Auto gates. Pakwone doesn't block (non-GR buys at half size, snipes skip it), no bearish-pattern skip. Stops and the color rule stay. Practice only">🔁 Classic</button>` +
       `<button type="button" data-scalpi class="${state.scalpi ? "active" : ""}" aria-pressed="${state.scalpi}" title="⚡ Scalpi Pro: VWAP, EMA 34/89 and the opening range, LONG/SHORT arrows where 3 of 4 line up. A reading, not advice">⚡ Scalpi</button>` +
       `<button type="button" data-fib class="${state.fib ? "active" : ""}" aria-pressed="${state.fib}" title="📐 Fibonacci on the last swing: entry zone 0.5-0.786, TP1 swing high, TP2 1.272, TP3 1.618. When on, Auto buys only in the zone and uses these TPs">📐 Fib</button>` +
       `<button type="button" data-light title="Chart background: dark → white → grey">${BG_ICON[state.chartBg] || "🌙"}</button>` +
@@ -1213,6 +1219,8 @@ function bindTfFloat() {
     if (e.target.closest("[data-autofit]")) return setAutoFit(!state.autoFit);
     if (e.target.closest("[data-fib]")) return setFib(!state.fib);
     if (e.target.closest("[data-scalpi]")) return setScalpi(!state.scalpi);
+    if (e.target.closest("[data-classic]"))
+      return setClassic(!state.classicFire);
     if (e.target.closest("[data-hype]")) return showHype(true);
     if (e.target.closest("[data-pakfollow]")) return setPakFollow();
     if (e.target.closest("[data-tradelamp]")) return setAuto(!state.sig.auto);
@@ -3030,6 +3038,7 @@ function autoFitTick() {
 }
 // For tests and the console: what auto-fit sees.
 window.pweQ = () => api.apiQueueStats();
+window.pweRows = () => lastRows.slice(-8);
 window.pweWhy = () => {
   const m = {};
   for (const x of autoWhy) m[x.why] = (m[x.why] || 0) + 1;
@@ -3100,6 +3109,20 @@ function drawFib() {
 let scalpiSeries = null;
 let lastScalpi = null;
 let scalpiLines = [];
+function setClassic(on) {
+  state.classicFire = on;
+  store.set("pwe.classicFire", on);
+  for (const b of document.querySelectorAll("[data-classic]")) {
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-pressed", String(on));
+  }
+  toast(
+    on
+      ? "🔁 Classic firing on: Pakwone and chart patterns no longer block Auto (non-GR buys half size). Practice only"
+      : "🔁 Classic firing off: tonight's stricter gates are back",
+    "soft",
+  );
+}
 function setScalpi(on) {
   state.scalpi = on;
   store.set("pwe.scalpi", on);
@@ -5622,6 +5645,7 @@ function pakGate(p) {
   // A brand-new pool often has no 5m reading yet ("–"): before 2026-12-19
   // those snipes went ahead, and blocking them stopped Auto firing. Only a
   // clear non-long code (GG, RR, RG in GR mode) blocks a snipe now.
+  if (state.scanMode === "agents" && state.classicFire) return { pass: true };
   if (state.scanMode === "agents")
     return !r?.code || r.code.includes("–") || r.code === pakLong()
       ? { pass: true }
@@ -7292,7 +7316,12 @@ function bindStratFloat() {
   const pick = $("strat-float-pick");
   pick.innerHTML = src.innerHTML;
   pick.value = src.value;
+  // A strategy you choose by hand stays: Auto-pick turns off (it used to
+  // switch Elliott away again).
+  const manual = () => state.stratAuto && setStratAuto(false);
+  src.addEventListener("change", (e) => e.isTrusted && manual());
   pick.addEventListener("change", () => {
+    manual();
     src.value = pick.value;
     src.dispatchEvent(new Event("change"));
   });
@@ -7303,6 +7332,7 @@ function bindStratFloat() {
     pick3.innerHTML = src.innerHTML;
     pick3.value = src.value;
     pick3.addEventListener("change", () => {
+      manual();
       src.value = pick3.value;
       src.dispatchEvent(new Event("change"));
     });
@@ -7387,8 +7417,12 @@ const sigOpts = () => ({
 // is the chart's own timeframe.
 function engine() {
   const p = state.selected;
+  // Seconds and 1m charts (Eugenius, 2026-12-19: "1s, 2s, 3s are working
+  // well but not firing at wave 0 to 1"): the strategy reads the chart's own
+  // candles there, so a wave starting on a 1s chart is seen at once.
+  const fast = isTradeTf() || state.tf === "1m";
   const f5 =
-    mtfOn() && p && mtfFrames?.pool === p.pool
+    !fast && mtfOn() && p && mtfFrames?.pool === p.pool
       ? mtfFrames.frames[0].rows
       : null;
   if (!f5 || f5.length < 6)
@@ -8408,7 +8442,7 @@ async function practiceBuyNow(
     }
     // 📈 Chart patterns: a bearish pattern on screen whose past hit rate on
     // this chart beat a 50% coin flip (3+ cases) blocks an Auto buy.
-    if (state.patterns && state.scanMode !== "agents") {
+    if (state.patterns && state.scanMode !== "agents" && !state.classicFire) {
       const bad = (patLens.list || []).find((q) => {
         const h = patLens.hist?.[q.key];
         return q.bias === "bear" && h?.n >= 3 && h.rate > 0.5;
@@ -8471,7 +8505,9 @@ async function practiceBuyNow(
     // Eugenius' rule: only GR (long) follows the trend; GG and RR never do,
     // so a coin without GR is skipped. A GR without enough past proof on
     // this chart buys half size (or is skipped with Strict on).
-    if (!pg.pass && pg.code !== pakLong()) {
+    if (!pg.pass && state.classicFire) {
+      sizeEth = String(+(Number(sizeEth) * 0.5).toPrecision(3));
+    } else if (!pg.pass && pg.code !== pakLong()) {
       const k = `pak:${state.selected.pool}`;
       if (Date.now() - (pakNoted.get(k) || 0) > 120_000) {
         pakNoted.set(k, Date.now());
@@ -8484,7 +8520,7 @@ async function practiceBuyNow(
         );
       return;
     }
-    if (!pg.pass) {
+    if (!pg.pass && !state.classicFire) {
       const k = `pak:${state.selected.pool}`;
       const say = Date.now() - (pakNoted.get(k) || 0) > 120_000;
       if (say) pakNoted.set(k, Date.now());

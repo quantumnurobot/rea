@@ -27,9 +27,16 @@ export const RED = [
 export function momentumSeries(rows, k = 5) {
   const out = new Array(rows.length).fill(0);
   let sum = 0;
+  // A one-trade seconds candle has no body or wick (open = high = low =
+  // close): its move from the last close counts as its range.
+  const span = (i) =>
+    Math.max(
+      rows[i].high - rows[i].low,
+      i ? Math.abs(rows[i].close - rows[i - 1].close) : 0,
+    );
   for (let i = 0; i < rows.length; i++) {
-    sum += rows[i].high - rows[i].low;
-    if (i >= 10) sum -= rows[i - 10].high - rows[i - 10].low;
+    sum += span(i);
+    if (i >= 10) sum -= span(i - 10);
     const range = sum / Math.min(i + 1, 10) || rows[i].close * 0.01;
     const j = Math.max(0, i - k);
     if (i === j || !(range > 0)) continue;
@@ -49,10 +56,18 @@ export function shadeLevel(up, m) {
   return Math.min(6, Math.floor(s * 7));
 }
 
+// Up or down: the body, or for a flat (one-trade) candle the move from the
+// last close.
+export function candleUp(rows, i) {
+  const r = rows[i];
+  if (r.close !== r.open) return r.close > r.open;
+  return i ? r.close >= rows[i - 1].close : true;
+}
+
 export function shadeColors(rows) {
   const m = momentumSeries(rows);
   return rows.map((r, i) => {
-    const up = r.close >= r.open;
+    const up = candleUp(rows, i);
     const c = (up ? GREEN : RED)[shadeLevel(up, m[i])];
     return {
       color: c,
@@ -69,8 +84,7 @@ export function shadeRead(rows) {
   if (!rows || rows.length < 8) return null;
   const m = momentumSeries(rows);
   const i = rows.length - 2;
-  const r = rows[i];
-  const up = r.close >= r.open;
+  const up = candleUp(rows, i);
   const level = shadeLevel(up, m[i]);
   return { dir: up ? "green" : "red", level, of: 7 };
 }
