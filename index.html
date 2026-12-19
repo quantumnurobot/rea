@@ -846,7 +846,11 @@
             hidden
           >
             <div class="trades-head">
-              <b>📊 Open practice trades</b>
+              <b
+                class="trades-grip"
+                title="Drag to move · double-click to reset"
+                >⠿ 📊 Open practice trades</b
+              >
               <select id="trades-filter" aria-label="Filter trades">
                 <option value="all">All</option>
                 <option value="auto">Auto</option>
@@ -855,6 +859,12 @@
               </select>
               <label class="small" title="Fade the table when the mouse is away"
                 ><input id="trades-fade" type="checkbox" checked /> Fade</label
+              >
+              <label
+                class="small"
+                title="Off: the table stops updating so you can read it"
+                ><input id="trades-follow" type="checkbox" checked />
+                Follow</label
               >
               <button
                 id="trades-hide"

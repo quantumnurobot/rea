@@ -3624,10 +3624,13 @@ async function fetchHolders(token) {
   }
 }
 
+let tradesFollow = store.get("pwe.trades.follow", true);
 function renderTrades() {
   const rows = openTradeRows();
   $("trades-count").textContent = String(rows.length);
   if (!tradesOpen) return;
+  $("trades-panel").classList.toggle("frozen", !tradesFollow);
+  if (!tradesFollow && $("trades-body").children.length) return;
   const shown = rows.filter((r) =>
     tradesFilter === "auto"
       ? r.via === "auto"
@@ -3835,6 +3838,45 @@ function initTrades() {
     tradesIdleAt = Date.now();
     $("trades-panel").classList.remove("faded");
   };
+  $("trades-follow").checked = tradesFollow;
+  $("trades-follow").addEventListener("change", (e) => {
+    tradesFollow = e.target.checked;
+    store.set("pwe.trades.follow", tradesFollow);
+    renderTrades();
+  });
+  // Drag the panel by its title; the spot is remembered. Double-click resets.
+  const panel = $("trades-panel");
+  const place = (pos) => {
+    if (!pos) {
+      panel.style.left = panel.style.top = panel.style.right = "";
+      return;
+    }
+    const x = Math.max(0, Math.min(innerWidth - 120, pos.x));
+    const y = Math.max(0, Math.min(innerHeight - 60, pos.y));
+    panel.style.left = `${x}px`;
+    panel.style.top = `${y}px`;
+    panel.style.right = "auto";
+  };
+  place(store.get("pwe.trades.pos", null));
+  const grip = panel.querySelector(".trades-grip");
+  grip.addEventListener("pointerdown", (e) => {
+    const r = panel.getBoundingClientRect();
+    const dx = e.clientX - r.left;
+    const dy = e.clientY - r.top;
+    grip.setPointerCapture(e.pointerId);
+    const move = (ev) => place({ x: ev.clientX - dx, y: ev.clientY - dy });
+    const up = (ev) => {
+      grip.removeEventListener("pointermove", move);
+      grip.removeEventListener("pointerup", up);
+      store.set("pwe.trades.pos", { x: ev.clientX - dx, y: ev.clientY - dy });
+    };
+    grip.addEventListener("pointermove", move);
+    grip.addEventListener("pointerup", up);
+  });
+  grip.addEventListener("dblclick", () => {
+    store.set("pwe.trades.pos", null);
+    place(null);
+  });
   $("trades-panel").addEventListener("mousemove", wake);
   $("trades-panel").addEventListener("focusin", wake);
   setTradesOpen(tradesOpen);
@@ -9536,6 +9578,19 @@ async function start() {
   initTrades();
   initCreator();
   every(2000, renderTrades);
+  // Prices for open trades on coins not on screen (they showed "…").
+  every(12_000, async () => {
+    const want = paper
+      .holdingsFrom(journalBooks())
+      .map((h) => h.address)
+      .filter((a) => a !== state.selected?.token?.address);
+    if (!want.length) return;
+    const px = isSim()
+      ? await sim.tokenPrices(want).catch(() => ({}))
+      : await api.tokenPrices(want.slice(0, 30)).catch(() => ({}));
+    for (const [a, v] of Object.entries(px || {}))
+      if (v > 0) lastPxMemo.set(a, Number(v));
+  });
   initPumpLive();
   every(5000, pumpTick);
   initHype();
