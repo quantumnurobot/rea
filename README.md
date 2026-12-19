@@ -126,6 +126,17 @@ similar feature for my project.
 
 Replace the app and feature with your own target.
 
+## Documentation
+
+[![MCP tool catalog](https://img.shields.io/badge/MCP-tool_catalog-5c4ee5?style=flat-square)](docs/mcp-contracts.md#generated-catalog)
+
+- [Supported agents](docs/installation.md#supported-agents) and
+  [manual MCP registration](docs/installation.md#mcp-registry)
+- [Tool catalog](docs/mcp-contracts.md#generated-catalog): generated inventory of
+  tools, providers and CLI commands
+- [Upstream README](UPSTREAM_README.md): the full upstream guide, which the
+  translations in [docs/readme](docs/readme/) follow
+
 ## Responsible use
 
 Use Pakwone REA only on software you own or are permitted to analyse: learning,

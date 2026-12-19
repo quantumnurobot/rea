@@ -121,7 +121,7 @@ cliTest(
       mcpServers: {
         rea: {
           command: "npx",
-          args: ["-y", "rea-agents@6.6.0", "mcp"],
+          args: ["-y", "pakwone-rea@6.6.0", "mcp"],
           env: { CUSTOM: "keep" },
         },
         peer: { command: "peer" },

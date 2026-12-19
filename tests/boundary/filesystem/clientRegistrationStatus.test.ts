@@ -331,7 +331,7 @@ describe("client registration package version identity", () => {
         "rea-registration-version-drift-",
       );
       await mkdir(join(home, ".codex"));
-      const reference = `rea-agents@${version}`;
+      const reference = `pakwone-rea@${version}`;
       const command = ["npx", "-y", reference, "mcp"];
       await writeFile(
         join(home, ".codex/config.toml"),

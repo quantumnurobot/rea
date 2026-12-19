@@ -13,20 +13,20 @@ LuxAlgo publishes trading indicators and the tooling around them. Almost all of
 it is readable source, so this case is mostly source study rather than binary
 work. The paid TradingView toolkits are the exception and are out of scope.
 
-| Part | Where | Licence | In scope |
-| --- | --- | --- | --- |
-| Library concept pages (written explanations) | <https://www.luxalgo.com/library/> | LuxAlgo Library licence v1.0, free with attribution | Yes |
-| Library indicator source (Pine Script) | Shown on each Library page; also on TradingView as open-source scripts | CC BY-NC-SA 4.0 | Study only |
-| Vela charting core | <https://github.com/LuxAlgo/Vela> | Apache-2.0 | Yes |
-| PineTS (Pine Script runtime) | <https://github.com/LuxAlgo/PineTS> | AGPL-3.0-only | Study only |
-| Vela-PineTS addon | <https://github.com/LuxAlgo/Vela-pinets> | AGPL-3.0-only | Study only |
-| Trade Journal | <https://github.com/LuxAlgo/trade-journal> | MIT | Yes |
-| Prop Firm Sim | <https://github.com/LuxAlgo/prop-firm-sim> | MIT | Yes |
-| Broker SDK | <https://github.com/LuxAlgo/broker-sdk> | MIT | Yes |
-| Trade Relay | <https://github.com/LuxAlgo/trade-relay> | MIT | Yes |
-| LuxAlgo MCP server | <https://github.com/LuxAlgo/luxalgo-mcp-server> (hosted: `https://mcp.luxalgo.com/mcp`) | MIT | Yes |
-| Paid TradingView toolkits (Signals & Overlays, Price Action Concepts, Oscillator Matrix) | TradingView, invite-only | Proprietary, closed source | **No** |
-| Vela Pro | Commercial download | Developer License Agreement, source confidential | **No** |
+| Part                                                                                     | Where                                                                                   | Licence                                             | In scope   |
+| ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | --------------------------------------------------- | ---------- |
+| Library concept pages (written explanations)                                             | <https://www.luxalgo.com/library/>                                                      | LuxAlgo Library licence v1.0, free with attribution | Yes        |
+| Library indicator source (Pine Script)                                                   | Shown on each Library page; also on TradingView as open-source scripts                  | CC BY-NC-SA 4.0                                     | Study only |
+| Vela charting core                                                                       | <https://github.com/LuxAlgo/Vela>                                                       | Apache-2.0                                          | Yes        |
+| PineTS (Pine Script runtime)                                                             | <https://github.com/LuxAlgo/PineTS>                                                     | AGPL-3.0-only                                       | Study only |
+| Vela-PineTS addon                                                                        | <https://github.com/LuxAlgo/Vela-pinets>                                                | AGPL-3.0-only                                       | Study only |
+| Trade Journal                                                                            | <https://github.com/LuxAlgo/trade-journal>                                              | MIT                                                 | Yes        |
+| Prop Firm Sim                                                                            | <https://github.com/LuxAlgo/prop-firm-sim>                                              | MIT                                                 | Yes        |
+| Broker SDK                                                                               | <https://github.com/LuxAlgo/broker-sdk>                                                 | MIT                                                 | Yes        |
+| Trade Relay                                                                              | <https://github.com/LuxAlgo/trade-relay>                                                | MIT                                                 | Yes        |
+| LuxAlgo MCP server                                                                       | <https://github.com/LuxAlgo/luxalgo-mcp-server> (hosted: `https://mcp.luxalgo.com/mcp`) | MIT                                                 | Yes        |
+| Paid TradingView toolkits (Signals & Overlays, Price Action Concepts, Oscillator Matrix) | TradingView, invite-only                                                                | Proprietary, closed source                          | **No**     |
+| Vela Pro                                                                                 | Commercial download                                                                     | Developer License Agreement, source confidential    | **No**     |
 
 ## Basis for analysis
 
@@ -101,14 +101,14 @@ Rules every spec for this case must follow, so the result fits the platform:
 Pick one per teardown run. Each is a general trading concept with a Library
 concept page, so a spec can be written without relying on LuxAlgo's code.
 
-| Feature | Where it lands in Pakwone Auto Trading |
-| --- | --- |
-| Previous high/low levels across timeframes | The planned Renko price positioning against month, week, day, 4 hr, 1 hr and 15 min highs and lows |
-| Liquidity sweeps | Event flag on those same levels; a candidate filter on GR/RG entries |
-| Market structure (break of structure / change of character) | Per-timeframe trend status shown next to the G/R rating |
-| Prop Firm Sim (MIT) | Monte Carlo maths for the paper-trading statistics |
-| Broker SDK and Trade Relay (MIT) | Order routing and webhook patterns for automatic buys and sells |
-| LuxAlgo MCP server (MIT) | Pattern for letting the desk agents call Pakwone tools |
+| Feature                                                     | Where it lands in Pakwone Auto Trading                                                             |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Previous high/low levels across timeframes                  | The planned Renko price positioning against month, week, day, 4 hr, 1 hr and 15 min highs and lows |
+| Liquidity sweeps                                            | Event flag on those same levels; a candidate filter on GR/RG entries                               |
+| Market structure (break of structure / change of character) | Per-timeframe trend status shown next to the G/R rating                                            |
+| Prop Firm Sim (MIT)                                         | Monte Carlo maths for the paper-trading statistics                                                 |
+| Broker SDK and Trade Relay (MIT)                            | Order routing and webhook patterns for automatic buys and sells                                    |
+| LuxAlgo MCP server (MIT)                                    | Pattern for letting the desk agents call Pakwone tools                                             |
 
 ## How to run
 

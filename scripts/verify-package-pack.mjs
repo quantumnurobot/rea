@@ -130,7 +130,7 @@ export async function verifyPackagePack({ root, workspace, commands }) {
     (await commands.exec("tar", ["-xOf", tarball, "package/package.json"]))
       .stdout,
   );
-  if (packedManifest.mcpName !== "io.github.morluto/rea")
+  if (packedManifest.mcpName !== "io.github.quantumnurobot/rea")
     throw new Error("package did not retain its MCP Registry ownership marker");
   const packedLock = JSON.parse(
     (
@@ -270,9 +270,14 @@ export async function verifyPackagePack({ root, workspace, commands }) {
     throw new Error("Packaged Codex MCP server declaration is missing");
   if (!packedFiles.includes("package/scripts/plugin-mcp-launcher.mjs"))
     throw new Error("Packaged plugin launcher is missing");
+  // Pakwone REA's skill examples run the upstream rea-agents package (this fork
+  // is not on npm), pinned to the same version; see generate-skill-metadata.
+  const skillPackages = [packedManifest.name, "rea-agents"];
   if (
-    skill.includes(`${packedManifest.name}@latest`) ||
-    !skill.includes(`${packedManifest.name}@${packedManifest.version}`)
+    skillPackages.some((name) => skill.includes(`${name}@latest`)) ||
+    !skillPackages.some((name) =>
+      skill.includes(`${name}@${packedManifest.version}`),
+    )
   )
     throw new Error(
       "Packaged plugin skill recovery is not pinned to the shipped runtime",
