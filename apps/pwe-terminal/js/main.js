@@ -231,6 +231,10 @@ const state = {
   // On by default once (he approved going back if nothing else fired; his
   // skip line still showed "Pakwone skipped MOTACO: code GG").
   devEntry: store.get("pwe.devEntry", true),
+  // 🕰 Original strategy (Eugenius, 2026-12-19: "bring back the strategy of
+  // what we had for last few days"): tonight's extra buy triggers (💉 dev
+  // entry, 🎯 consensus buy, 🔥 second firing, 🌊 wave-2 re-buy) stay off.
+  original: store.get("pwe.original.v1", true),
   classicFire: store.get("pwe.classicFire.v1", false)
     ? store.get("pwe.classicFire", true)
     : (store.set("pwe.classicFire.v1", true),
@@ -729,6 +733,7 @@ function qualAlert(q) {
 // After an Auto buy: if another coin qualifies and a slot is free, move to it
 // in 2 s instead of waiting out the dwell.
 function secondFiring(bought) {
+  if (state.original) return;
   const open = paper.holdings().filter((h) => h.amount > 0n).length;
   if (open >= autoMaxOpen()) return;
   const q = readyQualifiers().filter((x) => x.p.pool !== bought?.pool);
@@ -1239,6 +1244,7 @@ function bindTfFloat() {
       `<button type="button" data-tradelamp class="trade-lamp" title="Auto light: dim = Auto off · glowing = Auto searching · flashing = in a practice trade. Click to turn Auto on or off">💡</button>` +
       `<button type="button" data-hype title="🔥 Hype score 1-10 for this coin (click to read it)">🔥 <b class="hype-n">–</b></button>` +
       `<button type="button" data-classic class="${state.classicFire ? "active" : ""}" aria-pressed="${state.classicFire}" title="🔁 Classic firing: the earlier, looser Auto gates. Pakwone doesn't block (non-GR buys at half size, snipes skip it), no bearish-pattern skip. Stops and the color rule stay. Practice only">🔁 Classic</button>` +
+      `<button type="button" data-original class="${state.original ? "active" : ""}" aria-pressed="${state.original}" title="🕰 Original strategy: Auto buys the way it did over the last few days. Tonight's extra buy triggers (💉 dev entry, 🎯 consensus buy, 🔥 second firing, 🌊 wave-2 re-buy) stay off. Click to switch them on. Practice only">🕰 Original</button>` +
       `<button type="button" data-deventry class="${state.devEntry ? "active" : ""}" aria-pressed="${state.devEntry}" title="💉 Dev injection entry: on a new coin (under 24 h), Auto buys right after the dev wallet's own buy shows up, before the strategy confirms. Rug gate, slots and PWE-coin rule stay. Practice only">💉 Dev</button>` +
       `<button type="button" data-scalpi class="${state.scalpi ? "active" : ""}" aria-pressed="${state.scalpi}" title="⚡ Scalpi Pro: VWAP, EMA 34/89 and the opening range, LONG/SHORT arrows where 3 of 4 line up. A reading, not advice">⚡ Scalpi</button>` +
       `<button type="button" data-fib class="${state.fib ? "active" : ""}" aria-pressed="${state.fib}" title="📐 Fibonacci on the last swing: entry zone 0.5-0.786, TP1 swing high, TP2 1.272, TP3 1.618. When on, Auto buys only in the zone and uses these TPs">📐 Fib</button>` +
@@ -1252,6 +1258,8 @@ function bindTfFloat() {
     if (e.target.closest("[data-autofit]")) return setAutoFit(!state.autoFit);
     if (e.target.closest("[data-fib]")) return setFib(!state.fib);
     if (e.target.closest("[data-scalpi]")) return setScalpi(!state.scalpi);
+    if (e.target.closest("[data-original]"))
+      return setOriginal(!state.original);
     if (e.target.closest("[data-deventry]"))
       return setDevEntry(!state.devEntry);
     if (e.target.closest("[data-classic]"))
@@ -3191,6 +3199,20 @@ function drawFib() {
 let scalpiSeries = null;
 let lastScalpi = null;
 let scalpiLines = [];
+function setOriginal(on) {
+  state.original = on;
+  store.set("pwe.original.v1", on);
+  for (const b of document.querySelectorAll("[data-original]")) {
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-pressed", String(on));
+  }
+  toast(
+    on
+      ? "🕰 Original strategy on: Auto buys the way it did over the last few days (no dev entry, consensus buy, second firing or wave-2 re-buy). Practice only"
+      : "🕰 Original off: tonight's extra buy triggers are on (💉 dev entry if its switch is on, 🎯 consensus buy, 🔥 second firing, 🌊 wave-2 re-buy)",
+    "soft",
+  );
+}
 function setDevEntry(on) {
   state.devEntry = on;
   store.set("pwe.devEntry", on);
@@ -3246,7 +3268,7 @@ window.pweDev = () => {
   return r.why || `ready: dev bought ${Math.round(r.age / 1000)} s ago`;
 };
 async function devEntryTick() {
-  if (devEntryBusy) return;
+  if (devEntryBusy || state.original) return;
   const { p, last, age } = devEntryProbe();
   if (!p) return;
   const key = `${p.token.address}:${last.id}`;
@@ -5380,7 +5402,7 @@ function announceFlash(f) {
 // buy; practiceBuyNow still applies every gate (PWE coin, slots, chart
 // pattern, mood, Fib, candle color, Pakwone, dev, review).
 function consensusFire(p) {
-  if (!state.sig.auto || state.scanMode === "agents") return;
+  if (!state.sig.auto || state.scanMode === "agents" || state.original) return;
   const ready = readyQualifiers().some((x) => x.p.pool === p.pool);
   if (!ready) {
     autoWhy.push({
@@ -5528,6 +5550,7 @@ async function closeOnSell(rec, px, label) {
 const rebuyWatch = new Map();
 function watchRebuy(token, top) {
   const p = state.selected;
+  if (state.original) return;
   if (!state.sig.auto || !p || p.token.address !== token || !(top > 0)) return;
   rebuyWatch.set(token, { top, low: top, until: Date.now() + 20 * 60_000 });
   scan.next = Math.max(scan.next, Date.now() + 90_000);
