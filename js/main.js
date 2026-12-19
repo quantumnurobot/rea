@@ -12,19 +12,19 @@ import {
   REFRESH_MS,
   RISK,
   TRADING,
-} from "./config.js?v=df33e7e";
-import * as api from "./api.js?v=df33e7e";
-import * as dexscreener from "./dexscreener.js?v=df33e7e";
-import * as paper from "./paper.js?v=df33e7e";
-import * as signals from "./signals.js?v=df33e7e";
-import { QuantumView } from "./quantum.js?v=df33e7e";
-import * as launch from "./launch.js?v=df33e7e";
-import * as sim from "./sim.js?v=df33e7e";
-import * as ct from "./charttypes.js?v=df33e7e";
-import * as strategy from "./strategy.js?v=df33e7e";
-import * as sophonics from "./sophonics.js?v=df33e7e";
-import { flipTest } from "./sophoflip.js?v=df33e7e";
-import { Bird, birdMomentum } from "./bird.js?v=df33e7e";
+} from "./config.js?v=6bc0062";
+import * as api from "./api.js?v=6bc0062";
+import * as dexscreener from "./dexscreener.js?v=6bc0062";
+import * as paper from "./paper.js?v=6bc0062";
+import * as signals from "./signals.js?v=6bc0062";
+import { QuantumView } from "./quantum.js?v=6bc0062";
+import * as launch from "./launch.js?v=6bc0062";
+import * as sim from "./sim.js?v=6bc0062";
+import * as ct from "./charttypes.js?v=6bc0062";
+import * as strategy from "./strategy.js?v=6bc0062";
+import * as sophonics from "./sophonics.js?v=6bc0062";
+import { flipTest } from "./sophoflip.js?v=6bc0062";
+import { Bird, birdMomentum } from "./bird.js?v=6bc0062";
 import {
   shadeColors,
   momentumSeries,
@@ -35,30 +35,30 @@ import {
   SHADE_SELL_MIN,
   GREEN,
   RED,
-} from "./shades.js?v=df33e7e";
-import * as upnext from "./upnext.js?v=df33e7e";
-import * as draw from "./draw.js?v=df33e7e";
-import * as pat from "./patterns.js?v=df33e7e";
-import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=df33e7e";
-import * as hotkeys from "./hotkeys.js?v=df33e7e";
-import { initSplits } from "./splits.js?v=df33e7e";
-import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=df33e7e";
-import "./proscan.js?v=df33e7e";
-import "./tradecard.js?v=df33e7e";
-import * as agents from "./agents.js?v=df33e7e";
-import * as rug from "./rugguard.js?v=df33e7e";
-import * as erp from "./erp.js?v=df33e7e";
-import { Chart3D } from "./chart3d.js?v=df33e7e";
-import { buildReport, reportHtml } from "./report.js?v=df33e7e";
-import * as pak from "./pakwone.js?v=df33e7e";
-import { pickStrategy } from "./stratpick.js?v=df33e7e";
-import * as top from "./toppicks.js?v=df33e7e";
-import * as sky from "./skydive.js?v=df33e7e";
-import * as vcmd from "./voicecmd.js?v=df33e7e";
-import * as mood from "./mood.js?v=df33e7e";
-import * as research from "./research.js?v=df33e7e";
-import * as strategies from "./strategies.js?v=df33e7e";
-import { sounds, isMuted, setMuted } from "./sound.js?v=df33e7e";
+} from "./shades.js?v=6bc0062";
+import * as upnext from "./upnext.js?v=6bc0062";
+import * as draw from "./draw.js?v=6bc0062";
+import * as pat from "./patterns.js?v=6bc0062";
+import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=6bc0062";
+import * as hotkeys from "./hotkeys.js?v=6bc0062";
+import { initSplits } from "./splits.js?v=6bc0062";
+import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=6bc0062";
+import "./proscan.js?v=6bc0062";
+import "./tradecard.js?v=6bc0062";
+import * as agents from "./agents.js?v=6bc0062";
+import * as rug from "./rugguard.js?v=6bc0062";
+import * as erp from "./erp.js?v=6bc0062";
+import { Chart3D } from "./chart3d.js?v=6bc0062";
+import { buildReport, reportHtml } from "./report.js?v=6bc0062";
+import * as pak from "./pakwone.js?v=6bc0062";
+import { pickStrategy } from "./stratpick.js?v=6bc0062";
+import * as top from "./toppicks.js?v=6bc0062";
+import * as sky from "./skydive.js?v=6bc0062";
+import * as vcmd from "./voicecmd.js?v=6bc0062";
+import * as mood from "./mood.js?v=6bc0062";
+import * as research from "./research.js?v=6bc0062";
+import * as strategies from "./strategies.js?v=6bc0062";
+import { sounds, isMuted, setMuted } from "./sound.js?v=6bc0062";
 import {
   say,
   setVoice,
@@ -69,21 +69,21 @@ import {
   voiceScore,
   setVoiceName,
   sample as sampleVoice,
-} from "./voice.js?v=df33e7e";
-import * as fx from "./sessions.js?v=df33e7e";
-import * as devw from "./devwatch.js?v=df33e7e";
-import * as fibm from "./fib.js?v=df33e7e";
-import * as scalpm from "./scalpi.js?v=df33e7e";
-import * as pp from "./pumpportal.js?v=df33e7e";
-import * as hype from "./hype.js?v=df33e7e";
-import { lockLevel } from "./trail.js?v=df33e7e";
+} from "./voice.js?v=6bc0062";
+import * as fx from "./sessions.js?v=6bc0062";
+import * as devw from "./devwatch.js?v=6bc0062";
+import * as fibm from "./fib.js?v=6bc0062";
+import * as scalpm from "./scalpi.js?v=6bc0062";
+import * as pp from "./pumpportal.js?v=6bc0062";
+import * as hype from "./hype.js?v=6bc0062";
+import { lockLevel } from "./trail.js?v=6bc0062";
 import {
   formatUnits,
   isAddress,
   minOut,
   parseUnits,
   percentOf,
-} from "./abi.js?v=df33e7e";
+} from "./abi.js?v=6bc0062";
 import {
   esc,
   fmtAge,
@@ -94,7 +94,7 @@ import {
   pctClass,
   safeImageUrl,
   shortAddr,
-} from "./format.js?v=df33e7e";
+} from "./format.js?v=6bc0062";
 import {
   connect,
   disconnect,
@@ -105,8 +105,8 @@ import {
   tokenBalance,
   tokenDecimals,
   wallet,
-} from "./wallet.js?v=df33e7e";
-import { executeSwap, quote } from "./swap.js?v=df33e7e";
+} from "./wallet.js?v=6bc0062";
+import { executeSwap, quote } from "./swap.js?v=6bc0062";
 import {
   connectSol,
   disconnectSol,
@@ -114,14 +114,14 @@ import {
   listSolWallets,
   onSolChange,
   solWallet,
-} from "./solwallet.js?v=df33e7e";
+} from "./solwallet.js?v=6bc0062";
 import {
   executeSol,
   getJupKey,
   holdingsSol,
   quoteSol,
   setJupKey,
-} from "./solswap.js?v=df33e7e";
+} from "./solswap.js?v=6bc0062";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -231,6 +231,7 @@ const state = {
   // On by default once (he approved going back if nothing else fired; his
   // skip line still showed "Pakwone skipped MOTACO: code GG").
   devEntry: store.get("pwe.devEntry", true),
+  emaBuy: store.get("pwe.emaBuy", true),
   // 🕰 Original strategy (Eugenius, 2026-12-19: "bring back the strategy of
   // what we had for last few days"): tonight's extra buy triggers (💉 dev
   // entry, 🎯 consensus buy, 🔥 second firing, 🌊 wave-2 re-buy) stay off.
@@ -1244,6 +1245,7 @@ function bindTfFloat() {
       `<button type="button" data-tradelamp class="trade-lamp" title="Auto light: dim = Auto off · glowing = Auto searching · flashing = in a practice trade. Click to turn Auto on or off">💡</button>` +
       `<button type="button" data-hype title="🔥 Hype score 1-10 for this coin (click to read it)">🔥 <b class="hype-n">–</b></button>` +
       `<button type="button" data-classic class="${state.classicFire ? "active" : ""}" aria-pressed="${state.classicFire}" title="🔁 Classic firing: the earlier, looser Auto gates. Pakwone doesn't block (non-GR buys at half size, snipes skip it), no bearish-pattern skip. Stops and the color rule stay. Practice only">🔁 Classic</button>` +
+      `<button type="button" data-emabuy class="${state.emaBuy ? "active" : ""}" aria-pressed="${state.emaBuy}" title="📈 EMA buy: with Auto on, the coin on screen gets a practice buy the moment price crosses over the EMA 34, without waiting for the strategy. Rug gate and slots stay. Practice only">📈 EMA buy</button>` +
       `<button type="button" data-original class="${state.original ? "active" : ""}" aria-pressed="${state.original}" title="🕰 Original strategy: Auto buys the way it did over the last few days. Tonight's extra buy triggers (💉 dev entry, 🎯 consensus buy, 🔥 second firing, 🌊 wave-2 re-buy) stay off. Click to switch them on. Practice only">🕰 Original</button>` +
       `<button type="button" data-deventry class="${state.devEntry ? "active" : ""}" aria-pressed="${state.devEntry}" title="💉 Dev injection entry: on a new coin (under 24 h), Auto buys right after the dev wallet's own buy shows up, before the strategy confirms. Rug gate, slots and PWE-coin rule stay. Practice only">💉 Dev</button>` +
       `<button type="button" data-scalpi class="${state.scalpi ? "active" : ""}" aria-pressed="${state.scalpi}" title="⚡ Scalpi Pro: VWAP, EMA 34/89 and the opening range, LONG/SHORT arrows where 3 of 4 line up. A reading, not advice">⚡ Scalpi</button>` +
@@ -1258,6 +1260,7 @@ function bindTfFloat() {
     if (e.target.closest("[data-autofit]")) return setAutoFit(!state.autoFit);
     if (e.target.closest("[data-fib]")) return setFib(!state.fib);
     if (e.target.closest("[data-scalpi]")) return setScalpi(!state.scalpi);
+    if (e.target.closest("[data-emabuy]")) return setEmaBuy(!state.emaBuy);
     if (e.target.closest("[data-original]"))
       return setOriginal(!state.original);
     if (e.target.closest("[data-deventry]"))
@@ -3199,6 +3202,68 @@ function drawFib() {
 let scalpiSeries = null;
 let lastScalpi = null;
 let scalpiLines = [];
+function setEmaBuy(on) {
+  state.emaBuy = on;
+  store.set("pwe.emaBuy", on);
+  for (const b of document.querySelectorAll("[data-emabuy]")) {
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-pressed", String(on));
+  }
+  toast(
+    on
+      ? `📈 EMA buy on: with Auto on, the coin on screen gets a practice buy the moment price crosses over the EMA ${EMA_BUY_LEN}. Practice only`
+      : "📈 EMA buy off: Auto waits for the strategy (Elliott 0 → 1 etc.)",
+    "soft",
+  );
+}
+
+// 📈 EMA cross buy (Eugenius, 2026-12-19: "activate the buy when pricing is
+// gone over the ema and mark buying and activate immediately instead of
+// waiting for the elliott wave"). On the coin on screen, with Auto on: the
+// live price crossing up through the EMA 34 (the teal Scalpi line) makes a
+// practice buy at once and marks "📈 EMA · BUY". Rug gate, research, slots
+// and the PWE-coin rule still apply; strategy/color/Fib waits don't.
+const EMA_BUY_LEN = 34;
+const emaBuySeen = new Set();
+let emaBuyBusy = false;
+async function emaBuyTick() {
+  const p = state.selected;
+  if (!state.emaBuy || !state.sig.auto || !p || emaBuyBusy) return;
+  if (paper.tokenBalance(p.token.address) > 0n) return;
+  const rows = lastRows.filter((r) => r.close > 0);
+  if (rows.length < 12) return;
+  const e = scalpm.emaSeries(
+    rows.map((r) => r.close),
+    EMA_BUY_LEN,
+  );
+  const n = rows.length - 1;
+  const live = Number(p.priceUsd) > 0 ? Number(p.priceUsd) : rows[n].close;
+  // Crossed: the last closed candle was at or under the EMA, price is now
+  // over it (the forming candle counts, so the buy fires at once).
+  const was = rows[n - 1].close <= e[n - 1];
+  if (!(was && live > e[n])) return;
+  const key = `${p.pool}:${rows[n].time}`;
+  if (emaBuySeen.has(key)) return;
+  emaBuySeen.add(key);
+  emaBuyBusy = true;
+  try {
+    const ml = stratMarks.get(p.pool) || [];
+    ml.push({ ts: rows[n].time, text: "📈 EMA · BUY" });
+    stratMarks.set(p.pool, ml.slice(-20));
+    notify(
+      `📈 ${p.token.symbol} crossed over the EMA ${EMA_BUY_LEN}`,
+      "signal",
+    );
+    await practiceBuyNow(
+      tradeSize(),
+      `Auto practice buy on 📈 price over the EMA ${EMA_BUY_LEN}`,
+      { early: true },
+    );
+  } finally {
+    emaBuyBusy = false;
+  }
+}
+
 function setOriginal(on) {
   state.original = on;
   store.set("pwe.original.v1", on);
@@ -3383,7 +3448,60 @@ function lastAutoWhy() {
   if (!x || Date.now() - x.t > 180_000) return "";
   return x.why.length > 60 ? x.why.slice(0, 58) + "…" : x.why;
 }
+// ⏱ How long paper trading has run (Eugenius, 2026-12-19): this book since
+// its first practice trade (or since the terminal first saw it), and Auto
+// since it was last switched on.
+function fmtSpan(ms) {
+  if (!(ms >= 0)) return "–";
+  const m = Math.floor(ms / 60_000);
+  const d = Math.floor(m / 1440);
+  const h = Math.floor((m % 1440) / 60);
+  const mm = m % 60;
+  if (d) return `${d}d ${h}h ${mm}m`;
+  if (h) return `${h}h ${mm}m`;
+  return `${mm}m ${Math.floor((ms % 60_000) / 1000)}s`;
+}
+function bookSince() {
+  const key = `pwe.bookSince.${state.book || "original"}`;
+  const saved = store.get(key, null);
+  if (saved) return saved;
+  let first = Date.now();
+  const seen = (iso) => {
+    const t = Date.parse(iso || "");
+    if (Number.isFinite(t) && t < first) first = t;
+  };
+  try {
+    for (const t of paper.closedFrom(journalBooks())) {
+      seen(t.openedAt);
+      seen(t.closedAt);
+      seen(t.time);
+    }
+    for (const h of paper.holdingsFrom(journalBooks())) seen(h.openedAt);
+  } catch {
+    /* journal not ready yet */
+  }
+  store.set(key, first);
+  return first;
+}
+function autoSince() {
+  if (!state.sig.auto) return null;
+  let t = store.get("pwe.autoSince", null);
+  if (!t) {
+    t = Date.now();
+    store.set("pwe.autoSince", t);
+  }
+  return t;
+}
+function paintPaperTime() {
+  const now = Date.now();
+  const a = autoSince();
+  for (const el of document.querySelectorAll("[data-paper-time]"))
+    el.textContent =
+      `⏱ Paper trading ${fmtSpan(now - bookSince())}` +
+      (a ? ` · 🤖 Auto on ${fmtSpan(now - a)}` : " · 🤖 Auto off");
+}
 function paintAutoState() {
+  paintPaperTime();
   const on = !!state.sig.auto;
   for (const el of document.querySelectorAll("[data-auto-state]")) {
     el.classList.toggle("on", on);
@@ -4456,6 +4574,7 @@ function renderChartPnl() {
   el.innerHTML =
     `<small class="cp-head">📒 ${esc(bookName)} P&amp;L · practice</small>` +
     `<span class="auto-state" data-auto-state></span>` +
+    `<small class="paper-time" data-paper-time></small>` +
     `<span class="cp-total"><b class="${cls(total)}">${signedUsd(total)}</b>${startUsd ? ` <small>${total >= 0 ? "+" : ""}${((total / startUsd) * 100).toFixed(1)}% of $${startUsd}</small>` : ""}</span>` +
     `<span>Subtotal <b class="${cls(subUsd)}">${signedUsd(subUsd)}</b> <small>closed trades</small></span>` +
     `<span>Today <b class="${cls(todayUsd)}">${signedUsd(todayUsd)}</b> <small>${todayN} trade${todayN === 1 ? "" : "s"}</small></span>` +
@@ -9081,6 +9200,8 @@ function bindSignals() {
     $("sig-auto").checked = !!state.sig.auto;
   };
   const setAuto = (on) => {
+    if (on !== !!state.sig.auto)
+      store.set("pwe.autoSince", on ? Date.now() : null);
     state.sig.auto = on;
     showAuto();
     if (on) {
@@ -10824,6 +10945,7 @@ async function start() {
     waveFast();
     rebuyTick();
     devEntryTick();
+    emaBuyTick();
   });
   every(10_000, () => {
     if (Object.values(state.stops).some((s) => s.agents && !s.sim))

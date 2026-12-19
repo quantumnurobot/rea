@@ -4285,3 +4285,9 @@ body.rug-alarm::after {
 .chart-popout[hidden] {
   display: none;
 }
+
+/* ⏱ How long paper trading / Auto has run, in the P&L box */
+.chart-pnl .paper-time {
+  font-size: 11px;
+  color: #9fd8cf;
+}
