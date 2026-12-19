@@ -4477,3 +4477,42 @@ body.rug-alarm::after {
   font-size: 12px;
   gap: 2px 8px;
 }
+/* 🎙 PWE Podcast transcript */
+.chart-podcast {
+  font-size: 12px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: #0b1414e0;
+  border: 1px solid var(--line);
+}
+.chart-podcast[hidden] {
+  display: none;
+}
+.chart-area:not(.has-rail) .chart-podcast {
+  position: absolute;
+  left: 12px;
+  bottom: 70px;
+  max-width: 340px;
+  z-index: 6;
+}
+.pod-head {
+  font-weight: 700;
+  margin-bottom: 3px;
+}
+.pod-head small {
+  font-weight: 400;
+  color: var(--muted);
+}
+.pod-l {
+  margin: 2px 0;
+  line-height: 1.35;
+}
+.pod-l b {
+  margin-right: 4px;
+}
+.pod-l.h0 b {
+  color: #22e39a;
+}
+.pod-l.h1 b {
+  color: #f0a020;
+}
