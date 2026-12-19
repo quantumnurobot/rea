@@ -9,7 +9,7 @@
       content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' wss://pumpportal.fun https://api.geckoterminal.com https://api.dexscreener.com https://aggregator-api.kyberswap.com https://api.jup.ag https://api-v3.raydium.io https://base.blockscout.com https://api.honeypot.is https://api.gopluslabs.io https://mainnet.base.org"
     />
     <link rel="icon" href="assets/favicon-bird.png" type="image/png" />
-    <link rel="stylesheet" href="css/terminal.css?v=6dd4481" />
+    <link rel="stylesheet" href="css/terminal.css?v=2706585" />
   </head>
   <body>
     <header class="topbar">
@@ -168,6 +168,12 @@
         title="Realistic: more rugs, slow rugs and sniper-bundle dumps, fewer runners; every practice fill pays a 1% bot fee and a network fee, fills 1-3 s after you click, Solana buys can get sandwiched, and about 3 in 100 transactions fail. Changing it starts a new session."
         ><input id="sim-realistic" type="checkbox" /> 🎯 Realistic (rugs,
         bundles, fees, delays, failed tx)</label
+      >
+      <label
+        class="sim-real"
+        title="Your nine PWE coins launch inside the simulator on Solana, each from a 2 SOL pool, one every 6 minutes, each with a random fate (runner, pullback, fakeout, rug...). Auto may trade them here so you can watch the algorithms. Not your real tokens; nothing is deployed. Changing it starts a new session."
+        ><input id="sim-pwe" type="checkbox" /> 🚀 PWE launch practice (your 9
+        coins, 2 SOL pools)</label
       >
     </div>
     <main class="layout">
@@ -1769,6 +1775,6 @@
     <div id="toasts" class="toasts" aria-live="polite"></div>
 
     <script src="vendor/lightweight-charts.standalone.production.js"></script>
-    <script type="module" src="js/main.js?v=6dd4481"></script>
+    <script type="module" src="js/main.js?v=2706585"></script>
   </body>
 </html>
