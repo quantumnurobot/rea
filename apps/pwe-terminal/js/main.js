@@ -227,7 +227,13 @@ const state = {
   // where it worked great"): Pakwone no longer blocks (non-long codes buy at
   // half size, agent snipes skip it) and the bearish-pattern skip is off.
   // Stops, color rule, PWE-coin, mood and slots stay.
-  classicFire: store.get("pwe.classicFire", false),
+  // On by default once (he approved going back if nothing else fired; his
+  // skip line still showed "Pakwone skipped MOTACO: code GG").
+  classicFire: store.get("pwe.classicFire.v1", false)
+    ? store.get("pwe.classicFire", true)
+    : (store.set("pwe.classicFire.v1", true),
+      store.set("pwe.classicFire", true),
+      true),
   axisMc: store.get("pwe.axisMc", false), // price scale in market cap
   patterns: store.get("pwe.patterns", true), // 🐦 pattern lens on the chart
   pulley: store.get("pwe.pulley", true), // ⚛ quantum position gauge
