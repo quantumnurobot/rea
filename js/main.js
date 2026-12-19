@@ -12,19 +12,19 @@ import {
   REFRESH_MS,
   RISK,
   TRADING,
-} from "./config.js?v=0d083b7";
-import * as api from "./api.js?v=0d083b7";
-import * as dexscreener from "./dexscreener.js?v=0d083b7";
-import * as paper from "./paper.js?v=0d083b7";
-import * as signals from "./signals.js?v=0d083b7";
-import { QuantumView } from "./quantum.js?v=0d083b7";
-import * as launch from "./launch.js?v=0d083b7";
-import * as sim from "./sim.js?v=0d083b7";
-import * as ct from "./charttypes.js?v=0d083b7";
-import * as strategy from "./strategy.js?v=0d083b7";
-import * as sophonics from "./sophonics.js?v=0d083b7";
-import { flipTest } from "./sophoflip.js?v=0d083b7";
-import { Bird, birdMomentum } from "./bird.js?v=0d083b7";
+} from "./config.js?v=5f58fc3";
+import * as api from "./api.js?v=5f58fc3";
+import * as dexscreener from "./dexscreener.js?v=5f58fc3";
+import * as paper from "./paper.js?v=5f58fc3";
+import * as signals from "./signals.js?v=5f58fc3";
+import { QuantumView } from "./quantum.js?v=5f58fc3";
+import * as launch from "./launch.js?v=5f58fc3";
+import * as sim from "./sim.js?v=5f58fc3";
+import * as ct from "./charttypes.js?v=5f58fc3";
+import * as strategy from "./strategy.js?v=5f58fc3";
+import * as sophonics from "./sophonics.js?v=5f58fc3";
+import { flipTest } from "./sophoflip.js?v=5f58fc3";
+import { Bird, birdMomentum } from "./bird.js?v=5f58fc3";
 import {
   shadeColors,
   momentumSeries,
@@ -34,30 +34,30 @@ import {
   SHADE_SELL_MIN,
   GREEN,
   RED,
-} from "./shades.js?v=0d083b7";
-import * as upnext from "./upnext.js?v=0d083b7";
-import * as draw from "./draw.js?v=0d083b7";
-import * as pat from "./patterns.js?v=0d083b7";
-import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=0d083b7";
-import * as hotkeys from "./hotkeys.js?v=0d083b7";
-import { initSplits } from "./splits.js?v=0d083b7";
-import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=0d083b7";
-import "./proscan.js?v=0d083b7";
-import "./tradecard.js?v=0d083b7";
-import * as agents from "./agents.js?v=0d083b7";
-import * as rug from "./rugguard.js?v=0d083b7";
-import * as erp from "./erp.js?v=0d083b7";
-import { Chart3D } from "./chart3d.js?v=0d083b7";
-import { buildReport, reportHtml } from "./report.js?v=0d083b7";
-import * as pak from "./pakwone.js?v=0d083b7";
-import { pickStrategy } from "./stratpick.js?v=0d083b7";
-import * as top from "./toppicks.js?v=0d083b7";
-import * as sky from "./skydive.js?v=0d083b7";
-import * as vcmd from "./voicecmd.js?v=0d083b7";
-import * as mood from "./mood.js?v=0d083b7";
-import * as research from "./research.js?v=0d083b7";
-import * as strategies from "./strategies.js?v=0d083b7";
-import { sounds, isMuted, setMuted } from "./sound.js?v=0d083b7";
+} from "./shades.js?v=5f58fc3";
+import * as upnext from "./upnext.js?v=5f58fc3";
+import * as draw from "./draw.js?v=5f58fc3";
+import * as pat from "./patterns.js?v=5f58fc3";
+import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=5f58fc3";
+import * as hotkeys from "./hotkeys.js?v=5f58fc3";
+import { initSplits } from "./splits.js?v=5f58fc3";
+import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=5f58fc3";
+import "./proscan.js?v=5f58fc3";
+import "./tradecard.js?v=5f58fc3";
+import * as agents from "./agents.js?v=5f58fc3";
+import * as rug from "./rugguard.js?v=5f58fc3";
+import * as erp from "./erp.js?v=5f58fc3";
+import { Chart3D } from "./chart3d.js?v=5f58fc3";
+import { buildReport, reportHtml } from "./report.js?v=5f58fc3";
+import * as pak from "./pakwone.js?v=5f58fc3";
+import { pickStrategy } from "./stratpick.js?v=5f58fc3";
+import * as top from "./toppicks.js?v=5f58fc3";
+import * as sky from "./skydive.js?v=5f58fc3";
+import * as vcmd from "./voicecmd.js?v=5f58fc3";
+import * as mood from "./mood.js?v=5f58fc3";
+import * as research from "./research.js?v=5f58fc3";
+import * as strategies from "./strategies.js?v=5f58fc3";
+import { sounds, isMuted, setMuted } from "./sound.js?v=5f58fc3";
 import {
   say,
   setVoice,
@@ -68,21 +68,21 @@ import {
   voiceScore,
   setVoiceName,
   sample as sampleVoice,
-} from "./voice.js?v=0d083b7";
-import * as fx from "./sessions.js?v=0d083b7";
-import * as devw from "./devwatch.js?v=0d083b7";
-import * as fibm from "./fib.js?v=0d083b7";
-import * as scalpm from "./scalpi.js?v=0d083b7";
-import * as pp from "./pumpportal.js?v=0d083b7";
-import * as hype from "./hype.js?v=0d083b7";
-import { lockLevel } from "./trail.js?v=0d083b7";
+} from "./voice.js?v=5f58fc3";
+import * as fx from "./sessions.js?v=5f58fc3";
+import * as devw from "./devwatch.js?v=5f58fc3";
+import * as fibm from "./fib.js?v=5f58fc3";
+import * as scalpm from "./scalpi.js?v=5f58fc3";
+import * as pp from "./pumpportal.js?v=5f58fc3";
+import * as hype from "./hype.js?v=5f58fc3";
+import { lockLevel } from "./trail.js?v=5f58fc3";
 import {
   formatUnits,
   isAddress,
   minOut,
   parseUnits,
   percentOf,
-} from "./abi.js?v=0d083b7";
+} from "./abi.js?v=5f58fc3";
 import {
   esc,
   fmtAge,
@@ -93,7 +93,7 @@ import {
   pctClass,
   safeImageUrl,
   shortAddr,
-} from "./format.js?v=0d083b7";
+} from "./format.js?v=5f58fc3";
 import {
   connect,
   disconnect,
@@ -104,8 +104,8 @@ import {
   tokenBalance,
   tokenDecimals,
   wallet,
-} from "./wallet.js?v=0d083b7";
-import { executeSwap, quote } from "./swap.js?v=0d083b7";
+} from "./wallet.js?v=5f58fc3";
+import { executeSwap, quote } from "./swap.js?v=5f58fc3";
 import {
   connectSol,
   disconnectSol,
@@ -113,14 +113,14 @@ import {
   listSolWallets,
   onSolChange,
   solWallet,
-} from "./solwallet.js?v=0d083b7";
+} from "./solwallet.js?v=5f58fc3";
 import {
   executeSol,
   getJupKey,
   holdingsSol,
   quoteSol,
   setJupKey,
-} from "./solswap.js?v=0d083b7";
+} from "./solswap.js?v=5f58fc3";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -227,7 +227,13 @@ const state = {
   // where it worked great"): Pakwone no longer blocks (non-long codes buy at
   // half size, agent snipes skip it) and the bearish-pattern skip is off.
   // Stops, color rule, PWE-coin, mood and slots stay.
-  classicFire: store.get("pwe.classicFire", false),
+  // On by default once (he approved going back if nothing else fired; his
+  // skip line still showed "Pakwone skipped MOTACO: code GG").
+  classicFire: store.get("pwe.classicFire.v1", false)
+    ? store.get("pwe.classicFire", true)
+    : (store.set("pwe.classicFire.v1", true),
+      store.set("pwe.classicFire", true),
+      true),
   axisMc: store.get("pwe.axisMc", false), // price scale in market cap
   patterns: store.get("pwe.patterns", true), // 🐦 pattern lens on the chart
   pulley: store.get("pwe.pulley", true), // ⚛ quantum position gauge
