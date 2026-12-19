@@ -45,18 +45,22 @@ export function segment(snap = {}, mem = {}) {
               ? `${pick(["Here we go!", "And Auto pulls the trigger!", "We're in!"], n)} A practice buy on ${e.symbol}${e.why ? `, ${e.why}` : ""}.${more}`
               : e.kind === "win"
                 ? `${pick(["Ka-ching!", "Winner, winner!", "That's how it's done!"], n)} ${e.symbol} closed in profit${Number.isFinite(e.pnlPct) ? `, ${pct(e.pnlPct)}` : ""}.${more}`
-                : e.kind === "loss"
-                  ? `Ouch. ${e.symbol} closed at a loss${Number.isFinite(e.pnlPct) ? `, ${pct(e.pnlPct)}` : ""}.${more}`
-                  : `${e.symbol}: Auto sold part of the bag${Number.isFinite(e.pnlPct) ? ` at ${pct(e.pnlPct)}` : ""}.${more}`,
+                : e.kind === "extend"
+                  ? `${pick(["It's running!", "Look at it go!", "Extension time!"], n)} ${e.symbol} blew through its target, so the target moves up.${more}`
+                  : e.kind === "loss"
+                    ? `Ouch. ${e.symbol} closed at a loss${Number.isFinite(e.pnlPct) ? `, ${pct(e.pnlPct)}` : ""}.${more}`
+                    : `${e.symbol}: Auto sold part of the bag${Number.isFinite(e.pnlPct) ? ` at ${pct(e.pnlPct)}` : ""}.${more}`,
         },
         {
           host: 1,
           text:
             e.kind === "buy"
               ? "Practice wallet only, so no real money on the line. Let's see how the exit rules handle it."
-              : e.kind === "loss"
-                ? "The stop did its job. Small losses keep the book alive for the next one."
-                : "Banked on the practice book. On to the next.",
+              : e.kind === "extend"
+                ? "We stay long while the candles stay green. A pink or dark red candle, or a drop under the retracement line, and we're out."
+                : e.kind === "loss"
+                  ? "The stop did its job. Small losses keep the book alive for the next one."
+                  : "Banked on the practice book. On to the next.",
         },
       ],
     });
