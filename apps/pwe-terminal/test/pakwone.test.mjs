@@ -73,3 +73,12 @@ test("pair code: front = coin vs basket, back = USD vs basket", async () => {
   assert.equal(c(coin(10), down, "pair"), "GG");
   assert.equal(c(coin(-2), up, "pair"), "RR");
 });
+
+test("pair code: a flat 5m basket no longer blocks GR", async () => {
+  const pak = await import("../js/pakwone.js");
+  const index = { tf: { m5: { change: 0.05 }, h1: { change: 0.2 } } };
+  const p = { change: { m5: 6, h1: 3 } };
+  assert.equal(pak.code(p, index, "pair"), "GR");
+  const q = { change: { m5: -6, h1: -3 } };
+  assert.equal(pak.code(q, index, "pair"), "RG");
+});
