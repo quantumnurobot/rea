@@ -12,19 +12,19 @@ import {
   REFRESH_MS,
   RISK,
   TRADING,
-} from "./config.js?v=41cfe70";
-import * as api from "./api.js?v=41cfe70";
-import * as dexscreener from "./dexscreener.js?v=41cfe70";
-import * as paper from "./paper.js?v=41cfe70";
-import * as signals from "./signals.js?v=41cfe70";
-import { QuantumView } from "./quantum.js?v=41cfe70";
-import * as launch from "./launch.js?v=41cfe70";
-import * as sim from "./sim.js?v=41cfe70";
-import * as ct from "./charttypes.js?v=41cfe70";
-import * as strategy from "./strategy.js?v=41cfe70";
-import * as sophonics from "./sophonics.js?v=41cfe70";
-import { flipTest } from "./sophoflip.js?v=41cfe70";
-import { Bird, birdMomentum } from "./bird.js?v=41cfe70";
+} from "./config.js?v=223f2fe";
+import * as api from "./api.js?v=223f2fe";
+import * as dexscreener from "./dexscreener.js?v=223f2fe";
+import * as paper from "./paper.js?v=223f2fe";
+import * as signals from "./signals.js?v=223f2fe";
+import { QuantumView } from "./quantum.js?v=223f2fe";
+import * as launch from "./launch.js?v=223f2fe";
+import * as sim from "./sim.js?v=223f2fe";
+import * as ct from "./charttypes.js?v=223f2fe";
+import * as strategy from "./strategy.js?v=223f2fe";
+import * as sophonics from "./sophonics.js?v=223f2fe";
+import { flipTest } from "./sophoflip.js?v=223f2fe";
+import { Bird, birdMomentum } from "./bird.js?v=223f2fe";
 import {
   shadeColors,
   momentumSeries,
@@ -36,30 +36,30 @@ import {
   SHADE_SELL_MIN,
   GREEN,
   RED,
-} from "./shades.js?v=41cfe70";
-import * as upnext from "./upnext.js?v=41cfe70";
-import * as draw from "./draw.js?v=41cfe70";
-import * as pat from "./patterns.js?v=41cfe70";
-import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=41cfe70";
-import * as hotkeys from "./hotkeys.js?v=41cfe70";
-import { initSplits } from "./splits.js?v=41cfe70";
-import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=41cfe70";
-import "./proscan.js?v=41cfe70";
-import "./tradecard.js?v=41cfe70";
-import * as agents from "./agents.js?v=41cfe70";
-import * as rug from "./rugguard.js?v=41cfe70";
-import * as erp from "./erp.js?v=41cfe70";
-import { Chart3D } from "./chart3d.js?v=41cfe70";
-import { buildReport, reportHtml } from "./report.js?v=41cfe70";
-import * as pak from "./pakwone.js?v=41cfe70";
-import { pickStrategy } from "./stratpick.js?v=41cfe70";
-import * as top from "./toppicks.js?v=41cfe70";
-import * as sky from "./skydive.js?v=41cfe70";
-import * as vcmd from "./voicecmd.js?v=41cfe70";
-import * as mood from "./mood.js?v=41cfe70";
-import * as research from "./research.js?v=41cfe70";
-import * as strategies from "./strategies.js?v=41cfe70";
-import { sounds, isMuted, setMuted } from "./sound.js?v=41cfe70";
+} from "./shades.js?v=223f2fe";
+import * as upnext from "./upnext.js?v=223f2fe";
+import * as draw from "./draw.js?v=223f2fe";
+import * as pat from "./patterns.js?v=223f2fe";
+import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=223f2fe";
+import * as hotkeys from "./hotkeys.js?v=223f2fe";
+import { initSplits } from "./splits.js?v=223f2fe";
+import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=223f2fe";
+import "./proscan.js?v=223f2fe";
+import "./tradecard.js?v=223f2fe";
+import * as agents from "./agents.js?v=223f2fe";
+import * as rug from "./rugguard.js?v=223f2fe";
+import * as erp from "./erp.js?v=223f2fe";
+import { Chart3D } from "./chart3d.js?v=223f2fe";
+import { buildReport, reportHtml } from "./report.js?v=223f2fe";
+import * as pak from "./pakwone.js?v=223f2fe";
+import { pickStrategy } from "./stratpick.js?v=223f2fe";
+import * as top from "./toppicks.js?v=223f2fe";
+import * as sky from "./skydive.js?v=223f2fe";
+import * as vcmd from "./voicecmd.js?v=223f2fe";
+import * as mood from "./mood.js?v=223f2fe";
+import * as research from "./research.js?v=223f2fe";
+import * as strategies from "./strategies.js?v=223f2fe";
+import { sounds, isMuted, setMuted } from "./sound.js?v=223f2fe";
 import {
   say,
   setVoice,
@@ -70,21 +70,21 @@ import {
   voiceScore,
   setVoiceName,
   sample as sampleVoice,
-} from "./voice.js?v=41cfe70";
-import * as fx from "./sessions.js?v=41cfe70";
-import * as devw from "./devwatch.js?v=41cfe70";
-import * as fibm from "./fib.js?v=41cfe70";
-import * as scalpm from "./scalpi.js?v=41cfe70";
-import * as pp from "./pumpportal.js?v=41cfe70";
-import * as hype from "./hype.js?v=41cfe70";
-import { lockLevel } from "./trail.js?v=41cfe70";
+} from "./voice.js?v=223f2fe";
+import * as fx from "./sessions.js?v=223f2fe";
+import * as devw from "./devwatch.js?v=223f2fe";
+import * as fibm from "./fib.js?v=223f2fe";
+import * as scalpm from "./scalpi.js?v=223f2fe";
+import * as pp from "./pumpportal.js?v=223f2fe";
+import * as hype from "./hype.js?v=223f2fe";
+import { lockLevel } from "./trail.js?v=223f2fe";
 import {
   formatUnits,
   isAddress,
   minOut,
   parseUnits,
   percentOf,
-} from "./abi.js?v=41cfe70";
+} from "./abi.js?v=223f2fe";
 import {
   esc,
   fmtAge,
@@ -95,7 +95,7 @@ import {
   pctClass,
   safeImageUrl,
   shortAddr,
-} from "./format.js?v=41cfe70";
+} from "./format.js?v=223f2fe";
 import {
   connect,
   disconnect,
@@ -106,12 +106,12 @@ import {
   tokenBalance,
   tokenDecimals,
   wallet,
-} from "./wallet.js?v=41cfe70";
-import { executeSwap, quote } from "./swap.js?v=41cfe70";
-import * as lv from "./levels.js?v=41cfe70";
-import * as podcast from "./podcast.js?v=41cfe70";
-import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=41cfe70";
-import { spoken } from "./voice.js?v=41cfe70";
+} from "./wallet.js?v=223f2fe";
+import { executeSwap, quote } from "./swap.js?v=223f2fe";
+import * as lv from "./levels.js?v=223f2fe";
+import * as podcast from "./podcast.js?v=223f2fe";
+import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=223f2fe";
+import { spoken } from "./voice.js?v=223f2fe";
 import {
   connectSol,
   disconnectSol,
@@ -119,14 +119,14 @@ import {
   listSolWallets,
   onSolChange,
   solWallet,
-} from "./solwallet.js?v=41cfe70";
+} from "./solwallet.js?v=223f2fe";
 import {
   executeSol,
   getJupKey,
   holdingsSol,
   quoteSol,
   setJupKey,
-} from "./solswap.js?v=41cfe70";
+} from "./solswap.js?v=223f2fe";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -3654,13 +3654,17 @@ function lvDrawLines(L) {
   };
 }
 let lastLv = null;
+let lvSel = { pool: "", at: 0 };
 function renderLevels() {
   const el = $("chart-levels");
   const p = state.selected;
   if (!el) return;
   const show = !!p && $("chart-area")?.classList.contains("has-rail");
   if (!p) return lvDrawLines(null);
-  lvLoadDaily(p);
+  // Day candles load 8 s after a coin is opened (not while Auto flips
+  // through coins), so they don't crowd the chart's own requests.
+  if (lvSel.pool !== p.pool) lvSel = { pool: p.pool, at: Date.now() };
+  if (Date.now() - lvSel.at > 8000) lvLoadDaily(p);
   const px = Number(p.priceUsd);
   const L = lvDaily.pool === p.pool ? lv.computeLevels(lvDaily.rows, px) : null;
   lvDrawLines(L);
@@ -5869,18 +5873,36 @@ function bindChartMouse() {
   el.addEventListener("dblclick", fitChart);
 }
 
+let secFallback = { pool: "", at: 0, rows: [] };
 async function loadChart({ quiet = false } = {}) {
   const p = state.selected;
   if (!p) return;
   ensureChart();
   if (!quiet) $("chart-status").textContent = "Loading chart…";
   try {
-    const rows = isTradeTf()
+    let rows = isTradeTf()
       ? signals.candlesFromTrades(
           [...state.tradeBuf.values()],
           tradeTfSeconds(),
         )
       : await data().ohlcv(p.pool, state.tf, p.side);
+    // A seconds chart with almost no live trades yet (a brand-new coin, or
+    // trades still loading) would be blank: show the 1m candles until enough
+    // trades arrive (Eugenius, 2026-12-19: "i dont see the chart").
+    let fellBack = false;
+    if (isTradeTf() && rows.length < 3) {
+      if (secFallback.pool !== p.pool || Date.now() - secFallback.at > 30_000) {
+        secFallback = { pool: p.pool, at: Date.now(), rows: [] };
+        secFallback.rows =
+          (await data()
+            .ohlcv(p.pool, "1m", p.side)
+            .catch(() => null)) || [];
+      }
+      if (secFallback.rows.length > rows.length) {
+        rows = secFallback.rows;
+        fellBack = true;
+      }
+    }
     if (state.selected?.pool !== p.pool) return;
     // Renko reads best from every trade price: older history comes from the
     // candles, the recent part from the live trades (1-second steps).
@@ -5926,11 +5948,13 @@ async function loadChart({ quiet = false } = {}) {
     );
     chart.timeScale().applyOptions({ secondsVisible: isTradeTf() });
     if (!quiet) fitChart();
-    $("chart-status").textContent = rows.length
-      ? `${state.tf} ${state.ctype === "ha" ? "Heikin Ashi" : state.ctype === "renko" ? `Renko · brick ${fmtPrice(brick)}` : "candles"} · USD${isTradeTf() ? ` · built from ${state.tradeBuf.size} live trades, fills in as trades arrive` : ""}`
-      : isTradeTf()
-        ? `Collecting live trades for ${state.tf} candles. GeckoTerminal has no candles under 1m, so these build up as trades arrive.`
-        : "No candles yet for this pair";
+    $("chart-status").textContent = fellBack
+      ? `1m ${state.ctype === "ha" ? "Heikin Ashi" : state.ctype === "renko" ? `Renko · brick ${fmtPrice(brick)}` : "candles"} for now: only ${state.tradeBuf.size} live trades so far, the ${state.tf} chart takes over once enough arrive`
+      : rows.length
+        ? `${state.tf} ${state.ctype === "ha" ? "Heikin Ashi" : state.ctype === "renko" ? `Renko · brick ${fmtPrice(brick)}` : "candles"} · USD${isTradeTf() ? ` · built from ${state.tradeBuf.size} live trades, fills in as trades arrive` : ""}`
+        : isTradeTf()
+          ? `Collecting live trades for ${state.tf} candles. GeckoTerminal has no candles under 1m, so these build up as trades arrive.`
+          : "No candles yet for this pair";
     showLivePrice(rows);
     runSignals(rows);
     drawStopLine();
