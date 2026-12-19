@@ -12,19 +12,19 @@ import {
   REFRESH_MS,
   RISK,
   TRADING,
-} from "./config.js?v=2e2c4d9";
-import * as api from "./api.js?v=2e2c4d9";
-import * as dexscreener from "./dexscreener.js?v=2e2c4d9";
-import * as paper from "./paper.js?v=2e2c4d9";
-import * as signals from "./signals.js?v=2e2c4d9";
-import { QuantumView } from "./quantum.js?v=2e2c4d9";
-import * as launch from "./launch.js?v=2e2c4d9";
-import * as sim from "./sim.js?v=2e2c4d9";
-import * as ct from "./charttypes.js?v=2e2c4d9";
-import * as strategy from "./strategy.js?v=2e2c4d9";
-import * as sophonics from "./sophonics.js?v=2e2c4d9";
-import { flipTest } from "./sophoflip.js?v=2e2c4d9";
-import { Bird, birdMomentum } from "./bird.js?v=2e2c4d9";
+} from "./config.js?v=0f2a1e5";
+import * as api from "./api.js?v=0f2a1e5";
+import * as dexscreener from "./dexscreener.js?v=0f2a1e5";
+import * as paper from "./paper.js?v=0f2a1e5";
+import * as signals from "./signals.js?v=0f2a1e5";
+import { QuantumView } from "./quantum.js?v=0f2a1e5";
+import * as launch from "./launch.js?v=0f2a1e5";
+import * as sim from "./sim.js?v=0f2a1e5";
+import * as ct from "./charttypes.js?v=0f2a1e5";
+import * as strategy from "./strategy.js?v=0f2a1e5";
+import * as sophonics from "./sophonics.js?v=0f2a1e5";
+import { flipTest } from "./sophoflip.js?v=0f2a1e5";
+import { Bird, birdMomentum } from "./bird.js?v=0f2a1e5";
 import {
   shadeColors,
   momentumSeries,
@@ -36,30 +36,30 @@ import {
   SHADE_SELL_MIN,
   GREEN,
   RED,
-} from "./shades.js?v=2e2c4d9";
-import * as upnext from "./upnext.js?v=2e2c4d9";
-import * as draw from "./draw.js?v=2e2c4d9";
-import * as pat from "./patterns.js?v=2e2c4d9";
-import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=2e2c4d9";
-import * as hotkeys from "./hotkeys.js?v=2e2c4d9";
-import { initSplits } from "./splits.js?v=2e2c4d9";
-import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=2e2c4d9";
-import "./proscan.js?v=2e2c4d9";
-import "./tradecard.js?v=2e2c4d9";
-import * as agents from "./agents.js?v=2e2c4d9";
-import * as rug from "./rugguard.js?v=2e2c4d9";
-import * as erp from "./erp.js?v=2e2c4d9";
-import { Chart3D } from "./chart3d.js?v=2e2c4d9";
-import { buildReport, reportHtml } from "./report.js?v=2e2c4d9";
-import * as pak from "./pakwone.js?v=2e2c4d9";
-import { pickStrategy } from "./stratpick.js?v=2e2c4d9";
-import * as top from "./toppicks.js?v=2e2c4d9";
-import * as sky from "./skydive.js?v=2e2c4d9";
-import * as vcmd from "./voicecmd.js?v=2e2c4d9";
-import * as mood from "./mood.js?v=2e2c4d9";
-import * as research from "./research.js?v=2e2c4d9";
-import * as strategies from "./strategies.js?v=2e2c4d9";
-import { sounds, isMuted, setMuted } from "./sound.js?v=2e2c4d9";
+} from "./shades.js?v=0f2a1e5";
+import * as upnext from "./upnext.js?v=0f2a1e5";
+import * as draw from "./draw.js?v=0f2a1e5";
+import * as pat from "./patterns.js?v=0f2a1e5";
+import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=0f2a1e5";
+import * as hotkeys from "./hotkeys.js?v=0f2a1e5";
+import { initSplits } from "./splits.js?v=0f2a1e5";
+import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=0f2a1e5";
+import "./proscan.js?v=0f2a1e5";
+import "./tradecard.js?v=0f2a1e5";
+import * as agents from "./agents.js?v=0f2a1e5";
+import * as rug from "./rugguard.js?v=0f2a1e5";
+import * as erp from "./erp.js?v=0f2a1e5";
+import { Chart3D } from "./chart3d.js?v=0f2a1e5";
+import { buildReport, reportHtml } from "./report.js?v=0f2a1e5";
+import * as pak from "./pakwone.js?v=0f2a1e5";
+import { pickStrategy } from "./stratpick.js?v=0f2a1e5";
+import * as top from "./toppicks.js?v=0f2a1e5";
+import * as sky from "./skydive.js?v=0f2a1e5";
+import * as vcmd from "./voicecmd.js?v=0f2a1e5";
+import * as mood from "./mood.js?v=0f2a1e5";
+import * as research from "./research.js?v=0f2a1e5";
+import * as strategies from "./strategies.js?v=0f2a1e5";
+import { sounds, isMuted, setMuted } from "./sound.js?v=0f2a1e5";
 import {
   say,
   setVoice,
@@ -70,21 +70,21 @@ import {
   voiceScore,
   setVoiceName,
   sample as sampleVoice,
-} from "./voice.js?v=2e2c4d9";
-import * as fx from "./sessions.js?v=2e2c4d9";
-import * as devw from "./devwatch.js?v=2e2c4d9";
-import * as fibm from "./fib.js?v=2e2c4d9";
-import * as scalpm from "./scalpi.js?v=2e2c4d9";
-import * as pp from "./pumpportal.js?v=2e2c4d9";
-import * as hype from "./hype.js?v=2e2c4d9";
-import { lockLevel } from "./trail.js?v=2e2c4d9";
+} from "./voice.js?v=0f2a1e5";
+import * as fx from "./sessions.js?v=0f2a1e5";
+import * as devw from "./devwatch.js?v=0f2a1e5";
+import * as fibm from "./fib.js?v=0f2a1e5";
+import * as scalpm from "./scalpi.js?v=0f2a1e5";
+import * as pp from "./pumpportal.js?v=0f2a1e5";
+import * as hype from "./hype.js?v=0f2a1e5";
+import { lockLevel } from "./trail.js?v=0f2a1e5";
 import {
   formatUnits,
   isAddress,
   minOut,
   parseUnits,
   percentOf,
-} from "./abi.js?v=2e2c4d9";
+} from "./abi.js?v=0f2a1e5";
 import {
   esc,
   fmtAge,
@@ -95,7 +95,7 @@ import {
   pctClass,
   safeImageUrl,
   shortAddr,
-} from "./format.js?v=2e2c4d9";
+} from "./format.js?v=0f2a1e5";
 import {
   connect,
   disconnect,
@@ -106,8 +106,8 @@ import {
   tokenBalance,
   tokenDecimals,
   wallet,
-} from "./wallet.js?v=2e2c4d9";
-import { executeSwap, quote } from "./swap.js?v=2e2c4d9";
+} from "./wallet.js?v=0f2a1e5";
+import { executeSwap, quote } from "./swap.js?v=0f2a1e5";
 import {
   connectSol,
   disconnectSol,
@@ -115,14 +115,14 @@ import {
   listSolWallets,
   onSolChange,
   solWallet,
-} from "./solwallet.js?v=2e2c4d9";
+} from "./solwallet.js?v=0f2a1e5";
 import {
   executeSol,
   getJupKey,
   holdingsSol,
   quoteSol,
   setJupKey,
-} from "./solswap.js?v=2e2c4d9";
+} from "./solswap.js?v=0f2a1e5";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -145,6 +145,7 @@ const store = {
   setChain(store.get("pwe.chain", "base"));
 }
 
+const AUTO_TFS = ["30s", "2m"];
 const state = {
   // Chart background: dark, white or grey (🌙 → ☀️ → 🌫). chartLight = not dark.
   chartBg: store.get(
@@ -233,6 +234,11 @@ const state = {
   // skip line still showed "Pakwone skipped MOTACO: code GG").
   devEntry: store.get("pwe.devEntry", true),
   emaBuy: store.get("pwe.emaBuy", true),
+  // ⏱ Auto candles (Eugenius, 2026-12-19: "create a option buy in seconds of
+  // 30 second candle for auto trading instead of 2 minutes"): "30s" | "2m".
+  autoTf: AUTO_TFS.includes(store.get("pwe.autoTf", "30s"))
+    ? store.get("pwe.autoTf", "30s")
+    : "30s",
   whiteRed: store.get("pwe.whiteRed", true),
   // 🕰 Original strategy (Eugenius, 2026-12-19: "bring back the strategy of
   // what we had for last few days"): tonight's extra buy triggers (💉 dev
@@ -280,7 +286,9 @@ const state = {
   source: store.get("pwe.source", "gecko"), // "gecko" | "dexscreener"
   feedPools: [],
   selected: null,
-  tf: "2m", // Eugenius, 2026-12-19: "use 2 minute time frame instead of 5 minutes for now"
+  tf: AUTO_TFS.includes(store.get("pwe.autoTf", "30s"))
+    ? store.get("pwe.autoTf", "30s")
+    : "30s", // ⏱ Auto candles: 30s by default, 2m selectable
   side: "buy",
   slippageBps: store.get("pwe.slippageBps", TRADING.defaultSlippageBps),
   watch: store.get("pwe.watch", []), // [{ pool, token, symbol }]
@@ -1022,6 +1030,7 @@ async function scanStep() {
   scan.next = now + SCAN_DWELL();
   scan.extra = null;
   scan.readyHold = null;
+  useAutoTf();
   selectPool(p);
   renderScan();
   if (p.agentSnipe) agentSnipe(p);
@@ -1252,6 +1261,7 @@ function bindTfFloat() {
       `<button type="button" data-hype title="🔥 Hype score 1-10 for this coin (click to read it)">🔥 <b class="hype-n">–</b></button>` +
       `<button type="button" data-classic class="${state.classicFire ? "active" : ""}" aria-pressed="${state.classicFire}" title="🔁 Classic firing: the earlier, looser Auto gates. Pakwone doesn't block (non-GR buys at half size, snipes skip it), no bearish-pattern skip. Stops and the color rule stay. Practice only">🔁 Classic</button>` +
       `<button type="button" data-whitered class="${state.whiteRed ? "active" : ""}" aria-pressed="${state.whiteRed}" title="⚪→🔴 Exit hold: on the coin on screen, SELL signals, wave exits, targets and the trailing stop wait until a candle turns white and then red and the hummingbird has been red for 5 seconds. The hard stop-loss still fires. Practice only">⚪→🔴 Exit</button>` +
+      `<button type="button" data-autotf class="active" title="⏱ Auto candles: Auto trades on ${state.autoTf} candles (the chart switches to them when Auto moves to a coin, and the 📈 EMA sweep reads them). Click to switch 30s ⇄ 2m. Practice only">⏱ Auto ${state.autoTf}</button>` +
       `<button type="button" data-emabuy class="${state.emaBuy ? "active" : ""}" aria-pressed="${state.emaBuy}" title="📈 EMA buy: with Auto on, the coin on screen gets a practice buy the moment price crosses over the EMA 34, without waiting for the strategy. Rug gate and slots stay. Practice only">📈 EMA buy</button>` +
       `<button type="button" data-original class="${state.original ? "active" : ""}" aria-pressed="${state.original}" title="🕰 Original strategy: Auto buys the way it did over the last few days. Tonight's extra buy triggers (💉 dev entry, 🎯 consensus buy, 🔥 second firing, 🌊 wave-2 re-buy) stay off. Click to switch them on. Practice only">🕰 Original</button>` +
       `<button type="button" data-deventry class="${state.devEntry ? "active" : ""}" aria-pressed="${state.devEntry}" title="💉 Dev injection entry: on a new coin (under 24 h), Auto buys right after the dev wallet's own buy shows up, before the strategy confirms. Rug gate, slots and PWE-coin rule stay. Practice only">💉 Dev</button>` +
@@ -1268,6 +1278,8 @@ function bindTfFloat() {
     if (e.target.closest("[data-fib]")) return setFib(!state.fib);
     if (e.target.closest("[data-scalpi]")) return setScalpi(!state.scalpi);
     if (e.target.closest("[data-emabuy]")) return setEmaBuy(!state.emaBuy);
+    if (e.target.closest("[data-autotf]"))
+      return setAutoTf(state.autoTf === "30s" ? "2m" : "30s");
     if (e.target.closest("[data-whitered]")) {
       state.whiteRed = !state.whiteRed;
       store.set("pwe.whiteRed", state.whiteRed);
@@ -3223,6 +3235,26 @@ function drawFib() {
 let scalpiSeries = null;
 let lastScalpi = null;
 let scalpiLines = [];
+function setAutoTf(tf) {
+  if (!AUTO_TFS.includes(tf)) return;
+  state.autoTf = tf;
+  store.set("pwe.autoTf", tf);
+  for (const b of document.querySelectorAll("[data-autotf]"))
+    b.textContent = `⏱ Auto ${tf}`;
+  if ($("auto-tf")) $("auto-tf").value = tf;
+  useAutoTf();
+  emaSwept.clear();
+  toast(
+    `⏱ Auto candles: ${tf}. Auto reads and buys on ${tf} candles${tf === "30s" ? " (built from live trades)" : ""}. Practice only`,
+    "soft",
+  );
+}
+// Puts the chart on Auto's candles (Auto on only).
+function useAutoTf() {
+  if (!state.sig?.auto || state.tf === state.autoTf) return;
+  $("tf")?.querySelector(`[data-tf="${state.autoTf}"]`)?.click();
+}
+
 function setEmaBuy(on) {
   state.emaBuy = on;
   store.set("pwe.emaBuy", on);
@@ -3309,6 +3341,20 @@ async function emaBuyTick() {
 // is where Auto goes next, and it buys there at once (all gates but the
 // strategy wait still apply). Practice only.
 const emaSwept = new Map(); // pool -> last read time
+// Candles on Auto's timeframe for a coin that isn't on screen: 2m from the
+// candle feed; 30s from the coin's recent trades (sim: its price path).
+async function autoRows(p) {
+  const tf = state.autoTf;
+  const secs = TRADE_TFS[tf];
+  if (!secs || isSim())
+    return data()
+      .ohlcv(p.pool, tf, p.side, 2)
+      .catch(() => null);
+  const t = await data()
+    .trades(p.pool, p.token.address)
+    .catch(() => null);
+  return t ? signals.candlesFromTrades(t, secs) : null;
+}
 let emaSweepBusy = false;
 async function emaSweep() {
   if (!state.emaBuy || !state.sig.auto || emaSweepBusy) return;
@@ -3342,10 +3388,8 @@ async function emaSweep() {
       .slice(0, isSim() ? 8 : 2);
     for (const p of pick) {
       emaSwept.set(p.pool, Date.now());
-      let rows = await data()
-        .ohlcv(p.pool, "2m", p.side, 2)
-        .catch(() => null);
-      if ((rows?.length ?? 0) < 12)
+      let rows = await autoRows(p);
+      if ((rows?.length ?? 0) < 12 && state.autoTf === "2m")
         rows = await data()
           .ohlcv(p.pool, "1m", p.side, 2)
           .catch(() => null);
@@ -3358,7 +3402,7 @@ async function emaSweep() {
       scan.pausedUntil = 0;
       scan.next = Date.now() + 1000;
       toast(
-        `📈 EMA sweep: ${p.token.symbol} just went over its EMAs 34/89 on the 2m chart, Auto moves to it`,
+        `📈 EMA sweep: ${p.token.symbol} just went over its EMAs 34/89 on the ${state.autoTf} chart, Auto moves to it`,
         "info",
       );
       return;
@@ -9371,6 +9415,7 @@ function bindSignals() {
         "signal",
       );
       setTimeout(stratAutoTick, 1500);
+      useAutoTf();
     } else toast("🤖 Auto practice buying off", "soft");
     renderScan();
     save();
@@ -10813,6 +10858,9 @@ function bind() {
     runSearch($("search").value);
   });
 
+  $("tf")
+    .querySelectorAll("button")
+    .forEach((x) => x.classList.toggle("active", x.dataset.tf === state.tf));
   $("tf").addEventListener("click", (e) => {
     const b = e.target.closest("[data-tf]");
     if (!b) return;
