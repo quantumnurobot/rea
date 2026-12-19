@@ -4207,3 +4207,23 @@ body.rug-alarm::after {
 .chart-wm[hidden] {
   display: none;
 }
+
+/* Auto trading status line in the P&L box and PWE CALL card */
+.auto-state {
+  display: block;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.auto-state.on {
+  color: #22c55e;
+  animation: auto-state-pulse 1.6s ease-in-out infinite;
+}
+.auto-state.off {
+  color: #94a3b8;
+}
+@keyframes auto-state-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
