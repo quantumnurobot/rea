@@ -110,6 +110,7 @@ import {
 import { executeSwap, quote } from "./swap.js";
 import * as lv from "./levels.js";
 import * as podcast from "./podcast.js";
+import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js";
 import { spoken } from "./voice.js";
 import {
   connectSol,
@@ -240,9 +241,16 @@ const state = {
   // ▥ Right panel (Eugenius, 2026-12-19: "fix the right side of the chart ...
   // similar to tradingview"): the chart cards stack in a docked side panel.
   rail: store.get("pwe.rail", true),
+  emaLines: store.get("pwe.emaLines", true),
+  // 🎵 Background music (opt-in), volume step 0-2.
+  music: store.get("pwe.music", false),
+  musicVol: store.get("pwe.musicVol", 0),
   levelLines: store.get("pwe.levels.lines", true),
   // 🎙 Two-host podcast play-by-play, once every 30 s (opt-in).
   podcast: store.get("pwe.podcast", false),
+  // 📉 Long exits: retracement from the high + pink/dark-red candle.
+  longExit: store.get("pwe.longExit", true),
+  longRetr: store.get("pwe.longRetr", 38.2),
   // ⏱ Auto candles (Eugenius, 2026-12-19: "create a option buy in seconds of
   // 30 second candle for auto trading instead of 2 minutes"): "30s" | "2m".
   autoTf: AUTO_TFS.includes(store.get("pwe.autoTf", "30s"))
@@ -1273,6 +1281,9 @@ function bindTfFloat() {
       `<button type="button" data-whitered class="${state.whiteRed ? "active" : ""}" aria-pressed="${state.whiteRed}" title="⚪→🔴 Exit hold: on the coin on screen, SELL signals, wave exits, targets and the trailing stop wait until a candle turns white and then red and the hummingbird has been red for 5 seconds. The hard stop-loss still fires. Practice only">⚪→🔴 Exit</button>` +
       `<button type="button" data-rail class="${state.rail ? "active" : ""}" aria-pressed="${state.rail}" title="▥ Side panel: the chart cards (P&L, levels and strength, cross rates, strategy, Auto) stack in a panel on the right, like TradingView, so they don't cover the chart. Click to float them on the chart again">▥ Panel</button>` +
       `<button type="button" data-podcast class="${state.podcast ? "active" : ""}" aria-pressed="${state.podcast}" title="🎙 PWE Podcast: two hosts talk you through what's happening, once every 30 seconds (trades, the coin on screen, strength, hype, Auto's scan). Close talk is the exit rules, not a forecast. Uses your browser's voices; follows Mute">🎙 Podcast</button>` +
+      `<button type="button" data-music class="${state.music ? "active" : ""}" aria-pressed="${state.music}" title="🎵 Trading music: original music made in your browser that follows the trade (calm while scanning, build-up when a buy is close, upbeat in profit, darker in the red). Ducks under the podcast. Right-click for volume. Follows Mute">🎵 ${"▁▃▅"[state.musicVol] || "▁"}</button>` +
+      `<button type="button" data-emalines class="${state.emaLines ? "active" : ""}" aria-pressed="${state.emaLines}" title="〰 EMA 34 and EMA 89 on the chart: green while price is over a rising line, red otherwise">〰 EMA</button>` +
+      `<button type="button" data-longexit class="${state.longExit ? "active" : ""}" aria-pressed="${state.longExit}" title="📉 Long exit: close 100% when price falls under the ${state.longRetr}% retracement from the high since the buy, or on a pink (medium red) or dark red candle. Closes at once, no white→red wait. Right-click to change the retracement %. Practice only">📉 ${state.longRetr}%</button>` +
       `<button type="button" data-autotf class="active" title="⏱ Auto candles: Auto trades on ${state.autoTf} candles (the chart switches to them when Auto moves to a coin, and the 📈 EMA sweep reads them). Click to switch 30s ⇄ 2m. Practice only">⏱ Auto ${state.autoTf}</button>` +
       `<button type="button" data-emabuy class="${state.emaBuy ? "active" : ""}" aria-pressed="${state.emaBuy}" title="📈 EMA buy: with Auto on, the coin on screen gets a practice buy the moment price crosses over the EMA 34, without waiting for the strategy. Rug gate and slots stay. Practice only">📈 EMA buy</button>` +
       `<button type="button" data-original class="${state.original ? "active" : ""}" aria-pressed="${state.original}" title="🕰 Original strategy: Auto buys the way it did over the last few days. Tonight's extra buy triggers (💉 dev entry, 🎯 consensus buy, 🔥 second firing, 🌊 wave-2 re-buy) stay off. Click to switch them on. Practice only">🕰 Original</button>` +
@@ -1283,6 +1294,16 @@ function bindTfFloat() {
       `<button type="button" data-to3d title="3D chart with the strategy plan">🧊 3D</button>`;
   };
   build();
+  box.addEventListener("contextmenu", (e) => {
+    if (e.target.closest("[data-music]")) {
+      e.preventDefault();
+      return setMusicVol((state.musicVol + 1) % MUSIC_VOLS.length);
+    }
+    if (!e.target.closest("[data-longexit]")) return;
+    e.preventDefault();
+    const i = LONG_RETR.indexOf(state.longRetr);
+    setLongExit(true, LONG_RETR[(i + 1) % LONG_RETR.length]);
+  });
   // The main timeframe bar stays the one source of truth.
   box.addEventListener("click", (e) => {
     if (e.target.closest("[data-mc]")) return setAxisMc(!state.axisMc);
@@ -1292,6 +1313,19 @@ function bindTfFloat() {
     if (e.target.closest("[data-emabuy]")) return setEmaBuy(!state.emaBuy);
     if (e.target.closest("[data-rail]")) return setRail(!state.rail);
     if (e.target.closest("[data-podcast]")) return setPodcast(!state.podcast);
+    if (e.target.closest("[data-longexit]"))
+      return setLongExit(!state.longExit);
+    if (e.target.closest("[data-music]")) return setMusic(!state.music);
+    if (e.target.closest("[data-emalines]")) {
+      state.emaLines = !state.emaLines;
+      store.set("pwe.emaLines", state.emaLines);
+      for (const b of document.querySelectorAll("[data-emalines]")) {
+        b.classList.toggle("active", state.emaLines);
+        b.setAttribute("aria-pressed", String(state.emaLines));
+      }
+      if (lastRows.length) drawScalpi(lastRows);
+      return;
+    }
     if (e.target.closest("[data-autotf]"))
       return setAutoTf(state.autoTf === "30s" ? "2m" : "30s");
     if (e.target.closest("[data-whitered]")) {
@@ -3264,7 +3298,9 @@ function podcastEvent(message, sound) {
           ? "loss"
           : sound === "sell"
             ? "sell"
-            : null;
+            : sound === "extend"
+              ? "extend"
+              : null;
   if (!kind) return;
   const m = String(message);
   const sym =
@@ -3423,6 +3459,80 @@ function podcastTick() {
   podcastSpeak(seg.lines);
 }
 window.pwePod = () => podcastSnap();
+// 🎵 Music ------------------------------------------------------------------
+const music = new Music();
+function paintMusicBtn() {
+  for (const b of document.querySelectorAll("[data-music]")) {
+    b.classList.toggle("active", state.music);
+    b.setAttribute("aria-pressed", String(state.music));
+    b.textContent = `🎵 ${"▁▃▅"[state.musicVol] || "▁"}`;
+  }
+}
+function setMusic(on) {
+  state.music = on;
+  store.set("pwe.music", on);
+  paintMusicBtn();
+  if (on) {
+    music.setVolume(MUSIC_VOLS[state.musicVol] || MUSIC_VOLS[0]);
+    musicTick();
+    toast(
+      "🎵 Trading music on: original music made in your browser, it follows the trade. Right-click 🎵 for volume",
+      "soft",
+    );
+  } else music.stop();
+}
+function setMusicVol(i) {
+  state.musicVol = i;
+  store.set("pwe.musicVol", i);
+  music.setVolume(MUSIC_VOLS[i]);
+  paintMusicBtn();
+}
+function musicTick() {
+  if (!state.music || isMuted() || document.hidden) {
+    if (music.playing) music.stop();
+    return;
+  }
+  if (!music.playing) {
+    music.setVolume(MUSIC_VOLS[state.musicVol] || MUSIC_VOLS[0]);
+    music.start();
+  }
+  const p = state.selected;
+  const s = p ? state.stops[stopId(paper.bookKey(), p.token.address)] : null;
+  const px = Number(p?.priceUsd);
+  const inTrade =
+    !!s && s.entry > 0 && px > 0 && paper.tokenBalance(p.token.address) > 0n;
+  const anyOpen = paper.holdings().some((h) => h.amount > 0n);
+  music.setMood(
+    moodFor({
+      inTrade,
+      pnlPct: inTrade ? (px / s.entry - 1) * 100 : null,
+      armed: !!scan.fireNext || !!scan.emaPending || (!inTrade && anyOpen),
+    }),
+  );
+  if (music.ctx?.state === "suspended") music.ctx.resume?.();
+  music.duck(
+    "speechSynthesis" in window &&
+      (speechSynthesis.speaking || speechSynthesis.pending),
+  );
+}
+
+function setLongExit(on, retr = state.longRetr) {
+  state.longExit = on;
+  state.longRetr = retr;
+  store.set("pwe.longExit", on);
+  store.set("pwe.longRetr", retr);
+  for (const b of document.querySelectorAll("[data-longexit]")) {
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-pressed", String(on));
+    b.textContent = `📉 ${retr}%`;
+  }
+  toast(
+    on
+      ? `📉 Long exit on: closes under the ${retr}% retracement from the high, or on a pink / dark red candle. Practice only`
+      : "📉 Long exit off: the earlier exits (trail, white→red hold) decide",
+    "soft",
+  );
+}
 function setPodcast(on) {
   state.podcast = on;
   store.set("pwe.podcast", on);
@@ -3694,7 +3804,30 @@ async function emaBuyTick() {
     sig.time >= rows[Math.max(0, n - 3)].time &&
     sig.time > last &&
     !!scalpm.emaCrossUp(rows, { live, within: 40, young: 1e9 });
-  if (!(fromSweep || x || scalpiLong)) return;
+  // 🟢 Green lines (Eugenius, 2026-12-19: "always buy it when the lines are
+  // green and the candle to keep its position going long"): price over the
+  // EMA 34, EMA 34 over EMA 89 and rising, and the last closed candle green.
+  const greenLines = (() => {
+    if (rows.length < 20) return false;
+    const e = (n) => {
+      const k = 2 / (n + 1);
+      let v = rows[0].close;
+      const out = [];
+      for (const r of rows) out.push((v = r.close * k + v * (1 - k)));
+      return out;
+    };
+    const f = e(EMA_BUY_LEN);
+    const sl = e(89);
+    const sh = shadeRead(rows);
+    return (
+      live > f.at(-1) &&
+      f.at(-1) > sl.at(-1) &&
+      f.at(-1) > f.at(-3) &&
+      sh?.dir === "green" &&
+      rows[n].time > last
+    );
+  })();
+  if (!(fromSweep || x || scalpiLong || greenLines)) return;
   if (fromSweep) scan.emaPending = null;
   const key = `${p.pool}:${rows[n].time}`;
   if (emaBuySeen.has(key)) return;
@@ -3706,7 +3839,7 @@ async function emaBuyTick() {
     ml.push({ ts: rows[n].time, text: "📈 EMA · BUY" });
     stratMarks.set(p.pool, ml.slice(-20));
     notify(
-      `📈 ${p.token.symbol} is over the EMAs ${EMA_BUY_LEN}/89${fromSweep ? " (found by the EMA sweep)" : scalpiLong ? " (⚡ SCALPI LONG)" : ""}`,
+      `📈 ${p.token.symbol} is over the EMAs ${EMA_BUY_LEN}/89${fromSweep ? " (found by the EMA sweep)" : scalpiLong ? " (⚡ SCALPI LONG)" : !x && greenLines ? " (🟢 green lines + green candle)" : ""}`,
       "signal",
     );
     await practiceBuyNow(
@@ -3927,8 +4060,30 @@ function drawScalpi(rows) {
   const line = (arr) =>
     S ? rows.map((r, i) => ({ time: r.time, value: arr[i] })) : [];
   scalpiSeries.vwap.setData(line(S?.vwap));
-  scalpiSeries.e34.setData(line(S?.e34));
-  scalpiSeries.e89.setData(line(S?.e89));
+  // 〰 EMA 34/89 show on their own (Eugenius, 2026-12-19: "show ema"), even
+  // with Scalpi off. Green while price is over a rising line, red otherwise:
+  // these are the "green lines" the 🟢 green-line buy reads.
+  if (state.emaLines && rows.length >= 2) {
+    const closes = rows.map((r) => r.close);
+    const paint = (arr, len) =>
+      rows.map((r, i) => ({
+        time: r.time,
+        value: arr[i],
+        color:
+          i > 0 && r.close > arr[i] && arr[i] >= arr[i - 1]
+            ? len === 34
+              ? "#22e39a"
+              : "#16a34a"
+            : len === 34
+              ? "#ff5470"
+              : "#b91c1c",
+      }));
+    scalpiSeries.e34.setData(paint(S?.e34 || scalpm.emaSeries(closes, 34), 34));
+    scalpiSeries.e89.setData(paint(S?.e89 || scalpm.emaSeries(closes, 89), 89));
+  } else {
+    scalpiSeries.e34.setData(line(S?.e34));
+    scalpiSeries.e89.setData(line(S?.e89));
+  }
   if (!S || !candles) return;
   for (const [price, title] of [
     [S.orHigh, "⚡ OR high"],
@@ -4281,9 +4436,11 @@ function ensureChart() {
     });
   scalpiSeries = {
     vwap: scLine("#f5c04a", 2),
-    e34: scLine("#2dd4bf", 1),
-    e89: scLine("#a78bfa", 1),
+    e34: scLine("#2dd4bf", 2),
+    e89: scLine("#a78bfa", 2),
   };
+  scalpiSeries.e34.applyOptions({ lastValueVisible: true, title: "EMA 34" });
+  scalpiSeries.e89.applyOptions({ lastValueVisible: true, title: "EMA 89" });
   // JEV Sophonics: XABCD legs drawn over the candles.
   sophoSeries = chart.addLineSeries({
     color: "#a78bfa",
@@ -8926,6 +9083,14 @@ function dropStopIfFlat(token) {
 let buyLine = null;
 function drawBuyLine() {
   if (!candles) return;
+  {
+    const sp = state.selected;
+    drawTargetLine(
+      sp
+        ? state.stops[stopId(paper.bookKey(), sp.token.address)] || null
+        : null,
+    );
+  }
   if (buyLine) candles.removePriceLine(buyLine);
   buyLine = null;
   const p = state.selected;
@@ -8945,7 +9110,7 @@ function drawBuyLine() {
     lineWidth: 3,
     lineStyle: 0,
     axisLabelVisible: true,
-    title: `🟢 YOUR BUY${pct === null ? "" : ` ${pct >= 0 ? "+" : ""}${pct.toFixed(1)}%`}`,
+    title: `🟢 YOUR BUY ${fmtUsd(h.costUsd)}${pct === null ? "" : ` ${pct >= 0 ? "+" : ""}${pct.toFixed(1)}%`}`,
   });
 }
 // TP1-TP3 of the open practice trade as solid lines, with what each sells.
@@ -9147,6 +9312,103 @@ function waveExitWhy(s, px) {
   return off >= 0.05 ? "5% off the wave top" : null;
 }
 
+// 📉 Long exits (Eugenius, 2026-12-19): "close it when its lower then
+// retracement of 32.8% from previous high" (built as 38.2%, the Fibonacci
+// level, adjustable) and "close the trade when candle turns medium level of
+// color (pink) and if dark red shows close the trade as well". These close at
+// once, without the ⚪→🔴 exit hold. Coin on screen, practice trades only.
+const LONG_RETR = [23.6, 32.8, 38.2, 50];
+function longExitWhy(s, px) {
+  if (!state.longExit) return null;
+  const peakUp = s.peak / s.entry - 1;
+  if (peakUp >= 0.02) {
+    const r = state.longRetr / 100;
+    const level = s.peak - r * (s.peak - s.entry);
+    if (px < level)
+      return `📉 Fell under the ${state.longRetr}% retracement from the high`;
+  }
+  const rows = lastRows.filter((x) => x.close > 0);
+  const sh = shadeRead(rows);
+  if (sh?.dir === "red" && sh.level >= 2)
+    return sh.level >= 5 ? "🟥 Dark red candle" : "🩷 Pink (medium red) candle";
+  // The forming candle counts once it is already dark red.
+  if (rows.length >= 8) {
+    const m = momentumSeries(rows);
+    const i = rows.length - 1;
+    const up = candleUp(rows, i);
+    if (!up && shadeLevel(up, m[i]) >= 5) return "🟥 Dark red candle (forming)";
+  }
+  return null;
+}
+// 🎯 Target: the next take-profit, and once price runs past the last one
+// the target is extended by 61.8% of the move so far (announced on the chart).
+function targetOf(s) {
+  if (s.target > 0) return s.target;
+  return s.tps?.[s.tpHit || 0] || s.tps?.at?.(-1) || null;
+}
+function targetTick(s, px) {
+  const t = targetOf(s);
+  if (!(t > 0)) return;
+  const allTps = !s.tps || (s.tpHit || 0) >= s.tps.length;
+  if (px >= t && (allTps || s.target > 0)) {
+    const next = px + 0.618 * (px - s.entry);
+    s.target = next;
+    s.targetExt = (s.targetExt || 0) + 1;
+    saveStops();
+    const msg = `🎯 ${s.symbol} target extended to ${fmtPrice(next)} (+${((next / s.entry - 1) * 100).toFixed(0)}% from the buy)`;
+    toast(msg, "info");
+    podcastEvent(msg, "extend");
+    if (state.podcast || voiceOn()) say(`${s.symbol} target extended`);
+    const ml = stratMarks.get(s.pool) || [];
+    const ts = lastRows.at(-1)?.time;
+    if (ts) ml.push({ ts, text: "🎯 TARGET EXTENDED" });
+    stratMarks.set(s.pool, ml.slice(-20));
+  }
+  drawTargetLine(s);
+}
+let targetLine = null;
+function drawTargetLine(s) {
+  if (!candles) return;
+  const t = s ? targetOf(s) : null;
+  const key = t ? `${t}` : "";
+  if (targetLine && targetLine.key === key && targetLine.series === candles)
+    return;
+  if (targetLine?.series === candles)
+    try {
+      candles.removePriceLine(targetLine.line);
+    } catch {}
+  targetLine = null;
+  if (!(t > 0)) return;
+  targetLine = {
+    key,
+    series: candles,
+    line: candles.createPriceLine({
+      price: t,
+      color: "#ffd23f",
+      lineWidth: 2,
+      lineStyle: 1,
+      axisLabelVisible: true,
+      title: `🎯 TARGET${s.targetExt ? ` (extended ×${s.targetExt})` : ""} +${((t / s.entry - 1) * 100).toFixed(0)}%`,
+    }),
+  };
+}
+// Closes are called out loud (MC) and handed to the 🎙 podcast.
+function announceClose(s, label, up) {
+  podcastEvent(
+    `${s.symbol} ${up >= 0 ? "+" : "−"}${Math.abs(up).toFixed(1)}%`,
+    up >= 0 ? "profit" : "loss",
+  );
+  if (state.podcast || voiceOn())
+    say(
+      `${s.symbol} closed, ${up >= 0 ? "plus" : "minus"} ${Math.abs(up).toFixed(1)} percent. ${label.replace(/\(.*$/, "")}`,
+    );
+  const ml = stratMarks.get(s.pool) || [];
+  const ts = lastRows.at(-1)?.time;
+  if (ts)
+    ml.push({ ts, text: `🔔 CLOSED ${up >= 0 ? "+" : ""}${up.toFixed(1)}%` });
+  stratMarks.set(s.pool, ml.slice(-20));
+}
+
 // ⚡ Fast first-wave check for the coin on screen, every second, from the
 // live candle price (no price fetch), so a SELL on a seconds chart closes
 // the trade within about a second instead of at the next stop check.
@@ -9162,6 +9424,18 @@ async function waveFast() {
   try {
     for (const s of list) {
       if (px > s.peak) s.peak = px;
+      targetTick(s, px);
+      const lx = longExitWhy(s, px);
+      if (lx) {
+        const up = (px / s.entry - 1) * 100;
+        const label = `${lx} (${up >= 0 ? "+" : ""}${up.toFixed(1)}%): closed 100%`;
+        await fireStop(s, false, px, { share: 1n, label });
+        announceClose(s, label, up);
+        delete state.stops[stopId(s.book, s.token)];
+        saveStops();
+        drawStopLine();
+        continue;
+      }
       // 🔴 Trailing stop crossed = end of wave 1 (Eugenius, 2026-12-19):
       // on the coin on screen the stop / trail is read every second from the
       // live candle, and crossing it closes the whole trade at once (it used
@@ -11546,6 +11820,7 @@ async function start() {
     c.addEventListener("change", () => setDevEntry(c.checked));
   }
   every(1_000, () => {
+    musicTick();
     syncRail();
     renderLevels();
     birdRedTick();
