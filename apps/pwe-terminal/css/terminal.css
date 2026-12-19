@@ -4159,3 +4159,36 @@ body.rug-alarm::after {
 .chart-cross .down {
   color: #f2545b;
 }
+
+/* 💡 Auto light on the timeframe strip */
+.trade-lamp[data-mode="off"] {
+  opacity: 0.35;
+  filter: grayscale(1);
+}
+.trade-lamp[data-mode="search"] {
+  animation: lamp-glow 2.4s ease-in-out infinite;
+}
+.trade-lamp[data-mode="trade"] {
+  background: #134a3c;
+  animation: lamp-flash 0.7s steps(2, jump-none) infinite;
+}
+@keyframes lamp-glow {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+    text-shadow: 0 0 8px #f5c04a;
+  }
+}
+@keyframes lamp-flash {
+  0% {
+    opacity: 1;
+    box-shadow: 0 0 10px #22e39a;
+  }
+  100% {
+    opacity: 0.3;
+    box-shadow: none;
+  }
+}
