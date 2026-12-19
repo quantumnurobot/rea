@@ -4111,3 +4111,12 @@ body.rug-alarm::after {
   flex: 1 1 200px;
   min-width: 0;
 }
+
+/* 📊 Trades panel: drag by its title */
+.trades-grip {
+  cursor: move;
+  user-select: none;
+}
+.trades-panel.frozen .trades-table {
+  opacity: 0.85;
+}
