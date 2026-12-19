@@ -3283,6 +3283,7 @@ function syncRail() {
   if (on !== a.classList.contains("has-rail")) {
     a.classList.toggle("has-rail", on);
     rail.hidden = !on;
+    requestAnimationFrame(placeLivePrice);
     if (on) for (const id of RAIL_IDS) $(id) && rail.append($(id));
     else {
       for (const id of RAIL_IDS) $(id) && a.append($(id));
@@ -8167,7 +8168,11 @@ function placeLivePrice() {
   if (y === null || !(c.width > 0)) return;
   const w = box.offsetWidth;
   const h = box.offsetHeight;
-  const roomRight = a.right - c.right;
+  // ▥ Side panel on the right: that space is the panel's, so the label stays
+  // on the chart, just left of the price scale.
+  const roomRight = $("chart-area").classList.contains("has-rail")
+    ? 0
+    : a.right - c.right;
   const scale = chart.priceScale("right").width() || 64;
   const left =
     roomRight >= w + 12
