@@ -3066,7 +3066,18 @@ function setPakFollow(v) {
 }
 // 💡 Auto light: dim when Auto is off, a slow glow while it searches, a fast
 // green flash while a practice trade is open.
+// "Active Auto Trading" / "Off Auto Trading" line in the P&L box and the PWE
+// CALL card (Eugenius, 2026-12-19). Repainted every second with the lamp.
+function paintAutoState() {
+  const on = !!state.sig.auto;
+  for (const el of document.querySelectorAll("[data-auto-state]")) {
+    el.classList.toggle("on", on);
+    el.classList.toggle("off", !on);
+    el.textContent = on ? "● Active Auto Trading" : "○ Off Auto Trading";
+  }
+}
 function tradeLampTick() {
+  paintAutoState();
   const open = paper.holdings().some((h) => h.amount > 0n);
   const mode = !state.sig.auto ? "off" : open ? "trade" : "search";
   for (const b of document.querySelectorAll("[data-tradelamp]")) {
@@ -4105,11 +4116,13 @@ function renderChartPnl() {
   const flashes = [...el.querySelectorAll(".cp-flash")];
   el.innerHTML =
     `<small class="cp-head">📒 ${esc(bookName)} P&amp;L · practice</small>` +
+    `<span class="auto-state" data-auto-state></span>` +
     `<span class="cp-total"><b class="${cls(total)}">${signedUsd(total)}</b>${startUsd ? ` <small>${total >= 0 ? "+" : ""}${((total / startUsd) * 100).toFixed(1)}% of $${startUsd}</small>` : ""}</span>` +
     `<span>Subtotal <b class="${cls(subUsd)}">${signedUsd(subUsd)}</b> <small>closed trades</small></span>` +
     `<span>Today <b class="${cls(todayUsd)}">${signedUsd(todayUsd)}</b> <small>${todayN} trade${todayN === 1 ? "" : "s"}</small></span>` +
     coin;
   el.append(...flashes);
+  paintAutoState();
   // Top right of the chart, left of the price axis and under ⏭ Up next
   // (Eugenius, 2026-12-19); drag it anywhere, double-click to reset.
   if (dragPos("pnl", el)) return;
