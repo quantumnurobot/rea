@@ -1339,7 +1339,7 @@ async function main() {
   assert.ok(await page.locator("#agents").isVisible(), "agents panel shown");
   await page.waitForFunction(
     () =>
-      /Practice snipe|Guard blocked|already open/.test(
+      /Practice snipe|Guard blocked|already open|Pakwone skipped/.test(
         document.querySelector("#agents-log").innerText,
       ),
     null,

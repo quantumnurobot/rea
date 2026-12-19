@@ -3961,22 +3961,150 @@ function renderChartPnl() {
     `<span>Today <b class="${cls(todayUsd)}">${signedUsd(todayUsd)}</b> <small>${todayN} trade${todayN === 1 ? "" : "s"}</small></span>` +
     coin;
   el.append(...flashes);
+  // Top right of the chart, left of the price axis and under ⏭ Up next
+  // (Eugenius, 2026-12-19); drag it anywhere, double-click to reset.
+  if (dragPos("pnl", el)) return;
   const c = $("chart").getBoundingClientRect();
   const a = area.getBoundingClientRect();
-  // Large, just under the PWE CALL card at the top left; without that card,
-  // at the top left of the chart.
-  const call = $("pwe-call");
-  const cr = call && !call.hidden ? call.getBoundingClientRect() : null;
-  if (cr && cr.height > 0) {
-    el.style.top = `${cr.bottom - a.top + 8}px`;
-    el.style.left = `${cr.left - a.left}px`;
-  } else {
-    el.style.top = `${Math.max(8, c.top - a.top + 56)}px`;
-    // Clear of the drawing toolbar on the left edge.
-    const db = $("draw-bar")?.getBoundingClientRect();
-    const minLeft = db && db.width > 0 ? db.right - a.left + 10 : 8;
-    el.style.left = `${Math.max(minLeft, c.left - a.left + 10)}px`;
+  const scale = chart?.priceScale("right").width() || 64;
+  // Below ⏭ Up next (its tab, and its list when that is open).
+  let top = c.top - a.top + 52;
+  for (const id of ["upnext-tab", "upnext"]) {
+    const n = $(id);
+    const r = n && !n.hidden ? n.getBoundingClientRect() : null;
+    if (r && r.height > 0 && r.right > c.right - scale - el.offsetWidth - 20)
+      top = Math.max(top, r.bottom - a.top + 8);
   }
+  el.style.top = `${Math.max(8, top)}px`;
+  el.style.left = `${Math.max(8, c.right - a.left - scale - el.offsetWidth - 12)}px`;
+}
+
+// ⇄ Cross rates of the coin on screen, bold, right of the chart under the
+// P&L box: vs USD, vs the chain's coin (SOL or ETH), vs the meme index, and
+// the USD's own letter (the back of the Pakwone pair code).
+let crossNative = { v: null, t: 0 };
+async function renderCross() {
+  const el = $("chart-cross");
+  const p = state.selected;
+  const area = $("chart-area");
+  const off =
+    !p ||
+    !(Number(p.priceUsd) > 0) ||
+    area.classList.contains("view-quantum") ||
+    area.classList.contains("view-erp");
+  el.hidden = off;
+  if (off) return;
+  if (Date.now() - crossNative.t > 60_000) {
+    crossNative = { v: await nativeUsdNow().catch(() => null), t: Date.now() };
+  }
+  const nat = isSim()
+    ? simChain() === "solana"
+      ? "SOL"
+      : "ETH"
+    : isSol()
+      ? "SOL"
+      : "ETH";
+  const px = Number(p.priceUsd);
+  const h1 = Number(p.change?.h1);
+  const ix = lastPak?.index?.tf?.h1?.change;
+  const sym = esc(p.token.symbol);
+  const pct = (v) =>
+    Number.isFinite(v)
+      ? `<b class="${v > 0 ? "up" : v < 0 ? "down" : ""}">${v > 0 ? "+" : ""}${v.toFixed(1)}%</b>`
+      : "<b>–</b>";
+  const fmtN = (v) => (v >= 1 ? v.toFixed(4) : v > 0 ? v.toPrecision(4) : "–");
+  const usdL = lastPak ? pak.usdLetter(lastPak.index) : "–";
+  const coinL =
+    Number.isFinite(h1) && Number.isFinite(ix)
+      ? h1 - ix > 0.5
+        ? "G"
+        : h1 - ix < -0.5
+          ? "R"
+          : "–"
+      : "–";
+  el.innerHTML =
+    `<span class="cx-head">⇄ Cross rates · 1h</span>` +
+    `<span>${sym}/USD</span><span>${fmtPrice(px)}</span>${pct(h1)}` +
+    `<span>${sym}/${nat}</span><span>${crossNative.v > 0 ? fmtN(px / crossNative.v) : "–"}</span><span></span>` +
+    `<span>${sym}/INDEX</span><span>${coinL}</span>${pct(Number.isFinite(h1) && Number.isFinite(ix) ? h1 - ix : NaN)}` +
+    `<span>USD/INDEX</span><span>${usdL}</span>${pct(Number.isFinite(ix) ? -ix : NaN)}` +
+    `<span>Pakwone</span><span>${coinL}${usdL}</span><span></span>`;
+  if (dragPos("cross", el)) return;
+  const pnl = $("chart-pnl");
+  const c = $("chart").getBoundingClientRect();
+  const a = area.getBoundingClientRect();
+  const scale = chart?.priceScale("right").width() || 64;
+  const top =
+    pnl && !pnl.hidden && !dragSpots.pnl
+      ? pnl.offsetTop + pnl.offsetHeight + 8
+      : c.top - a.top + 52;
+  el.style.top = `${top}px`;
+  el.style.left = `${Math.max(8, c.right - a.left - scale - el.offsetWidth - 12)}px`;
+}
+
+// ⠿ Drag a chart card anywhere in the chart area; the spot is kept per card
+// (pwe.drag.<key>). A press that moves under 4 px is still a click.
+// Double-click puts the card back in its default place.
+const dragSpots = store.get("pwe.drag", {});
+let dragJustMoved = false;
+function dragPos(key, el) {
+  const pos = dragSpots[key];
+  if (!pos) return false;
+  const a = $("chart-area").getBoundingClientRect();
+  el.style.left = `${Math.max(0, Math.min(a.width - 60, pos.x))}px`;
+  el.style.top = `${Math.max(0, Math.min(a.height - 30, pos.y))}px`;
+  return true;
+}
+function makeDraggable(el, key, redraw) {
+  el.classList.add("draggable-card");
+  el.title = el.title || "Drag to move · double-click to reset";
+  el.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0 || e.target.closest("button,select,input,a")) return;
+    const a = $("chart-area").getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    const dx = e.clientX - r.left;
+    const dy = e.clientY - r.top;
+    const x0 = e.clientX;
+    const y0 = e.clientY;
+    let moved = false;
+    const move = (ev) => {
+      if (!moved && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 4) return;
+      moved = true;
+      dragSpots[key] = {
+        x: ev.clientX - a.left - dx,
+        y: ev.clientY - a.top - dy,
+      };
+      dragPos(key, el);
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      if (moved) {
+        store.set("pwe.drag", dragSpots);
+        dragJustMoved = true;
+        setTimeout(() => (dragJustMoved = false), 0);
+        redraw?.();
+      }
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  });
+  el.addEventListener(
+    "click",
+    (e) => {
+      if (dragJustMoved) {
+        e.stopImmediatePropagation();
+        e.preventDefault();
+      }
+    },
+    true,
+  );
+  el.addEventListener("dblclick", (e) => {
+    e.stopPropagation();
+    delete dragSpots[key];
+    store.set("pwe.drag", dragSpots);
+    redraw?.();
+  });
 }
 
 // 🧭 Strategy + indicators on the chart: which strategy reads this coin (and
@@ -4067,12 +4195,9 @@ function renderChartStrat() {
     (ind.length
       ? `<div class="cst-ind">${ind.map((x) => `<span>${x}</span>`).join("")}</div>`
       : "");
-  // Stacks under the P&L box (or takes its place when that is hidden).
-  const pnl = $("chart-pnl");
-  if (pnl && !pnl.hidden) {
-    el.style.top = `${pnl.offsetTop + pnl.offsetHeight + 8}px`;
-    el.style.left = pnl.style.left;
-  } else {
+  // Top left of the chart (the P&L box moved to the top right); draggable.
+  if (dragPos("strat", el)) return;
+  {
     const c = $("chart").getBoundingClientRect();
     const a = area.getBoundingClientRect();
     const db = $("draw-bar")?.getBoundingClientRect();
@@ -5077,8 +5202,17 @@ async function devFor(p) {
 }
 
 function pakGate(p) {
-  if (state.scanMode === "agents") return { pass: true };
   const r = pakFor(p);
+  // Agent snipes too (Eugenius: GR and RG only, never GG or RR): they need
+  // GR; the candle-replay proof is skipped for them (too few candles).
+  if (state.scanMode === "agents")
+    return r?.code === "GR"
+      ? { pass: true }
+      : {
+          pass: false,
+          code: r?.code || "–",
+          why: `code ${r?.code || "none yet"}: only GR follows the trend for a long`,
+        };
   if (!r) return { pass: false, why: "no Pakwone reading yet" };
   if (r.code !== "GR")
     return {
@@ -7840,6 +7974,11 @@ async function practiceBuyNow(
         pakNoted.set(k, Date.now());
         autoWhy.push({ t: Date.now(), why: `🧭 ${pg.why}` });
       }
+      if (state.scanMode === "agents")
+        agentsLog(
+          "block",
+          `🧭 Pakwone skipped ${state.selected.token.symbol}: ${pg.why}`,
+        );
       return;
     }
     if (!pg.pass) {
@@ -9603,6 +9742,10 @@ async function start() {
     renderChartStrat();
   });
   $("chart-pnl").addEventListener("click", () => $("pnl-pill").click());
+  makeDraggable($("chart-strat"), "strat", renderChartStrat);
+  makeDraggable($("chart-pnl"), "pnl", renderChartPnl);
+  makeDraggable($("chart-cross"), "cross", renderCross);
+  every(2000, () => renderCross());
   window.addEventListener("pwe:select", () =>
     setTimeout(renderChartStatus, 50),
   );
