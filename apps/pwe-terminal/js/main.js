@@ -2097,6 +2097,7 @@ const agentsSkip = (token) =>
   agentsExcluded().has(normAddr(token));
 function agentsLog(kind, text) {
   tracker.log(kind, text);
+  if (kind === "block") autoWhy.push({ t: Date.now(), why: text });
   renderAgents();
 }
 const agentsBase = () => isSim() || CHAIN.key === "base";
@@ -3167,12 +3168,21 @@ function setPakFollow(v) {
 // green flash while a practice trade is open.
 // "Active Auto Trading" / "Off Auto Trading" line in the P&L box and the PWE
 // CALL card (Eugenius, 2026-12-19). Repainted every second with the lamp.
+// The newest "not bought" reason from the last 3 minutes, short.
+function lastAutoWhy() {
+  const x = autoWhy[autoWhy.length - 1];
+  if (!x || Date.now() - x.t > 180_000) return "";
+  return x.why.length > 60 ? x.why.slice(0, 58) + "…" : x.why;
+}
 function paintAutoState() {
   const on = !!state.sig.auto;
   for (const el of document.querySelectorAll("[data-auto-state]")) {
     el.classList.toggle("on", on);
     el.classList.toggle("off", !on);
-    el.textContent = on ? "● Active Auto Trading" : "○ Off Auto Trading";
+    const why = on ? lastAutoWhy() : "";
+    el.textContent = on
+      ? `● Active Auto Trading${why ? ` · last skip: ${why}` : ""}`
+      : "○ Off Auto Trading";
   }
 }
 function tradeLampTick() {
@@ -5609,8 +5619,11 @@ function pakGate(p) {
   const r = pakFor(p);
   // Agent snipes too (Eugenius: GR and RG only, never GG or RR): they need
   // GR; the candle-replay proof is skipped for them (too few candles).
+  // A brand-new pool often has no 5m reading yet ("–"): before 2026-12-19
+  // those snipes went ahead, and blocking them stopped Auto firing. Only a
+  // clear non-long code (GG, RR, RG in GR mode) blocks a snipe now.
   if (state.scanMode === "agents")
-    return r?.code === pakLong()
+    return !r?.code || r.code.includes("–") || r.code === pakLong()
       ? { pass: true }
       : {
           pass: false,
