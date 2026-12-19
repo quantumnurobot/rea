@@ -30,6 +30,7 @@ import {
   momentumSeries,
   shadeLevel,
   shadeRead,
+  candleUp,
   SHADE_BUY_MIN,
   SHADE_SELL_MIN,
   GREEN,
@@ -3629,7 +3630,7 @@ function renderChartStatus() {
       : "";
   const pct =
     t?.pct == null ? "" : ` · ${t.pct >= 0 ? "+" : ""}${t.pct.toFixed(1)}%`;
-  el.className = `chart-badge ${i.auto ? "auto-on" : "auto-off"} ${t ? "in-trade" : ""} ${i.market ? `mk-${i.market.k}` : ""}`;
+  el.className = `chart-badge draggable-card ${i.auto ? "auto-on" : "auto-off"} ${t ? "in-trade" : ""} ${i.market ? `mk-${i.market.k}` : ""}`;
   const strat =
     $("strategy")?.selectedOptions?.[0]?.textContent?.trim() || state.strategy;
   const mode = (SCAN_SOURCES[state.scanMode] || SCAN_SOURCES.strategy)?.label;
@@ -4535,12 +4536,81 @@ function placeChartStatus() {
   const el = $("chart-badge");
   const chartEl = $("chart");
   if (!el || el.hidden || !chart) return;
+  el.style.right = "";
+  el.style.bottom = "";
+  if (dragPos("badge", el)) return;
   const a = $("chart-area").getBoundingClientRect();
   const c = chartEl.getBoundingClientRect();
   const scale = chart.priceScale("right").width() || 64;
-  el.style.right = `${Math.max(6, a.right - c.right + scale + 8)}px`;
-  // Sits just above the ◎ live button.
-  el.style.bottom = `${Math.max(0, a.bottom - c.bottom + chart.timeScale().height() + 52)}px`;
+  const w = el.offsetWidth;
+  const h = el.offsetHeight;
+  // Just above the ◎ live button; if the P&L box or another card is there
+  // (small charts), the next free spot along the bottom, then the top left.
+  const bottom = c.bottom - a.top - chart.timeScale().height() - 52 - h;
+  const right = c.right - a.left - scale - 8 - w;
+  placeFree(
+    el,
+    [
+      { left: right, top: bottom },
+      { left: (c.left + c.right) / 2 - a.left - w / 2, top: bottom },
+      { left: c.left - a.left + 10, top: bottom - 40 },
+      { left: right, top: c.top - a.top + 52 },
+    ],
+    ["pulley-box"],
+  );
+}
+
+// 🧱 Chart cards never pile up: each default place is tried in order and the
+// first one that touches no other visible card wins (else the least overlap).
+// A card you dragged keeps your spot and the others step around it.
+const CARD_SEL = [
+  "#chart-pnl",
+  "#chart-strat",
+  "#chart-cross",
+  "#chart-badge",
+  "#pulley-box",
+  "#pwe-call",
+  "#plan-panel",
+  ".strat-auto-ll",
+];
+function placeFree(el, cands, ignore = []) {
+  const a = $("chart-area").getBoundingClientRect();
+  const w = el.offsetWidth;
+  const h = el.offsetHeight;
+  const others = [];
+  for (const sel of CARD_SEL) {
+    for (const n of document.querySelectorAll(sel)) {
+      if (n === el || n.hidden || ignore.includes(n.id)) continue;
+      const r = n.getBoundingClientRect();
+      if (!r.width || !r.height) continue;
+      others.push({
+        l: r.left - a.left - 6,
+        t: r.top - a.top - 6,
+        r: r.right - a.left + 6,
+        b: r.bottom - a.top + 6,
+      });
+    }
+  }
+  let best = null;
+  let bestO = Infinity;
+  for (const cand of cands) {
+    const l = Math.max(4, Math.min(a.width - w - 4, cand.left));
+    const t = Math.max(4, Math.min(a.height - h - 4, cand.top));
+    let o = 0;
+    for (const r of others) {
+      const x = Math.min(l + w, r.r) - Math.max(l, r.l);
+      const y = Math.min(t + h, r.b) - Math.max(t, r.t);
+      if (x > 0 && y > 0) o += x * y;
+    }
+    if (o < bestO) {
+      bestO = o;
+      best = { l, t };
+      if (!o) break;
+    }
+  }
+  if (!best) return;
+  el.style.left = `${best.l}px`;
+  el.style.top = `${best.t}px`;
 }
 
 // 📋 Trade plan tab (full page): price now and under the cursor, open
@@ -5262,6 +5332,17 @@ async function flashExit(p, f) {
     state.stops[stopId(book, p.token.address)] ||
     state.rugWatch[rugId(book, p.token.address)];
   if (!rec) return;
+  if (elliottW1() && rec.entry > 0) {
+    if (!rec.armed) {
+      rec.armed = Date.now();
+      toast(
+        `⚡ SELL on ${p.token.symbol}: exit armed · closes when a red candle crosses the 🌊 trail`,
+        "info",
+      );
+      drawStopLine();
+    }
+    return;
+  }
   const mo = birdMomentum(lastRows);
   if (momentumStrong(mo)) {
     if (!rec.sellHold) {
@@ -7169,20 +7250,39 @@ function placePulley() {
     (pulleyTrade && pulleyTrade === pulleyHidFor);
   box.hidden = off;
   if (off) return pulley?.stop();
+  pulley?.start();
+  if (dragPos("pulley", box)) return;
   const a = area.getBoundingClientRect();
   const q = $("quantum").getBoundingClientRect();
   if (q.width > 160 && q.height > 160) {
     box.style.left = `${q.left - a.left + 10}px`;
     box.style.top = `${q.bottom - a.top - box.offsetHeight - 26}px`;
-  } else {
-    // Chart only: lower right, clear of the P&L box, Auto-pick and the
-    // timeframe strip on the left (they used to cover it).
-    const c = $("chart").getBoundingClientRect();
-    const ps = chart?.priceScale("right").width() || 70;
-    box.style.left = `${c.right - a.left - ps - box.offsetWidth - 12}px`;
-    box.style.top = `${Math.max(c.top - a.top + 4, c.bottom - a.top - box.offsetHeight - (chart?.timeScale().height() || 28) - 48)}px`;
+    return;
   }
-  pulley?.start();
+  // Chart only: lower right, else left of the 🤖 AUTO card, else the next
+  // free spot along the bottom or the middle (never on the P&L box).
+  const c = $("chart").getBoundingClientRect();
+  const ps = chart?.priceScale("right").width() || 70;
+  const w = box.offsetWidth;
+  const h = box.offsetHeight;
+  const bottom =
+    c.bottom - a.top - h - (chart?.timeScale().height() || 28) - 48;
+  const right = c.right - a.left - ps - w - 12;
+  const cands = [{ left: right, top: bottom }];
+  const bd = $("chart-badge");
+  if (bd && !bd.hidden) {
+    const r = bd.getBoundingClientRect();
+    cands.push({ left: r.left - a.left - w - 10, top: r.bottom - a.top - h });
+    cands.push({ left: r.left - a.left - w - 10, top: bottom });
+  }
+  const mid = (c.left + c.right) / 2 - a.left - w / 2;
+  cands.push(
+    { left: mid, top: bottom },
+    { left: c.left - a.left + 10, top: bottom - 60 },
+    { left: mid, top: c.top - a.top + 56 },
+    { left: right, top: (c.top + c.bottom) / 2 - a.top - h / 2 },
+  );
+  placeFree(box, cands);
 }
 function gaugeData(rows) {
   const d = planData();
@@ -7774,6 +7874,16 @@ const saveStops = () => store.set("pwe.stops", state.stops);
 
 // Hard stop below the entry; once price is up by the trail %, the stop
 // follows the highest price at the trail % below it.
+const ELLIOTT_TRAIL = 0.04;
+// 🌊 Elliott wave-1 exit (Eugenius, 2026-12-19): while wave 1 climbs the
+// green trail follows it; a SELL only arms the exit; the trade closes when a
+// candle turns red and price crosses down through the trail (line turns red).
+const elliottW1 = () =>
+  state.strategy === "elliott" && state.elliottMode === "w1";
+function lastCandleRed() {
+  const n = lastRows.length;
+  return n >= 2 && !candleUp(lastRows, n - 1);
+}
 function stopLevels(s) {
   if (s.agents)
     return {
@@ -7788,6 +7898,11 @@ function stopLevels(s) {
   let trail = trailOn ? s.peak * (1 - trailPct / 100) : 0;
   if (state.stopCfg.lock !== false)
     trail = Math.max(trail, lockLevel(s.entry, s.peak));
+  // 🌊 Elliott wave 1 (Eugenius: "the trade should have closed quicker"):
+  // once wave 1 is +5% up, the trail rides 4% under its top, so crossing it
+  // ends wave 1 and keeps most of the push.
+  if (elliottW1() && s.peak >= s.entry * 1.05)
+    trail = Math.max(trail, s.peak * (1 - ELLIOTT_TRAIL));
   return { level: Math.max(hard, trail), trailing: trail > hard };
 }
 
@@ -7981,14 +8096,21 @@ function drawStopLine() {
   drawTpLines(s);
   if (!s) return;
   const { level, trailing } = stopLevels(s);
+  // The trail line turns red as price comes within 1% of it (about to cross).
+  const px = Number(lastRows[lastRows.length - 1]?.close);
+  const w1 = elliottW1();
+  const near =
+    trailing && px > 0 && px <= level * 1.01 && (!w1 || lastCandleRed());
   stopLine = candles.createPriceLine({
     price: level,
-    color: trailing ? "#f5c04a" : "#f2545b",
+    color: !trailing || near ? "#f2545b" : w1 ? "#22c55e" : "#f5c04a",
     lineWidth: 2,
     lineStyle: 2,
     axisLabelVisible: true,
     title: trailing
-      ? `🎯 Trail stop ${state.stopCfg.trailPct}%`
+      ? state.strategy === "elliott" && state.elliottMode === "w1"
+        ? `🌊 Wave-1 trail${near ? " · crossing" : s.armed ? " · SELL armed" : ""}`
+        : `🎯 Trail stop ${state.stopCfg.trailPct}%`
       : `🛑 Stop −${state.stopCfg.stopPct}%`,
   });
 }
@@ -8043,7 +8165,16 @@ async function checkStops({ simOnly = false } = {}) {
         continue;
       }
       const { level, trailing } = stopLevels(s);
-      if (px <= level) await fireStop(s, trailing, px);
+      const onScreen = state.selected?.token.address === s.token;
+      if (
+        px <= level &&
+        trailing &&
+        elliottW1() &&
+        onScreen &&
+        !lastCandleRed()
+      ) {
+        // Green candle under the trail: leave it alone until it turns red.
+      } else if (px <= level) await fireStop(s, trailing, px);
       else if (
         s.tps &&
         s.tpHit < 3 &&
@@ -8070,16 +8201,18 @@ const WAVE_MIN = 1.05;
 function waveExitWhy(s, px) {
   if (state.sig.waveExit === false || s.agents) return null;
   const p = state.selected;
-  // 🌊 Elliott wave-1 mode: the strategy's end-of-wave-1 SELL closes a
-  // trade in profit on the coin on screen, even under the 5% wave minimum.
-  if (
-    p?.token.address === s.token &&
-    lastStrat?.pool === p.pool &&
-    lastStrat.sell &&
-    s.entry > 0 &&
-    px > s.entry
-  )
-    return "🌊 end of Elliott wave 1";
+  // 🌊 Elliott wave-1 mode: signals only arm the exit; the red candle
+  // crossing the trail closes it (waveFast / checkStops).
+  if (elliottW1()) {
+    if (
+      p?.token.address === s.token &&
+      lastStrat?.pool === p.pool &&
+      lastStrat.sell &&
+      !s.armed
+    )
+      s.armed = Date.now();
+    return null;
+  }
   if (!(s.entry > 0) || !(s.peak >= s.entry * WAVE_MIN) || !(px > 0))
     return null;
   const off = 1 - px / s.peak;
@@ -8119,6 +8252,23 @@ async function waveFast() {
   try {
     for (const s of list) {
       if (px > s.peak) s.peak = px;
+      // 🔴 Trailing stop crossed = end of wave 1 (Eugenius, 2026-12-19):
+      // on the coin on screen the stop / trail is read every second from the
+      // live candle, and crossing it closes the whole trade at once (it used
+      // to wait for the 5 s / portfolio stop check).
+      const lv = stopLevels(s);
+      if (lv.trailing && px <= lv.level && (!elliottW1() || lastCandleRed())) {
+        const up = (px / s.entry - 1) * 100;
+        await fireStop(s, lv.trailing, px, {
+          share: 1n,
+          label: `🔴 Red candle crossed the trailing stop · end of wave 1 (${up >= 0 ? "+" : ""}${up.toFixed(1)}%): closed 100%`,
+        });
+        delete state.stops[stopId(s.book, s.token)];
+        watchRebuy(s.token, s.peak);
+        saveStops();
+        drawStopLine();
+        continue;
+      }
       if (s.sellHold) {
         const mo = birdMomentum(lastRows);
         if (!momentumStrong(mo) || Date.now() - s.sellHold > 5 * 60_000) {
@@ -8138,6 +8288,8 @@ async function waveFast() {
       saveStops();
       drawStopLine();
     }
+    // Keep the trail line's colour live (green → red as a red candle nears it).
+    if (elliottW1()) drawStopLine();
   } finally {
     checkingStops = false;
   }
@@ -10308,6 +10460,8 @@ async function start() {
   makeDraggable($("chart-strat"), "strat", renderChartStrat);
   makeDraggable($("chart-pnl"), "pnl", renderChartPnl);
   makeDraggable($("chart-cross"), "cross", renderCross);
+  makeDraggable($("chart-badge"), "badge", placeChartStatus);
+  makeDraggable($("pulley-box"), "pulley", placePulley);
   every(2000, () => renderCross());
   window.addEventListener("pwe:select", () =>
     setTimeout(renderChartStatus, 50),
