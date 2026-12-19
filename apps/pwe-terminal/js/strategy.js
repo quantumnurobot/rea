@@ -230,12 +230,14 @@ export function hummingbird({
   // 7. Multi-level: the longer timeframes must not agree DOWN (only when
   // that mode is on). Young coins without longer history, and mixed
   // timeframes (a 5m pullback inside a 15m+ uptrend), may go ahead.
+  // mtf.info: shown for reading only, never blocks (memecoins fire in
+  // seconds, Eugenius 2026-12-19).
   const mtfOk = mtf ? mtf.agree !== "down" : null;
-  const mtfBlocks = mtf ? !mtfOk : false;
+  const mtfBlocks = mtf && !mtf.info ? !mtfOk : false;
   if (mtf)
     step(
-      "Multi-level: 5m ×1 · 15m ×2 · 30m ×3 · 1h ×4 not trending down",
-      mtfOk ? "done" : "fail",
+      `Multi-level: 5m ×1 · 15m ×2 · 30m ×3 · 1h ×4 not trending down${mtf.info ? " (info only)" : ""}`,
+      mtfOk ? "done" : mtf.info ? "wait" : "fail",
       mtf.total < 2
         ? "young coin: not enough longer history, 5m only"
         : `${mtf.up}/${mtf.total} up${mtf.doubles ? ` · ${mtf.doubles} double solution${mtf.doubles === 1 ? "" : "s"}` : ""}`,
@@ -366,7 +368,8 @@ export function overallCall({
   if (mtf?.nearDoubles) add(1, "📐 double solution at this price");
   let call = pts >= 3 ? "long" : pts <= -2 ? "sell" : "wait";
   // In multi-level mode a LONG waits while the longer timeframes agree down.
-  if (call === "long" && mtf && mtf.agree === "down") call = "wait";
+  if (call === "long" && mtf && !mtf.info && mtf.agree === "down")
+    call = "wait";
   if (call === "long" && phase === "review") call = "review";
   // Merge repeated reasons ("green Heikin Ashi" twice) and order by weight.
   const merged = new Map();

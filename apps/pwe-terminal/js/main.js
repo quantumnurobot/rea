@@ -209,6 +209,9 @@ const state = {
   gate: null, // { token, total, needsReview } for the selected coin
   ctype: store.get("pwe.ctype", "candles"), // candles | ha | renko
   strategy: store.get("pwe.strategy", "hummingbird"), // hummingbird | custom
+  // 🌊 Elliott: "w1" buy close to point 0, SELL at the end of wave 1
+  // (Eugenius, 2026-12-19, default) | "w3" buy wave 3 at the 50% pullback.
+  elliottMode: store.get("pwe.elliott.mode", "w1"),
   birdOn: store.get("pwe.bird", true),
   sophoOn: store.get("pwe.sopho", true), // JEV Sophonics overlay and panel
   // Coin-name watermark, percent. Eugenius asked for 80% (2026-12-14), so
@@ -462,12 +465,21 @@ function toast(message, kind = "info", link) {
 }
 
 // A soft notification with a sound cue: tells what just happened.
+// 🔔 Chimes (Eugenius, 2026-12-19): a firing chime when a trade opens and a
+// closing chime when one closes, before the profit/loss sound.
+state.chimes = store.get("pwe.chimes", true);
 function notify(message, sound, link) {
   toast(message, "soft", link);
-  if (sound === "profit") {
-    sounds.win();
-    winBurst();
-  } else sounds[sound]?.();
+  const closing = ["profit", "loss", "sell"].includes(sound);
+  if (state.chimes && sound === "buy") sounds.fire();
+  else if (state.chimes && closing) sounds.close();
+  const later = state.chimes && closing ? 650 : 0;
+  setTimeout(() => {
+    if (sound === "profit") {
+      sounds.win();
+      winBurst();
+    } else if (!(state.chimes && sound === "buy")) sounds[sound]?.();
+  }, later);
   say(message);
 }
 
@@ -625,6 +637,88 @@ function autoWhyText() {
     .map(([w, n]) => `${n}× ${w}`)
     .join(", ")}`;
 }
+// 🎯 Ready qualifiers (Eugenius, 2026-12-19): coins that pass the survey
+// right now (Pakwone long code + Top picks score 2+), or that Auto left in
+// the buy zone / at a dart, not held, not junk, not a PWE coin. When two or
+// more qualify he gets an alert, and after an Auto buy Auto moves straight on
+// to the next one (a second firing) while practice slots are free.
+const QUAL_MIN = 2;
+let qualNote = { at: 0, sig: "" };
+function readyQualifiers() {
+  if (state.scanMode === "agents") return [];
+  const held = new Set(
+    paper
+      .holdings()
+      .filter((h) => h.amount > 0n)
+      .map((h) => h.address),
+  );
+  const ok = (p) =>
+    p?.token &&
+    !held.has(p.token.address) &&
+    !autoJunk(p) &&
+    !p.pweWatch &&
+    !isPweCoin(p.token.address);
+  const out = new Map();
+  const now = Date.now();
+  for (const w of scan.watch.values())
+    if (["hover-zone", "dart"].includes(w.phase) && now < w.until && ok(w.p))
+      out.set(w.p.pool, {
+        p: w.p,
+        why: w.phase === "dart" ? "at a dart" : "in the buy zone",
+      });
+  (lastTop?.list || []).forEach((x, i) => {
+    if (out.has(x.p.pool) || x.code !== pakLong() || x.score < QUAL_MIN) return;
+    if (ok(x.p))
+      out.set(x.p.pool, {
+        p: x.p,
+        why: `🏆 #${i + 1} · ${x.code} · score ${x.score}`,
+      });
+  });
+  return [...out.values()];
+}
+function qualText(q) {
+  if (!q.length) return "";
+  return ` · 🎯 ${q.length} ready: ${q
+    .slice(0, 4)
+    .map((x) => x.p.token.symbol)
+    .join(", ")}${q.length > 4 ? "…" : ""}`;
+}
+function qualAlert(q) {
+  if (!state.sig.auto || q.length < 2) return;
+  const sig = q
+    .slice(0, 4)
+    .map((x) => x.p.pool)
+    .join(",");
+  const now = Date.now();
+  if (sig === qualNote.sig || now - qualNote.at < 180_000) return;
+  qualNote = { at: now, sig };
+  const open = paper.holdings().filter((h) => h.amount > 0n).length;
+  const free = Math.max(0, autoMaxOpen() - open);
+  notify(
+    `🎯 ${q.length} coins qualify now: ${q
+      .slice(0, 4)
+      .map((x) => `${x.p.token.symbol} (${x.why})`)
+      .join(
+        ", ",
+      )}. ${free ? `Auto checks them in order · ${free} practice slot${free === 1 ? "" : "s"} free` : `all ${autoMaxOpen()} practice slots are full`}`,
+    "queue",
+  );
+}
+// After an Auto buy: if another coin qualifies and a slot is free, move to it
+// in 2 s instead of waiting out the dwell.
+function secondFiring(bought) {
+  const open = paper.holdings().filter((h) => h.amount > 0n).length;
+  if (open >= autoMaxOpen()) return;
+  const q = readyQualifiers().filter((x) => x.p.pool !== bought?.pool);
+  if (!q.length) return;
+  scan.fireNext = q[0].p;
+  scan.next = Date.now() + 2000;
+  toast(
+    `🔥 Second firing: ${q.length} more coin${q.length === 1 ? "" : "s"} qualify, moving to ${q[0].p.token.symbol} (${open}/${autoMaxOpen()} slots used)`,
+    "info",
+  );
+}
+
 function renderScan() {
   const on = !!state.sig.auto;
   renderAgentsStatus();
@@ -649,8 +743,10 @@ function renderScan() {
   const junk = state.feedPools.filter(
     (x) => !x.placeholder && autoJunk(x),
   ).length;
+  const q = on ? readyQualifiers() : [];
+  qualAlert(q);
   $("scan-text").textContent =
-    `${text} · practice wallet only${junk ? ` · ${junk} ⛔/fake coins skipped` : ""}${autoWhyText()}`;
+    `${text}${qualText(q)} · practice wallet only${junk ? ` · ${junk} ⛔/fake coins skipped` : ""}${autoWhyText()}`;
 }
 
 // Candidate sources (js/scansources.js); the default is this strategy scan.
@@ -757,7 +853,12 @@ async function scanStep() {
   const open = paper.holdings().filter((h) => h.amount > 0n).length;
   // A coin at a dart, or one in the zone, gets more time before moving on.
   const phase = $("strat-phase").className;
-  if (/hover-zone|dart/.test(phase) && scan.extra !== state.selected?.pool) {
+  if (
+    /hover-zone|dart/.test(phase) &&
+    scan.extra !== state.selected?.pool &&
+    !scan.fireNext &&
+    !(state.selected && paper.tokenBalance(state.selected.token.address))
+  ) {
     scan.extra = state.selected?.pool;
     scan.next = now + SCAN_DWELL();
     return renderScan();
@@ -805,9 +906,13 @@ async function scanStep() {
     // for 10 minutes, so a setup that needs a few candles isn't missed.
     if (
       lastStrat?.pool === prev.pool &&
-      ["hover-zone", "hover", "push"].includes(lastStrat.phase)
+      ["hover-zone", "hover", "push", "dart"].includes(lastStrat.phase)
     )
-      scan.watch.set(prev.pool, { p: prev, until: now + 10 * 60_000 });
+      scan.watch.set(prev.pool, {
+        p: prev,
+        until: now + 10 * 60_000,
+        phase: lastStrat.phase,
+      });
   }
   autoWhy.splice(0, autoWhy.findIndex((x) => now - x.t < 30 * 60_000) >>> 0);
   const gap = isSim() ? 40_000 : 90_000;
@@ -818,7 +923,14 @@ async function scanStep() {
       now - (scan.seen.get(w.p.pool) || 0) >= gap &&
       !paper.tokenBalance(w.p.token.address),
   );
-  const p = back?.p || list[0];
+  // 🔥 Second firing: the next qualifier goes first.
+  const fire = scan.fireNext;
+  scan.fireNext = null;
+  const fireOk =
+    fire &&
+    fire.pool !== state.selected?.pool &&
+    !paper.tokenBalance(fire.token.address);
+  const p = (fireOk && fire) || back?.p || list[0];
   scan.seen.set(p.pool, now);
   scan.next = now + SCAN_DWELL();
   scan.extra = null;
@@ -4042,15 +4154,15 @@ async function renderCross() {
       ? "SOL"
       : "ETH";
   const px = Number(p.priceUsd);
-  const h1 = Number(p.change?.h1);
-  const ix = lastPak?.index?.tf?.h1?.change;
+  const h1 = Number(p.change?.m5);
+  const ix = lastPak?.index?.tf?.m5?.change;
   const sym = esc(p.token.symbol);
   const pct = (v) =>
     Number.isFinite(v)
       ? `<b class="${v > 0 ? "up" : v < 0 ? "down" : ""}">${v > 0 ? "+" : ""}${v.toFixed(1)}%</b>`
       : "<b>–</b>";
   const fmtN = (v) => (v >= 1 ? v.toFixed(4) : v > 0 ? v.toPrecision(4) : "–");
-  const usdL = lastPak ? pak.usdLetter(lastPak.index) : "–";
+  const usdL = lastPak ? pak.usdLetter(lastPak.index, "m5") : "–";
   const coinL =
     Number.isFinite(h1) && Number.isFinite(ix)
       ? h1 - ix > 0.5
@@ -4060,7 +4172,7 @@ async function renderCross() {
           : "–"
       : "–";
   el.innerHTML =
-    `<span class="cx-head">⇄ Cross rates · 1h</span>` +
+    `<span class="cx-head">⇄ Cross rates · 5m</span>` +
     `<span>${sym}/USD</span><span>${fmtPrice(px)}</span>${pct(h1)}` +
     `<span>${sym}/${nat}</span><span>${crossNative.v > 0 ? fmtN(px / crossNative.v) : "–"}</span><span></span>` +
     `<span>${sym}/INDEX</span><span>${coinL}</span>${pct(Number.isFinite(h1) && Number.isFinite(ix) ? h1 - ix : NaN)}` +
@@ -4760,6 +4872,32 @@ function tradeMarkers(rows) {
   return out;
 }
 
+// Strategy BUY marks (Eugenius, 2026-12-19: "MOWHALE did not have buy and
+// signal"): an Auto buy on a strategy step (dart, breakout...) used to leave
+// no BUY arrow, only the YOU BUY square. Each strategy buy signal is now
+// marked on the candle where it fired, kept for this page session.
+const stratMarks = new Map(); // pool -> [{ ts, text }]
+function stratBuyMarkers(rows) {
+  const p = state.selected;
+  const list = p && stratMarks.get(p.pool);
+  if (!list?.length || !rows.length) return [];
+  const out = [];
+  for (const m of list) {
+    let at = null;
+    for (const r of rows) if (r.time <= m.ts) at = r.time;
+    if (at === null) continue;
+    out.push({
+      time: at,
+      position: m.sell ? "aboveBar" : "belowBar",
+      color: m.sell ? "#ef4444" : "#22c55e",
+      shape: m.sell ? "arrowDown" : "arrowUp",
+      size: 1.6,
+      text: m.text,
+    });
+  }
+  return out;
+}
+
 let lastFlashes = [];
 function quantumFlashMarkers(rows) {
   lastFlashes = [];
@@ -5342,7 +5480,7 @@ function renderPak() {
       ? `<li class="pak-sub">Weakest</li>${low.map(li).join("")}`
       : "");
   $("pak-note").textContent =
-    `${s.index.n} coins · letters 24h 6h 1h 5m, G = rose, R = fell ${state.pakQuote === "index" ? "against the meme index" : "in USD"} · code = ${state.pakMode === "pair" ? "front coin vs basket, back USD vs basket (1h): GR long, RG short, GG/RR no trade" : state.pakMode === "tf" ? "1h then 5m" : "USD then index (1h)"} · past moves, not a forecast or advice.`;
+    `${s.index.n} coins · letters 24h 6h 1h 5m, G = rose, R = fell ${state.pakQuote === "index" ? "against the meme index" : "in USD"} · code = ${state.pakMode === "pair" ? "front coin vs basket, back USD vs basket (5m)" : state.pakMode === "tf" ? "1h then 5m" : "USD then index (1h)"} · past moves, not a forecast or advice.`;
 }
 function bindPak() {
   const cb = $("pak-auto");
@@ -6378,16 +6516,17 @@ function runStrategy() {
     // Custom strategy in Multi-level mode: auto buys on 5m pullback signals,
     // only while the longer timeframes trend up.
     const last = eng.setups[eng.setups.length - 1];
-    if (p && eng.fixed && last?.signal && lastMtf?.agree !== "down")
-      maybeAutoBuy(last, eng.rows);
+    // Memecoins fire in seconds (Eugenius, 2026-12-19): the slow 15m-1h
+    // ladder no longer blocks Auto; it is shown for reading only.
+    if (p && eng.fixed && last?.signal) maybeAutoBuy(last, eng.rows);
     return;
   }
   const rows = eng.rows;
   const L = lastLaunch?.pool === p.pool ? lastLaunch : null;
   const mtfArg = mtfOn()
     ? lastMtf
-      ? { ...lastMtf, doubles: lastMtf.doubles.length }
-      : { agree: "none", up: 0, total: 0, doubles: 0 }
+      ? { ...lastMtf, doubles: lastMtf.doubles.length, info: true }
+      : { agree: "none", up: 0, total: 0, doubles: 0, info: true }
     : null;
   const common = {
     rows,
@@ -6398,7 +6537,7 @@ function runStrategy() {
   };
   const r =
     state.strategy === "elliott"
-      ? strategies.elliottWave(common)
+      ? strategies.elliottWave({ ...common, mode: state.elliottMode })
       : state.strategy === "breakout"
         ? strategies.atrBreakout(common)
         : strategy.hummingbird({
@@ -6414,7 +6553,14 @@ function runStrategy() {
             mtf: mtfArg,
           });
   emit("strategy", { pool: p, result: r, fixed: !!eng.fixed });
-  lastStrat = { pool: p.pool, title: r.title, steps: r.steps, phase: r.phase };
+  lastStrat = {
+    pool: p.pool,
+    title: r.title,
+    steps: r.steps,
+    phase: r.phase,
+    sell: r.sell || null,
+  };
+  const BL = r.buyLabel || S.buyLabel;
   showCall(r.phase, sopho, eng);
   $("strat-phase").textContent = eng.fixed ? `${r.title} · 5m` : r.title;
   $("strat-phase").className = `strat-phase ${r.phase}`;
@@ -6429,8 +6575,22 @@ function runStrategy() {
   $("strat-plan").hidden = !r.plan;
   $("strat-buy").hidden = !r.buy;
   $("strat-buy").textContent =
-    `${S.label.split(" ")[0]} Practice buy ${tradeSize()} ${nativeSym()} (${S.buyLabel})`;
+    `${S.label.split(" ")[0]} Practice buy ${tradeSize()} ${nativeSym()} (${BL})`;
   drawWaveNumbers(r.plan?.waves, eng.fixed);
+  // 🌊 End of wave 1: SELL mark on the chart, once per signal; an open
+  // practice trade on this coin closes through the first-wave exit.
+  if (r.sell) {
+    const key = `${p.pool}:sell:${r.sell.time}`;
+    if (!state.announced.has(key)) {
+      state.announced.add(key);
+      const ml = stratMarks.get(p.pool) || [];
+      ml.push({ ts: r.sell.time, text: r.sell.label, sell: true });
+      stratMarks.set(p.pool, ml.slice(-20));
+      notify(`${r.sell.label} on ${p.token.symbol}`, "signal");
+      quantum?.flash("sell", r.sell.label);
+      setTimeout(() => waveFast(), 0);
+    }
+  }
   if (!r.plan) return;
   lastPlan = { pool: p.pool, plan: r.plan };
   const P = r.plan;
@@ -6454,18 +6614,22 @@ function runStrategy() {
     if (!state.announced.has(key)) {
       state.announced.add(key);
       const icon = S.label.split(" ")[0];
+      const ts = lastRows.at(-1)?.time ?? Math.floor(Date.now() / 1000);
+      const ml = stratMarks.get(p.pool) || [];
+      ml.push({ ts, text: `${icon} ${BL.toUpperCase()} · BUY` });
+      stratMarks.set(p.pool, ml.slice(-20));
       notify(
-        `${icon} ${S.label.replace(/^\S+ /, "")} ${S.buyLabel.toUpperCase()} on ${p.token.symbol}: buy signal`,
+        `${icon} ${S.label.replace(/^\S+ /, "")} ${BL.toUpperCase()} on ${p.token.symbol}: buy signal`,
         "signal",
       );
-      quantum?.flash("buy", `${icon} ${S.buyLabel.toUpperCase()}`);
+      quantum?.flash("buy", `${icon} ${BL.toUpperCase()}`);
       const y = candles?.priceToCoordinate(P.entry);
       if (Number.isFinite(y) && state.strategy === "hummingbird")
         bird?.dart(y - 20);
       if (state.sig.auto && !needsReview())
         practiceBuyNow(
           tradeSize(),
-          `Auto practice buy on ${S.label.replace(/^\S+ /, "")} ${S.buyLabel}`,
+          `Auto practice buy on ${S.label.replace(/^\S+ /, "")} ${BL}`,
         );
     }
   }
@@ -6485,10 +6649,19 @@ function bindStrategy() {
     runLaunch();
   });
   if (store.get("pwe.strategy", null) === null) applyStrategyPreset();
+  const em = $("elliott-mode");
+  em.value = state.elliottMode;
+  em.hidden = state.strategy !== "elliott";
+  em.addEventListener("change", () => {
+    state.elliottMode = em.value;
+    store.set("pwe.elliott.mode", em.value);
+    runStrategy();
+  });
   $("strategy").value = state.strategy;
   $("strategy").addEventListener("change", () => {
     state.strategy = $("strategy").value;
     store.set("pwe.strategy", state.strategy);
+    $("elliott-mode").hidden = state.strategy !== "elliott";
     if (state.strategy === "hummingbird") {
       applyStrategyPreset();
       toast("🐦 PWE Hummingbird Hover preset applied", "soft");
@@ -6573,8 +6746,9 @@ function showCall(phase, sopho, eng = engine()) {
         ? {
             ...lastMtf,
             nearDoubles: lastMtf.doubles.filter((d) => d.near).length,
+            info: true,
           }
-        : { agree: "none", up: 0, down: 0, total: 0 }
+        : { agree: "none", up: 0, down: 0, total: 0, info: true }
       : null,
   });
   const text = {
@@ -6647,22 +6821,36 @@ function drawWatermark(side = wmSide) {
   if (!chart) return;
   const p = state.selected;
   const a = Math.min(100, Math.max(0, Number(state.wmOpacity))) / 100;
-  chart.applyOptions({
-    watermark: {
-      visible: !!p && a > 0,
-      text: p
-        ? `${p.token.symbol}${side === "long" ? " ▲" : side === "short" ? " ▼" : ""}`
-        : "",
-      color: wmColor(side, a),
-      fontSize: Math.round(
-        Math.min(160, Math.max(48, $("chart").clientWidth / 7)),
-      ),
-      fontStyle: "bold",
-      horzAlign: "center",
-      vertAlign: "center",
-    },
-  });
+  // Drawn as its own layer so it can be dragged; 75% of the old size.
+  chart.applyOptions({ watermark: { visible: false } });
   $("chart").dataset.watermark = side;
+  const el = $("chart-wm");
+  if (!el) return;
+  const area = $("chart-area");
+  const off =
+    !p ||
+    a <= 0 ||
+    ["view-quantum", "view-erp", "view-3d"].some((c) =>
+      area.classList.contains(c),
+    );
+  el.hidden = off;
+  if (off) return;
+  if (!el.dataset.drag) {
+    el.dataset.drag = "1";
+    makeDraggable(el, "wm", () => drawWatermark());
+    el.title = "Drag the coin name to move it · double-click to reset";
+  }
+  el.textContent = `${p.token.symbol}${side === "long" ? " ▲" : side === "short" ? " ▼" : ""}`;
+  el.style.color = wmColor(side, a);
+  el.style.fontSize = `${Math.round(
+    0.75 * Math.min(160, Math.max(48, $("chart").clientWidth / 7)),
+  )}px`;
+  if (!dragPos("wm", el)) {
+    const ar = area.getBoundingClientRect();
+    const c = $("chart").getBoundingClientRect();
+    el.style.left = `${Math.round(c.left - ar.left + (c.width - el.offsetWidth) / 2)}px`;
+    el.style.top = `${Math.round(c.top - ar.top + (c.height - el.offsetHeight) / 2)}px`;
+  }
 }
 function bindPatterns() {
   const el = $("pat-on");
@@ -7597,10 +7785,20 @@ async function checkStops({ simOnly = false } = {}) {
 const WAVE_MIN = 1.05;
 function waveExitWhy(s, px) {
   if (state.sig.waveExit === false || s.agents) return null;
+  const p = state.selected;
+  // 🌊 Elliott wave-1 mode: the strategy's end-of-wave-1 SELL closes a
+  // trade in profit on the coin on screen, even under the 5% wave minimum.
+  if (
+    p?.token.address === s.token &&
+    lastStrat?.pool === p.pool &&
+    lastStrat.sell &&
+    s.entry > 0 &&
+    px > s.entry
+  )
+    return "🌊 end of Elliott wave 1";
   if (!(s.entry > 0) || !(s.peak >= s.entry * WAVE_MIN) || !(px > 0))
     return null;
   const off = 1 - px / s.peak;
-  const p = state.selected;
   if (p?.token.address === s.token && lastRows.length >= 8) {
     // Seconds charts (Eugenius: "make it more responsive"): a SELL flash on
     // the forming candle counts at once, and a 1% pullback is enough.
@@ -7789,7 +7987,11 @@ function runSignals(rows) {
   lastSignal = null;
   lastSetup = null;
   $("sig-buy").hidden = true;
-  const flashMarkers = [...quantumFlashMarkers(rows), ...tradeMarkers(rows)];
+  const flashMarkers = [
+    ...quantumFlashMarkers(rows),
+    ...stratBuyMarkers(rows),
+    ...tradeMarkers(rows),
+  ];
   if (!state.sig.on || !rows.length) {
     baseMarkers = flashMarkers;
     candles.setMarkers(mapMarkers(flashMarkers));
@@ -8119,6 +8321,8 @@ async function practiceBuyNow(
   if (!why.startsWith("Voice"))
     paper.tagPosition(pool.token.address, { via: "auto" });
   emit("buy", { pool, reason: why });
+  if (why.startsWith("Auto") && paper.tokenBalance(pool.token.address))
+    secondFiring(pool);
 }
 
 function bindSignals() {
@@ -8503,6 +8707,21 @@ function bindLaunch() {
     setMuted(!isMuted());
     showMute();
     if (!isMuted()) sounds.buy();
+  });
+  const chime = $("chimes");
+  const showChime = () => {
+    chime.textContent = state.chimes ? "🔔" : "🔕";
+    chime.title = state.chimes
+      ? "Chimes on: a firing chime when a trade opens, a closing chime when it closes"
+      : "Chimes off";
+    chime.setAttribute("aria-pressed", String(state.chimes));
+  };
+  showChime();
+  chime.addEventListener("click", () => {
+    state.chimes = !state.chimes;
+    store.set("pwe.chimes", state.chimes);
+    showChime();
+    if (state.chimes) sounds.fire();
   });
 }
 

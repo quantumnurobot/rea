@@ -35,6 +35,18 @@ export const ELLIOTT = {
   retraceMax: 78.6, // … to 78.6% of wave 1
 };
 
+// 🌊 Wave-1 mode (Eugenius, 2026-12-19: "when Elliott wave A starts is the
+// buying area so make it close to 0 ... when it hits end of wave one is when
+// sale should be displayed"): buy close to point 0 (a fresh swing low) when
+// a green candle turns up; SELL at the end of wave 1 (a push of endMinPct+
+// from 0, then a red candle closing under the last candle's low).
+export const ELLIOTT_W1 = {
+  zeroLookback: 30, // candles to look back for point 0
+  nearPct: 6, // buy only within this % above point 0
+  endMinPct: 8, // wave 1 must push at least this % before a SELL counts
+  stopBelowPct: 3, // stop this % under point 0 (below 0 the count is wrong)
+};
+
 export const BREAKOUT = {
   channel: 20, // candles in the range
   atrPeriod: 14,
@@ -55,10 +67,10 @@ function commonChecks(step, { score, reviewScore, reviewed, mtf }) {
   if (mtf)
     step(
       "Multi-level: 5m ×1 · 15m ×2 · 30m ×3 · 1h ×4 not trending down",
-      mtfOk ? "done" : "fail",
+      mtfOk ? "done" : mtf.info ? "wait" : "fail",
       mtf.total < 2 ? "young coin: 5m only" : `${mtf.up}/${mtf.total} up`,
     );
-  return { scoreOk, mtfBlocks: mtf ? !mtfOk : false };
+  return { scoreOk, mtfBlocks: mtf && !mtf.info ? !mtfOk : false };
 }
 
 function finish({
@@ -87,6 +99,146 @@ function finish({
   return { name, phase, title, note, steps, plan, buy: phase === "dart" };
 }
 
+export function elliottWave1({
+  rows = [],
+  score = null,
+  reviewScore = 60,
+  reviewed = false,
+  mtf = null,
+  cfg = ELLIOTT_W1,
+} = {}) {
+  const name = STRATEGIES.elliott.label;
+  const steps = [];
+  const step = (label, state, note = "") => steps.push({ label, state, note });
+  const win = rows.slice(-cfg.zeroLookback);
+  if (win.length < 6) {
+    step("Point 0: a fresh swing low", "wait", "not enough candles yet");
+    return {
+      name,
+      phase: "scout",
+      title: "🔭 Counting waves",
+      note: "Waiting for more candles.",
+      steps,
+      plan: null,
+      buy: false,
+      sell: null,
+      buyLabel: "Wave 1",
+    };
+  }
+  // Point 0: the lowest low in the window (the latest one on a tie).
+  let lo = 0;
+  for (let i = 1; i < win.length; i++) if (win[i].low <= win[lo].low) lo = i;
+  const L = win[lo].low;
+  const last = win[win.length - 1];
+  const prev = win[win.length - 2];
+  const after = win.slice(lo + 1);
+  let pk = -1;
+  for (let i = 0; i < after.length; i++)
+    if (pk < 0 || after[i].high > after[pk].high) pk = i;
+  const H1 = pk >= 0 ? after[pk].high : last.high;
+  const rise = L > 0 ? (last.close / L - 1) * 100 : 0;
+  const peakRise = L > 0 ? (H1 / L - 1) * 100 : 0;
+  // A low at the very edge of the window may be lower further back.
+  const fresh = lo >= 2 && L > 0;
+  step(
+    "Point 0: a fresh swing low",
+    fresh ? "done" : "wait",
+    fresh ? `${win.length - 1 - lo} candles ago` : "still falling or too new",
+  );
+  const near = fresh && rise <= cfg.nearPct;
+  step(
+    `Price close to 0 (within ${cfg.nearPct}%)`,
+    near ? "done" : fresh ? "wait" : "todo",
+    fresh ? `+${rise.toFixed(1)}% above 0` : "",
+  );
+  const ended =
+    fresh &&
+    peakRise >= cfg.endMinPct &&
+    pk >= 0 &&
+    after[pk] !== last &&
+    last.close < last.open &&
+    last.close < prev.low;
+  const turned =
+    near && !ended && last.close > last.open && last.close > prev.high;
+  step(
+    "Wave 1 starts: a green candle closes above the last candle's high",
+    turned ? "done" : near ? "wait" : "todo",
+  );
+  step(
+    `End of wave 1: +${cfg.endMinPct}% push, then a red candle closes under the last low → SELL`,
+    ended ? "done" : peakRise >= cfg.endMinPct ? "wait" : "todo",
+    peakRise > 0 ? `top +${peakRise.toFixed(1)}% above 0` : "",
+  );
+  const checks = commonChecks(step, { score, reviewScore, reviewed, mtf });
+  let plan = null;
+  if (fresh) {
+    const before = win.slice(0, lo);
+    const priorHigh = before.length
+      ? Math.max(...before.map((r) => r.high))
+      : 0;
+    const entry = Math.max(L, last.close);
+    const target = Math.max(priorHigh, entry * (1 + (2 * cfg.endMinPct) / 100));
+    plan = {
+      entry,
+      entryTime: turned ? last.time : null,
+      stop: L * (1 - cfg.stopBelowPct / 100),
+      tp1: entry + (target - entry) / 2,
+      tp2: target,
+      tp3: L + (target - L) * 1.618,
+      low: L,
+      high: Math.max(H1, target),
+      trailPct: 20,
+    };
+    const waves = [{ n: "0", time: win[lo].time, price: L, low: true }];
+    if (peakRise >= cfg.endMinPct)
+      waves.push({ n: "1", time: after[pk].time, price: H1, low: false });
+    plan.waves = waves;
+  }
+  const sell = ended
+    ? {
+        time: last.time,
+        price: last.close,
+        label: "🌊 END OF WAVE 1 · SELL",
+      }
+    : null;
+  const base = ended
+    ? {
+        phase: "skip",
+        title: "🌊 End of wave 1: SELL",
+        note: `Wave 1 topped +${peakRise.toFixed(1)}% above 0 and a red candle closed under the last low.`,
+      }
+    : near
+      ? {
+          phase: "hover-zone",
+          title: "🌊 Close to point 0: buy area",
+          note: "Waiting for a green candle to start wave 1.",
+        }
+      : fresh && peakRise >= cfg.endMinPct
+        ? {
+            phase: "push",
+            title: "⏫ Riding wave 1",
+            note: `Top +${peakRise.toFixed(1)}% above 0; SELL when a red candle closes under the last low.`,
+          }
+        : {
+            phase: fresh ? "hover" : "scout",
+            title: fresh ? "🌊 Waiting near 0" : "🔭 Looking for point 0",
+            note: fresh
+              ? `Price is +${rise.toFixed(1)}% above 0; the buy area is within ${cfg.nearPct}%.`
+              : "Looking for a fresh swing low.",
+          };
+  const out = finish({
+    name,
+    steps,
+    plan,
+    ready: turned,
+    checks,
+    waitTitle: "🌊 Wave 1 starting at 0: BUY",
+    waitNote: "Wave 1 is starting, but the longer timeframes don't agree yet.",
+    base,
+  });
+  return { ...out, sell, buyLabel: "Wave 1" };
+}
+
 export function elliottWave({
   rows = [],
   score = null,
@@ -94,7 +246,10 @@ export function elliottWave({
   reviewed = false,
   mtf = null,
   cfg = ELLIOTT,
+  mode = "w3",
 } = {}) {
+  if (mode === "w1")
+    return elliottWave1({ rows, score, reviewScore, reviewed, mtf });
   const name = STRATEGIES.elliott.label;
   const steps = [];
   const step = (label, state, note = "") => steps.push({ label, state, note });

@@ -50,7 +50,46 @@ function play(notes, { type = "sine", gain = 0.12 } = {}) {
   }
 }
 
+// A bell: each note rings with a few overtones and a long fade.
+function bell(notes, gain = 0.09) {
+  const parts = [];
+  for (const [f, start, len] of notes) {
+    parts.push([f, start, len], [f * 2.76, start, len * 0.5]);
+    parts.push([f * 5.4, start, len * 0.25]);
+  }
+  play(parts, { type: "sine", gain });
+}
+
 export const sounds = {
+  // 🔔 Firing chime: a trade just opened (bright, rising bells).
+  fire: () =>
+    bell(
+      [
+        [783.99, 0, 0.9],
+        [1046.5, 0.12, 0.9],
+        [1318.5, 0.24, 1.2],
+      ],
+      0.08,
+    ),
+  // 🔕 Closing chime: a trade just closed (two falling bells).
+  close: () =>
+    bell(
+      [
+        [1174.66, 0, 0.8],
+        [880, 0.18, 1.1],
+      ],
+      0.07,
+    ),
+  // 🎯 Several coins qualify at once: a quick triple ping.
+  queue: () =>
+    play(
+      [
+        [1318.5, 0, 0.1],
+        [1318.5, 0.13, 0.1],
+        [1760, 0.26, 0.25],
+      ],
+      { type: "sine", gain: 0.07 },
+    ),
   buy: () =>
     play(
       [

@@ -66,3 +66,36 @@ test("ATR breakout: close above the 20-candle high with expanding ATR = buy", ()
 test("every strategy has a label and buy label", () => {
   for (const s of Object.values(STRATEGIES)) assert.ok(s.label && s.buyLabel);
 });
+
+test("Elliott wave-1 mode: BUY close to point 0, SELL at the end of wave 1", () => {
+  const rows = [];
+  let t = 0;
+  // decline from 2.0 to a low of 1.0 (point 0)
+  for (const px of [2, 1.8, 1.6, 1.4, 1.2, 1.05])
+    rows.push(c(t++, px + 0.05, px + 0.06, px - 0.04, px));
+  rows.push(c(t++, 1.05, 1.06, 1.0, 1.02)); // point 0 (low 1.0)
+  rows.push(c(t++, 1.02, 1.03, 1.01, 1.01)); // small red-ish candle
+  let r = elliottWave({ rows, mode: "w1" });
+  assert.equal(r.phase, "hover-zone");
+  assert.equal(r.buy, false);
+  rows.push(c(t++, 1.01, 1.05, 1.01, 1.04)); // green close above last high, +4% from 0
+  r = elliottWave({ rows, mode: "w1" });
+  assert.equal(r.buy, true);
+  assert.equal(r.buyLabel, "Wave 1");
+  assert.ok(r.plan.stop < 1.0);
+  assert.equal(r.plan.waves[0].n, "0");
+  // wave 1 pushes to 1.20, then a red candle closes under the last low
+  for (const px of [1.08, 1.13, 1.18])
+    rows.push(c(t++, px - 0.04, px + 0.02, px - 0.05, px));
+  r = elliottWave({ rows, mode: "w1" });
+  assert.equal(r.sell, null);
+  assert.equal(r.title, "⏫ Riding wave 1");
+  rows.push(c(t++, 1.18, 1.19, 1.08, 1.1)); // red, closes under 1.13 low
+  r = elliottWave({ rows, mode: "w1" });
+  assert.ok(r.sell);
+  assert.equal(r.sell.label, "🌊 END OF WAVE 1 · SELL");
+  assert.equal(r.buy, false);
+  assert.equal(r.plan.waves[1].n, "1");
+  // far above 0 without a fresh low: no buy
+  assert.equal(elliottWave({ rows: rows.slice(0, 4), mode: "w1" }).buy, false);
+});

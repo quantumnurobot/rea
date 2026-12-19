@@ -65,9 +65,9 @@ test("replay counts GR and RG and what happened next", async () => {
 
 test("pair code: front = coin vs basket, back = USD vs basket", async () => {
   const { code: c } = await import("../js/pakwone.js");
-  const up = { tf: { h1: { change: 5 } } }; // memes rising: USD weak (R)
-  const down = { tf: { h1: { change: -5 } } }; // memes falling: USD strong (G)
-  const coin = (h1) => ({ change: { h1 } });
+  const up = { tf: { m5: { change: 5 } } }; // memes rising: USD weak (R)
+  const down = { tf: { m5: { change: -5 } } }; // memes falling: USD strong (G)
+  const coin = (m5) => ({ change: { m5 } });
   assert.equal(c(coin(20), up, "pair"), "GR"); // coin beats basket, USD weak
   assert.equal(c(coin(-15), down, "pair"), "RG"); // coin lags, USD strong
   assert.equal(c(coin(10), down, "pair"), "GG");

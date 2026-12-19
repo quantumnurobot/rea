@@ -61,6 +61,14 @@
           🔊
         </button>
         <button
+          id="chimes"
+          class="btn icon"
+          type="button"
+          aria-label="Toggle trade chimes"
+        >
+          🔔
+        </button>
+        <button
           id="pnl-pill"
           class="btn pnl-pill"
           type="button"
@@ -334,6 +342,16 @@
               <option value="custom">Custom settings</option>
             </select></label
           >
+          <select
+            id="elliott-mode"
+            class="small"
+            aria-label="Elliott wave mode"
+            title="Elliott: buy close to point 0 and SELL at the end of wave 1, or buy wave 3 at the 50% pullback"
+            hidden
+          >
+            <option value="w1">🌊 Buy at 0 · SELL end of wave 1</option>
+            <option value="w3">🌊 Buy wave 3 (50% pullback)</option>
+          </select>
           <label
             class="small"
             title="Which timeframes the auto strategy confirms on"
@@ -609,6 +627,7 @@
             aria-label="Cross rates of this token"
             hidden
           ></div>
+          <div id="chart-wm" class="chart-wm" aria-hidden="true" hidden></div>
           <button
             id="chart-pnl"
             class="chart-pnl"
