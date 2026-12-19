@@ -22,6 +22,51 @@ export function isRealistic() {
     return true;
   }
 }
+// 🚀 PWE launch practice: the nine PWE coins launch inside the simulator
+// (Solana, 2 SOL Raydium-style pool each, as in the launch guide), one every
+// 6 minutes, each with a random fate from the current mix. Simulation only.
+const PWE_KEY = "pwe.sim.pweLaunch";
+export const PWE_SIM_COINS = [
+  ["PWE3D", "PWE3D"],
+  ["PWEDATING", "PWE Dating"],
+  ["PWEBFP", "PWE BFP"],
+  ["PWEFXAUTO", "PWE FX Auto"],
+  ["PWELOCK", "PWE Lock"],
+  ["PWEMEMEAUTO", "PWE Meme Auto"],
+  ["PWEVETTERLAND", "PWE Vetterland"],
+  ["PWESNMR", "PWE SNMR"],
+  ["PWEVVUE", "PWE VVUE"],
+];
+export const PWE_POOL_SOL = 2;
+export function isPweLaunch() {
+  try {
+    return JSON.parse(localStorage.getItem(PWE_KEY)) ?? false;
+  } catch {
+    return false;
+  }
+}
+export function setPweLaunch(on) {
+  try {
+    localStorage.setItem(PWE_KEY, JSON.stringify(!!on));
+  } catch {
+    /* private mode */
+  }
+  return restart();
+}
+export const isPweSim = (token) => !!loadSession().byToken.get(token)?.pwe;
+export function pweLaunches() {
+  const s = loadSession();
+  return s.coins
+    .filter((c) => c.pwe)
+    .map((c) => ({
+      symbol: c.symbol,
+      name: c.name,
+      pool: c.pool,
+      token: c.token,
+      launch: c.launch,
+      type: c.type,
+    }));
+}
 export function setRealistic(on) {
   try {
     localStorage.setItem(REAL_KEY, JSON.stringify(!!on));
@@ -127,8 +172,10 @@ function loadSession() {
       start: now,
       seed: (Math.random() * 2 ** 31) | 0,
       realistic: isRealistic(),
+      pwe: isPweLaunch(),
     };
   if (saved.realistic === undefined) saved.realistic = false;
+  if (saved.pwe === undefined) saved.pwe = false;
   try {
     localStorage.setItem(KEY, JSON.stringify(saved));
   } catch {
@@ -146,6 +193,7 @@ export function info() {
     end: s.start + SESSION,
     count: s.coins.length,
     realistic: !!s.realistic,
+    pwe: !!s.pwe,
   };
 }
 
@@ -252,6 +300,38 @@ function buildCoins() {
     s.byPool.set(coin.pool, coin);
     s.byToken.set(coin.token, coin);
     t += 120 + Math.floor(rnd() * 150);
+  }
+  if (s.pwe) {
+    // Own seed stream, so the regular launches stay the same.
+    const pr = mulberry32(s.seed ^ 0x9e3779b9);
+    const pool = NATIVE.solana.usd * PWE_POOL_SOL; // the SOL side of the pool
+    PWE_SIM_COINS.forEach(([symbol, name], k) => {
+      const type = weighted(pr, s.realistic ? REAL_MIX : CLASSIC_MIX);
+      const coin = {
+        chain: "solana",
+        type,
+        quality: weighted(pr, [
+          ["strong", 0.35],
+          ["medium", 0.4],
+          ["weak", 0.25],
+        ]),
+        launch: s.start - 240 + k * 360,
+        seed: (pr() * 2 ** 31) | 0,
+        name,
+        symbol,
+        token: hex(pr),
+        pool: hex(pr),
+        // 2 SOL against 80% of the supply in the pool.
+        p0: pool / (0.8 * SUPPLY),
+        liq0: pool * 2,
+        pwe: true,
+        data: null,
+      };
+      coins.push(coin);
+      s.byPool.set(coin.pool, coin);
+      s.byToken.set(coin.token, coin);
+    });
+    coins.sort((a, b) => a.launch - b.launch);
   }
   s.coins = coins;
 }
@@ -428,6 +508,7 @@ function toPool(coin, now = nowSec()) {
     sim: true,
     chain: coin.chain,
     simType: coin.type, // hidden from the UI until the coin is reviewed
+    pweSim: !!coin.pwe, // 🚀 a simulated PWE launch (practice)
     pool: coin.pool,
     name: `${coin.symbol} / ${n.symbol}`,
     dex: n.dex,
