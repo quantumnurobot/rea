@@ -160,6 +160,9 @@ const state = {
     return store.get("pwe.pak.mode", "pair");
   })(),
   stratAuto: store.get("pwe.stratAuto", true), // 🧠 Auto picks the strategy from the journal
+  // 🧭 Which Pakwone codes Auto follows (Eugenius, 2026-12-19): "grrg" =
+  // GR long / RG short (his standing rule, default), "ggrr" = GG long / RR short.
+  pakFollow: store.get("pwe.pak.follow", "grrg"),
   pakAuto: store.get("pwe.pak.strict", false), // non-GR (GG, RR, RG) never buys; strict: only a proven GR; off: unproven GR at half size // GR = 1h then 5m | usd then index
   autoFit: store.get("pwe.autoFit.on", true), // 📌 keep buy + live price in view (on by default since 2026-12-16)
   renkoTrend: store.get("pwe.renkoTrend", true), // 〰 Renko micro-trend line
@@ -721,7 +724,8 @@ async function scanQueue() {
     // with Pakwone GR ahead of the rest. Coins the survey hasn't ranked go last.
     if (state.scanMode !== "agents" && lastTop?.list?.length) {
       const rank = new Map(lastTop.list.map((x, i) => [x.p.pool, i]));
-      const gr = (p) => (lastTop.list[rank.get(p.pool)]?.code === "GR" ? 0 : 1);
+      const gr = (p) =>
+        lastTop.list[rank.get(p.pool)]?.code === pakLong() ? 0 : 1;
       out.sort((a, b) => {
         const ra = rank.has(a.pool) ? 0 : 1;
         const rb = rank.has(b.pool) ? 0 : 1;
@@ -1043,6 +1047,8 @@ function bindTfFloat() {
         .join("") +
       `<button type="button" data-mc class="mc-toggle${state.axisMc ? " active" : ""}" aria-pressed="${state.axisMc}" title="Price scale in market cap (MC) instead of price">MC</button>` +
       `<button type="button" data-autofit class="${state.autoFit ? "active" : ""}" aria-pressed="${state.autoFit}" title="Auto-fit: keep your buy and the live price in view, no panning (a drag pauses it for 10 s)">📌 Auto</button>` +
+      `<button type="button" data-pakfollow title="🧭 Pakwone codes Auto follows: GR/RG (long GR, short RG) or GG/RR (long GG, short RR). Click to switch">🧭 ${pakLong()}/${pakShort()}</button>` +
+      `<button type="button" data-tradelamp class="trade-lamp" title="Auto light: dim = Auto off · glowing = Auto searching · flashing = in a practice trade. Click to turn Auto on or off">💡</button>` +
       `<button type="button" data-hype title="🔥 Hype score 1-10 for this coin (click to read it)">🔥 <b class="hype-n">–</b></button>` +
       `<button type="button" data-fib class="${state.fib ? "active" : ""}" aria-pressed="${state.fib}" title="📐 Fibonacci on the last swing: entry zone 0.5-0.786, TP1 swing high, TP2 1.272, TP3 1.618. When on, Auto buys only in the zone and uses these TPs">📐 Fib</button>` +
       `<button type="button" data-light title="Chart background: dark → white → grey">${BG_ICON[state.chartBg] || "🌙"}</button>` +
@@ -1055,6 +1061,8 @@ function bindTfFloat() {
     if (e.target.closest("[data-autofit]")) return setAutoFit(!state.autoFit);
     if (e.target.closest("[data-fib]")) return setFib(!state.fib);
     if (e.target.closest("[data-hype]")) return showHype(true);
+    if (e.target.closest("[data-pakfollow]")) return setPakFollow();
+    if (e.target.closest("[data-tradelamp]")) return setAuto(!state.sig.auto);
     if (e.target.closest("[data-light]")) return cycleChartBg();
     if (e.target.closest("[data-to3d]"))
       return $("view").querySelector('[data-view="3d"]')?.click();
@@ -2932,6 +2940,35 @@ function drawFib() {
   }
 }
 
+function setPakFollow(v) {
+  state.pakFollow = v || (state.pakFollow === "ggrr" ? "grrg" : "ggrr");
+  store.set("pwe.pak.follow", state.pakFollow);
+  for (const b of document.querySelectorAll("[data-pakfollow]"))
+    b.textContent = `🧭 ${pakLong()}/${pakShort()}`;
+  const sel = $("pak-follow");
+  if (sel) sel.value = state.pakFollow;
+  toast(
+    `🧭 Auto now follows ${pakLong()} for longs and ${pakShort()} for shorts`,
+    "soft",
+  );
+}
+// 💡 Auto light: dim when Auto is off, a slow glow while it searches, a fast
+// green flash while a practice trade is open.
+function tradeLampTick() {
+  const open = paper.holdings().some((h) => h.amount > 0n);
+  const mode = !state.sig.auto ? "off" : open ? "trade" : "search";
+  for (const b of document.querySelectorAll("[data-tradelamp]")) {
+    b.dataset.mode = mode;
+    b.setAttribute(
+      "aria-label",
+      mode === "off"
+        ? "Auto off"
+        : mode === "trade"
+          ? "Auto in a trade"
+          : "Auto searching",
+    );
+  }
+}
 function setAutoFit(on) {
   state.autoFit = on;
   store.set("pwe.autoFit.on", on);
@@ -5023,6 +5060,7 @@ async function topTick(pools) {
     verdictOf,
     rowsOf,
     factsOf: (p) => researchCache.get(p.token.address)?.res?.facts || null,
+    follow: state.pakFollow,
   });
   renderTop();
   lastSky = sky.freefall(pools, { minLiq: SCAN_MIN_LIQ });
@@ -5117,7 +5155,7 @@ function renderTop() {
   box.innerHTML = ups.length
     ? ups.map(li).join("")
     : `<li class="muted">No coin scores above zero right now.</li>`;
-  const weak = top.weakest(t.list);
+  const weak = top.weakest(t.list, { shortCode: pakShort() });
   $("top-weak").innerHTML = weak.length
     ? weak
         .map(
@@ -5202,38 +5240,40 @@ async function devFor(p) {
   return { addr, ...devw.devActivity(trades, addr) };
 }
 
+const pakLong = () => (state.pakFollow === "ggrr" ? "GG" : "GR");
+const pakShort = () => (state.pakFollow === "ggrr" ? "RR" : "RG");
 function pakGate(p) {
   const r = pakFor(p);
   // Agent snipes too (Eugenius: GR and RG only, never GG or RR): they need
   // GR; the candle-replay proof is skipped for them (too few candles).
   if (state.scanMode === "agents")
-    return r?.code === "GR"
+    return r?.code === pakLong()
       ? { pass: true }
       : {
           pass: false,
           code: r?.code || "–",
-          why: `code ${r?.code || "none yet"}: only GR follows the trend for a long`,
+          why: `code ${r?.code || "none yet"}: only ${pakLong()} follows the trend for a long (🧭 ${pakLong()}/${pakShort()} mode)`,
         };
   if (!r) return { pass: false, why: "no Pakwone reading yet" };
-  if (r.code !== "GR")
+  if (r.code !== pakLong())
     return {
       pass: false,
       code: r.code,
-      why: `code ${r.code}: only GR follows the trend for a long`,
+      why: `code ${r.code}: only ${pakLong()} follows the trend for a long (🧭 ${pakLong()}/${pakShort()} mode)`,
     };
-  // The candle replay proves the timeframe code only; a pair GR passes.
-  if (state.pakMode !== "tf") return { pass: true };
+  // The candle replay proves the timeframe GR code only.
+  if (state.pakMode !== "tf" || pakLong() !== "GR") return { pass: true };
   const rp = pak.replay(lastRows);
   if (rp.GR.n < PAK_MIN_CASES)
     return {
       pass: false,
-      code: "GR",
+      code: pakLong(),
       why: `only ${rp.GR.n} past GR cases on this chart (needs ${PAK_MIN_CASES})`,
     };
   if (!(rp.GR.rate > rp.all.rate))
     return {
       pass: false,
-      code: "GR",
+      code: pakLong(),
       why: `past GR ${rp.GR.rate.toFixed(0)}% did not beat any candle ${rp.all.rate.toFixed(0)}%`,
     };
   return { pass: true };
@@ -5319,6 +5359,11 @@ function bindPak() {
     store.set("pwe.pak.quote", state.pakQuote);
     moodTick();
   });
+  const pf = $("pak-follow");
+  if (pf) {
+    pf.value = state.pakFollow;
+    pf.addEventListener("change", () => setPakFollow(pf.value));
+  }
   const pm = $("pak-mode");
   if (pm) {
     pm.value = state.pakMode;
@@ -7969,7 +8014,7 @@ async function practiceBuyNow(
     // Eugenius' rule: only GR (long) follows the trend; GG and RR never do,
     // so a coin without GR is skipped. A GR without enough past proof on
     // this chart buys half size (or is skipped with Strict on).
-    if (!pg.pass && pg.code !== "GR") {
+    if (!pg.pass && pg.code !== pakLong()) {
       const k = `pak:${state.selected.pool}`;
       if (Date.now() - (pakNoted.get(k) || 0) > 120_000) {
         pakNoted.set(k, Date.now());
@@ -9718,6 +9763,7 @@ async function start() {
   initTrades();
   initCreator();
   every(2000, renderTrades);
+  every(1000, tradeLampTick);
   // Prices for open trades on coins not on screen (they showed "…").
   every(12_000, async () => {
     const want = paper
