@@ -7356,18 +7356,25 @@ function runStrategy() {
       ? strategies.elliottWave({ ...common, mode: state.elliottMode })
       : state.strategy === "breakout"
         ? strategies.atrBreakout(common)
-        : strategy.hummingbird({
-            rows,
-            setups: eng.setups,
-            launch: L?.ev || null,
-            flashes: eng.flashes,
-            ha: rows.length ? ct.heikinAshi(rows.slice(-3)) : [],
-            score: L ? L.score : null,
-            reviewScore: state.launch.reviewScore,
-            reviewed: state.reviewed.includes(p.token.address),
-            sopho,
-            mtf: mtfArg,
-          });
+        : state.strategy === "pattern"
+          ? strategies.patternStrategy({
+              ...common,
+              hist: patLens.histKey.startsWith(`${p.pool}|`)
+                ? patLens.hist
+                : {},
+            })
+          : strategy.hummingbird({
+              rows,
+              setups: eng.setups,
+              launch: L?.ev || null,
+              flashes: eng.flashes,
+              ha: rows.length ? ct.heikinAshi(rows.slice(-3)) : [],
+              score: L ? L.score : null,
+              reviewScore: state.launch.reviewScore,
+              reviewed: state.reviewed.includes(p.token.address),
+              sopho,
+              mtf: mtfArg,
+            });
   emit("strategy", { pool: p, result: r, fixed: !!eng.fixed });
   lastStrat = {
     pool: p.pool,

@@ -99,3 +99,56 @@ test("Elliott wave-1 mode: BUY close to point 0, SELL at the end of wave 1", () 
   // far above 0 without a fresh low: no buy
   assert.equal(elliottWave({ rows: rows.slice(0, 4), mode: "w1" }).buy, false);
 });
+
+import { patternStrategy } from "../js/strategies.js";
+
+function walk(points, per = 5) {
+  const closes = [];
+  for (let s = 0; s < points.length - 1; s++)
+    for (let j = 0; j < per; j++)
+      closes.push(points[s] + ((points[s + 1] - points[s]) * j) / per);
+  closes.push(points.at(-1));
+  return closes.map((cl, i) => {
+    const o = i ? closes[i - 1] : cl;
+    return c(
+      1000 + i * 60,
+      o,
+      Math.max(o, cl) + 0.2,
+      Math.min(o, cl) - 0.2,
+      cl,
+    );
+  });
+}
+
+test("Pattern: double bottom forming waits, breakout on a green candle buys", () => {
+  const forming = patternStrategy({ rows: walk([30, 20, 10, 20, 10.3, 16]) });
+  assert.equal(forming.buy, false);
+  assert.match(forming.title, /Double bottom forming/);
+  const rows = walk([30, 20, 10, 20, 10.3, 19.5]);
+  rows.push(c(rows.at(-1).time + 60, 19.5, 21.4, 19.4, 21.2));
+  const r = patternStrategy({ rows });
+  assert.equal(r.buy, true, r.note);
+  assert.equal(r.phase, "dart");
+  assert.ok(r.plan.stop < 10.5);
+  assert.ok(r.plan.tp2 > r.plan.entry && r.plan.tp3 > r.plan.tp2);
+  assert.equal(STRATEGIES.pattern.buyLabel, "Pattern");
+});
+
+test("Pattern: past hit rate under a coin flip on this chart blocks the buy", () => {
+  const rows = walk([30, 20, 10, 20, 10.3, 19.5]);
+  rows.push(c(rows.at(-1).time + 60, 19.5, 21.4, 19.4, 21.2));
+  const r = patternStrategy({
+    rows,
+    hist: { doubleBottom: { n: 5, hits: 1, rate: 0.2 } },
+  });
+  assert.equal(r.buy, false);
+  assert.ok(
+    r.steps.some((s) => /coin flip/.test(s.label) && s.state === "fail"),
+  );
+});
+
+test("Pattern: too few candles just waits", () => {
+  const r = patternStrategy({ rows: walk([10, 12], 5) });
+  assert.equal(r.buy, false);
+  assert.equal(r.phase, "scout");
+});
