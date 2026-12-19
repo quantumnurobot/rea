@@ -12,7 +12,8 @@
 //   while ATR expands (swings getting bigger). Stop 2×ATR below entry,
 //   targets +2, +4 and +6 ATR.
 
-import { atr } from "./signals.js?v=b79d31b";
+import { atr } from "./signals.js?v=2e2c4d9";
+import { detect as detectPatterns } from "./patterns.js?v=2e2c4d9";
 
 export const STRATEGIES = {
   hummingbird: { label: "🐦 PWE Hummingbird Hover", buyLabel: "Dart" },
@@ -26,6 +27,24 @@ export const STRATEGIES = {
     buyLabel: "Breakout",
     stops: { on: true, stopPct: 20, trailPct: 12 },
   },
+  pattern: {
+    label: "🔷 Pattern",
+    buyLabel: "Pattern",
+    stops: { on: true, stopPct: 20, trailPct: 12 },
+  },
+};
+
+// 🔷 Pattern (Eugenius, 2026-12-19: "add a pattern recognition to the
+// strategy and call it Pattern"): the chart-pattern lens (patterns.js) finds
+// double bottoms, inverse head & shoulders, ascending triangles, falling
+// wedges and bull flags. BUY when one breaks out on a green candle, not too
+// far past the breakout. Stop at the pattern's invalidation level, TP1
+// halfway to the measured-move target, TP2 the target, TP3 1.618× the move.
+// A bearish pattern on the chart blocks it, and so does a past hit rate under
+// a coin flip on this chart (3+ cases). Past results don't predict future ones.
+export const PATTERN = {
+  maxChase: 0.5, // skip if price already ran past half the way to the target
+  minCases: 3, // past cases on this chart before the hit rate counts
 };
 
 export const ELLIOTT = {
@@ -498,6 +517,148 @@ export function atrBreakout({
     waitNote: "Breakout on this chart, but 5m to 1h don't agree yet.",
     base: ready
       ? { ...base, note: "Closed above the range with expanding ATR." }
+      : base,
+  });
+}
+
+export function patternStrategy({
+  rows = [],
+  score = null,
+  reviewScore = 60,
+  reviewed = false,
+  mtf = null,
+  hist = {},
+  cfg = PATTERN,
+} = {}) {
+  const name = STRATEGIES.pattern.label;
+  const steps = [];
+  const step = (label, state, note = "") => steps.push({ label, state, note });
+  if (rows.length < 20) {
+    step("Pattern: needs 20+ candles", "wait", `${rows.length}/20 candles`);
+    return {
+      name,
+      phase: "scout",
+      title: "🔭 Looking for patterns",
+      note: "Waiting for more candles.",
+      steps,
+      plan: null,
+      buy: false,
+    };
+  }
+  const found = detectPatterns(rows);
+  const last = rows[rows.length - 1];
+  const bears = found.filter((p) => p.bias === "bear");
+  const bulls = found.filter((p) => p.bias === "bull");
+  const rateOf = (p) => {
+    const h = hist?.[p.key];
+    return h && h.n >= cfg.minCases && Number.isFinite(h.rate) ? h : null;
+  };
+  // Prefer one that has broken out, then the newest.
+  const pick = bulls.find((p) => p.state === "broke out") || bulls[0] || null;
+  step(
+    "Pattern: a bullish chart pattern on this chart",
+    pick ? "done" : "wait",
+    pick
+      ? pick.name
+      : found.length
+        ? found.map((p) => p.name).join(", ")
+        : "none yet",
+  );
+  if (!pick) {
+    return {
+      name,
+      phase: bears.length ? "hover" : "scout",
+      title: bears.length
+        ? `🔷 ${bears[0].name}: no long setup`
+        : "🔭 Looking for patterns",
+      note: bears.length
+        ? "Bearish pattern on the chart: waiting."
+        : "Waiting for a double bottom, inverse H&S, ascending triangle, falling wedge or bull flag.",
+      steps,
+      plan: null,
+      buy: false,
+    };
+  }
+  step(
+    "No bearish pattern on the chart",
+    bears.length ? "fail" : "done",
+    bears.map((p) => p.name).join(", "),
+  );
+  const broke = pick.state === "broke out";
+  step(
+    `Breakout: a close above ${pick.breakout.toPrecision(4)}`,
+    broke ? "done" : "wait",
+    broke
+      ? `closed ${((last.close / pick.breakout - 1) * 100).toFixed(1)}% above`
+      : "forming",
+  );
+  const move = pick.target - pick.breakout;
+  const chased =
+    broke && move > 0 && last.close - pick.breakout > cfg.maxChase * move;
+  if (broke)
+    step("Not chasing: under half way to the target", chased ? "fail" : "done");
+  const green = last.close >= last.open;
+  step("Candle: the last candle is green", green ? "done" : "wait");
+  const h = rateOf(pick);
+  if (h)
+    step(
+      `Past hit rate on this chart vs a 50% coin flip (${h.n} cases)`,
+      h.rate >= 0.5 ? "done" : "fail",
+      `${Math.round(h.rate * 100)}%: past only, not a forecast`,
+    );
+  else step("Past hit rate on this chart", "todo", "fewer than 3 past cases");
+  const checks = commonChecks(step, { score, reviewScore, reviewed, mtf });
+  const ready =
+    broke &&
+    !chased &&
+    green &&
+    !bears.length &&
+    !(h && h.rate < 0.5) &&
+    move > 0;
+  const entry = broke ? last.close : pick.breakout;
+  const reach = Math.max(pick.target - entry, move, entry * 0.01);
+  const plan = {
+    entry,
+    entryTime: ready ? last.time : null,
+    stop: Math.min(pick.invalid, entry * 0.995),
+    tp1: entry + reach / 2,
+    tp2: entry + reach,
+    tp3: entry + reach * 1.618,
+    low: pick.invalid,
+    high: pick.breakout,
+    pattern: pick.key,
+  };
+  step(
+    "Plan: stop at the pattern's low, TP1 half way, TP2 target, TP3 1.618×",
+    ready ? "done" : "todo",
+  );
+  const base = broke
+    ? {
+        phase: "hover-zone",
+        title: `🔷 ${pick.name} broke out, not confirmed`,
+        note: chased
+          ? "Price already ran too far past the breakout."
+          : bears.length
+            ? "A bearish pattern is also on the chart."
+            : !green
+              ? "Waiting for a green candle."
+              : "Past hit rate on this chart is under a coin flip.",
+      }
+    : {
+        phase: "hover",
+        title: `🔷 ${pick.name} forming`,
+        note: `Waiting for a close above ${pick.breakout.toPrecision(4)}.`,
+      };
+  return finish({
+    name,
+    steps,
+    plan,
+    ready,
+    checks,
+    waitTitle: `🔷 ${pick.name}: BUY`,
+    waitNote: "Pattern broke out, but the longer timeframes don't agree yet.",
+    base: ready
+      ? { ...base, note: `${pick.name} broke out on a green candle.` }
       : base,
   });
 }
