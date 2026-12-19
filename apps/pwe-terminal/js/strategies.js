@@ -158,10 +158,16 @@ export function elliottWave1({
     after[pk] !== last &&
     last.close < last.open &&
     last.close < prev.low;
+  // Seconds candles rarely close above the last high, so the turn is a
+  // green candle closing above the last close, off the low.
   const turned =
-    near && !ended && last.close > last.open && last.close > prev.high;
+    near &&
+    !ended &&
+    last.close >= last.open &&
+    last.close > prev.close &&
+    rise >= 0.3;
   step(
-    "Wave 1 starts: a green candle closes above the last candle's high",
+    "Wave 1 starts: a green candle closes above the last close",
     turned ? "done" : near ? "wait" : "todo",
   );
   step(

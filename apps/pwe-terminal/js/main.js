@@ -223,6 +223,11 @@ const state = {
   candleShades: store.get("pwe.candleShades", true), // 7-shade momentum candles
   fib: store.get("pwe.fib", false), // 📐 Fibonacci levels + Auto uses them
   scalpi: store.get("pwe.scalpi", true), // ⚡ Scalpi Pro indicator on the chart
+  // 🔁 Classic firing (Eugenius, 2026-12-19: "go back to original firing
+  // where it worked great"): Pakwone no longer blocks (non-long codes buy at
+  // half size, agent snipes skip it) and the bearish-pattern skip is off.
+  // Stops, color rule, PWE-coin, mood and slots stay.
+  classicFire: store.get("pwe.classicFire", false),
   axisMc: store.get("pwe.axisMc", false), // price scale in market cap
   patterns: store.get("pwe.patterns", true), // 🐦 pattern lens on the chart
   pulley: store.get("pwe.pulley", true), // ⚛ quantum position gauge
@@ -1201,6 +1206,7 @@ function bindTfFloat() {
       `<button type="button" data-pakfollow title="🧭 Pakwone codes Auto follows: GR/RG (long GR, short RG) or GG/RR (long GG, short RR). Click to switch">🧭 ${pakLong()}/${pakShort()}</button>` +
       `<button type="button" data-tradelamp class="trade-lamp" title="Auto light: dim = Auto off · glowing = Auto searching · flashing = in a practice trade. Click to turn Auto on or off">💡</button>` +
       `<button type="button" data-hype title="🔥 Hype score 1-10 for this coin (click to read it)">🔥 <b class="hype-n">–</b></button>` +
+      `<button type="button" data-classic class="${state.classicFire ? "active" : ""}" aria-pressed="${state.classicFire}" title="🔁 Classic firing: the earlier, looser Auto gates. Pakwone doesn't block (non-GR buys at half size, snipes skip it), no bearish-pattern skip. Stops and the color rule stay. Practice only">🔁 Classic</button>` +
       `<button type="button" data-scalpi class="${state.scalpi ? "active" : ""}" aria-pressed="${state.scalpi}" title="⚡ Scalpi Pro: VWAP, EMA 34/89 and the opening range, LONG/SHORT arrows where 3 of 4 line up. A reading, not advice">⚡ Scalpi</button>` +
       `<button type="button" data-fib class="${state.fib ? "active" : ""}" aria-pressed="${state.fib}" title="📐 Fibonacci on the last swing: entry zone 0.5-0.786, TP1 swing high, TP2 1.272, TP3 1.618. When on, Auto buys only in the zone and uses these TPs">📐 Fib</button>` +
       `<button type="button" data-light title="Chart background: dark → white → grey">${BG_ICON[state.chartBg] || "🌙"}</button>` +
@@ -1213,6 +1219,8 @@ function bindTfFloat() {
     if (e.target.closest("[data-autofit]")) return setAutoFit(!state.autoFit);
     if (e.target.closest("[data-fib]")) return setFib(!state.fib);
     if (e.target.closest("[data-scalpi]")) return setScalpi(!state.scalpi);
+    if (e.target.closest("[data-classic]"))
+      return setClassic(!state.classicFire);
     if (e.target.closest("[data-hype]")) return showHype(true);
     if (e.target.closest("[data-pakfollow]")) return setPakFollow();
     if (e.target.closest("[data-tradelamp]")) return setAuto(!state.sig.auto);
@@ -3030,6 +3038,7 @@ function autoFitTick() {
 }
 // For tests and the console: what auto-fit sees.
 window.pweQ = () => api.apiQueueStats();
+window.pweRows = () => lastRows.slice(-8);
 window.pweWhy = () => {
   const m = {};
   for (const x of autoWhy) m[x.why] = (m[x.why] || 0) + 1;
@@ -3100,6 +3109,20 @@ function drawFib() {
 let scalpiSeries = null;
 let lastScalpi = null;
 let scalpiLines = [];
+function setClassic(on) {
+  state.classicFire = on;
+  store.set("pwe.classicFire", on);
+  for (const b of document.querySelectorAll("[data-classic]")) {
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-pressed", String(on));
+  }
+  toast(
+    on
+      ? "🔁 Classic firing on: Pakwone and chart patterns no longer block Auto (non-GR buys half size). Practice only"
+      : "🔁 Classic firing off: tonight's stricter gates are back",
+    "soft",
+  );
+}
 function setScalpi(on) {
   state.scalpi = on;
   store.set("pwe.scalpi", on);
@@ -5622,6 +5645,7 @@ function pakGate(p) {
   // A brand-new pool often has no 5m reading yet ("–"): before 2026-12-19
   // those snipes went ahead, and blocking them stopped Auto firing. Only a
   // clear non-long code (GG, RR, RG in GR mode) blocks a snipe now.
+  if (state.scanMode === "agents" && state.classicFire) return { pass: true };
   if (state.scanMode === "agents")
     return !r?.code || r.code.includes("–") || r.code === pakLong()
       ? { pass: true }
@@ -7292,7 +7316,12 @@ function bindStratFloat() {
   const pick = $("strat-float-pick");
   pick.innerHTML = src.innerHTML;
   pick.value = src.value;
+  // A strategy you choose by hand stays: Auto-pick turns off (it used to
+  // switch Elliott away again).
+  const manual = () => state.stratAuto && setStratAuto(false);
+  src.addEventListener("change", (e) => e.isTrusted && manual());
   pick.addEventListener("change", () => {
+    manual();
     src.value = pick.value;
     src.dispatchEvent(new Event("change"));
   });
@@ -7303,6 +7332,7 @@ function bindStratFloat() {
     pick3.innerHTML = src.innerHTML;
     pick3.value = src.value;
     pick3.addEventListener("change", () => {
+      manual();
       src.value = pick3.value;
       src.dispatchEvent(new Event("change"));
     });
@@ -7387,8 +7417,12 @@ const sigOpts = () => ({
 // is the chart's own timeframe.
 function engine() {
   const p = state.selected;
+  // Seconds and 1m charts (Eugenius, 2026-12-19: "1s, 2s, 3s are working
+  // well but not firing at wave 0 to 1"): the strategy reads the chart's own
+  // candles there, so a wave starting on a 1s chart is seen at once.
+  const fast = isTradeTf() || state.tf === "1m";
   const f5 =
-    mtfOn() && p && mtfFrames?.pool === p.pool
+    !fast && mtfOn() && p && mtfFrames?.pool === p.pool
       ? mtfFrames.frames[0].rows
       : null;
   if (!f5 || f5.length < 6)
@@ -8408,7 +8442,7 @@ async function practiceBuyNow(
     }
     // 📈 Chart patterns: a bearish pattern on screen whose past hit rate on
     // this chart beat a 50% coin flip (3+ cases) blocks an Auto buy.
-    if (state.patterns && state.scanMode !== "agents") {
+    if (state.patterns && state.scanMode !== "agents" && !state.classicFire) {
       const bad = (patLens.list || []).find((q) => {
         const h = patLens.hist?.[q.key];
         return q.bias === "bear" && h?.n >= 3 && h.rate > 0.5;
@@ -8471,7 +8505,9 @@ async function practiceBuyNow(
     // Eugenius' rule: only GR (long) follows the trend; GG and RR never do,
     // so a coin without GR is skipped. A GR without enough past proof on
     // this chart buys half size (or is skipped with Strict on).
-    if (!pg.pass && pg.code !== pakLong()) {
+    if (!pg.pass && state.classicFire) {
+      sizeEth = String(+(Number(sizeEth) * 0.5).toPrecision(3));
+    } else if (!pg.pass && pg.code !== pakLong()) {
       const k = `pak:${state.selected.pool}`;
       if (Date.now() - (pakNoted.get(k) || 0) > 120_000) {
         pakNoted.set(k, Date.now());
@@ -8484,7 +8520,7 @@ async function practiceBuyNow(
         );
       return;
     }
-    if (!pg.pass) {
+    if (!pg.pass && !state.classicFire) {
       const k = `pak:${state.selected.pool}`;
       const say = Date.now() - (pakNoted.get(k) || 0) > 120_000;
       if (say) pakNoted.set(k, Date.now());
