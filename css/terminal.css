@@ -4192,3 +4192,18 @@ body.rug-alarm::after {
     box-shadow: none;
   }
 }
+
+/* Coin-name watermark as a movable layer (Eugenius, 2026-12-19: 75% size,
+   movable). Drag the name; double-click puts it back in the middle. */
+.chart-wm {
+  position: absolute;
+  z-index: 2;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+  user-select: none;
+  font-family: inherit;
+}
+.chart-wm[hidden] {
+  display: none;
+}

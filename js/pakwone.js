@@ -70,7 +70,7 @@ export function trend(L) {
 // 5m): GR = up on 1h with a red 5m pullback, RG = down on 1h with a green 5m
 // bounce. mode "quote": letter vs USD, then vs the meme index (1h).
 // mode "pair" (Eugenius, like forex EURUSD: front and back): the front
-// letter is the coin's own strength (its 1h move against the meme index, the
+// letter is the coin's own strength (its 5m move against the meme index, the
 // basket of coins), the back letter is the USD's strength against that same
 // basket (USD is G when the meme index falls in USD, R when it rises).
 // GR = coin strong, USD weak: long. RG = coin weak, USD strong: short.
@@ -81,7 +81,9 @@ export function usdLetter(index, k = "h1", flat = 0.5) {
   return c < -flat ? "G" : c > flat ? "R" : "–";
 }
 export function code(p, index, mode = "tf", quote = "usd") {
-  if (mode === "pair") return letters(p, index, "index").h1 + usdLetter(index);
+  // Fast (Eugenius, 2026-12-19: memecoins fire in seconds): read on 5m.
+  if (mode === "pair")
+    return letters(p, index, "index").m5 + usdLetter(index, "m5");
   if (mode === "quote") {
     const a = letters(p, index, "usd").h1;
     const b = letters(p, index, "index").h1;
