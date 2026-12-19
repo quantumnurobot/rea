@@ -53,6 +53,59 @@ export function setPweLaunch(on) {
   }
   return restart();
 }
+// Pace: "daily" (Eugenius: PWE3D is the main attraction, then one more coin
+// each day) or "fast" (all nine in one session, 6 minutes apart).
+const PACE_KEY = "pwe.sim.pwePace";
+const DAY0_KEY = "pwe.sim.pweDay0";
+export function pwePace() {
+  try {
+    return JSON.parse(localStorage.getItem(PACE_KEY)) || "daily";
+  } catch {
+    return "daily";
+  }
+}
+export function setPwePace(pace) {
+  try {
+    localStorage.setItem(PACE_KEY, JSON.stringify(pace));
+  } catch {
+    /* private mode */
+  }
+  return restart();
+}
+// Day 0 is the first day PWE launch practice ran; one more coin unlocks at
+// each local midnight after it.
+function pweDay0() {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  let d0 = null;
+  try {
+    d0 = Number(JSON.parse(localStorage.getItem(DAY0_KEY)));
+  } catch {
+    /* first run */
+  }
+  if (!(d0 > 0) || d0 > today.getTime()) {
+    d0 = today.getTime();
+    try {
+      localStorage.setItem(DAY0_KEY, JSON.stringify(d0));
+    } catch {
+      /* private mode */
+    }
+  }
+  return d0;
+}
+export function pweSchedule(now = Date.now()) {
+  const d0 = pweDay0();
+  const daily = pwePace() === "daily";
+  const days = Math.floor((now - d0) / 86_400_000);
+  return PWE_SIM_COINS.map(([symbol, name], k) => ({
+    symbol,
+    name,
+    day: k,
+    unlockAt: d0 + k * 86_400_000,
+    open: !daily || k <= days,
+    today: daily && k === Math.min(days, PWE_SIM_COINS.length - 1),
+  }));
+}
 export const isPweSim = (token) => !!loadSession().byToken.get(token)?.pwe;
 export function pweLaunches() {
   const s = loadSession();
@@ -65,6 +118,7 @@ export function pweLaunches() {
       token: c.token,
       launch: c.launch,
       type: c.type,
+      featured: !!c.featured,
     }));
 }
 export function setRealistic(on) {
@@ -173,6 +227,7 @@ function loadSession() {
       seed: (Math.random() * 2 ** 31) | 0,
       realistic: isRealistic(),
       pwe: isPweLaunch(),
+      pace: pwePace(),
     };
   if (saved.realistic === undefined) saved.realistic = false;
   if (saved.pwe === undefined) saved.pwe = false;
@@ -194,6 +249,7 @@ export function info() {
     count: s.coins.length,
     realistic: !!s.realistic,
     pwe: !!s.pwe,
+    pace: s.pace || "daily",
   };
 }
 
@@ -305,26 +361,41 @@ function buildCoins() {
     // Own seed stream, so the regular launches stay the same.
     const pr = mulberry32(s.seed ^ 0x9e3779b9);
     const pool = NATIVE.solana.usd * PWE_POOL_SOL; // the SOL side of the pool
+    const sched = pweSchedule(s.start * 1000);
     PWE_SIM_COINS.forEach(([symbol, name], k) => {
       const type = weighted(pr, s.realistic ? REAL_MIX : CLASSIC_MIX);
+      const quality = weighted(pr, [
+        ["strong", 0.35],
+        ["medium", 0.4],
+        ["weak", 0.25],
+      ]);
+      const seed = (pr() * 2 ** 31) | 0;
+      const token = hex(pr);
+      const poolAddr = hex(pr);
+      if (!sched[k].open) return;
+      // ⭐ PWE3D opens every session; on the daily pace the coin that
+      // unlocked today launches 10 minutes in as today's launch.
+      const launch =
+        k === 0
+          ? s.start - 240
+          : sched[k].today
+            ? s.start + 600
+            : s.start - 240 + k * 360;
       const coin = {
         chain: "solana",
         type,
-        quality: weighted(pr, [
-          ["strong", 0.35],
-          ["medium", 0.4],
-          ["weak", 0.25],
-        ]),
-        launch: s.start - 240 + k * 360,
-        seed: (pr() * 2 ** 31) | 0,
+        quality,
+        launch,
+        seed,
         name,
         symbol,
-        token: hex(pr),
-        pool: hex(pr),
+        token,
+        pool: poolAddr,
         // 2 SOL against 80% of the supply in the pool.
         p0: pool / (0.8 * SUPPLY),
         liq0: pool * 2,
         pwe: true,
+        featured: k === 0,
         data: null,
       };
       coins.push(coin);
@@ -509,6 +580,7 @@ function toPool(coin, now = nowSec()) {
     chain: coin.chain,
     simType: coin.type, // hidden from the UI until the coin is reviewed
     pweSim: !!coin.pwe, // 🚀 a simulated PWE launch (practice)
+    pweFeatured: !!coin.featured, // ⭐ PWE3D, the main attraction
     pool: coin.pool,
     name: `${coin.symbol} / ${n.symbol}`,
     dex: n.dex,

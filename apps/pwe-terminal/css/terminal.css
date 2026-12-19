@@ -4230,3 +4230,18 @@ body.rug-alarm::after {
     opacity: 0.55;
   }
 }
+
+/* ⭐ PWE launch practice pace, in the simulator banner */
+.sim-pace {
+  margin-left: 8px;
+  font: inherit;
+  font-size: 12px;
+  color: #fde68a;
+  background: #1a1408;
+  border: 1px solid #f5c04a66;
+  border-radius: 6px;
+  padding: 2px 6px;
+}
+.sim-pace[hidden] {
+  display: none;
+}

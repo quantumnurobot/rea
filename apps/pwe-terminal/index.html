@@ -172,9 +172,18 @@
       <label
         class="sim-real"
         title="Your nine PWE coins launch inside the simulator on Solana, each from a 2 SOL pool, one every 6 minutes, each with a random fate (runner, pullback, fakeout, rug...). Auto may trade them here so you can watch the algorithms. Not your real tokens; nothing is deployed. Changing it starts a new session."
-        ><input id="sim-pwe" type="checkbox" /> 🚀 PWE launch practice (your 9
-        coins, 2 SOL pools)</label
+        ><input id="sim-pwe" type="checkbox" /> 🚀 PWE launch practice (⭐
+        PWE3D, 2 SOL pools)</label
       >
+      <select
+        id="sim-pwe-pace"
+        class="sim-pace"
+        title="Daily: ⭐ PWE3D opens every session and one more PWE coin unlocks each day. Fast: all nine launch this session, 6 minutes apart."
+        hidden
+      >
+        <option value="daily">⭐ PWE3D first, +1 coin a day</option>
+        <option value="fast">⏩ All nine, 6 min apart</option>
+      </select>
     </div>
     <main class="layout">
       <section class="panel feed" aria-label="Pairs">

@@ -883,7 +883,11 @@ async function scanQueue() {
         const pool = await sim.getPool(c.pool);
         if (pool) out.push(pool);
       }
-      out.sort((a, b) => (b.pweSim ? 1 : 0) - (a.pweSim ? 1 : 0));
+      out.sort(
+        (a, b) =>
+          (b.pweFeatured ? 1 : 0) - (a.pweFeatured ? 1 : 0) ||
+          (b.pweSim ? 1 : 0) - (a.pweSim ? 1 : 0),
+      );
     }
     return out;
   } catch {
@@ -2678,7 +2682,7 @@ function feedRow(p) {
   return `<li class="row${active}" data-pool="${esc(p.pool)}" tabindex="0">
     <span class="tok">
       ${img ? `<img src="${esc(img)}" alt="" loading="lazy" />` : `<i class="ph">${esc(p.token.symbol.slice(0, 2))}</i>`}
-      <span><b>${p.pweSim ? "🚀 " : ""}${esc(p.token.symbol)}</b><small>${p.pweSim ? "PWE launch (sim) · " : ""}${esc(p.token.name || p.name)} · ${esc(p.pair.symbol)}</small></span>
+      <span><b>${p.pweFeatured ? "⭐ " : p.pweSim ? "🚀 " : ""}${esc(p.token.symbol)}</b><small>${p.pweFeatured ? "Main attraction · PWE launch (sim) · " : p.pweSim ? "PWE launch (sim) · " : ""}${esc(p.token.name || p.name)} · ${esc(p.pair.symbol)}</small></span>
       <button class="star${watched ? " on" : ""}" data-star="${esc(p.pool)}" title="Watchlist" aria-label="Toggle watchlist">★</button>
     </span>
     <span class="rb-cell" data-rb="${esc(p.token.address)}">${researchBadge(p.token.address)}</span>
@@ -2708,7 +2712,7 @@ function renderFeed() {
           p.placeholder
             ? `<li class="row placeholder"><span class="tok"><i class="ph">${esc(p.symbol.slice(0, 2))}</i><span><b>${esc(
                 p.symbol,
-              )}</b><small>${esc(p.name)}${/sim launch/.test(p.name) ? "" : ` · not live on ${CHAIN.key === "solana" ? "Solana" : "Base"} yet`}</small></span></span></li>`
+              )}</b><small>${esc(p.name)}${/sim launch|unlocks/.test(p.name) ? "" : ` · not live on ${CHAIN.key === "solana" ? "Solana" : "Base"} yet`}</small></span></span></li>`
             : feedRow(p),
         )
         .join("")
@@ -2797,6 +2801,7 @@ function launchScan(pools) {
     .filter((p) => p.createdAt && Date.now() - Date.parse(p.createdAt) <= maxMs)
     .sort(
       (a, b) =>
+        (b.pweFeatured ? 1 : 0) - (a.pweFeatured ? 1 : 0) ||
         (b.pweSim ? 1 : 0) - (a.pweSim ? 1 : 0) ||
         (b.change.h1 ?? -1e9) - (a.change.h1 ?? -1e9),
     );
@@ -2823,13 +2828,22 @@ async function loadPweCoins() {
   // ones as "launches at …" rows).
   if (isSim() && sim.info().pwe) {
     const now = Date.now() / 1000;
-    for (const c of sim.pweLaunches()) {
-      const pool = c.launch <= now ? await sim.getPool(c.pool) : null;
+    const hm = (t) =>
+      new Date(t).toLocaleTimeString([], {
+        hour: "numeric",
+        minute: "2-digit",
+      });
+    const live = new Map(sim.pweLaunches().map((c) => [c.symbol, c]));
+    for (const d of sim.pweSchedule()) {
+      const c = live.get(d.symbol);
+      const pool = c && c.launch <= now ? await sim.getPool(c.pool) : null;
       out.push(
         pool || {
           placeholder: true,
-          symbol: c.symbol,
-          name: `${c.name} · sim launch at ${new Date(c.launch * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`,
+          symbol: d.symbol,
+          name: c
+            ? `${d.name} · sim launch at ${hm(c.launch * 1000)}${d.today ? " · today's launch" : ""}`
+            : `${d.name} · day ${d.day + 1}: unlocks ${new Date(d.unlockAt).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })}`,
           address: "",
         },
       );
@@ -2912,7 +2926,7 @@ function renderHead() {
           <button class="link" data-copy="${esc(p.token.address)}" title="Copy token address">${esc(shortAddr(p.token.address))} ⧉</button>
           ${
             p.sim
-              ? `<span class="sim-tag">${p.pweSim ? "🚀 PWE LAUNCH PRACTICE · " : ""}SIMULATED · ${p.chain === "solana" ? "Solana" : "Base"}</span>`
+              ? `<span class="sim-tag">${p.pweFeatured ? "⭐ MAIN ATTRACTION · " : ""}${p.pweSim ? "🚀 PWE LAUNCH PRACTICE · " : ""}SIMULATED · ${p.chain === "solana" ? "Solana" : "Base"}</span>`
               : `<a href="${CHAIN.explorer}/token/${esc(p.token.address)}" target="_blank" rel="noopener">${CHAIN.key === "solana" ? "Solscan" : "Basescan"}</a>
           <a href="https://www.geckoterminal.com/${CHAIN.geckoNetwork}/pools/${esc(p.pool)}" target="_blank" rel="noopener">GeckoTerminal</a>
           <a href="https://dexscreener.com/${CHAIN.dexscreenerChain}/${esc(p.pool)}" target="_blank" rel="noopener">DEX Screener</a>`
@@ -10298,6 +10312,8 @@ function applySourceMode() {
       `New launches arrive every 2 to 4 minutes until ${end.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.${s.realistic ? " Realistic mode: most launches fail, and every fill pays fees." : ""}`;
     $("sim-realistic").checked = !!s.realistic;
     $("sim-pwe").checked = !!s.pwe;
+    $("sim-pwe-pace").value = s.pace || "daily";
+    $("sim-pwe-pace").hidden = !s.pwe;
     if (state.selected && !state.selected.sim) {
       state.selected = null;
       $("token-head").innerHTML = "";
@@ -10396,8 +10412,21 @@ function bind() {
     loadFeed();
     toast(
       e.target.checked
-        ? "🚀 PWE launch practice: your nine coins launch in the simulator (2 SOL pools, one every 6 minutes, random fates). Simulation only"
+        ? "🚀 PWE launch practice: ⭐ PWE3D launches first as the main attraction (2 SOL pool, random fate); on the daily pace one more coin unlocks each day. Simulation only"
         : "🎮 PWE launch practice off: new simulator session",
+      "soft",
+    );
+  });
+  $("sim-pwe-pace").addEventListener("change", (e) => {
+    sim.setPwePace(e.target.value);
+    state.selected = null;
+    $("token-head").innerHTML = "";
+    applySourceMode();
+    loadFeed();
+    toast(
+      e.target.value === "daily"
+        ? "⭐ Daily pace: PWE3D opens every session, and one more PWE coin unlocks each day. Simulation only"
+        : "⏩ Fast pace: all nine PWE coins launch this session, 6 minutes apart. Simulation only",
       "soft",
     );
   });
