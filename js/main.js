@@ -12,19 +12,19 @@ import {
   REFRESH_MS,
   RISK,
   TRADING,
-} from "./config.js?v=7152641";
-import * as api from "./api.js?v=7152641";
-import * as dexscreener from "./dexscreener.js?v=7152641";
-import * as paper from "./paper.js?v=7152641";
-import * as signals from "./signals.js?v=7152641";
-import { QuantumView } from "./quantum.js?v=7152641";
-import * as launch from "./launch.js?v=7152641";
-import * as sim from "./sim.js?v=7152641";
-import * as ct from "./charttypes.js?v=7152641";
-import * as strategy from "./strategy.js?v=7152641";
-import * as sophonics from "./sophonics.js?v=7152641";
-import { flipTest } from "./sophoflip.js?v=7152641";
-import { Bird, birdMomentum } from "./bird.js?v=7152641";
+} from "./config.js?v=ac1cce4";
+import * as api from "./api.js?v=ac1cce4";
+import * as dexscreener from "./dexscreener.js?v=ac1cce4";
+import * as paper from "./paper.js?v=ac1cce4";
+import * as signals from "./signals.js?v=ac1cce4";
+import { QuantumView } from "./quantum.js?v=ac1cce4";
+import * as launch from "./launch.js?v=ac1cce4";
+import * as sim from "./sim.js?v=ac1cce4";
+import * as ct from "./charttypes.js?v=ac1cce4";
+import * as strategy from "./strategy.js?v=ac1cce4";
+import * as sophonics from "./sophonics.js?v=ac1cce4";
+import { flipTest } from "./sophoflip.js?v=ac1cce4";
+import { Bird, birdMomentum } from "./bird.js?v=ac1cce4";
 import {
   shadeColors,
   momentumSeries,
@@ -35,30 +35,30 @@ import {
   SHADE_SELL_MIN,
   GREEN,
   RED,
-} from "./shades.js?v=7152641";
-import * as upnext from "./upnext.js?v=7152641";
-import * as draw from "./draw.js?v=7152641";
-import * as pat from "./patterns.js?v=7152641";
-import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=7152641";
-import * as hotkeys from "./hotkeys.js?v=7152641";
-import { initSplits } from "./splits.js?v=7152641";
-import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=7152641";
-import "./proscan.js?v=7152641";
-import "./tradecard.js?v=7152641";
-import * as agents from "./agents.js?v=7152641";
-import * as rug from "./rugguard.js?v=7152641";
-import * as erp from "./erp.js?v=7152641";
-import { Chart3D } from "./chart3d.js?v=7152641";
-import { buildReport, reportHtml } from "./report.js?v=7152641";
-import * as pak from "./pakwone.js?v=7152641";
-import { pickStrategy } from "./stratpick.js?v=7152641";
-import * as top from "./toppicks.js?v=7152641";
-import * as sky from "./skydive.js?v=7152641";
-import * as vcmd from "./voicecmd.js?v=7152641";
-import * as mood from "./mood.js?v=7152641";
-import * as research from "./research.js?v=7152641";
-import * as strategies from "./strategies.js?v=7152641";
-import { sounds, isMuted, setMuted } from "./sound.js?v=7152641";
+} from "./shades.js?v=ac1cce4";
+import * as upnext from "./upnext.js?v=ac1cce4";
+import * as draw from "./draw.js?v=ac1cce4";
+import * as pat from "./patterns.js?v=ac1cce4";
+import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=ac1cce4";
+import * as hotkeys from "./hotkeys.js?v=ac1cce4";
+import { initSplits } from "./splits.js?v=ac1cce4";
+import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=ac1cce4";
+import "./proscan.js?v=ac1cce4";
+import "./tradecard.js?v=ac1cce4";
+import * as agents from "./agents.js?v=ac1cce4";
+import * as rug from "./rugguard.js?v=ac1cce4";
+import * as erp from "./erp.js?v=ac1cce4";
+import { Chart3D } from "./chart3d.js?v=ac1cce4";
+import { buildReport, reportHtml } from "./report.js?v=ac1cce4";
+import * as pak from "./pakwone.js?v=ac1cce4";
+import { pickStrategy } from "./stratpick.js?v=ac1cce4";
+import * as top from "./toppicks.js?v=ac1cce4";
+import * as sky from "./skydive.js?v=ac1cce4";
+import * as vcmd from "./voicecmd.js?v=ac1cce4";
+import * as mood from "./mood.js?v=ac1cce4";
+import * as research from "./research.js?v=ac1cce4";
+import * as strategies from "./strategies.js?v=ac1cce4";
+import { sounds, isMuted, setMuted } from "./sound.js?v=ac1cce4";
 import {
   say,
   setVoice,
@@ -69,21 +69,21 @@ import {
   voiceScore,
   setVoiceName,
   sample as sampleVoice,
-} from "./voice.js?v=7152641";
-import * as fx from "./sessions.js?v=7152641";
-import * as devw from "./devwatch.js?v=7152641";
-import * as fibm from "./fib.js?v=7152641";
-import * as scalpm from "./scalpi.js?v=7152641";
-import * as pp from "./pumpportal.js?v=7152641";
-import * as hype from "./hype.js?v=7152641";
-import { lockLevel } from "./trail.js?v=7152641";
+} from "./voice.js?v=ac1cce4";
+import * as fx from "./sessions.js?v=ac1cce4";
+import * as devw from "./devwatch.js?v=ac1cce4";
+import * as fibm from "./fib.js?v=ac1cce4";
+import * as scalpm from "./scalpi.js?v=ac1cce4";
+import * as pp from "./pumpportal.js?v=ac1cce4";
+import * as hype from "./hype.js?v=ac1cce4";
+import { lockLevel } from "./trail.js?v=ac1cce4";
 import {
   formatUnits,
   isAddress,
   minOut,
   parseUnits,
   percentOf,
-} from "./abi.js?v=7152641";
+} from "./abi.js?v=ac1cce4";
 import {
   esc,
   fmtAge,
@@ -94,7 +94,7 @@ import {
   pctClass,
   safeImageUrl,
   shortAddr,
-} from "./format.js?v=7152641";
+} from "./format.js?v=ac1cce4";
 import {
   connect,
   disconnect,
@@ -105,8 +105,8 @@ import {
   tokenBalance,
   tokenDecimals,
   wallet,
-} from "./wallet.js?v=7152641";
-import { executeSwap, quote } from "./swap.js?v=7152641";
+} from "./wallet.js?v=ac1cce4";
+import { executeSwap, quote } from "./swap.js?v=ac1cce4";
 import {
   connectSol,
   disconnectSol,
@@ -114,14 +114,14 @@ import {
   listSolWallets,
   onSolChange,
   solWallet,
-} from "./solwallet.js?v=7152641";
+} from "./solwallet.js?v=ac1cce4";
 import {
   executeSol,
   getJupKey,
   holdingsSol,
   quoteSol,
   setJupKey,
-} from "./solswap.js?v=7152641";
+} from "./solswap.js?v=ac1cce4";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -371,6 +371,9 @@ const decOf = (token) =>
 const BOOKS = {
   "": { label: "📒 Original practice book", usd: null },
   pwe300: { label: "💵 PWE300 · $300", usd: 300 },
+  // Eugenius (2026-12-19): a second $-sized book, $1,000 of SOL (and of ETH
+  // on Base), kept apart from PWE300.
+  qta1: { label: "🪙 QTA1 · $1,000", usd: 1000 },
 };
 state.book = store.get("pwe.book", "");
 if (!(state.book in BOOKS)) state.book = "";
