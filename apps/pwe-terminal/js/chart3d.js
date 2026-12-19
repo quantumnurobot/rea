@@ -102,6 +102,25 @@ const textCanvas = (text, color, size = 40) => {
   return c;
 };
 
+// The ruby bird: the same photo hue-rotated like the 2D CSS filter
+// (hue-rotate(-115deg) saturate(1.4)). Null where canvas filters are missing.
+function rubyTexture(T, img) {
+  try {
+    const c = document.createElement("canvas");
+    c.width = img.width;
+    c.height = img.height;
+    const ctx = c.getContext("2d");
+    if (!("filter" in ctx)) return null;
+    ctx.filter = "hue-rotate(-115deg) saturate(1.4)";
+    ctx.drawImage(img, 0, 0);
+    const t = new T.CanvasTexture(c);
+    t.colorSpace = T.SRGBColorSpace;
+    return t;
+  } catch {
+    return null;
+  }
+}
+
 export class Chart3D {
   constructor(el) {
     this.el = el;
@@ -278,69 +297,57 @@ export class Chart3D {
   }
 
   // 🐦 The hummingbird: hovers by the latest candle with fast wingbeats and
-  // now and then flies a lap over the recent highs. Green when momentum is
-  // up, red when it's down (same reading as the 2D bird).
+  // now and then flies a lap over the recent highs. Since 2026-12-19 it is
+  // the same photo bird as the 2D chart (Eugenius: "more attractive"): body
+  // and two wing layers on a camera-facing card, wings beating in a figure
+  // 8 on their hinges. Emerald when momentum is up, ruby when it's down.
   makeBird() {
     const T = this.T;
     const g = new T.Group();
-    const std = (color, e = 0.25) =>
-      new T.MeshStandardMaterial({
-        color,
-        emissive: color,
-        emissiveIntensity: e,
-        roughness: 0.35,
-        metalness: 0.3,
+    const W = 3;
+    const H = (W * 379) / 502;
+    const flip = new T.Group();
+    g.add(flip);
+    const loader = new T.TextureLoader();
+    const layer = (name) => {
+      const mat = new T.MeshBasicMaterial({
+        transparent: true,
+        depthWrite: false,
+        side: T.DoubleSide,
       });
-    this.birdMat = std("#22e39a");
-    const body = new T.Mesh(new T.SphereGeometry(0.28, 16, 12), this.birdMat);
-    body.scale.set(1.5, 0.85, 0.85);
-    g.add(body);
-    const head = new T.Mesh(new T.SphereGeometry(0.2, 14, 10), this.birdMat);
-    head.position.set(0.42, 0.16, 0);
-    g.add(head);
-    const throat = new T.Mesh(
-      new T.SphereGeometry(0.12, 10, 8),
-      std("#f2545b", 0.4),
-    );
-    throat.position.set(0.48, 0.04, 0);
-    g.add(throat);
-    const beak = new T.Mesh(
-      new T.ConeGeometry(0.035, 0.55, 8),
-      std("#1f2937", 0),
-    );
-    beak.rotation.z = -Math.PI / 2 - 0.12;
-    beak.position.set(0.85, 0.12, 0);
-    g.add(beak);
-    const eye = new T.Mesh(new T.SphereGeometry(0.035, 8, 6), std("#000", 0));
-    eye.position.set(0.52, 0.24, 0.15);
-    g.add(eye);
-    const eye2 = eye.clone();
-    eye2.position.z = -0.15;
-    g.add(eye2);
-    const tail = new T.Mesh(new T.ConeGeometry(0.16, 0.5, 4), this.birdMat);
-    tail.rotation.z = Math.PI / 2;
-    tail.scale.set(1, 1, 0.35);
-    tail.position.set(-0.6, -0.05, 0);
-    g.add(tail);
-    const wingGeo = new T.PlaneGeometry(0.42, 0.9);
-    wingGeo.translate(0, 0.45, 0); // hinge at the body
-    const wingMat = new T.MeshStandardMaterial({
-      color: "#a7f3d0",
-      emissive: "#22e39a",
-      emissiveIntensity: 0.35,
-      transparent: true,
-      opacity: 0.75,
-      side: T.DoubleSide,
-    });
-    this.wingMat = wingMat;
-    this.wings = [1, -1].map((side) => {
-      const w = new T.Mesh(wingGeo, wingMat);
-      w.position.set(0.02, 0.15, 0.12 * side);
-      w.userData.side = side;
-      g.add(w);
-      return w;
-    });
-    g.scale.setScalar(1.1);
+      const tex = { green: null, red: null };
+      loader.load(`assets/hb-photo-${name}.png`, (t) => {
+        t.colorSpace = T.SRGBColorSpace;
+        tex.green = t;
+        tex.red = rubyTexture(T, t.image) || t;
+        mat.map = this.birdDown ? tex.red : tex.green;
+        mat.needsUpdate = true;
+      });
+      return { mat, tex };
+    };
+    // Wings hinge where the 2D CSS turns them (transform-origin).
+    const wing = (name, ox, oy, z) => {
+      const L = layer(name);
+      const pivot = new T.Object3D();
+      pivot.position.set((ox - 0.5) * W, (0.5 - oy) * H, z);
+      const m = new T.Mesh(new T.PlaneGeometry(W, H), L.mat);
+      m.position.set(-(ox - 0.5) * W, -(0.5 - oy) * H, 0);
+      pivot.add(m);
+      flip.add(pivot);
+      return { pivot, L };
+    };
+    const wr = wing("wing-r", 0.629, 0.617, -0.02);
+    const wl = wing("wing-l", 0.53, 0.652, -0.01);
+    const body = layer("body");
+    const bm = new T.Mesh(new T.PlaneGeometry(W, H), body.mat);
+    bm.renderOrder = 2;
+    flip.add(bm);
+    this.birdLayers = [wr.L, wl.L, body];
+    this.wings = [
+      { o: wl.pivot, amp: 26, lift: 0.04, lag: 0 },
+      { o: wr.pivot, amp: -24, lift: 0.035, lag: 0.7 },
+    ];
+    this.birdFlip = flip;
     g.visible = false;
     this.bird = g;
     this.birdPos = null;
@@ -386,21 +393,36 @@ export class Chart3D {
     b.position.copy(this.birdPos);
     b.position.y += Math.sin(t * 6) * 0.04; // hover bob
     // Face the way it flies; in a hover, face the chart's right side.
+    // The card always faces the camera; the art faces right, so it is
+    // mirrored while flying left.
+    b.quaternion.copy(this.camera.quaternion);
     const dx = this.birdPos.x - prev.x;
-    const want = Math.abs(dx) > 0.01 ? (dx > 0 ? 0 : Math.PI) : 0;
-    b.rotation.y += (want - b.rotation.y) * 0.15;
-    b.rotation.z = Math.max(-0.5, Math.min(0.5, (this.birdPos.y - prev.y) * 3));
-    const flap = Math.sin(t * 55) * 1.1; // hummingbird-fast wingbeats
-    for (const w of this.wings) w.rotation.x = w.userData.side * (0.9 + flap);
+    if (Math.abs(dx) > 0.01) this.birdLeft = dx < 0;
+    const sx = this.birdLeft ? -1 : 1;
+    this.birdFlip.scale.x += (sx - this.birdFlip.scale.x) * 0.25;
+    this.birdFlip.rotation.z = Math.max(
+      -0.35,
+      Math.min(0.35, (this.birdPos.y - prev.y) * 3),
+    );
+    // Figure-8 wingbeat, 0.18 s per beat like the 2D bird.
+    const ph = (t / 0.18) * Math.PI * 2;
+    for (const w of this.wings) {
+      const s = Math.sin(ph - w.lag);
+      w.o.rotation.z = -((w.amp * Math.PI) / 180) * s;
+      w.o.scale.x = 1 - 0.04 * Math.abs(s);
+      w.o.scale.y = 1 + w.lift * Math.sin(2 * (ph - w.lag));
+    }
     const m = Number(this.data?.momentum) || 0;
     const down = m < -0.05;
     if (down !== this.birdDown) {
       this.birdDown = down;
-      const col = down ? "#f2545b" : "#22e39a";
-      this.birdMat.color.set(col);
-      this.birdMat.emissive.set(col);
-      this.wingMat.emissive.set(col);
-      this.wingMat.color.set(down ? "#fecaca" : "#a7f3d0");
+      for (const L of this.birdLayers || []) {
+        const t2 = down ? L.tex.red : L.tex.green;
+        if (t2 && L.mat.map !== t2) {
+          L.mat.map = t2;
+          L.mat.needsUpdate = true;
+        }
+      }
     }
     b.visible = true;
   }
