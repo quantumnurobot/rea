@@ -12,19 +12,19 @@ import {
   REFRESH_MS,
   RISK,
   TRADING,
-} from "./config.js?v=b3ed0b2";
-import * as api from "./api.js?v=b3ed0b2";
-import * as dexscreener from "./dexscreener.js?v=b3ed0b2";
-import * as paper from "./paper.js?v=b3ed0b2";
-import * as signals from "./signals.js?v=b3ed0b2";
-import { QuantumView } from "./quantum.js?v=b3ed0b2";
-import * as launch from "./launch.js?v=b3ed0b2";
-import * as sim from "./sim.js?v=b3ed0b2";
-import * as ct from "./charttypes.js?v=b3ed0b2";
-import * as strategy from "./strategy.js?v=b3ed0b2";
-import * as sophonics from "./sophonics.js?v=b3ed0b2";
-import { flipTest } from "./sophoflip.js?v=b3ed0b2";
-import { Bird, birdMomentum } from "./bird.js?v=b3ed0b2";
+} from "./config.js?v=7445d35";
+import * as api from "./api.js?v=7445d35";
+import * as dexscreener from "./dexscreener.js?v=7445d35";
+import * as paper from "./paper.js?v=7445d35";
+import * as signals from "./signals.js?v=7445d35";
+import { QuantumView } from "./quantum.js?v=7445d35";
+import * as launch from "./launch.js?v=7445d35";
+import * as sim from "./sim.js?v=7445d35";
+import * as ct from "./charttypes.js?v=7445d35";
+import * as strategy from "./strategy.js?v=7445d35";
+import * as sophonics from "./sophonics.js?v=7445d35";
+import { flipTest } from "./sophoflip.js?v=7445d35";
+import { Bird, birdMomentum } from "./bird.js?v=7445d35";
 import {
   shadeColors,
   momentumSeries,
@@ -34,30 +34,30 @@ import {
   SHADE_SELL_MIN,
   GREEN,
   RED,
-} from "./shades.js?v=b3ed0b2";
-import * as upnext from "./upnext.js?v=b3ed0b2";
-import * as draw from "./draw.js?v=b3ed0b2";
-import * as pat from "./patterns.js?v=b3ed0b2";
-import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=b3ed0b2";
-import * as hotkeys from "./hotkeys.js?v=b3ed0b2";
-import { initSplits } from "./splits.js?v=b3ed0b2";
-import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=b3ed0b2";
-import "./proscan.js?v=b3ed0b2";
-import "./tradecard.js?v=b3ed0b2";
-import * as agents from "./agents.js?v=b3ed0b2";
-import * as rug from "./rugguard.js?v=b3ed0b2";
-import * as erp from "./erp.js?v=b3ed0b2";
-import { Chart3D } from "./chart3d.js?v=b3ed0b2";
-import { buildReport, reportHtml } from "./report.js?v=b3ed0b2";
-import * as pak from "./pakwone.js?v=b3ed0b2";
-import { pickStrategy } from "./stratpick.js?v=b3ed0b2";
-import * as top from "./toppicks.js?v=b3ed0b2";
-import * as sky from "./skydive.js?v=b3ed0b2";
-import * as vcmd from "./voicecmd.js?v=b3ed0b2";
-import * as mood from "./mood.js?v=b3ed0b2";
-import * as research from "./research.js?v=b3ed0b2";
-import * as strategies from "./strategies.js?v=b3ed0b2";
-import { sounds, isMuted, setMuted } from "./sound.js?v=b3ed0b2";
+} from "./shades.js?v=7445d35";
+import * as upnext from "./upnext.js?v=7445d35";
+import * as draw from "./draw.js?v=7445d35";
+import * as pat from "./patterns.js?v=7445d35";
+import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=7445d35";
+import * as hotkeys from "./hotkeys.js?v=7445d35";
+import { initSplits } from "./splits.js?v=7445d35";
+import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=7445d35";
+import "./proscan.js?v=7445d35";
+import "./tradecard.js?v=7445d35";
+import * as agents from "./agents.js?v=7445d35";
+import * as rug from "./rugguard.js?v=7445d35";
+import * as erp from "./erp.js?v=7445d35";
+import { Chart3D } from "./chart3d.js?v=7445d35";
+import { buildReport, reportHtml } from "./report.js?v=7445d35";
+import * as pak from "./pakwone.js?v=7445d35";
+import { pickStrategy } from "./stratpick.js?v=7445d35";
+import * as top from "./toppicks.js?v=7445d35";
+import * as sky from "./skydive.js?v=7445d35";
+import * as vcmd from "./voicecmd.js?v=7445d35";
+import * as mood from "./mood.js?v=7445d35";
+import * as research from "./research.js?v=7445d35";
+import * as strategies from "./strategies.js?v=7445d35";
+import { sounds, isMuted, setMuted } from "./sound.js?v=7445d35";
 import {
   say,
   setVoice,
@@ -68,21 +68,21 @@ import {
   voiceScore,
   setVoiceName,
   sample as sampleVoice,
-} from "./voice.js?v=b3ed0b2";
-import * as fx from "./sessions.js?v=b3ed0b2";
-import * as devw from "./devwatch.js?v=b3ed0b2";
-import * as fibm from "./fib.js?v=b3ed0b2";
-import * as scalpm from "./scalpi.js?v=b3ed0b2";
-import * as pp from "./pumpportal.js?v=b3ed0b2";
-import * as hype from "./hype.js?v=b3ed0b2";
-import { lockLevel } from "./trail.js?v=b3ed0b2";
+} from "./voice.js?v=7445d35";
+import * as fx from "./sessions.js?v=7445d35";
+import * as devw from "./devwatch.js?v=7445d35";
+import * as fibm from "./fib.js?v=7445d35";
+import * as scalpm from "./scalpi.js?v=7445d35";
+import * as pp from "./pumpportal.js?v=7445d35";
+import * as hype from "./hype.js?v=7445d35";
+import { lockLevel } from "./trail.js?v=7445d35";
 import {
   formatUnits,
   isAddress,
   minOut,
   parseUnits,
   percentOf,
-} from "./abi.js?v=b3ed0b2";
+} from "./abi.js?v=7445d35";
 import {
   esc,
   fmtAge,
@@ -93,7 +93,7 @@ import {
   pctClass,
   safeImageUrl,
   shortAddr,
-} from "./format.js?v=b3ed0b2";
+} from "./format.js?v=7445d35";
 import {
   connect,
   disconnect,
@@ -104,8 +104,8 @@ import {
   tokenBalance,
   tokenDecimals,
   wallet,
-} from "./wallet.js?v=b3ed0b2";
-import { executeSwap, quote } from "./swap.js?v=b3ed0b2";
+} from "./wallet.js?v=7445d35";
+import { executeSwap, quote } from "./swap.js?v=7445d35";
 import {
   connectSol,
   disconnectSol,
@@ -113,14 +113,14 @@ import {
   listSolWallets,
   onSolChange,
   solWallet,
-} from "./solwallet.js?v=b3ed0b2";
+} from "./solwallet.js?v=7445d35";
 import {
   executeSol,
   getJupKey,
   holdingsSol,
   quoteSol,
   setJupKey,
-} from "./solswap.js?v=b3ed0b2";
+} from "./solswap.js?v=7445d35";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -2097,6 +2097,7 @@ const agentsSkip = (token) =>
   agentsExcluded().has(normAddr(token));
 function agentsLog(kind, text) {
   tracker.log(kind, text);
+  if (kind === "block") autoWhy.push({ t: Date.now(), why: text });
   renderAgents();
 }
 const agentsBase = () => isSim() || CHAIN.key === "base";
@@ -3167,12 +3168,21 @@ function setPakFollow(v) {
 // green flash while a practice trade is open.
 // "Active Auto Trading" / "Off Auto Trading" line in the P&L box and the PWE
 // CALL card (Eugenius, 2026-12-19). Repainted every second with the lamp.
+// The newest "not bought" reason from the last 3 minutes, short.
+function lastAutoWhy() {
+  const x = autoWhy[autoWhy.length - 1];
+  if (!x || Date.now() - x.t > 180_000) return "";
+  return x.why.length > 60 ? x.why.slice(0, 58) + "…" : x.why;
+}
 function paintAutoState() {
   const on = !!state.sig.auto;
   for (const el of document.querySelectorAll("[data-auto-state]")) {
     el.classList.toggle("on", on);
     el.classList.toggle("off", !on);
-    el.textContent = on ? "● Active Auto Trading" : "○ Off Auto Trading";
+    const why = on ? lastAutoWhy() : "";
+    el.textContent = on
+      ? `● Active Auto Trading${why ? ` · last skip: ${why}` : ""}`
+      : "○ Off Auto Trading";
   }
 }
 function tradeLampTick() {
@@ -5609,8 +5619,11 @@ function pakGate(p) {
   const r = pakFor(p);
   // Agent snipes too (Eugenius: GR and RG only, never GG or RR): they need
   // GR; the candle-replay proof is skipped for them (too few candles).
+  // A brand-new pool often has no 5m reading yet ("–"): before 2026-12-19
+  // those snipes went ahead, and blocking them stopped Auto firing. Only a
+  // clear non-long code (GG, RR, RG in GR mode) blocks a snipe now.
   if (state.scanMode === "agents")
-    return r?.code === pakLong()
+    return !r?.code || r.code.includes("–") || r.code === pakLong()
       ? { pass: true }
       : {
           pass: false,
