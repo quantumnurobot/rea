@@ -3225,6 +3225,7 @@ function setEmaBuy(on) {
 // and the PWE-coin rule still apply; strategy/color/Fib waits don't.
 const EMA_BUY_LEN = 34;
 const emaBuySeen = new Set();
+const emaBuyLast = new Map(); // pool -> candle time of the last EMA buy
 let emaBuyBusy = false;
 async function emaBuyTick() {
   const p = state.selected;
@@ -3232,31 +3233,43 @@ async function emaBuyTick() {
   if (paper.tokenBalance(p.token.address) > 0n) return;
   const rows = lastRows.filter((r) => r.close > 0);
   if (rows.length < 12) return;
-  const e = scalpm.emaSeries(
-    rows.map((r) => r.close),
-    EMA_BUY_LEN,
-  );
+  const closes = rows.map((r) => r.close);
+  const e = scalpm.emaSeries(closes, EMA_BUY_LEN);
+  const e89 = scalpm.emaSeries(closes, 89);
   const n = rows.length - 1;
   const live = Number(p.priceUsd) > 0 ? Number(p.priceUsd) : rows[n].close;
-  // Crossed: the last closed candle was at or under the EMA, price is now
-  // over it (the forming candle counts, so the buy fires at once).
-  const was = rows[n - 1].close <= e[n - 1];
-  if (!(was && live > e[n])) return;
+  // Price over the EMAs (34 and 89) right after crossing them: a close at or
+  // under the EMA 34 in the last 5 candles, a fresh ⚡ SCALPI LONG, or a
+  // young chart whose EMAs only just started under the price (FRGOAT,
+  // Eugenius's screenshot, 2026-12-19). The forming candle counts.
+  if (!(live > e[n] && live > e89[n])) return;
+  const last = emaBuyLast.get(p.pool) || 0;
+  const recent = rows
+    .slice(-6, -1)
+    .some((r, i) => r.time > last && r.close <= e[n - 5 + i]);
+  const sig = lastScalpi?.signals?.at?.(-1);
+  const scalpiLong =
+    sig?.side === "buy" &&
+    sig.time >= rows[Math.max(0, n - 3)].time &&
+    sig.time > last;
+  const young = rows.length <= 40 && !last;
+  if (!(recent || scalpiLong || young)) return;
   const key = `${p.pool}:${rows[n].time}`;
   if (emaBuySeen.has(key)) return;
   emaBuySeen.add(key);
+  emaBuyLast.set(p.pool, rows[n].time);
   emaBuyBusy = true;
   try {
     const ml = stratMarks.get(p.pool) || [];
     ml.push({ ts: rows[n].time, text: "📈 EMA · BUY" });
     stratMarks.set(p.pool, ml.slice(-20));
     notify(
-      `📈 ${p.token.symbol} crossed over the EMA ${EMA_BUY_LEN}`,
+      `📈 ${p.token.symbol} is over the EMAs ${EMA_BUY_LEN}/89${scalpiLong ? " (⚡ SCALPI LONG)" : ""}`,
       "signal",
     );
     await practiceBuyNow(
       tradeSize(),
-      `Auto practice buy on 📈 price over the EMA ${EMA_BUY_LEN}`,
+      `Auto practice buy on 📈 price over the EMAs ${EMA_BUY_LEN}/89`,
       { early: true },
     );
   } finally {
