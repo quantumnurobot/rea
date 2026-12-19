@@ -40,3 +40,18 @@ test("Scalpi Pro: a breakdown gives a short signal", () => {
 test("emaSeries starts at the first value", () => {
   assert.deepEqual(emaSeries([2, 2, 2], 34), [2, 2, 2]);
 });
+
+test("emaCrossUp: dip under the EMA then back over it", async () => {
+  const { emaCrossUp } = await import("../js/scalpi.js");
+  const rows = [];
+  for (let i = 0; i < 60; i++) rows.push({ close: 100 + i * 0.5 });
+  rows.push({ close: 110 }); // dip under the EMA 34
+  rows.push({ close: 140 });
+  const r = emaCrossUp(rows);
+  assert.ok(r, "fires right after the cross");
+  assert.equal(r.young, false);
+  const flat = [];
+  for (let i = 0; i < 60; i++) flat.push({ close: 100 + i });
+  assert.equal(emaCrossUp(flat), null, "long run over the EMA is not a fresh cross");
+  assert.equal(emaCrossUp(rows.slice(0, 61)), null, "under the EMA: no buy");
+});

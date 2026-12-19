@@ -51,3 +51,25 @@ test("a fall uses red shades", () => {
   const dn = path(Array.from({ length: 20 }, (_, i) => 200 - i * 2));
   assert.equal(shadeColors(dn)[19].color, RED[6]);
 });
+
+test("whiteThenRed: a pale candle, then a red one", async () => {
+  const { whiteThenRed } = await import("../js/shades.js");
+  const c = (o, cl) => ({
+    open: o,
+    high: Math.max(o, cl),
+    low: Math.min(o, cl),
+    close: cl,
+  });
+  const up = [];
+  let px = 100;
+  for (let i = 0; i < 12; i++) up.push(c(px, (px += 2)));
+  // Still climbing hard: no exit.
+  assert.equal(whiteThenRed([...up, c(px, px + 2)]), false);
+  // Stalls (pale), then a red drop, then the forming candle.
+  let q = px;
+  const turn = [...up, c(q, q + 0.1)];
+  q += 0.1;
+  for (let k = 0; k < 2; k++) turn.push(c(q, (q -= 6)));
+  turn.push(c(q, q)); // forming candle
+  assert.equal(whiteThenRed(turn), true);
+});

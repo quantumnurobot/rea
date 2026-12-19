@@ -97,3 +97,33 @@ export function scalpi(rows, cfg = SCALPI) {
     },
   };
 }
+
+// 📈 Price just went over the EMAs (Eugenius, 2026-12-19): the last price is
+// over the EMA `fast` and `slow`, and a close at or under the fast EMA sits in
+// the last `within` closed candles (or the chart is young, `young` candles or
+// fewer, so its EMAs only just started under the price).
+// rows: [{ close }], oldest first; live: the price now (defaults to the last close).
+export function emaCrossUp(
+  rows,
+  { live, fast = 34, slow = 89, within = 5, young = 40 } = {},
+) {
+  const r = (rows || []).filter((x) => x?.close > 0);
+  if (r.length < 12) return null;
+  const c = r.map((x) => x.close);
+  const ef = emaSeries(c, fast);
+  const es = emaSeries(c, slow);
+  const n = r.length - 1;
+  const px = live > 0 ? live : c[n];
+  if (!(px > ef[n] && px > es[n])) return null;
+  let crossAt = null;
+  for (let i = Math.max(0, n - within); i < n; i++)
+    if (c[i] <= ef[i]) crossAt = i;
+  if (crossAt === null && r.length > young) return null;
+  return {
+    crossAt,
+    young: crossAt === null,
+    emaFast: ef[n],
+    emaSlow: es[n],
+    abovePct: (px / ef[n] - 1) * 100,
+  };
+}
