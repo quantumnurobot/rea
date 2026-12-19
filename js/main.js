@@ -12,19 +12,19 @@ import {
   REFRESH_MS,
   RISK,
   TRADING,
-} from "./config.js?v=869c7e9";
-import * as api from "./api.js?v=869c7e9";
-import * as dexscreener from "./dexscreener.js?v=869c7e9";
-import * as paper from "./paper.js?v=869c7e9";
-import * as signals from "./signals.js?v=869c7e9";
-import { QuantumView } from "./quantum.js?v=869c7e9";
-import * as launch from "./launch.js?v=869c7e9";
-import * as sim from "./sim.js?v=869c7e9";
-import * as ct from "./charttypes.js?v=869c7e9";
-import * as strategy from "./strategy.js?v=869c7e9";
-import * as sophonics from "./sophonics.js?v=869c7e9";
-import { flipTest } from "./sophoflip.js?v=869c7e9";
-import { Bird, birdMomentum } from "./bird.js?v=869c7e9";
+} from "./config.js?v=d5f2a9f";
+import * as api from "./api.js?v=d5f2a9f";
+import * as dexscreener from "./dexscreener.js?v=d5f2a9f";
+import * as paper from "./paper.js?v=d5f2a9f";
+import * as signals from "./signals.js?v=d5f2a9f";
+import { QuantumView } from "./quantum.js?v=d5f2a9f";
+import * as launch from "./launch.js?v=d5f2a9f";
+import * as sim from "./sim.js?v=d5f2a9f";
+import * as ct from "./charttypes.js?v=d5f2a9f";
+import * as strategy from "./strategy.js?v=d5f2a9f";
+import * as sophonics from "./sophonics.js?v=d5f2a9f";
+import { flipTest } from "./sophoflip.js?v=d5f2a9f";
+import { Bird, birdMomentum } from "./bird.js?v=d5f2a9f";
 import {
   shadeColors,
   momentumSeries,
@@ -36,30 +36,30 @@ import {
   SHADE_SELL_MIN,
   GREEN,
   RED,
-} from "./shades.js?v=869c7e9";
-import * as upnext from "./upnext.js?v=869c7e9";
-import * as draw from "./draw.js?v=869c7e9";
-import * as pat from "./patterns.js?v=869c7e9";
-import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=869c7e9";
-import * as hotkeys from "./hotkeys.js?v=869c7e9";
-import { initSplits } from "./splits.js?v=869c7e9";
-import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=869c7e9";
-import "./proscan.js?v=869c7e9";
-import "./tradecard.js?v=869c7e9";
-import * as agents from "./agents.js?v=869c7e9";
-import * as rug from "./rugguard.js?v=869c7e9";
-import * as erp from "./erp.js?v=869c7e9";
-import { Chart3D } from "./chart3d.js?v=869c7e9";
-import { buildReport, reportHtml } from "./report.js?v=869c7e9";
-import * as pak from "./pakwone.js?v=869c7e9";
-import { pickStrategy } from "./stratpick.js?v=869c7e9";
-import * as top from "./toppicks.js?v=869c7e9";
-import * as sky from "./skydive.js?v=869c7e9";
-import * as vcmd from "./voicecmd.js?v=869c7e9";
-import * as mood from "./mood.js?v=869c7e9";
-import * as research from "./research.js?v=869c7e9";
-import * as strategies from "./strategies.js?v=869c7e9";
-import { sounds, isMuted, setMuted } from "./sound.js?v=869c7e9";
+} from "./shades.js?v=d5f2a9f";
+import * as upnext from "./upnext.js?v=d5f2a9f";
+import * as draw from "./draw.js?v=d5f2a9f";
+import * as pat from "./patterns.js?v=d5f2a9f";
+import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=d5f2a9f";
+import * as hotkeys from "./hotkeys.js?v=d5f2a9f";
+import { initSplits } from "./splits.js?v=d5f2a9f";
+import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=d5f2a9f";
+import "./proscan.js?v=d5f2a9f";
+import "./tradecard.js?v=d5f2a9f";
+import * as agents from "./agents.js?v=d5f2a9f";
+import * as rug from "./rugguard.js?v=d5f2a9f";
+import * as erp from "./erp.js?v=d5f2a9f";
+import { Chart3D } from "./chart3d.js?v=d5f2a9f";
+import { buildReport, reportHtml } from "./report.js?v=d5f2a9f";
+import * as pak from "./pakwone.js?v=d5f2a9f";
+import { pickStrategy } from "./stratpick.js?v=d5f2a9f";
+import * as top from "./toppicks.js?v=d5f2a9f";
+import * as sky from "./skydive.js?v=d5f2a9f";
+import * as vcmd from "./voicecmd.js?v=d5f2a9f";
+import * as mood from "./mood.js?v=d5f2a9f";
+import * as research from "./research.js?v=d5f2a9f";
+import * as strategies from "./strategies.js?v=d5f2a9f";
+import { sounds, isMuted, setMuted } from "./sound.js?v=d5f2a9f";
 import {
   say,
   setVoice,
@@ -70,21 +70,21 @@ import {
   voiceScore,
   setVoiceName,
   sample as sampleVoice,
-} from "./voice.js?v=869c7e9";
-import * as fx from "./sessions.js?v=869c7e9";
-import * as devw from "./devwatch.js?v=869c7e9";
-import * as fibm from "./fib.js?v=869c7e9";
-import * as scalpm from "./scalpi.js?v=869c7e9";
-import * as pp from "./pumpportal.js?v=869c7e9";
-import * as hype from "./hype.js?v=869c7e9";
-import { lockLevel } from "./trail.js?v=869c7e9";
+} from "./voice.js?v=d5f2a9f";
+import * as fx from "./sessions.js?v=d5f2a9f";
+import * as devw from "./devwatch.js?v=d5f2a9f";
+import * as fibm from "./fib.js?v=d5f2a9f";
+import * as scalpm from "./scalpi.js?v=d5f2a9f";
+import * as pp from "./pumpportal.js?v=d5f2a9f";
+import * as hype from "./hype.js?v=d5f2a9f";
+import { lockLevel } from "./trail.js?v=d5f2a9f";
 import {
   formatUnits,
   isAddress,
   minOut,
   parseUnits,
   percentOf,
-} from "./abi.js?v=869c7e9";
+} from "./abi.js?v=d5f2a9f";
 import {
   esc,
   fmtAge,
@@ -95,7 +95,7 @@ import {
   pctClass,
   safeImageUrl,
   shortAddr,
-} from "./format.js?v=869c7e9";
+} from "./format.js?v=d5f2a9f";
 import {
   connect,
   disconnect,
@@ -106,9 +106,9 @@ import {
   tokenBalance,
   tokenDecimals,
   wallet,
-} from "./wallet.js?v=869c7e9";
-import { executeSwap, quote } from "./swap.js?v=869c7e9";
-import * as lv from "./levels.js?v=869c7e9";
+} from "./wallet.js?v=d5f2a9f";
+import { executeSwap, quote } from "./swap.js?v=d5f2a9f";
+import * as lv from "./levels.js?v=d5f2a9f";
 import {
   connectSol,
   disconnectSol,
@@ -116,14 +116,14 @@ import {
   listSolWallets,
   onSolChange,
   solWallet,
-} from "./solwallet.js?v=869c7e9";
+} from "./solwallet.js?v=d5f2a9f";
 import {
   executeSol,
   getJupKey,
   holdingsSol,
   quoteSol,
   setJupKey,
-} from "./solswap.js?v=869c7e9";
+} from "./solswap.js?v=d5f2a9f";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -3283,6 +3283,7 @@ function syncRail() {
   if (on !== a.classList.contains("has-rail")) {
     a.classList.toggle("has-rail", on);
     rail.hidden = !on;
+    requestAnimationFrame(placeLivePrice);
     if (on) for (const id of RAIL_IDS) $(id) && rail.append($(id));
     else {
       for (const id of RAIL_IDS) $(id) && a.append($(id));
@@ -8167,7 +8168,11 @@ function placeLivePrice() {
   if (y === null || !(c.width > 0)) return;
   const w = box.offsetWidth;
   const h = box.offsetHeight;
-  const roomRight = a.right - c.right;
+  // ▥ Side panel on the right: that space is the panel's, so the label stays
+  // on the chart, just left of the price scale.
+  const roomRight = $("chart-area").classList.contains("has-rail")
+    ? 0
+    : a.right - c.right;
   const scale = chart.priceScale("right").width() || 64;
   const left =
     roomRight >= w + 12
