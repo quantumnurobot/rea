@@ -3654,13 +3654,17 @@ function lvDrawLines(L) {
   };
 }
 let lastLv = null;
+let lvSel = { pool: "", at: 0 };
 function renderLevels() {
   const el = $("chart-levels");
   const p = state.selected;
   if (!el) return;
   const show = !!p && $("chart-area")?.classList.contains("has-rail");
   if (!p) return lvDrawLines(null);
-  lvLoadDaily(p);
+  // Day candles load 8 s after a coin is opened (not while Auto flips
+  // through coins), so they don't crowd the chart's own requests.
+  if (lvSel.pool !== p.pool) lvSel = { pool: p.pool, at: Date.now() };
+  if (Date.now() - lvSel.at > 8000) lvLoadDaily(p);
   const px = Number(p.priceUsd);
   const L = lvDaily.pool === p.pool ? lv.computeLevels(lvDaily.rows, px) : null;
   lvDrawLines(L);
@@ -5869,18 +5873,36 @@ function bindChartMouse() {
   el.addEventListener("dblclick", fitChart);
 }
 
+let secFallback = { pool: "", at: 0, rows: [] };
 async function loadChart({ quiet = false } = {}) {
   const p = state.selected;
   if (!p) return;
   ensureChart();
   if (!quiet) $("chart-status").textContent = "Loading chart…";
   try {
-    const rows = isTradeTf()
+    let rows = isTradeTf()
       ? signals.candlesFromTrades(
           [...state.tradeBuf.values()],
           tradeTfSeconds(),
         )
       : await data().ohlcv(p.pool, state.tf, p.side);
+    // A seconds chart with almost no live trades yet (a brand-new coin, or
+    // trades still loading) would be blank: show the 1m candles until enough
+    // trades arrive (Eugenius, 2026-12-19: "i dont see the chart").
+    let fellBack = false;
+    if (isTradeTf() && rows.length < 3) {
+      if (secFallback.pool !== p.pool || Date.now() - secFallback.at > 30_000) {
+        secFallback = { pool: p.pool, at: Date.now(), rows: [] };
+        secFallback.rows =
+          (await data()
+            .ohlcv(p.pool, "1m", p.side)
+            .catch(() => null)) || [];
+      }
+      if (secFallback.rows.length > rows.length) {
+        rows = secFallback.rows;
+        fellBack = true;
+      }
+    }
     if (state.selected?.pool !== p.pool) return;
     // Renko reads best from every trade price: older history comes from the
     // candles, the recent part from the live trades (1-second steps).
@@ -5926,11 +5948,13 @@ async function loadChart({ quiet = false } = {}) {
     );
     chart.timeScale().applyOptions({ secondsVisible: isTradeTf() });
     if (!quiet) fitChart();
-    $("chart-status").textContent = rows.length
-      ? `${state.tf} ${state.ctype === "ha" ? "Heikin Ashi" : state.ctype === "renko" ? `Renko · brick ${fmtPrice(brick)}` : "candles"} · USD${isTradeTf() ? ` · built from ${state.tradeBuf.size} live trades, fills in as trades arrive` : ""}`
-      : isTradeTf()
-        ? `Collecting live trades for ${state.tf} candles. GeckoTerminal has no candles under 1m, so these build up as trades arrive.`
-        : "No candles yet for this pair";
+    $("chart-status").textContent = fellBack
+      ? `1m ${state.ctype === "ha" ? "Heikin Ashi" : state.ctype === "renko" ? `Renko · brick ${fmtPrice(brick)}` : "candles"} for now: only ${state.tradeBuf.size} live trades so far, the ${state.tf} chart takes over once enough arrive`
+      : rows.length
+        ? `${state.tf} ${state.ctype === "ha" ? "Heikin Ashi" : state.ctype === "renko" ? `Renko · brick ${fmtPrice(brick)}` : "candles"} · USD${isTradeTf() ? ` · built from ${state.tradeBuf.size} live trades, fills in as trades arrive` : ""}`
+        : isTradeTf()
+          ? `Collecting live trades for ${state.tf} candles. GeckoTerminal has no candles under 1m, so these build up as trades arrive.`
+          : "No candles yet for this pair";
     showLivePrice(rows);
     runSignals(rows);
     drawStopLine();

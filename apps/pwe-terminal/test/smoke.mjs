@@ -1002,7 +1002,7 @@ async function main() {
   // Sub-minute time frames come from the trades feed.
   await page.click("#tf [data-tf='2s']");
   await page.waitForFunction(() =>
-    /2s candles .*live trades/.test(
+    /2s candles .*live trades|1m candles for now: .*2s chart/.test(
       document.querySelector("#chart-status").textContent,
     ),
   );
