@@ -788,7 +788,7 @@ const FEEDS = {
   list: ["This list", null],
   new: ["New pairs", () => market().newPools()],
   trending: ["Trending", () => market().trendingPools()],
-  launch: ["Launch scan", async () => launchScan(await market().newPools())],
+  launch: ["Launch scan", () => launchFeed()],
   watch: ["Watchlist", () => market().getPools(state.watch.map((w) => w.pool))],
   pwe: ["PWE coins (watch and alert only)", () => loadPweCoins()],
 };
@@ -2776,8 +2776,7 @@ async function loadFeed({ quiet = false } = {}) {
     else if (state.feed === "watch")
       pools = await market().getPools(state.watch.map((w) => w.pool));
     else if (state.feed === "pwe") pools = await loadPweCoins();
-    else if (state.feed === "launch")
-      pools = launchScan(await market().newPools());
+    else if (state.feed === "launch") pools = await launchFeed();
     else return; // search results stay until the user picks another tab
     if (mine !== feedToken) return;
     state.feedPools = pools;
@@ -2796,7 +2795,26 @@ function launchScan(pools) {
   const maxMs = state.launch.maxAgeHours * 3.6e6;
   return pools
     .filter((p) => p.createdAt && Date.now() - Date.parse(p.createdAt) <= maxMs)
-    .sort((a, b) => (b.change.h1 ?? -1e9) - (a.change.h1 ?? -1e9));
+    .sort(
+      (a, b) =>
+        (b.pweSim ? 1 : 0) - (a.pweSim ? 1 : 0) ||
+        (b.change.h1 ?? -1e9) - (a.change.h1 ?? -1e9),
+    );
+}
+// 🚀 Launch scan feed; with PWE launch practice on, every simulated PWE coin
+// that has launched is listed too, at the top (Eugenius, 2026-12-19).
+async function launchFeed() {
+  const pools = [...(await market().newPools())];
+  if (isSim() && sim.info().pwe) {
+    const now = Date.now() / 1000;
+    const have = new Set(pools.map((p) => p.pool));
+    for (const c of sim.pweLaunches()) {
+      if (c.launch > now || have.has(c.pool)) continue;
+      const p = await sim.getPool(c.pool);
+      if (p) pools.push(p);
+    }
+  }
+  return launchScan(pools);
 }
 
 async function loadPweCoins() {
