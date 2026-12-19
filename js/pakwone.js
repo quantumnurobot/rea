@@ -82,8 +82,18 @@ export function usdLetter(index, k = "h1", flat = 0.5) {
 }
 export function code(p, index, mode = "tf", quote = "usd") {
   // Fast (Eugenius, 2026-12-19: memecoins fire in seconds): read on 5m.
-  if (mode === "pair")
-    return letters(p, index, "index").m5 + usdLetter(index, "m5");
+  // On 5m the meme basket often moves under 0.5%, which left the USD
+  // letter "–" and no coin could ever read GR (Eugenius: "no firing").
+  // Now: USD letter on 5m with a 0.3% dead zone; a flat USD lets the coin
+  // side decide (coin G + flat USD = GR, coin R + flat USD = RG). A flat
+  // coin on 5m falls back to its 1h letter.
+  if (mode === "pair") {
+    const L = letters(p, index, "index");
+    const front = L.m5 !== "–" ? L.m5 : L.h1;
+    let back = usdLetter(index, "m5", 0.3);
+    if (back === "–") back = front === "G" ? "R" : front === "R" ? "G" : "–";
+    return front + back;
+  }
   if (mode === "quote") {
     const a = letters(p, index, "usd").h1;
     const b = letters(p, index, "index").h1;

@@ -12,19 +12,19 @@ import {
   REFRESH_MS,
   RISK,
   TRADING,
-} from "./config.js";
-import * as api from "./api.js";
-import * as dexscreener from "./dexscreener.js";
-import * as paper from "./paper.js";
-import * as signals from "./signals.js";
-import { QuantumView } from "./quantum.js";
-import * as launch from "./launch.js";
-import * as sim from "./sim.js";
-import * as ct from "./charttypes.js";
-import * as strategy from "./strategy.js";
-import * as sophonics from "./sophonics.js";
-import { flipTest } from "./sophoflip.js";
-import { Bird, birdMomentum } from "./bird.js";
+} from "./config.js?v=788a12a";
+import * as api from "./api.js?v=788a12a";
+import * as dexscreener from "./dexscreener.js?v=788a12a";
+import * as paper from "./paper.js?v=788a12a";
+import * as signals from "./signals.js?v=788a12a";
+import { QuantumView } from "./quantum.js?v=788a12a";
+import * as launch from "./launch.js?v=788a12a";
+import * as sim from "./sim.js?v=788a12a";
+import * as ct from "./charttypes.js?v=788a12a";
+import * as strategy from "./strategy.js?v=788a12a";
+import * as sophonics from "./sophonics.js?v=788a12a";
+import { flipTest } from "./sophoflip.js?v=788a12a";
+import { Bird, birdMomentum } from "./bird.js?v=788a12a";
 import {
   shadeColors,
   momentumSeries,
@@ -34,30 +34,30 @@ import {
   SHADE_SELL_MIN,
   GREEN,
   RED,
-} from "./shades.js";
-import * as upnext from "./upnext.js";
-import * as draw from "./draw.js";
-import * as pat from "./patterns.js";
-import { QuantumGauge, progress as qProgress } from "./qgauge.js";
-import * as hotkeys from "./hotkeys.js";
-import { initSplits } from "./splits.js";
-import { SCAN_SOURCES, registerScanSource } from "./scansources.js";
-import "./proscan.js";
-import "./tradecard.js";
-import * as agents from "./agents.js";
-import * as rug from "./rugguard.js";
-import * as erp from "./erp.js";
-import { Chart3D } from "./chart3d.js";
-import { buildReport, reportHtml } from "./report.js";
-import * as pak from "./pakwone.js";
-import { pickStrategy } from "./stratpick.js";
-import * as top from "./toppicks.js";
-import * as sky from "./skydive.js";
-import * as vcmd from "./voicecmd.js";
-import * as mood from "./mood.js";
-import * as research from "./research.js";
-import * as strategies from "./strategies.js";
-import { sounds, isMuted, setMuted } from "./sound.js";
+} from "./shades.js?v=788a12a";
+import * as upnext from "./upnext.js?v=788a12a";
+import * as draw from "./draw.js?v=788a12a";
+import * as pat from "./patterns.js?v=788a12a";
+import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=788a12a";
+import * as hotkeys from "./hotkeys.js?v=788a12a";
+import { initSplits } from "./splits.js?v=788a12a";
+import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=788a12a";
+import "./proscan.js?v=788a12a";
+import "./tradecard.js?v=788a12a";
+import * as agents from "./agents.js?v=788a12a";
+import * as rug from "./rugguard.js?v=788a12a";
+import * as erp from "./erp.js?v=788a12a";
+import { Chart3D } from "./chart3d.js?v=788a12a";
+import { buildReport, reportHtml } from "./report.js?v=788a12a";
+import * as pak from "./pakwone.js?v=788a12a";
+import { pickStrategy } from "./stratpick.js?v=788a12a";
+import * as top from "./toppicks.js?v=788a12a";
+import * as sky from "./skydive.js?v=788a12a";
+import * as vcmd from "./voicecmd.js?v=788a12a";
+import * as mood from "./mood.js?v=788a12a";
+import * as research from "./research.js?v=788a12a";
+import * as strategies from "./strategies.js?v=788a12a";
+import { sounds, isMuted, setMuted } from "./sound.js?v=788a12a";
 import {
   say,
   setVoice,
@@ -68,20 +68,20 @@ import {
   voiceScore,
   setVoiceName,
   sample as sampleVoice,
-} from "./voice.js";
-import * as fx from "./sessions.js";
-import * as devw from "./devwatch.js";
-import * as fibm from "./fib.js";
-import * as pp from "./pumpportal.js";
-import * as hype from "./hype.js";
-import { lockLevel } from "./trail.js";
+} from "./voice.js?v=788a12a";
+import * as fx from "./sessions.js?v=788a12a";
+import * as devw from "./devwatch.js?v=788a12a";
+import * as fibm from "./fib.js?v=788a12a";
+import * as pp from "./pumpportal.js?v=788a12a";
+import * as hype from "./hype.js?v=788a12a";
+import { lockLevel } from "./trail.js?v=788a12a";
 import {
   formatUnits,
   isAddress,
   minOut,
   parseUnits,
   percentOf,
-} from "./abi.js";
+} from "./abi.js?v=788a12a";
 import {
   esc,
   fmtAge,
@@ -92,7 +92,7 @@ import {
   pctClass,
   safeImageUrl,
   shortAddr,
-} from "./format.js";
+} from "./format.js?v=788a12a";
 import {
   connect,
   disconnect,
@@ -103,8 +103,8 @@ import {
   tokenBalance,
   tokenDecimals,
   wallet,
-} from "./wallet.js";
-import { executeSwap, quote } from "./swap.js";
+} from "./wallet.js?v=788a12a";
+import { executeSwap, quote } from "./swap.js?v=788a12a";
 import {
   connectSol,
   disconnectSol,
@@ -112,14 +112,14 @@ import {
   listSolWallets,
   onSolChange,
   solWallet,
-} from "./solwallet.js";
+} from "./solwallet.js?v=788a12a";
 import {
   executeSol,
   getJupKey,
   holdingsSol,
   quoteSol,
   setJupKey,
-} from "./solswap.js";
+} from "./solswap.js?v=788a12a";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -471,8 +471,8 @@ state.chimes = store.get("pwe.chimes", true);
 function notify(message, sound, link) {
   toast(message, "soft", link);
   const closing = ["profit", "loss", "sell"].includes(sound);
-  if (state.chimes && sound === "buy") sounds.fire();
-  else if (state.chimes && closing) sounds.close();
+  if (state.chimes && sound === "buy") sounds.fire?.();
+  else if (state.chimes && closing) sounds.close?.();
   const later = state.chimes && closing ? 650 : 0;
   setTimeout(() => {
     if (sound === "profit") {
@@ -853,6 +853,19 @@ async function scanStep() {
   const open = paper.holdings().filter((h) => h.amount > 0n).length;
   // A coin at a dart, or one in the zone, gets more time before moving on.
   const phase = $("strat-phase").className;
+  // A survey-ready coin gets 3 minutes for a ⚡ BUY to show up.
+  const sel = state.selected;
+  if (
+    sel &&
+    scan.readyHold !== sel.pool &&
+    !scan.fireNext &&
+    !paper.tokenBalance(sel.token.address) &&
+    readyQualifiers().some((x) => x.p.pool === sel.pool)
+  ) {
+    scan.readyHold = sel.pool;
+    scan.next = now + (isSim() ? 60_000 : 180_000);
+    return renderScan();
+  }
   if (
     /hover-zone|dart/.test(phase) &&
     scan.extra !== state.selected?.pool &&
@@ -934,6 +947,7 @@ async function scanStep() {
   scan.seen.set(p.pool, now);
   scan.next = now + SCAN_DWELL();
   scan.extra = null;
+  scan.readyHold = null;
   selectPool(p);
   renderScan();
   if (p.agentSnipe) agentSnipe(p);
@@ -4980,6 +4994,26 @@ function announceFlash(f) {
     f.side === "buy" ? "signal" : "sell",
   );
   if (f.side !== "buy") flashExit(p, f);
+  else consensusFire(p);
+}
+
+// 🎯 Consensus fire (Eugenius, 2026-12-19: "no firing"): on live coins the
+// strategies sat at Scouting (they want a 50%+ first push), so Auto never
+// bought. Now a ⚡ BUY flash on a coin the survey has ready (Pakwone long
+// code + Top picks score 2+, or left in the buy zone) is an Auto practice
+// buy; practiceBuyNow still applies every gate (PWE coin, slots, chart
+// pattern, mood, Fib, candle color, Pakwone, dev, review).
+function consensusFire(p) {
+  if (!state.sig.auto || state.scanMode === "agents") return;
+  const ready = readyQualifiers().some((x) => x.p.pool === p.pool);
+  if (!ready) {
+    autoWhy.push({
+      t: Date.now(),
+      why: "⚡ BUY on a coin the survey hasn't ranked ready",
+    });
+    return;
+  }
+  practiceBuyNow(tradeSize(), "Auto practice buy on 🎯 consensus ⚡ BUY");
 }
 
 // 🎯 The pattern lens's target reached on a coin we hold: sell all of it.
@@ -5065,23 +5099,91 @@ async function sellOnRedTick(p) {
 
 // ⚡ SELL flash on a coin we hold in practice: sell all of it at once
 // (with the shade rule on, sellOnRedTick waits for the red candle instead).
+// ⚡ SELL closes the practice trade (Eugenius, 2026-12-19: "auto trading
+// should be closing when sell is activated"), but while momentum is still
+// strong it holds and closes once momentum fades (checked every second in
+// waveFast). After the close Auto watches the wave 2 pullback and buys
+// again when momentum turns back up (rebuyTick).
+const momentumStrong = (mo) => !!mo && mo.m >= 0.3 && mo.delta > -0.15;
 async function flashExit(p, f) {
   if (state.sig.flashExit === false || !state.paper) return;
-  if (state.sig.shadeRule !== false) return;
   if (!(paper.tokenBalance(p.token.address) > 0n)) return;
   const book = paper.bookKey();
   const rec =
     state.stops[stopId(book, p.token.address)] ||
     state.rugWatch[rugId(book, p.token.address)];
   if (!rec) return;
+  const mo = birdMomentum(lastRows);
+  if (momentumStrong(mo)) {
+    if (!rec.sellHold) {
+      rec.sellHold = Date.now();
+      toast(
+        `⚡ SELL on ${p.token.symbol}, but momentum is strong: holding until it fades`,
+        "info",
+      );
+    }
+    return;
+  }
   const px = Number(p.priceUsd) > 0 ? Number(p.priceUsd) : f.price;
-  await fireStop(rec, false, px, {
-    share: 1n,
-    label: "⚡ SELL flash: closed 100%",
-  });
-  delete state.stops[stopId(book, p.token.address)];
+  await closeOnSell(rec, px, "⚡ SELL flash: closed 100%");
+}
+async function closeOnSell(rec, px, label) {
+  const book = rec.book || paper.bookKey();
+  const top = Math.max(Number(rec.peak) || 0, px);
+  await fireStop(rec, false, px, { share: 1n, label });
+  delete state.stops[stopId(book, rec.token)];
   saveStops();
+  drawStopLine();
   renderChartPnl();
+  watchRebuy(rec.token, top);
+}
+// 🌊 Wave 2 re-buy watch: coin token -> { top, low, until }.
+const rebuyWatch = new Map();
+function watchRebuy(token, top) {
+  const p = state.selected;
+  if (!state.sig.auto || !p || p.token.address !== token || !(top > 0)) return;
+  rebuyWatch.set(token, { top, low: top, until: Date.now() + 20 * 60_000 });
+  scan.next = Math.max(scan.next, Date.now() + 90_000);
+}
+let rebuyBusy = false;
+async function rebuyTick() {
+  const p = state.selected;
+  const w = p && rebuyWatch.get(p.token.address);
+  if (!w || rebuyBusy) return;
+  if (!state.sig.auto || Date.now() > w.until) {
+    rebuyWatch.delete(p.token.address);
+    return;
+  }
+  if (paper.tokenBalance(p.token.address) > 0n) return;
+  const last = lastRows[lastRows.length - 1];
+  const px = Number(last?.close);
+  if (!(px > 0)) return;
+  w.low = Math.min(w.low, px);
+  const pulled = 1 - w.low / w.top; // the wave 2 retracement so far
+  const mo = birdMomentum(lastRows);
+  const closed = lastRows[lastRows.length - 2];
+  const green = closed && closed.close > closed.open;
+  // Keep Auto on this coin while the watch is on.
+  scan.next = Math.max(scan.next, Date.now() + 20_000);
+  if (
+    pulled >= 0.03 &&
+    px > w.low * 1.01 &&
+    mo &&
+    mo.m >= 0.2 &&
+    mo.delta > 0 &&
+    green
+  ) {
+    rebuyBusy = true;
+    rebuyWatch.delete(p.token.address);
+    try {
+      await practiceBuyNow(
+        tradeSize(),
+        `Auto practice buy on 🌊 wave 2 turned up (pulled back ${(pulled * 100).toFixed(1)}%)`,
+      );
+    } finally {
+      rebuyBusy = false;
+    }
+  }
 }
 
 // ---------- PWE Hummingbird Hover strategy ----------
@@ -7769,6 +7871,7 @@ async function checkStops({ simOnly = false } = {}) {
           label: `🌊 First wave topped +${((s.peak / s.entry - 1) * 100).toFixed(1)}% · ${wave}: closed 100%`,
         });
         delete state.stops[stopId(s.book, s.token)];
+        watchRebuy(s.token, s.peak);
         continue;
       }
       const { level, trailing } = stopLevels(s);
@@ -7827,7 +7930,7 @@ function waveExitWhy(s, px) {
     const sr = shadeRead(lastRows);
     if (sr && sr.dir === "red" && sr.level >= SHADE_SELL_MIN)
       return `🎨 red candle ${sr.level + 1}/7`;
-    if (birdMomentum(lastRows) < -0.2) return "momentum turned down";
+    if ((birdMomentum(lastRows)?.m ?? 0) < -0.2) return "momentum turned down";
     return null;
   }
   return off >= 0.05 ? "5% off the wave top" : null;
@@ -7848,6 +7951,14 @@ async function waveFast() {
   try {
     for (const s of list) {
       if (px > s.peak) s.peak = px;
+      if (s.sellHold) {
+        const mo = birdMomentum(lastRows);
+        if (!momentumStrong(mo) || Date.now() - s.sellHold > 5 * 60_000) {
+          delete s.sellHold;
+          await closeOnSell(s, px, "⚡ SELL, momentum faded: closed 100%");
+          continue;
+        }
+      }
       const wave = waveExitWhy(s, px);
       if (!wave) continue;
       await fireStop(s, false, px, {
@@ -7855,6 +7966,7 @@ async function waveFast() {
         label: `🌊 First wave topped +${((s.peak / s.entry - 1) * 100).toFixed(1)}% · ${wave}: closed 100%`,
       });
       delete state.stops[stopId(s.book, s.token)];
+      watchRebuy(s.token, s.peak);
       saveStops();
       drawStopLine();
     }
@@ -10123,7 +10235,10 @@ async function start() {
   });
   every(10_000, () => isSim() && runLaunch());
   every(5_000, () => checkStops({ simOnly: true }));
-  every(1_000, () => waveFast());
+  every(1_000, () => {
+    waveFast();
+    rebuyTick();
+  });
   every(10_000, () => {
     if (Object.values(state.stops).some((s) => s.agents && !s.sim))
       checkStops();
