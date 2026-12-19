@@ -5022,6 +5022,7 @@ async function topTick(pools) {
     minLiq: SCAN_MIN_LIQ,
     verdictOf,
     rowsOf,
+    factsOf: (p) => researchCache.get(p.token.address)?.res?.facts || null,
   });
   renderTop();
   lastSky = sky.freefall(pools, { minLiq: SCAN_MIN_LIQ });
