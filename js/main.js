@@ -12,19 +12,19 @@ import {
   REFRESH_MS,
   RISK,
   TRADING,
-} from "./config.js?v=07bdc6f";
-import * as api from "./api.js?v=07bdc6f";
-import * as dexscreener from "./dexscreener.js?v=07bdc6f";
-import * as paper from "./paper.js?v=07bdc6f";
-import * as signals from "./signals.js?v=07bdc6f";
-import { QuantumView } from "./quantum.js?v=07bdc6f";
-import * as launch from "./launch.js?v=07bdc6f";
-import * as sim from "./sim.js?v=07bdc6f";
-import * as ct from "./charttypes.js?v=07bdc6f";
-import * as strategy from "./strategy.js?v=07bdc6f";
-import * as sophonics from "./sophonics.js?v=07bdc6f";
-import { flipTest } from "./sophoflip.js?v=07bdc6f";
-import { Bird, birdMomentum } from "./bird.js?v=07bdc6f";
+} from "./config.js?v=7152641";
+import * as api from "./api.js?v=7152641";
+import * as dexscreener from "./dexscreener.js?v=7152641";
+import * as paper from "./paper.js?v=7152641";
+import * as signals from "./signals.js?v=7152641";
+import { QuantumView } from "./quantum.js?v=7152641";
+import * as launch from "./launch.js?v=7152641";
+import * as sim from "./sim.js?v=7152641";
+import * as ct from "./charttypes.js?v=7152641";
+import * as strategy from "./strategy.js?v=7152641";
+import * as sophonics from "./sophonics.js?v=7152641";
+import { flipTest } from "./sophoflip.js?v=7152641";
+import { Bird, birdMomentum } from "./bird.js?v=7152641";
 import {
   shadeColors,
   momentumSeries,
@@ -35,30 +35,30 @@ import {
   SHADE_SELL_MIN,
   GREEN,
   RED,
-} from "./shades.js?v=07bdc6f";
-import * as upnext from "./upnext.js?v=07bdc6f";
-import * as draw from "./draw.js?v=07bdc6f";
-import * as pat from "./patterns.js?v=07bdc6f";
-import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=07bdc6f";
-import * as hotkeys from "./hotkeys.js?v=07bdc6f";
-import { initSplits } from "./splits.js?v=07bdc6f";
-import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=07bdc6f";
-import "./proscan.js?v=07bdc6f";
-import "./tradecard.js?v=07bdc6f";
-import * as agents from "./agents.js?v=07bdc6f";
-import * as rug from "./rugguard.js?v=07bdc6f";
-import * as erp from "./erp.js?v=07bdc6f";
-import { Chart3D } from "./chart3d.js?v=07bdc6f";
-import { buildReport, reportHtml } from "./report.js?v=07bdc6f";
-import * as pak from "./pakwone.js?v=07bdc6f";
-import { pickStrategy } from "./stratpick.js?v=07bdc6f";
-import * as top from "./toppicks.js?v=07bdc6f";
-import * as sky from "./skydive.js?v=07bdc6f";
-import * as vcmd from "./voicecmd.js?v=07bdc6f";
-import * as mood from "./mood.js?v=07bdc6f";
-import * as research from "./research.js?v=07bdc6f";
-import * as strategies from "./strategies.js?v=07bdc6f";
-import { sounds, isMuted, setMuted } from "./sound.js?v=07bdc6f";
+} from "./shades.js?v=7152641";
+import * as upnext from "./upnext.js?v=7152641";
+import * as draw from "./draw.js?v=7152641";
+import * as pat from "./patterns.js?v=7152641";
+import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=7152641";
+import * as hotkeys from "./hotkeys.js?v=7152641";
+import { initSplits } from "./splits.js?v=7152641";
+import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=7152641";
+import "./proscan.js?v=7152641";
+import "./tradecard.js?v=7152641";
+import * as agents from "./agents.js?v=7152641";
+import * as rug from "./rugguard.js?v=7152641";
+import * as erp from "./erp.js?v=7152641";
+import { Chart3D } from "./chart3d.js?v=7152641";
+import { buildReport, reportHtml } from "./report.js?v=7152641";
+import * as pak from "./pakwone.js?v=7152641";
+import { pickStrategy } from "./stratpick.js?v=7152641";
+import * as top from "./toppicks.js?v=7152641";
+import * as sky from "./skydive.js?v=7152641";
+import * as vcmd from "./voicecmd.js?v=7152641";
+import * as mood from "./mood.js?v=7152641";
+import * as research from "./research.js?v=7152641";
+import * as strategies from "./strategies.js?v=7152641";
+import { sounds, isMuted, setMuted } from "./sound.js?v=7152641";
 import {
   say,
   setVoice,
@@ -69,21 +69,21 @@ import {
   voiceScore,
   setVoiceName,
   sample as sampleVoice,
-} from "./voice.js?v=07bdc6f";
-import * as fx from "./sessions.js?v=07bdc6f";
-import * as devw from "./devwatch.js?v=07bdc6f";
-import * as fibm from "./fib.js?v=07bdc6f";
-import * as scalpm from "./scalpi.js?v=07bdc6f";
-import * as pp from "./pumpportal.js?v=07bdc6f";
-import * as hype from "./hype.js?v=07bdc6f";
-import { lockLevel } from "./trail.js?v=07bdc6f";
+} from "./voice.js?v=7152641";
+import * as fx from "./sessions.js?v=7152641";
+import * as devw from "./devwatch.js?v=7152641";
+import * as fibm from "./fib.js?v=7152641";
+import * as scalpm from "./scalpi.js?v=7152641";
+import * as pp from "./pumpportal.js?v=7152641";
+import * as hype from "./hype.js?v=7152641";
+import { lockLevel } from "./trail.js?v=7152641";
 import {
   formatUnits,
   isAddress,
   minOut,
   parseUnits,
   percentOf,
-} from "./abi.js?v=07bdc6f";
+} from "./abi.js?v=7152641";
 import {
   esc,
   fmtAge,
@@ -94,7 +94,7 @@ import {
   pctClass,
   safeImageUrl,
   shortAddr,
-} from "./format.js?v=07bdc6f";
+} from "./format.js?v=7152641";
 import {
   connect,
   disconnect,
@@ -105,8 +105,8 @@ import {
   tokenBalance,
   tokenDecimals,
   wallet,
-} from "./wallet.js?v=07bdc6f";
-import { executeSwap, quote } from "./swap.js?v=07bdc6f";
+} from "./wallet.js?v=7152641";
+import { executeSwap, quote } from "./swap.js?v=7152641";
 import {
   connectSol,
   disconnectSol,
@@ -114,14 +114,14 @@ import {
   listSolWallets,
   onSolChange,
   solWallet,
-} from "./solwallet.js?v=07bdc6f";
+} from "./solwallet.js?v=7152641";
 import {
   executeSol,
   getJupKey,
   holdingsSol,
   quoteSol,
   setJupKey,
-} from "./solswap.js?v=07bdc6f";
+} from "./solswap.js?v=7152641";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -883,7 +883,11 @@ async function scanQueue() {
         const pool = await sim.getPool(c.pool);
         if (pool) out.push(pool);
       }
-      out.sort((a, b) => (b.pweSim ? 1 : 0) - (a.pweSim ? 1 : 0));
+      out.sort(
+        (a, b) =>
+          (b.pweFeatured ? 1 : 0) - (a.pweFeatured ? 1 : 0) ||
+          (b.pweSim ? 1 : 0) - (a.pweSim ? 1 : 0),
+      );
     }
     return out;
   } catch {
@@ -2678,7 +2682,7 @@ function feedRow(p) {
   return `<li class="row${active}" data-pool="${esc(p.pool)}" tabindex="0">
     <span class="tok">
       ${img ? `<img src="${esc(img)}" alt="" loading="lazy" />` : `<i class="ph">${esc(p.token.symbol.slice(0, 2))}</i>`}
-      <span><b>${p.pweSim ? "🚀 " : ""}${esc(p.token.symbol)}</b><small>${p.pweSim ? "PWE launch (sim) · " : ""}${esc(p.token.name || p.name)} · ${esc(p.pair.symbol)}</small></span>
+      <span><b>${p.pweFeatured ? "⭐ " : p.pweSim ? "🚀 " : ""}${esc(p.token.symbol)}</b><small>${p.pweFeatured ? "Main attraction · PWE launch (sim) · " : p.pweSim ? "PWE launch (sim) · " : ""}${esc(p.token.name || p.name)} · ${esc(p.pair.symbol)}</small></span>
       <button class="star${watched ? " on" : ""}" data-star="${esc(p.pool)}" title="Watchlist" aria-label="Toggle watchlist">★</button>
     </span>
     <span class="rb-cell" data-rb="${esc(p.token.address)}">${researchBadge(p.token.address)}</span>
@@ -2708,7 +2712,7 @@ function renderFeed() {
           p.placeholder
             ? `<li class="row placeholder"><span class="tok"><i class="ph">${esc(p.symbol.slice(0, 2))}</i><span><b>${esc(
                 p.symbol,
-              )}</b><small>${esc(p.name)}${/sim launch/.test(p.name) ? "" : ` · not live on ${CHAIN.key === "solana" ? "Solana" : "Base"} yet`}</small></span></span></li>`
+              )}</b><small>${esc(p.name)}${/sim launch|unlocks/.test(p.name) ? "" : ` · not live on ${CHAIN.key === "solana" ? "Solana" : "Base"} yet`}</small></span></span></li>`
             : feedRow(p),
         )
         .join("")
@@ -2797,6 +2801,7 @@ function launchScan(pools) {
     .filter((p) => p.createdAt && Date.now() - Date.parse(p.createdAt) <= maxMs)
     .sort(
       (a, b) =>
+        (b.pweFeatured ? 1 : 0) - (a.pweFeatured ? 1 : 0) ||
         (b.pweSim ? 1 : 0) - (a.pweSim ? 1 : 0) ||
         (b.change.h1 ?? -1e9) - (a.change.h1 ?? -1e9),
     );
@@ -2823,13 +2828,22 @@ async function loadPweCoins() {
   // ones as "launches at …" rows).
   if (isSim() && sim.info().pwe) {
     const now = Date.now() / 1000;
-    for (const c of sim.pweLaunches()) {
-      const pool = c.launch <= now ? await sim.getPool(c.pool) : null;
+    const hm = (t) =>
+      new Date(t).toLocaleTimeString([], {
+        hour: "numeric",
+        minute: "2-digit",
+      });
+    const live = new Map(sim.pweLaunches().map((c) => [c.symbol, c]));
+    for (const d of sim.pweSchedule()) {
+      const c = live.get(d.symbol);
+      const pool = c && c.launch <= now ? await sim.getPool(c.pool) : null;
       out.push(
         pool || {
           placeholder: true,
-          symbol: c.symbol,
-          name: `${c.name} · sim launch at ${new Date(c.launch * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`,
+          symbol: d.symbol,
+          name: c
+            ? `${d.name} · sim launch at ${hm(c.launch * 1000)}${d.today ? " · today's launch" : ""}`
+            : `${d.name} · day ${d.day + 1}: unlocks ${new Date(d.unlockAt).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })}`,
           address: "",
         },
       );
@@ -2912,7 +2926,7 @@ function renderHead() {
           <button class="link" data-copy="${esc(p.token.address)}" title="Copy token address">${esc(shortAddr(p.token.address))} ⧉</button>
           ${
             p.sim
-              ? `<span class="sim-tag">${p.pweSim ? "🚀 PWE LAUNCH PRACTICE · " : ""}SIMULATED · ${p.chain === "solana" ? "Solana" : "Base"}</span>`
+              ? `<span class="sim-tag">${p.pweFeatured ? "⭐ MAIN ATTRACTION · " : ""}${p.pweSim ? "🚀 PWE LAUNCH PRACTICE · " : ""}SIMULATED · ${p.chain === "solana" ? "Solana" : "Base"}</span>`
               : `<a href="${CHAIN.explorer}/token/${esc(p.token.address)}" target="_blank" rel="noopener">${CHAIN.key === "solana" ? "Solscan" : "Basescan"}</a>
           <a href="https://www.geckoterminal.com/${CHAIN.geckoNetwork}/pools/${esc(p.pool)}" target="_blank" rel="noopener">GeckoTerminal</a>
           <a href="https://dexscreener.com/${CHAIN.dexscreenerChain}/${esc(p.pool)}" target="_blank" rel="noopener">DEX Screener</a>`
@@ -10298,6 +10312,8 @@ function applySourceMode() {
       `New launches arrive every 2 to 4 minutes until ${end.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.${s.realistic ? " Realistic mode: most launches fail, and every fill pays fees." : ""}`;
     $("sim-realistic").checked = !!s.realistic;
     $("sim-pwe").checked = !!s.pwe;
+    $("sim-pwe-pace").value = s.pace || "daily";
+    $("sim-pwe-pace").hidden = !s.pwe;
     if (state.selected && !state.selected.sim) {
       state.selected = null;
       $("token-head").innerHTML = "";
@@ -10396,8 +10412,21 @@ function bind() {
     loadFeed();
     toast(
       e.target.checked
-        ? "🚀 PWE launch practice: your nine coins launch in the simulator (2 SOL pools, one every 6 minutes, random fates). Simulation only"
+        ? "🚀 PWE launch practice: ⭐ PWE3D launches first as the main attraction (2 SOL pool, random fate); on the daily pace one more coin unlocks each day. Simulation only"
         : "🎮 PWE launch practice off: new simulator session",
+      "soft",
+    );
+  });
+  $("sim-pwe-pace").addEventListener("change", (e) => {
+    sim.setPwePace(e.target.value);
+    state.selected = null;
+    $("token-head").innerHTML = "";
+    applySourceMode();
+    loadFeed();
+    toast(
+      e.target.value === "daily"
+        ? "⭐ Daily pace: PWE3D opens every session, and one more PWE coin unlocks each day. Simulation only"
+        : "⏩ Fast pace: all nine PWE coins launch this session, 6 minutes apart. Simulation only",
       "soft",
     );
   });
