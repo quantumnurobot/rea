@@ -12,19 +12,19 @@ import {
   REFRESH_MS,
   RISK,
   TRADING,
-} from "./config.js?v=788a12a";
-import * as api from "./api.js?v=788a12a";
-import * as dexscreener from "./dexscreener.js?v=788a12a";
-import * as paper from "./paper.js?v=788a12a";
-import * as signals from "./signals.js?v=788a12a";
-import { QuantumView } from "./quantum.js?v=788a12a";
-import * as launch from "./launch.js?v=788a12a";
-import * as sim from "./sim.js?v=788a12a";
-import * as ct from "./charttypes.js?v=788a12a";
-import * as strategy from "./strategy.js?v=788a12a";
-import * as sophonics from "./sophonics.js?v=788a12a";
-import { flipTest } from "./sophoflip.js?v=788a12a";
-import { Bird, birdMomentum } from "./bird.js?v=788a12a";
+} from "./config.js?v=b3ed0b2";
+import * as api from "./api.js?v=b3ed0b2";
+import * as dexscreener from "./dexscreener.js?v=b3ed0b2";
+import * as paper from "./paper.js?v=b3ed0b2";
+import * as signals from "./signals.js?v=b3ed0b2";
+import { QuantumView } from "./quantum.js?v=b3ed0b2";
+import * as launch from "./launch.js?v=b3ed0b2";
+import * as sim from "./sim.js?v=b3ed0b2";
+import * as ct from "./charttypes.js?v=b3ed0b2";
+import * as strategy from "./strategy.js?v=b3ed0b2";
+import * as sophonics from "./sophonics.js?v=b3ed0b2";
+import { flipTest } from "./sophoflip.js?v=b3ed0b2";
+import { Bird, birdMomentum } from "./bird.js?v=b3ed0b2";
 import {
   shadeColors,
   momentumSeries,
@@ -34,30 +34,30 @@ import {
   SHADE_SELL_MIN,
   GREEN,
   RED,
-} from "./shades.js?v=788a12a";
-import * as upnext from "./upnext.js?v=788a12a";
-import * as draw from "./draw.js?v=788a12a";
-import * as pat from "./patterns.js?v=788a12a";
-import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=788a12a";
-import * as hotkeys from "./hotkeys.js?v=788a12a";
-import { initSplits } from "./splits.js?v=788a12a";
-import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=788a12a";
-import "./proscan.js?v=788a12a";
-import "./tradecard.js?v=788a12a";
-import * as agents from "./agents.js?v=788a12a";
-import * as rug from "./rugguard.js?v=788a12a";
-import * as erp from "./erp.js?v=788a12a";
-import { Chart3D } from "./chart3d.js?v=788a12a";
-import { buildReport, reportHtml } from "./report.js?v=788a12a";
-import * as pak from "./pakwone.js?v=788a12a";
-import { pickStrategy } from "./stratpick.js?v=788a12a";
-import * as top from "./toppicks.js?v=788a12a";
-import * as sky from "./skydive.js?v=788a12a";
-import * as vcmd from "./voicecmd.js?v=788a12a";
-import * as mood from "./mood.js?v=788a12a";
-import * as research from "./research.js?v=788a12a";
-import * as strategies from "./strategies.js?v=788a12a";
-import { sounds, isMuted, setMuted } from "./sound.js?v=788a12a";
+} from "./shades.js?v=b3ed0b2";
+import * as upnext from "./upnext.js?v=b3ed0b2";
+import * as draw from "./draw.js?v=b3ed0b2";
+import * as pat from "./patterns.js?v=b3ed0b2";
+import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=b3ed0b2";
+import * as hotkeys from "./hotkeys.js?v=b3ed0b2";
+import { initSplits } from "./splits.js?v=b3ed0b2";
+import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=b3ed0b2";
+import "./proscan.js?v=b3ed0b2";
+import "./tradecard.js?v=b3ed0b2";
+import * as agents from "./agents.js?v=b3ed0b2";
+import * as rug from "./rugguard.js?v=b3ed0b2";
+import * as erp from "./erp.js?v=b3ed0b2";
+import { Chart3D } from "./chart3d.js?v=b3ed0b2";
+import { buildReport, reportHtml } from "./report.js?v=b3ed0b2";
+import * as pak from "./pakwone.js?v=b3ed0b2";
+import { pickStrategy } from "./stratpick.js?v=b3ed0b2";
+import * as top from "./toppicks.js?v=b3ed0b2";
+import * as sky from "./skydive.js?v=b3ed0b2";
+import * as vcmd from "./voicecmd.js?v=b3ed0b2";
+import * as mood from "./mood.js?v=b3ed0b2";
+import * as research from "./research.js?v=b3ed0b2";
+import * as strategies from "./strategies.js?v=b3ed0b2";
+import { sounds, isMuted, setMuted } from "./sound.js?v=b3ed0b2";
 import {
   say,
   setVoice,
@@ -68,20 +68,21 @@ import {
   voiceScore,
   setVoiceName,
   sample as sampleVoice,
-} from "./voice.js?v=788a12a";
-import * as fx from "./sessions.js?v=788a12a";
-import * as devw from "./devwatch.js?v=788a12a";
-import * as fibm from "./fib.js?v=788a12a";
-import * as pp from "./pumpportal.js?v=788a12a";
-import * as hype from "./hype.js?v=788a12a";
-import { lockLevel } from "./trail.js?v=788a12a";
+} from "./voice.js?v=b3ed0b2";
+import * as fx from "./sessions.js?v=b3ed0b2";
+import * as devw from "./devwatch.js?v=b3ed0b2";
+import * as fibm from "./fib.js?v=b3ed0b2";
+import * as scalpm from "./scalpi.js?v=b3ed0b2";
+import * as pp from "./pumpportal.js?v=b3ed0b2";
+import * as hype from "./hype.js?v=b3ed0b2";
+import { lockLevel } from "./trail.js?v=b3ed0b2";
 import {
   formatUnits,
   isAddress,
   minOut,
   parseUnits,
   percentOf,
-} from "./abi.js?v=788a12a";
+} from "./abi.js?v=b3ed0b2";
 import {
   esc,
   fmtAge,
@@ -92,7 +93,7 @@ import {
   pctClass,
   safeImageUrl,
   shortAddr,
-} from "./format.js?v=788a12a";
+} from "./format.js?v=b3ed0b2";
 import {
   connect,
   disconnect,
@@ -103,8 +104,8 @@ import {
   tokenBalance,
   tokenDecimals,
   wallet,
-} from "./wallet.js?v=788a12a";
-import { executeSwap, quote } from "./swap.js?v=788a12a";
+} from "./wallet.js?v=b3ed0b2";
+import { executeSwap, quote } from "./swap.js?v=b3ed0b2";
 import {
   connectSol,
   disconnectSol,
@@ -112,14 +113,14 @@ import {
   listSolWallets,
   onSolChange,
   solWallet,
-} from "./solwallet.js?v=788a12a";
+} from "./solwallet.js?v=b3ed0b2";
 import {
   executeSol,
   getJupKey,
   holdingsSol,
   quoteSol,
   setJupKey,
-} from "./solswap.js?v=788a12a";
+} from "./solswap.js?v=b3ed0b2";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -221,6 +222,7 @@ const state = {
     : (store.set("pwe.wm80", true), store.set("pwe.wmOpacity", 80), 80),
   candleShades: store.get("pwe.candleShades", true), // 7-shade momentum candles
   fib: store.get("pwe.fib", false), // 📐 Fibonacci levels + Auto uses them
+  scalpi: store.get("pwe.scalpi", true), // ⚡ Scalpi Pro indicator on the chart
   axisMc: store.get("pwe.axisMc", false), // price scale in market cap
   patterns: store.get("pwe.patterns", true), // 🐦 pattern lens on the chart
   pulley: store.get("pwe.pulley", true), // ⚛ quantum position gauge
@@ -775,15 +777,38 @@ const FEEDS = {
 };
 state.scanFeeds = store.get("pwe.scanFeeds", ["list"]);
 const feedCache = new Map();
+// A stale list is served at once and refreshed in the background, and a
+// first fetch gives up after 8 s, so Auto never stands still waiting in the
+// market-data line (seen live 2026-12-19: "next in 1 s" for minutes).
+const feedLoading = new Map();
+function feedFetch(key) {
+  if (feedLoading.has(key)) return feedLoading.get(key);
+  const c = feedCache.get(key);
+  const job = Promise.resolve()
+    .then(() => FEEDS[key][1]())
+    .catch(() => c?.pools || [])
+    .then((pools) => {
+      const out = (pools || []).filter((p) => !p.placeholder);
+      if (key === "pwe") for (const p of out) p.pweWatch = true;
+      feedCache.set(key, { at: Date.now(), pools: out });
+      return out;
+    })
+    .finally(() => feedLoading.delete(key));
+  feedLoading.set(key, job);
+  return job;
+}
 async function feedPools(key) {
   if (key === "list") return state.feedPools;
   const c = feedCache.get(key);
   if (c && Date.now() - c.at < 60_000) return c.pools;
-  const pools = await FEEDS[key][1]().catch(() => c?.pools || []);
-  const out = pools.filter((p) => !p.placeholder);
-  if (key === "pwe") for (const p of out) p.pweWatch = true;
-  feedCache.set(key, { at: Date.now(), pools: out });
-  return out;
+  if (c) {
+    feedFetch(key);
+    return c.pools;
+  }
+  return Promise.race([
+    feedFetch(key),
+    new Promise((r) => setTimeout(() => r([]), 8000)),
+  ]);
 }
 registerScanSource("strategy", "Strategy scan", async () => {
   const keys = state.scanFeeds.length ? state.scanFeeds : ["list"];
@@ -1176,6 +1201,7 @@ function bindTfFloat() {
       `<button type="button" data-pakfollow title="🧭 Pakwone codes Auto follows: GR/RG (long GR, short RG) or GG/RR (long GG, short RR). Click to switch">🧭 ${pakLong()}/${pakShort()}</button>` +
       `<button type="button" data-tradelamp class="trade-lamp" title="Auto light: dim = Auto off · glowing = Auto searching · flashing = in a practice trade. Click to turn Auto on or off">💡</button>` +
       `<button type="button" data-hype title="🔥 Hype score 1-10 for this coin (click to read it)">🔥 <b class="hype-n">–</b></button>` +
+      `<button type="button" data-scalpi class="${state.scalpi ? "active" : ""}" aria-pressed="${state.scalpi}" title="⚡ Scalpi Pro: VWAP, EMA 34/89 and the opening range, LONG/SHORT arrows where 3 of 4 line up. A reading, not advice">⚡ Scalpi</button>` +
       `<button type="button" data-fib class="${state.fib ? "active" : ""}" aria-pressed="${state.fib}" title="📐 Fibonacci on the last swing: entry zone 0.5-0.786, TP1 swing high, TP2 1.272, TP3 1.618. When on, Auto buys only in the zone and uses these TPs">📐 Fib</button>` +
       `<button type="button" data-light title="Chart background: dark → white → grey">${BG_ICON[state.chartBg] || "🌙"}</button>` +
       `<button type="button" data-to3d title="3D chart with the strategy plan">🧊 3D</button>`;
@@ -1186,6 +1212,7 @@ function bindTfFloat() {
     if (e.target.closest("[data-mc]")) return setAxisMc(!state.axisMc);
     if (e.target.closest("[data-autofit]")) return setAutoFit(!state.autoFit);
     if (e.target.closest("[data-fib]")) return setFib(!state.fib);
+    if (e.target.closest("[data-scalpi]")) return setScalpi(!state.scalpi);
     if (e.target.closest("[data-hype]")) return showHype(true);
     if (e.target.closest("[data-pakfollow]")) return setPakFollow();
     if (e.target.closest("[data-tradelamp]")) return setAuto(!state.sig.auto);
@@ -3066,6 +3093,64 @@ function drawFib() {
   }
 }
 
+// ⚡ Scalpi Pro (from Eugenius's Pakwone desk): VWAP, EMA 34/89 and the
+// opening range on the chart, LONG/SHORT arrows where 3 of 4 checks line up.
+// A chart reading for now; it doesn't trade by itself.
+let scalpiSeries = null;
+let lastScalpi = null;
+let scalpiLines = [];
+function setScalpi(on) {
+  state.scalpi = on;
+  store.set("pwe.scalpi", on);
+  const cb = $("scalpi-on");
+  if (cb) cb.checked = on;
+  for (const b of document.querySelectorAll("[data-scalpi]")) {
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-pressed", String(on));
+  }
+  if (lastRows.length) runSignals(lastRows);
+}
+function drawScalpi(rows) {
+  if (!scalpiSeries) return;
+  lastScalpi = state.scalpi ? scalpm.scalpi(rows) : null;
+  for (const l of scalpiLines) candles?.removePriceLine(l);
+  scalpiLines = [];
+  const S = lastScalpi;
+  const line = (arr) =>
+    S ? rows.map((r, i) => ({ time: r.time, value: arr[i] })) : [];
+  scalpiSeries.vwap.setData(line(S?.vwap));
+  scalpiSeries.e34.setData(line(S?.e34));
+  scalpiSeries.e89.setData(line(S?.e89));
+  if (!S || !candles) return;
+  for (const [price, title] of [
+    [S.orHigh, "⚡ OR high"],
+    [S.orLow, "⚡ OR low"],
+  ])
+    scalpiLines.push(
+      candles.createPriceLine({
+        price,
+        color: "#16c784",
+        lineWidth: 1,
+        lineStyle: 2,
+        axisLabelVisible: false,
+        title,
+      }),
+    );
+}
+function scalpiMarkers(rows) {
+  if (!state.scalpi || !lastScalpi) return [];
+  const have = new Set(rows.map((r) => r.time));
+  return lastScalpi.signals
+    .filter((g) => have.has(g.time))
+    .map((g) => ({
+      time: g.time,
+      position: g.side === "buy" ? "belowBar" : "aboveBar",
+      color: g.side === "buy" ? "#16c784" : "#f97316",
+      shape: g.side === "buy" ? "arrowUp" : "arrowDown",
+      text: g.side === "buy" ? "⚡ SCALPI LONG" : "⚡ SCALPI SHORT",
+    }));
+}
+
 function setPakFollow(v) {
   state.pakFollow = v || (state.pakFollow === "ggrr" ? "grrg" : "ggrr");
   store.set("pwe.pak.follow", state.pakFollow);
@@ -3308,6 +3393,27 @@ function ensureChart() {
       formatter: (v) => (v < 0 ? "" : fmtPrice(v).replace("$", "")),
     },
   });
+  // ⚡ Scalpi Pro lines: VWAP (gold), EMA 34 (teal), EMA 89 (violet).
+  const scLine = (color, lineWidth, lineStyle = 0) =>
+    chart.addLineSeries({
+      color,
+      lineWidth,
+      lineStyle,
+      priceLineVisible: false,
+      lastValueVisible: false,
+      crosshairMarkerVisible: false,
+      autoscaleInfoProvider: () => null,
+      priceFormat: {
+        type: "custom",
+        minMove: 1e-12,
+        formatter: (v) => (v < 0 ? "" : fmtPrice(v).replace("$", "")),
+      },
+    });
+  scalpiSeries = {
+    vwap: scLine("#f5c04a", 2),
+    e34: scLine("#2dd4bf", 1),
+    e89: scLine("#a78bfa", 1),
+  };
   // JEV Sophonics: XABCD legs drawn over the candles.
   sophoSeries = chart.addLineSeries({
     color: "#a78bfa",
@@ -4331,6 +4437,10 @@ function renderChartStrat() {
     );
   } else if (state.fib)
     ind.push("📐 Fib <b>no swing yet</b> (needs 6+ candles)");
+  if (state.scalpi && lastScalpi)
+    ind.push(
+      `⚡ Scalpi Pro <b>${lastScalpi.now.side === "long" ? `LONG ${lastScalpi.now.long}/4` : lastScalpi.now.side === "short" ? `SHORT ${lastScalpi.now.short}/4` : `wait (${lastScalpi.now.long}/4 long · ${lastScalpi.now.short}/4 short)`}</b> · ${esc(lastScalpi.now.text)}`,
+    );
   const sr = shadeRead(rows);
   if (sr)
     ind.push(
@@ -6968,6 +7078,11 @@ function drawWatermark(side = wmSide) {
   }
 }
 function bindPatterns() {
+  const sc = $("scalpi-on");
+  if (sc) {
+    sc.checked = !!state.scalpi;
+    sc.addEventListener("change", () => setScalpi(sc.checked));
+  }
   const el = $("pat-on");
   if (el) {
     el.checked = !!state.patterns;
@@ -8112,7 +8227,9 @@ function runSignals(rows) {
   lastSignal = null;
   lastSetup = null;
   $("sig-buy").hidden = true;
+  drawScalpi(rows);
   const flashMarkers = [
+    ...scalpiMarkers(rows),
     ...quantumFlashMarkers(rows),
     ...stratBuyMarkers(rows),
     ...tradeMarkers(rows),
