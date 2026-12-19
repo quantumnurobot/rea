@@ -10,6 +10,7 @@
 
 import * as pak from "./pakwone.js";
 import { PATTERNS, detect, replay } from "./patterns.js";
+import { hypeScore, narrativeLevel } from "./hype.js";
 
 export const CATEGORIES = [
   ["dogs", "🐶 Dogs", /dog|doge|inu|pup|shib|wif|bonk|corgi|husky/i],
@@ -113,6 +114,18 @@ export function scoreCoin(p, ctx) {
         reasons.push(`${h1 > cs.h1 ? "leads" : "lags"} its category`);
     }
   } else reasons.push(cat.label);
+  // 🔥 Hype (buyers, volume surge, crowd, momentum, linked X/socials) and
+  // 🧭 narrative level: does the crowd want in, and is the story easy to get?
+  const hy = hypeScore({ pool: p, facts: ctx.facts || null });
+  const nv = narrativeLevel({
+    cat,
+    stats: cs || null,
+    indexH1: Number.isFinite(ix) ? ix : null,
+    coinH1: Number.isFinite(h1) ? h1 : null,
+    facts: ctx.facts || null,
+  });
+  score += clip((hy.score - 5) / 2.5, 2) + (nv.level - 3) * 0.5;
+  reasons.push(`🔥 hype ${hy.score}/10 · 🧭 narrative ${nv.level}/5`);
   const m5 = Number(p.change.m5);
   if (Number.isFinite(m5)) score += clip(m5 / 20, 1);
   if (ctx.verdict === "real") {
@@ -143,6 +156,8 @@ export function scoreCoin(p, ctx) {
     sellShare,
     catVsIndex,
     catH1: cs?.h1 ?? null,
+    hype: hy.score,
+    narrative: nv.level,
   };
 }
 
@@ -183,6 +198,7 @@ export function rank(pools, ctx = {}) {
       index,
       cats,
       verdict: ctx.verdictOf?.(p) ?? null,
+      facts: ctx.factsOf?.(p) ?? null,
       rows: ctx.rowsOf?.(p) ?? null,
     });
     if (r) out.push({ p, ...r });
