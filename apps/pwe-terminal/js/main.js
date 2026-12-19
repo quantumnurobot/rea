@@ -6673,6 +6673,34 @@ function bindFullpage() {
   $("erp-full").addEventListener("click", () =>
     setFullpage("erp", !$("erp").classList.contains("fullpage")),
   );
+  // ⛶ Pop-out marker (Eugenius, 2026-12-19: "put a pop up marker to full
+  // page of the middle"): when the chart is too small for its cards (Split
+  // view, small windows) the cards hide and one marker in the middle opens
+  // the chart full page, where they all fit.
+  $("chart-popout").addEventListener("click", () =>
+    setFullpage("chart-area", true),
+  );
+  every(1000, () => {
+    const area = $("chart-area");
+    const c = $("chart").getBoundingClientRect();
+    const cramped =
+      store.get("pwe.popout", true) !== false &&
+      !area.classList.contains("fullpage") &&
+      !area.classList.contains("view-erp") &&
+      !!state.selected &&
+      c.width > 0 &&
+      (c.height < 380 || c.width < 520);
+    if (area.classList.contains("cramped") !== cramped) {
+      area.classList.toggle("cramped", cramped);
+      $("chart-popout").hidden = !cramped;
+    }
+    if (cramped) {
+      const a = area.getBoundingClientRect();
+      const b = $("chart-popout");
+      b.style.left = `${c.left - a.left + c.width / 2 - b.offsetWidth / 2}px`;
+      b.style.top = `${c.top - a.top + c.height / 2 - b.offsetHeight / 2}px`;
+    }
+  });
   $("top-chart-full").addEventListener("click", () =>
     setFullpage("chart-area", !$("chart-area").classList.contains("fullpage")),
   );

@@ -413,6 +413,7 @@ async function main() {
       localStorage.setItem("pwe.pumpLive", "false");
     if (localStorage.getItem("pwe.hype.read") == null)
       localStorage.setItem("pwe.hype.read", "false");
+      localStorage.setItem("pwe.popout", "false");
     // ...and with the pullback marks shown (off by default), to test them.
     if (!localStorage.getItem("pwe.sig.offv1")) {
       localStorage.setItem("pwe.sig.offv1", "true");
