@@ -12,19 +12,19 @@ import {
   REFRESH_MS,
   RISK,
   TRADING,
-} from "./config.js?v=6bc0062";
-import * as api from "./api.js?v=6bc0062";
-import * as dexscreener from "./dexscreener.js?v=6bc0062";
-import * as paper from "./paper.js?v=6bc0062";
-import * as signals from "./signals.js?v=6bc0062";
-import { QuantumView } from "./quantum.js?v=6bc0062";
-import * as launch from "./launch.js?v=6bc0062";
-import * as sim from "./sim.js?v=6bc0062";
-import * as ct from "./charttypes.js?v=6bc0062";
-import * as strategy from "./strategy.js?v=6bc0062";
-import * as sophonics from "./sophonics.js?v=6bc0062";
-import { flipTest } from "./sophoflip.js?v=6bc0062";
-import { Bird, birdMomentum } from "./bird.js?v=6bc0062";
+} from "./config.js?v=8e27bb3";
+import * as api from "./api.js?v=8e27bb3";
+import * as dexscreener from "./dexscreener.js?v=8e27bb3";
+import * as paper from "./paper.js?v=8e27bb3";
+import * as signals from "./signals.js?v=8e27bb3";
+import { QuantumView } from "./quantum.js?v=8e27bb3";
+import * as launch from "./launch.js?v=8e27bb3";
+import * as sim from "./sim.js?v=8e27bb3";
+import * as ct from "./charttypes.js?v=8e27bb3";
+import * as strategy from "./strategy.js?v=8e27bb3";
+import * as sophonics from "./sophonics.js?v=8e27bb3";
+import { flipTest } from "./sophoflip.js?v=8e27bb3";
+import { Bird, birdMomentum } from "./bird.js?v=8e27bb3";
 import {
   shadeColors,
   momentumSeries,
@@ -35,30 +35,30 @@ import {
   SHADE_SELL_MIN,
   GREEN,
   RED,
-} from "./shades.js?v=6bc0062";
-import * as upnext from "./upnext.js?v=6bc0062";
-import * as draw from "./draw.js?v=6bc0062";
-import * as pat from "./patterns.js?v=6bc0062";
-import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=6bc0062";
-import * as hotkeys from "./hotkeys.js?v=6bc0062";
-import { initSplits } from "./splits.js?v=6bc0062";
-import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=6bc0062";
-import "./proscan.js?v=6bc0062";
-import "./tradecard.js?v=6bc0062";
-import * as agents from "./agents.js?v=6bc0062";
-import * as rug from "./rugguard.js?v=6bc0062";
-import * as erp from "./erp.js?v=6bc0062";
-import { Chart3D } from "./chart3d.js?v=6bc0062";
-import { buildReport, reportHtml } from "./report.js?v=6bc0062";
-import * as pak from "./pakwone.js?v=6bc0062";
-import { pickStrategy } from "./stratpick.js?v=6bc0062";
-import * as top from "./toppicks.js?v=6bc0062";
-import * as sky from "./skydive.js?v=6bc0062";
-import * as vcmd from "./voicecmd.js?v=6bc0062";
-import * as mood from "./mood.js?v=6bc0062";
-import * as research from "./research.js?v=6bc0062";
-import * as strategies from "./strategies.js?v=6bc0062";
-import { sounds, isMuted, setMuted } from "./sound.js?v=6bc0062";
+} from "./shades.js?v=8e27bb3";
+import * as upnext from "./upnext.js?v=8e27bb3";
+import * as draw from "./draw.js?v=8e27bb3";
+import * as pat from "./patterns.js?v=8e27bb3";
+import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=8e27bb3";
+import * as hotkeys from "./hotkeys.js?v=8e27bb3";
+import { initSplits } from "./splits.js?v=8e27bb3";
+import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=8e27bb3";
+import "./proscan.js?v=8e27bb3";
+import "./tradecard.js?v=8e27bb3";
+import * as agents from "./agents.js?v=8e27bb3";
+import * as rug from "./rugguard.js?v=8e27bb3";
+import * as erp from "./erp.js?v=8e27bb3";
+import { Chart3D } from "./chart3d.js?v=8e27bb3";
+import { buildReport, reportHtml } from "./report.js?v=8e27bb3";
+import * as pak from "./pakwone.js?v=8e27bb3";
+import { pickStrategy } from "./stratpick.js?v=8e27bb3";
+import * as top from "./toppicks.js?v=8e27bb3";
+import * as sky from "./skydive.js?v=8e27bb3";
+import * as vcmd from "./voicecmd.js?v=8e27bb3";
+import * as mood from "./mood.js?v=8e27bb3";
+import * as research from "./research.js?v=8e27bb3";
+import * as strategies from "./strategies.js?v=8e27bb3";
+import { sounds, isMuted, setMuted } from "./sound.js?v=8e27bb3";
 import {
   say,
   setVoice,
@@ -69,21 +69,21 @@ import {
   voiceScore,
   setVoiceName,
   sample as sampleVoice,
-} from "./voice.js?v=6bc0062";
-import * as fx from "./sessions.js?v=6bc0062";
-import * as devw from "./devwatch.js?v=6bc0062";
-import * as fibm from "./fib.js?v=6bc0062";
-import * as scalpm from "./scalpi.js?v=6bc0062";
-import * as pp from "./pumpportal.js?v=6bc0062";
-import * as hype from "./hype.js?v=6bc0062";
-import { lockLevel } from "./trail.js?v=6bc0062";
+} from "./voice.js?v=8e27bb3";
+import * as fx from "./sessions.js?v=8e27bb3";
+import * as devw from "./devwatch.js?v=8e27bb3";
+import * as fibm from "./fib.js?v=8e27bb3";
+import * as scalpm from "./scalpi.js?v=8e27bb3";
+import * as pp from "./pumpportal.js?v=8e27bb3";
+import * as hype from "./hype.js?v=8e27bb3";
+import { lockLevel } from "./trail.js?v=8e27bb3";
 import {
   formatUnits,
   isAddress,
   minOut,
   parseUnits,
   percentOf,
-} from "./abi.js?v=6bc0062";
+} from "./abi.js?v=8e27bb3";
 import {
   esc,
   fmtAge,
@@ -94,7 +94,7 @@ import {
   pctClass,
   safeImageUrl,
   shortAddr,
-} from "./format.js?v=6bc0062";
+} from "./format.js?v=8e27bb3";
 import {
   connect,
   disconnect,
@@ -105,8 +105,8 @@ import {
   tokenBalance,
   tokenDecimals,
   wallet,
-} from "./wallet.js?v=6bc0062";
-import { executeSwap, quote } from "./swap.js?v=6bc0062";
+} from "./wallet.js?v=8e27bb3";
+import { executeSwap, quote } from "./swap.js?v=8e27bb3";
 import {
   connectSol,
   disconnectSol,
@@ -114,14 +114,14 @@ import {
   listSolWallets,
   onSolChange,
   solWallet,
-} from "./solwallet.js?v=6bc0062";
+} from "./solwallet.js?v=8e27bb3";
 import {
   executeSol,
   getJupKey,
   holdingsSol,
   quoteSol,
   setJupKey,
-} from "./solswap.js?v=6bc0062";
+} from "./solswap.js?v=8e27bb3";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -3225,6 +3225,7 @@ function setEmaBuy(on) {
 // and the PWE-coin rule still apply; strategy/color/Fib waits don't.
 const EMA_BUY_LEN = 34;
 const emaBuySeen = new Set();
+const emaBuyLast = new Map(); // pool -> candle time of the last EMA buy
 let emaBuyBusy = false;
 async function emaBuyTick() {
   const p = state.selected;
@@ -3232,31 +3233,43 @@ async function emaBuyTick() {
   if (paper.tokenBalance(p.token.address) > 0n) return;
   const rows = lastRows.filter((r) => r.close > 0);
   if (rows.length < 12) return;
-  const e = scalpm.emaSeries(
-    rows.map((r) => r.close),
-    EMA_BUY_LEN,
-  );
+  const closes = rows.map((r) => r.close);
+  const e = scalpm.emaSeries(closes, EMA_BUY_LEN);
+  const e89 = scalpm.emaSeries(closes, 89);
   const n = rows.length - 1;
   const live = Number(p.priceUsd) > 0 ? Number(p.priceUsd) : rows[n].close;
-  // Crossed: the last closed candle was at or under the EMA, price is now
-  // over it (the forming candle counts, so the buy fires at once).
-  const was = rows[n - 1].close <= e[n - 1];
-  if (!(was && live > e[n])) return;
+  // Price over the EMAs (34 and 89) right after crossing them: a close at or
+  // under the EMA 34 in the last 5 candles, a fresh ⚡ SCALPI LONG, or a
+  // young chart whose EMAs only just started under the price (FRGOAT,
+  // Eugenius's screenshot, 2026-12-19). The forming candle counts.
+  if (!(live > e[n] && live > e89[n])) return;
+  const last = emaBuyLast.get(p.pool) || 0;
+  const recent = rows
+    .slice(-6, -1)
+    .some((r, i) => r.time > last && r.close <= e[n - 5 + i]);
+  const sig = lastScalpi?.signals?.at?.(-1);
+  const scalpiLong =
+    sig?.side === "buy" &&
+    sig.time >= rows[Math.max(0, n - 3)].time &&
+    sig.time > last;
+  const young = rows.length <= 40 && !last;
+  if (!(recent || scalpiLong || young)) return;
   const key = `${p.pool}:${rows[n].time}`;
   if (emaBuySeen.has(key)) return;
   emaBuySeen.add(key);
+  emaBuyLast.set(p.pool, rows[n].time);
   emaBuyBusy = true;
   try {
     const ml = stratMarks.get(p.pool) || [];
     ml.push({ ts: rows[n].time, text: "📈 EMA · BUY" });
     stratMarks.set(p.pool, ml.slice(-20));
     notify(
-      `📈 ${p.token.symbol} crossed over the EMA ${EMA_BUY_LEN}`,
+      `📈 ${p.token.symbol} is over the EMAs ${EMA_BUY_LEN}/89${scalpiLong ? " (⚡ SCALPI LONG)" : ""}`,
       "signal",
     );
     await practiceBuyNow(
       tradeSize(),
-      `Auto practice buy on 📈 price over the EMA ${EMA_BUY_LEN}`,
+      `Auto practice buy on 📈 price over the EMAs ${EMA_BUY_LEN}/89`,
       { early: true },
     );
   } finally {
