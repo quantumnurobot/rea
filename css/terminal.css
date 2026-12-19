@@ -4291,3 +4291,189 @@ body.rug-alarm::after {
   font-size: 11px;
   color: #9fd8cf;
 }
+
+/* ▥ Side panel (Eugenius, 2026-12-19: right side like TradingView): the chart
+   cards stack here instead of floating over the candles and price scale. */
+.chart-area {
+  --rail-w: 318px;
+}
+.chart-area.has-rail > .quantum,
+.chart-area.has-rail > .gutter {
+  display: none !important;
+}
+.chart-area.has-rail {
+  grid-template-columns: minmax(0, 1fr) var(--rail-w) !important;
+  grid-template-rows: minmax(0, 1fr) !important;
+}
+.chart-area.has-rail > .chart {
+  grid-column: 1;
+  grid-row: 1;
+}
+.chart-rail {
+  grid-column: 2;
+  grid-row: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 4px 30px 4px 6px;
+  border-left: 1px solid var(--line);
+  background: #070d0d;
+  position: relative;
+  z-index: 7;
+}
+.chart-rail[hidden] {
+  display: none;
+}
+.chart-rail > * {
+  position: static !important;
+  left: auto !important;
+  top: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  transform: none !important;
+  width: auto !important;
+  max-width: none !important;
+  margin: 0 !important;
+  flex: 0 0 auto;
+  opacity: 1 !important;
+  cursor: default;
+}
+.chart-rail > [hidden] {
+  display: none !important;
+}
+.chart-rail > .chart-pnl {
+  text-align: left;
+}
+.chart-area.has-rail .upnext,
+.chart-area.has-rail .upnext-tab,
+.chart-area.has-rail .plan-tab {
+  right: calc(var(--rail-w) + 72px);
+}
+.chart-area.has-rail.fullpage .fullpage-exit {
+  right: calc(var(--rail-w) + 12px);
+}
+.chart-levels {
+  font-size: 12px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: #0b1414e0;
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.chart-levels[hidden] {
+  display: none;
+}
+.lv-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 700;
+  font-size: 13px;
+  margin-bottom: 2px;
+}
+.lv-head label {
+  font-weight: 400;
+  font-size: 11px;
+  color: var(--muted);
+}
+.lv-row {
+  display: grid;
+  grid-template-columns: 1fr auto 52px;
+  gap: 6px;
+  align-items: baseline;
+  padding: 1px 4px;
+  border-left: 3px solid transparent;
+}
+.lv-row b {
+  font-variant-numeric: tabular-nums;
+}
+.lv-row i,
+.lv-rng em {
+  font-style: normal;
+  text-align: right;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.lv-row i.up,
+.lv-levels .up {
+  color: #22e39a;
+}
+.lv-row i.down {
+  color: #ff5470;
+}
+.lv-pd {
+  border-left-color: #f0a020;
+}
+.lv-pw {
+  border-left-color: #a77bff;
+}
+.lv-w {
+  border-left-color: #6d5bb0;
+}
+.lv-d {
+  border-left-color: #6b7f86;
+}
+.lv-now {
+  background: #16302a;
+  border-left-color: #22e39a;
+  border-radius: 4px;
+  font-weight: 700;
+}
+.lv-tag {
+  font-weight: 700;
+  margin-top: 2px;
+}
+.lv-tag.up {
+  color: #22e39a;
+}
+.lv-tag.down {
+  color: #ff5470;
+}
+.lv-rng,
+.lv-str {
+  display: grid;
+  grid-template-columns: 78px 1fr auto;
+  gap: 6px;
+  align-items: center;
+  margin-top: 3px;
+}
+.lv-bar {
+  position: relative;
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #ff5470, #f0c040, #22e39a);
+  opacity: 0.85;
+}
+.lv-bar b {
+  position: absolute;
+  top: -3px;
+  width: 4px;
+  height: 12px;
+  margin-left: -2px;
+  border-radius: 2px;
+  background: #fff;
+  box-shadow: 0 0 0 1px #000;
+}
+.lv-str b {
+  font-size: 12px;
+}
+.lv-str.strong > b {
+  color: #22e39a;
+}
+.lv-str.weak > b {
+  color: #ff5470;
+}
+.lv-parts,
+.lv-note {
+  font-size: 10.5px;
+  color: var(--muted);
+}
+.chart-rail > .chart-cross {
+  font-size: 12px;
+  gap: 2px 8px;
+}
