@@ -109,6 +109,8 @@ import {
 } from "./wallet.js";
 import { executeSwap, quote } from "./swap.js";
 import * as lv from "./levels.js";
+import * as podcast from "./podcast.js";
+import { spoken } from "./voice.js";
 import {
   connectSol,
   disconnectSol,
@@ -239,6 +241,8 @@ const state = {
   // similar to tradingview"): the chart cards stack in a docked side panel.
   rail: store.get("pwe.rail", true),
   levelLines: store.get("pwe.levels.lines", true),
+  // 🎙 Two-host podcast play-by-play, once every 30 s (opt-in).
+  podcast: store.get("pwe.podcast", false),
   // ⏱ Auto candles (Eugenius, 2026-12-19: "create a option buy in seconds of
   // 30 second candle for auto trading instead of 2 minutes"): "30s" | "2m".
   autoTf: AUTO_TFS.includes(store.get("pwe.autoTf", "30s"))
@@ -508,6 +512,7 @@ function toast(message, kind = "info", link) {
 state.chimes = store.get("pwe.chimes", true);
 function notify(message, sound, link) {
   toast(message, "soft", link);
+  podcastEvent(message, sound);
   const closing = ["profit", "loss", "sell"].includes(sound);
   if (state.chimes && sound === "buy") sounds.fire?.();
   else if (state.chimes && closing) sounds.close?.();
@@ -1267,6 +1272,7 @@ function bindTfFloat() {
       `<button type="button" data-classic class="${state.classicFire ? "active" : ""}" aria-pressed="${state.classicFire}" title="🔁 Classic firing: the earlier, looser Auto gates. Pakwone doesn't block (non-GR buys at half size, snipes skip it), no bearish-pattern skip. Stops and the color rule stay. Practice only">🔁 Classic</button>` +
       `<button type="button" data-whitered class="${state.whiteRed ? "active" : ""}" aria-pressed="${state.whiteRed}" title="⚪→🔴 Exit hold: on the coin on screen, SELL signals, wave exits, targets and the trailing stop wait until a candle turns white and then red and the hummingbird has been red for 5 seconds. The hard stop-loss still fires. Practice only">⚪→🔴 Exit</button>` +
       `<button type="button" data-rail class="${state.rail ? "active" : ""}" aria-pressed="${state.rail}" title="▥ Side panel: the chart cards (P&L, levels and strength, cross rates, strategy, Auto) stack in a panel on the right, like TradingView, so they don't cover the chart. Click to float them on the chart again">▥ Panel</button>` +
+      `<button type="button" data-podcast class="${state.podcast ? "active" : ""}" aria-pressed="${state.podcast}" title="🎙 PWE Podcast: two hosts talk you through what's happening, once every 30 seconds (trades, the coin on screen, strength, hype, Auto's scan). Close talk is the exit rules, not a forecast. Uses your browser's voices; follows Mute">🎙 Podcast</button>` +
       `<button type="button" data-autotf class="active" title="⏱ Auto candles: Auto trades on ${state.autoTf} candles (the chart switches to them when Auto moves to a coin, and the 📈 EMA sweep reads them). Click to switch 30s ⇄ 2m. Practice only">⏱ Auto ${state.autoTf}</button>` +
       `<button type="button" data-emabuy class="${state.emaBuy ? "active" : ""}" aria-pressed="${state.emaBuy}" title="📈 EMA buy: with Auto on, the coin on screen gets a practice buy the moment price crosses over the EMA 34, without waiting for the strategy. Rug gate and slots stay. Practice only">📈 EMA buy</button>` +
       `<button type="button" data-original class="${state.original ? "active" : ""}" aria-pressed="${state.original}" title="🕰 Original strategy: Auto buys the way it did over the last few days. Tonight's extra buy triggers (💉 dev entry, 🎯 consensus buy, 🔥 second firing, 🌊 wave-2 re-buy) stay off. Click to switch them on. Practice only">🕰 Original</button>` +
@@ -1285,6 +1291,7 @@ function bindTfFloat() {
     if (e.target.closest("[data-scalpi]")) return setScalpi(!state.scalpi);
     if (e.target.closest("[data-emabuy]")) return setEmaBuy(!state.emaBuy);
     if (e.target.closest("[data-rail]")) return setRail(!state.rail);
+    if (e.target.closest("[data-podcast]")) return setPodcast(!state.podcast);
     if (e.target.closest("[data-autotf]"))
       return setAutoTf(state.autoTf === "30s" ? "2m" : "30s");
     if (e.target.closest("[data-whitered]")) {
@@ -3242,10 +3249,204 @@ function drawFib() {
 let scalpiSeries = null;
 let lastScalpi = null;
 let scalpiLines = [];
+// 🎙 PWE Podcast ---------------------------------------------------------------
+const podMem = {};
+let podEvents = [];
+let podLast = null; // last segment shown in the transcript
+function podcastEvent(message, sound) {
+  if (!state.podcast) return;
+  const kind =
+    sound === "buy"
+      ? "buy"
+      : sound === "profit"
+        ? "win"
+        : sound === "loss"
+          ? "loss"
+          : sound === "sell"
+            ? "sell"
+            : null;
+  if (!kind) return;
+  const m = String(message);
+  const sym =
+    m.match(/\b[A-Z][A-Z0-9]{2,11}\b/)?.[0] || state.selected?.token.symbol;
+  const pc = m.match(/([+−-]\d+(?:\.\d+)?)%/)?.[1];
+  podEvents.push({
+    kind,
+    symbol: sym || "a coin",
+    at: Date.now(),
+    pnlPct: pc ? Number(pc.replace("−", "-")) : null,
+  });
+  podEvents = podEvents.slice(-6);
+}
+function podcastSnap() {
+  const p = state.selected;
+  const snap = {
+    auto: !!state.sig.auto,
+    tf: state.autoTf,
+    lastSkip: state.sig.auto ? spoken(lastAutoWhy() || "") : "",
+    events: podEvents,
+  };
+  const day = new Date().toDateString();
+  const today = paper
+    .closedFrom(journalBooks())
+    .filter((t) => t.closedAt && new Date(t.closedAt).toDateString() === day);
+  snap.todayPnl = today.reduce(
+    (a, t) => a + (Number.isFinite(t.pnlUsd) ? t.pnlUsd : 0),
+    0,
+  );
+  snap.todayTrades = paper.positions(today).length;
+  if (!p) return snap;
+  snap.symbol = p.token.symbol;
+  const px = Number(p.priceUsd);
+  if (lastLv?.pool === p.pool) {
+    snap.strength = lastLv.st || null;
+    snap.dayPos = lastLv.L?.dayPos;
+    snap.abovePdh = lastLv.L?.abovePdh;
+    snap.belowPdl = lastLv.L?.belowPdl;
+    snap.buyShare = lastLv.buyShare;
+    snap.momentum = lastLv.momentum;
+  }
+  // 📐 Geometric reasoner (Sophonics geometry + chart patterns + Pakwone).
+  try {
+    const geoRows = lastRows.filter((r) => r.close > 0);
+    const A =
+      lastSopho || (geoRows.length >= 10 ? sophonics.analyze(geoRows) : null);
+    const at = px > 0 ? px : geoRows.at(-1)?.close;
+    if (A && at > 0) {
+      const c = A.confluence(at);
+      const hp = A.patterns?.[0];
+      const cp = (patLens.list || [])[0];
+      snap.geo = {
+        score: c.score,
+        hits: c.hits.map(spoken),
+        harmonic: hp
+          ? {
+              name: hp.name,
+              bullish: !!hp.bullish,
+              complete: !!hp.complete,
+              przPct: hp.prz > 0 ? (hp.prz / at - 1) * 100 : null,
+            }
+          : null,
+        chartPattern: cp
+          ? {
+              name: cp.name,
+              state: cp.state,
+              targetPct: cp.target > 0 ? (cp.target / at - 1) * 100 : null,
+            }
+          : null,
+        abcdPct: A.abcd?.target > 0 ? (A.abcd.target / at - 1) * 100 : null,
+        pakwone: (() => {
+          const m5 = Number(p.change?.m5);
+          const ix = lastPak?.index?.tf?.m5?.change;
+          if (!lastPak || !Number.isFinite(m5) || !Number.isFinite(ix))
+            return null;
+          const coinL = m5 - ix > 0.5 ? "G" : m5 - ix < -0.5 ? "R" : null;
+          const usdL = pak.usdLetter(lastPak.index, "m5");
+          return coinL && /^[GR]$/.test(usdL) ? coinL + usdL : null;
+        })(),
+      };
+    }
+  } catch (e) {
+    snap.geoErr = String(e?.message || e);
+  }
+  try {
+    const h = hype.hypeScore({ pool: p });
+    if (Number.isFinite(h?.score)) {
+      snap.hype = h.score;
+      snap.hypeWord = spoken(hype.HYPE_WORD(h.score));
+    }
+  } catch {}
+  const s = state.stops[stopId(paper.bookKey(), p.token.address)];
+  if (s && s.entry > 0 && px > 0 && paper.tokenBalance(p.token.address) > 0n) {
+    const lvS = stopLevels(s);
+    const tp = s.tps?.[s.tpHit || 0];
+    snap.trade = {
+      pnlPct: (px / s.entry - 1) * 100,
+      nextTpPct: tp > px ? (tp / px - 1) * 100 : null,
+      stopPct: lvS.level > 0 ? (lvS.level / px - 1) * 100 : null,
+      trailing: !!lvS.trailing,
+      tpHit: s.tpHit || 0,
+      whiteRed: state.whiteRed !== false,
+    };
+  }
+  return snap;
+}
+function podVoices() {
+  const list = voiceList();
+  const a = pickVoice(list) || list[0] || null;
+  const en = list.filter((v) => /^en/i.test(v.lang));
+  const b = en.find((v) => v !== a && v.name !== a?.name) || a;
+  return [a, b];
+}
+function podcastSpeak(lines) {
+  if (isMuted() || !voiceAvailable()) return;
+  const [va, vb] = podVoices();
+  for (const l of lines) {
+    const u = new SpeechSynthesisUtterance(spoken(l.text));
+    const v = l.host ? vb : va;
+    if (v) {
+      u.voice = v;
+      u.lang = v.lang;
+    }
+    // Same voice for both hosts: tell them apart by pitch.
+    u.pitch = va === vb ? (l.host ? 0.8 : 1.2) : 1;
+    u.rate = 1.02;
+    u.volume = 0.95;
+    speechSynthesis.speak(u);
+  }
+}
+function renderPodcast() {
+  const el = $("chart-podcast");
+  if (!el) return;
+  el.hidden = !state.podcast;
+  if (!state.podcast) return;
+  el.innerHTML =
+    `<div class="pod-head">🎙 PWE Podcast <small>every 30 s · not advice</small></div>` +
+    (podLast
+      ? podLast.lines
+          .map(
+            (l) =>
+              `<p class="pod-l h${l.host}"><b>${esc(podcast.HOSTS[l.host])}</b> ${esc(l.text)}</p>`,
+          )
+          .join("")
+      : `<p class="pod-l">On air in a moment…</p>`);
+}
+function podcastTick() {
+  if (!state.podcast) return;
+  if (voiceAvailable() && (speechSynthesis.speaking || speechSynthesis.pending))
+    return;
+  const seg = podcast.segment(podcastSnap(), podMem);
+  podEvents = [];
+  if (!seg) return;
+  podLast = seg;
+  renderPodcast();
+  podcastSpeak(seg.lines);
+}
+window.pwePod = () => podcastSnap();
+function setPodcast(on) {
+  state.podcast = on;
+  store.set("pwe.podcast", on);
+  for (const b of document.querySelectorAll("[data-podcast]")) {
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-pressed", String(on));
+  }
+  if (!on && voiceAvailable()) speechSynthesis.cancel();
+  podEvents = [];
+  renderPodcast();
+  if (on) {
+    toast(
+      "🎙 PWE Podcast on: Nova and Ace talk you through it every 30 seconds. Practice trades, not advice",
+      "soft",
+    );
+    setTimeout(podcastTick, 800);
+  }
+}
+
 // ▥ Side panel ---------------------------------------------------------------
 const RAIL_IDS = [
   "chart-pnl",
   "chart-levels",
+  "chart-podcast",
   "chart-cross",
   "chart-strat",
   "chart-badge",
@@ -3342,6 +3543,7 @@ function lvDrawLines(L) {
     ),
   };
 }
+let lastLv = null;
 function renderLevels() {
   const el = $("chart-levels");
   const p = state.selected;
@@ -3353,7 +3555,6 @@ function renderLevels() {
   const L = lvDaily.pool === p.pool ? lv.computeLevels(lvDaily.rows, px) : null;
   lvDrawLines(L);
   el.hidden = !show;
-  if (!show) return;
   const ixH1 = lastPak?.index?.tf?.h1?.change;
   const cH1 = Number(p.change?.h1);
   const b = Number(p.txns?.h1?.buys);
@@ -3366,6 +3567,14 @@ function renderLevels() {
     buyShare: b + sl > 0 ? b / (b + sl) : undefined,
     dayPos: L?.dayPos ?? undefined,
   });
+  lastLv = {
+    pool: p.pool,
+    L,
+    st,
+    buyShare: b + sl > 0 ? b / (b + sl) : null,
+    momentum: birdMomentum(lastRows)?.m ?? null,
+  };
+  if (!show) return;
   const pctTxt = (v) =>
     Number.isFinite(v)
       ? `<i class="${v > 0 ? "up" : v < 0 ? "down" : ""}">${v > 0 ? "+" : ""}${Math.abs(v) >= 100 ? v.toFixed(0) : v.toFixed(1)}%</i>`
@@ -11328,6 +11537,8 @@ async function start() {
   });
   every(10_000, () => isSim() && runLaunch());
   every(isSim() ? 15_000 : 30_000, () => emaSweep());
+  every(podcast.PODCAST_EVERY_MS, () => podcastTick());
+  renderPodcast();
   every(5_000, () => checkStops({ simOnly: true }));
   {
     const c = $("dev-entry");
