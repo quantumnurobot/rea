@@ -12,19 +12,19 @@ import {
   REFRESH_MS,
   RISK,
   TRADING,
-} from "./config.js?v=4fa11d9";
-import * as api from "./api.js?v=4fa11d9";
-import * as dexscreener from "./dexscreener.js?v=4fa11d9";
-import * as paper from "./paper.js?v=4fa11d9";
-import * as signals from "./signals.js?v=4fa11d9";
-import { QuantumView } from "./quantum.js?v=4fa11d9";
-import * as launch from "./launch.js?v=4fa11d9";
-import * as sim from "./sim.js?v=4fa11d9";
-import * as ct from "./charttypes.js?v=4fa11d9";
-import * as strategy from "./strategy.js?v=4fa11d9";
-import * as sophonics from "./sophonics.js?v=4fa11d9";
-import { flipTest } from "./sophoflip.js?v=4fa11d9";
-import { Bird, birdMomentum } from "./bird.js?v=4fa11d9";
+} from "./config.js?v=df33e7e";
+import * as api from "./api.js?v=df33e7e";
+import * as dexscreener from "./dexscreener.js?v=df33e7e";
+import * as paper from "./paper.js?v=df33e7e";
+import * as signals from "./signals.js?v=df33e7e";
+import { QuantumView } from "./quantum.js?v=df33e7e";
+import * as launch from "./launch.js?v=df33e7e";
+import * as sim from "./sim.js?v=df33e7e";
+import * as ct from "./charttypes.js?v=df33e7e";
+import * as strategy from "./strategy.js?v=df33e7e";
+import * as sophonics from "./sophonics.js?v=df33e7e";
+import { flipTest } from "./sophoflip.js?v=df33e7e";
+import { Bird, birdMomentum } from "./bird.js?v=df33e7e";
 import {
   shadeColors,
   momentumSeries,
@@ -35,30 +35,30 @@ import {
   SHADE_SELL_MIN,
   GREEN,
   RED,
-} from "./shades.js?v=4fa11d9";
-import * as upnext from "./upnext.js?v=4fa11d9";
-import * as draw from "./draw.js?v=4fa11d9";
-import * as pat from "./patterns.js?v=4fa11d9";
-import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=4fa11d9";
-import * as hotkeys from "./hotkeys.js?v=4fa11d9";
-import { initSplits } from "./splits.js?v=4fa11d9";
-import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=4fa11d9";
-import "./proscan.js?v=4fa11d9";
-import "./tradecard.js?v=4fa11d9";
-import * as agents from "./agents.js?v=4fa11d9";
-import * as rug from "./rugguard.js?v=4fa11d9";
-import * as erp from "./erp.js?v=4fa11d9";
-import { Chart3D } from "./chart3d.js?v=4fa11d9";
-import { buildReport, reportHtml } from "./report.js?v=4fa11d9";
-import * as pak from "./pakwone.js?v=4fa11d9";
-import { pickStrategy } from "./stratpick.js?v=4fa11d9";
-import * as top from "./toppicks.js?v=4fa11d9";
-import * as sky from "./skydive.js?v=4fa11d9";
-import * as vcmd from "./voicecmd.js?v=4fa11d9";
-import * as mood from "./mood.js?v=4fa11d9";
-import * as research from "./research.js?v=4fa11d9";
-import * as strategies from "./strategies.js?v=4fa11d9";
-import { sounds, isMuted, setMuted } from "./sound.js?v=4fa11d9";
+} from "./shades.js?v=df33e7e";
+import * as upnext from "./upnext.js?v=df33e7e";
+import * as draw from "./draw.js?v=df33e7e";
+import * as pat from "./patterns.js?v=df33e7e";
+import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=df33e7e";
+import * as hotkeys from "./hotkeys.js?v=df33e7e";
+import { initSplits } from "./splits.js?v=df33e7e";
+import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=df33e7e";
+import "./proscan.js?v=df33e7e";
+import "./tradecard.js?v=df33e7e";
+import * as agents from "./agents.js?v=df33e7e";
+import * as rug from "./rugguard.js?v=df33e7e";
+import * as erp from "./erp.js?v=df33e7e";
+import { Chart3D } from "./chart3d.js?v=df33e7e";
+import { buildReport, reportHtml } from "./report.js?v=df33e7e";
+import * as pak from "./pakwone.js?v=df33e7e";
+import { pickStrategy } from "./stratpick.js?v=df33e7e";
+import * as top from "./toppicks.js?v=df33e7e";
+import * as sky from "./skydive.js?v=df33e7e";
+import * as vcmd from "./voicecmd.js?v=df33e7e";
+import * as mood from "./mood.js?v=df33e7e";
+import * as research from "./research.js?v=df33e7e";
+import * as strategies from "./strategies.js?v=df33e7e";
+import { sounds, isMuted, setMuted } from "./sound.js?v=df33e7e";
 import {
   say,
   setVoice,
@@ -69,21 +69,21 @@ import {
   voiceScore,
   setVoiceName,
   sample as sampleVoice,
-} from "./voice.js?v=4fa11d9";
-import * as fx from "./sessions.js?v=4fa11d9";
-import * as devw from "./devwatch.js?v=4fa11d9";
-import * as fibm from "./fib.js?v=4fa11d9";
-import * as scalpm from "./scalpi.js?v=4fa11d9";
-import * as pp from "./pumpportal.js?v=4fa11d9";
-import * as hype from "./hype.js?v=4fa11d9";
-import { lockLevel } from "./trail.js?v=4fa11d9";
+} from "./voice.js?v=df33e7e";
+import * as fx from "./sessions.js?v=df33e7e";
+import * as devw from "./devwatch.js?v=df33e7e";
+import * as fibm from "./fib.js?v=df33e7e";
+import * as scalpm from "./scalpi.js?v=df33e7e";
+import * as pp from "./pumpportal.js?v=df33e7e";
+import * as hype from "./hype.js?v=df33e7e";
+import { lockLevel } from "./trail.js?v=df33e7e";
 import {
   formatUnits,
   isAddress,
   minOut,
   parseUnits,
   percentOf,
-} from "./abi.js?v=4fa11d9";
+} from "./abi.js?v=df33e7e";
 import {
   esc,
   fmtAge,
@@ -94,7 +94,7 @@ import {
   pctClass,
   safeImageUrl,
   shortAddr,
-} from "./format.js?v=4fa11d9";
+} from "./format.js?v=df33e7e";
 import {
   connect,
   disconnect,
@@ -105,8 +105,8 @@ import {
   tokenBalance,
   tokenDecimals,
   wallet,
-} from "./wallet.js?v=4fa11d9";
-import { executeSwap, quote } from "./swap.js?v=4fa11d9";
+} from "./wallet.js?v=df33e7e";
+import { executeSwap, quote } from "./swap.js?v=df33e7e";
 import {
   connectSol,
   disconnectSol,
@@ -114,14 +114,14 @@ import {
   listSolWallets,
   onSolChange,
   solWallet,
-} from "./solwallet.js?v=4fa11d9";
+} from "./solwallet.js?v=df33e7e";
 import {
   executeSol,
   getJupKey,
   holdingsSol,
   quoteSol,
   setJupKey,
-} from "./solswap.js?v=4fa11d9";
+} from "./solswap.js?v=df33e7e";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -6673,6 +6673,34 @@ function bindFullpage() {
   $("erp-full").addEventListener("click", () =>
     setFullpage("erp", !$("erp").classList.contains("fullpage")),
   );
+  // ⛶ Pop-out marker (Eugenius, 2026-12-19: "put a pop up marker to full
+  // page of the middle"): when the chart is too small for its cards (Split
+  // view, small windows) the cards hide and one marker in the middle opens
+  // the chart full page, where they all fit.
+  $("chart-popout").addEventListener("click", () =>
+    setFullpage("chart-area", true),
+  );
+  every(1000, () => {
+    const area = $("chart-area");
+    const c = $("chart").getBoundingClientRect();
+    const cramped =
+      store.get("pwe.popout", true) !== false &&
+      !area.classList.contains("fullpage") &&
+      !area.classList.contains("view-erp") &&
+      !!state.selected &&
+      c.width > 0 &&
+      (c.height < 380 || c.width < 520);
+    if (area.classList.contains("cramped") !== cramped) {
+      area.classList.toggle("cramped", cramped);
+      $("chart-popout").hidden = !cramped;
+    }
+    if (cramped) {
+      const a = area.getBoundingClientRect();
+      const b = $("chart-popout");
+      b.style.left = `${c.left - a.left + c.width / 2 - b.offsetWidth / 2}px`;
+      b.style.top = `${c.top - a.top + c.height / 2 - b.offsetHeight / 2}px`;
+    }
+  });
   $("top-chart-full").addEventListener("click", () =>
     setFullpage("chart-area", !$("chart-area").classList.contains("fullpage")),
   );

@@ -4245,3 +4245,43 @@ body.rug-alarm::after {
 .sim-pace[hidden] {
   display: none;
 }
+
+/* ⛶ Pop-out marker: a cramped chart hides its cards and offers full page */
+.chart-area.cramped .chart-pnl,
+.chart-area.cramped .chart-strat,
+.chart-area.cramped .chart-cross,
+.chart-area.cramped .chart-badge,
+.chart-area.cramped .pulley-box,
+.chart-area.cramped .pwe-call,
+.chart-area.cramped .plan-panel {
+  display: none !important;
+}
+.chart-popout {
+  position: absolute;
+  z-index: 9;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 18px;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  color: #e6fffb;
+  background: #0b1414ee;
+  border: 2px solid #2dd4bf;
+  box-shadow: 0 0 18px #2dd4bf55;
+  cursor: pointer;
+}
+.chart-popout small {
+  font-size: 11px;
+  font-weight: 400;
+  color: #9fb3b3;
+}
+.chart-popout:hover {
+  background: #123030;
+}
+.chart-popout[hidden] {
+  display: none;
+}
