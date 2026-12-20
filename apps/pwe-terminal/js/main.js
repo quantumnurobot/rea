@@ -5899,6 +5899,26 @@ function flashChartPnl(usd) {
   setTimeout(() => f.remove(), 2600);
 }
 
+// The token of the active practice trade, large, bottom right of the P&L box
+// (Eugenius, 2026-12-20: "add name of the token larger in this area"):
+// open trades first (the one on screen leads), else the coin on screen, dim.
+function cpTradeName() {
+  const open = paper.holdings().filter((h) => h.amount > 0n);
+  const here = state.selected?.token.address;
+  open.sort((a, b) => (b.address === here) - (a.address === here));
+  const names = open.map((h) => h.symbol).filter(Boolean);
+  const fs = (n) =>
+    `font-size:${n.length <= 5 ? 26 : n.length <= 8 ? 20 : 15}px`;
+  if (names.length)
+    return `<b class="cp-sym live" style="${fs(names.reduce((x, y) => (y.length > x.length ? y : x), ""))}" title="Active practice trade${names.length > 1 ? "s" : ""}">${names
+      .slice(0, 2)
+      .map(esc)
+      .join("<br>")}</b>`;
+  const sym = state.selected?.token.symbol;
+  return sym
+    ? `<b class="cp-sym" style="${fs(sym)}" title="Coin on screen (no open trade)">${esc(sym)}</b>`
+    : "";
+}
 function renderChartPnl() {
   const el = $("chart-pnl");
   if (!el) return;
@@ -5956,8 +5976,10 @@ function renderChartPnl() {
       ? `<button type="button" class="cp-sellnow sell-now" data-sellnow-card title="Close the practice trade on this coin now (Shift+S)">💰 SELL NOW</button>`
       : "") +
     `<span class="cp-total"><b class="${cls(total)}">${signedUsd(total)}</b>${startUsd ? ` <small>${total >= 0 ? "+" : ""}${((total / startUsd) * 100).toFixed(1)}% of $${startUsd}</small>` : ""}</span>` +
+    `<div class="cp-foot"><div class="cp-foot-l">` +
     `<span>Subtotal <b class="${cls(subUsd)}">${signedUsd(subUsd)}</b> <small>closed trades</small></span>` +
     `<span>Today <b class="${cls(todayUsd)}">${signedUsd(todayUsd)}</b> <small>${todayN} trade${todayN === 1 ? "" : "s"}</small></span>` +
+    `</div>${cpTradeName()}</div>` +
     coin;
   el.append(...flashes);
   paintAutoState();
@@ -8767,7 +8789,11 @@ const wave0Seen = new Set();
 let wave0Busy = false;
 let wave0Last = null; // last explanation, for window.pweWave0()
 // 🔥 Why each buy trigger is waiting on the coin on screen (window.pweFire()).
-const fireNote = { wave0: "not checked yet", fib: "not checked yet" };
+const fireNote = {
+  wave0: "not checked yet",
+  fib: "not checked yet",
+  micro: "Micro strategy not picked",
+};
 window.pweFire = () => ({
   coin: state.selected?.token.symbol,
   code: state.selected ? pakFor(state.selected)?.code || "–" : "–",
@@ -8805,6 +8831,91 @@ function wave0BuyShare() {
   }
   return b + s > 0 ? b / (b + s) : null;
 }
+// 🔬 Micro pullback (Eugenius, 2026-12-20: "on micro strategy the candle may
+// retrace down to the 34 ema and bounce and that is considered pull back and
+// reinitiate to go long ... when it goes lower than both 34 and 84 then close
+// it fully 100% sell"). Lines are the chart's EMA 34 and EMA 89.
+const MICRO_TOUCH = 0.003; // a low within 0.3% of EMA 34 counts as a touch
+function microEmas(rows) {
+  const closed = rows.slice(0, -1).filter((r) => r.close > 0);
+  if (closed.length < 20) return null;
+  const c = closed.map((r) => r.close);
+  const e34 = scalpm.emaSeries(c, 34);
+  const e89 = scalpm.emaSeries(c, 89);
+  return { closed, e34, e89 };
+}
+// Pullback re-entry: one of the last 3 closed candles dipped to EMA 34,
+// the last closed candle is green and closed back over EMA 34, and EMA 34
+// is still over EMA 89 (the trend is up).
+function microPullRead(rows) {
+  const m = microEmas(rows);
+  if (!m) return null;
+  const { closed, e34, e89 } = m;
+  const n = closed.length;
+  const last = closed[n - 1];
+  let touched = false;
+  for (let i = Math.max(0, n - 3); i < n; i++)
+    if (closed[i].low <= e34[i] * (1 + MICRO_TOUCH)) touched = true;
+  const green = last.close > last.open || last.close > closed[n - 2].close;
+  return {
+    ok: touched && green && last.close > e34[n - 1] && e34[n - 1] > e89[n - 1],
+    touched,
+    green,
+    over: last.close > e34[n - 1],
+    up: e34[n - 1] > e89[n - 1],
+    time: last.time,
+    e34: e34[n - 1],
+  };
+}
+// Full exit: the last closed candle closed under both EMA 34 and EMA 89.
+function microUnderBoth(rows) {
+  const m = microEmas(rows);
+  if (!m) return null;
+  const n = m.closed.length;
+  const c = m.closed[n - 1].close;
+  return c < m.e34[n - 1] && c < m.e89[n - 1]
+    ? { close: c, e34: m.e34[n - 1], e89: m.e89[n - 1] }
+    : null;
+}
+const microPullSeen = new Set();
+let microPullBusy = false;
+async function microPullTick(p, rows) {
+  if (state.strategy !== "micro" || !state.sig.auto || microPullBusy) return;
+  if (paper.tokenBalance(p.token.address) > 0n) return;
+  const r = microPullRead(rows);
+  if (!r) return (fireNote.micro = "not enough candles for EMA 34/89");
+  if (!r.ok)
+    return (fireNote.micro = !r.up
+      ? "EMA 34 under EMA 89 (no uptrend)"
+      : !r.touched
+        ? "waiting for a pullback to EMA 34"
+        : !r.over
+          ? "at EMA 34, waiting to close back over it"
+          : "at EMA 34, waiting for a green candle");
+  if (!grReady(p)) return (fireNote.micro = "pullback ready, code not GR");
+  const key = `${p.pool}:${r.time}`;
+  if (microPullSeen.has(key)) return;
+  microPullSeen.add(key);
+  fireNote.micro = "ready: buying";
+  const ml = stratMarks.get(p.pool) || [];
+  ml.push({ ts: r.time, text: "🔬 PULLBACK · BUY" });
+  stratMarks.set(p.pool, ml.slice(-20));
+  notify(
+    `🔬 Micro pullback on ${p.token.symbol}: dipped to EMA 34 (${fmtPrice(r.e34)}) and bounced green. Practice only`,
+    "signal",
+  );
+  microPullBusy = true;
+  try {
+    await practiceBuyNow(
+      tradeSize(),
+      `Auto practice buy on 🔬 Micro pullback to EMA 34`,
+      { early: true },
+    );
+  } finally {
+    microPullBusy = false;
+  }
+}
+
 async function wave0Tick(p, r, rows) {
   if (!state.wave0 || !state.sig.auto || wave0Busy) return;
   if (
@@ -8940,6 +9051,7 @@ function runStrategy() {
               });
   emit("strategy", { pool: p, result: r, fixed: !!eng.fixed });
   wave0Tick(p, r, rows);
+  microPullTick(p, rows);
   lastStrat = {
     pool: p.pool,
     title: r.title,
@@ -9213,7 +9325,7 @@ function paintWmAuto() {
   if (!t) return;
   const on = !!state.sig.auto;
   t.classList.toggle("on", on);
-  t.textContent = on ? "● AUTO ON" : "○ AUTO OFF";
+  t.textContent = on ? "● Active Auto Trading" : "○ Off Auto Trading";
 }
 function drawWatermark(side = wmSide) {
   wmSide = side;
@@ -9246,8 +9358,9 @@ function drawWatermark(side = wmSide) {
   el.append(tag);
   paintWmAuto();
   el.style.color = wmColor(side, a);
+  // 65% of the earlier size (Eugenius, 2026-12-20: "resize watermark to 65%").
   el.style.fontSize = `${Math.round(
-    0.75 * Math.min(160, Math.max(48, $("chart").clientWidth / 7)),
+    0.75 * 0.65 * Math.min(160, Math.max(48, $("chart").clientWidth / 7)),
   )}px`;
   if (!dragPos("wm", el)) {
     const ar = area.getBoundingClientRect();
@@ -10444,6 +10557,21 @@ async function waveFast() {
     for (const s of list) {
       if (px > s.peak) s.peak = px;
       targetTick(s, px);
+      // 🔬 Micro: closed under both EMA 34 and EMA 89 → sell 100%.
+      if (state.strategy === "micro") {
+        const u = microUnderBoth(lastRows);
+        if (u) {
+          const up = (px / s.entry - 1) * 100;
+          const label = `🔬 Micro: candle closed under EMA 34 and EMA 89, sold 100% at ${up >= 0 ? "+" : ""}${up.toFixed(1)}%`;
+          if ((await fireStop(s, false, px, { share: 1n, label })) === false)
+            continue;
+          announceClose(s, label, up);
+          delete state.stops[stopId(s.book, s.token)];
+          saveStops();
+          drawStopLine();
+          continue;
+        }
+      }
       // 🐦 His exit (2026-12-20): "close the trade upon when elliott reaches
       // maximum wave 1 and only close when the bird is red and if bird is
       // green do not close and keep it going long".
@@ -10569,6 +10697,7 @@ function exitHeld(s, trailing, take) {
   // and the trailing stop going red.
   if (label.startsWith("🐦") || trailing || /trailing stop/i.test(label))
     return false;
+  if (label.startsWith("🔬")) return false; // his Micro EMA 34/89 exit
   const k = `${s.token}:${label.slice(0, 24)}`;
   if (Date.now() - (heldNoted.get(k) || 0) > 60_000) {
     heldNoted.set(k, Date.now());
