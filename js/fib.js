@@ -47,3 +47,31 @@ export function fibPlan(rows, look = 120) {
 
 export const inZone = (plan, px) =>
   !!plan && px >= plan.zone[0] && px <= plan.zone[1];
+
+// 📐 0.786 entry (Eugenius, 2026-12-20: "enter the trade upon a fibonacci of
+// .785"): after the swing high, price dipped to the 0.786 retracement (within
+// `tol`), never broke the 0.886 stop, and the last candle closes green back
+// at or above 0.786. -> { level, stop, touched, ready } or null.
+export function touch786(rows, plan, tol = 0.01) {
+  if (!plan || !rows?.length) return null;
+  const d = plan.high - plan.low;
+  const level = plan.high - d * 0.786;
+  const stop = plan.high - d * STOP_AT;
+  const after = rows.filter((r) => r.time > plan.highTime);
+  if (!after.length) return { level, stop, touched: false, ready: false };
+  const dip = Math.min(...after.map((r) => r.low));
+  const touched = dip <= level * (1 + tol) && dip > stop;
+  const last = rows[rows.length - 1];
+  const prev = rows[rows.length - 2];
+  // 1s candles are often one trade (open = close): green = up on the last.
+  const green =
+    last.close > last.open ||
+    (last.close === last.open && !!prev && last.close > prev.close);
+  const ready =
+    touched &&
+    last.time > plan.highTime &&
+    green &&
+    last.close >= level &&
+    last.close <= level * 1.05;
+  return { level, stop, touched, ready, dip };
+}
