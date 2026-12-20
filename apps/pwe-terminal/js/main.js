@@ -171,7 +171,13 @@ const state = {
   stratAuto: store.get("pwe.stratAuto", true), // 🧠 Auto picks the strategy from the journal
   // 🧭 Which Pakwone codes Auto follows (Eugenius, 2026-12-19): "grrg" =
   // GR long / RG short (his standing rule, default), "ggrr" = GG long / RR short.
-  pakFollow: store.get("pwe.pak.follow", "grrg"),
+  pakFollow: store.get("pwe.pakAlways.v1", true)
+    ? "grrg"
+    : store.get("pwe.pak.follow", "grrg"),
+  // 🧭 Pakwone always (Eugenius, 2026-12-20: "make sure you are using pakwone
+  // code - always GR and RG mode GR (Long) and RG (going short)"): every
+  // Auto buy needs GR, RG closes an Auto long and opens a practice short.
+  pakAlways: store.get("pwe.pakAlways.v1", true),
   pakAuto: store.get("pwe.pak.strict", false), // non-GR (GG, RR, RG) never buys; strict: only a proven GR; off: unproven GR at half size // GR = 1h then 5m | usd then index
   autoFit: store.get("pwe.autoFit.on", true), // 📌 keep buy + live price in view (on by default since 2026-12-16)
   renkoTrend: store.get("pwe.renkoTrend", true), // 〰 Renko micro-trend line
@@ -313,9 +319,15 @@ const state = {
   })(), // "gecko" | "dexscreener" | "sim" (this visit only)
   feedPools: [],
   selected: null,
-  tf: AUTO_TFS.includes(store.get("pwe.autoTf", "30s"))
-    ? store.get("pwe.autoTf", "30s")
-    : "30s", // ⏱ Auto candles: 30s by default, 2m selectable
+  // 🔒 1s lock (Eugenius, 2026-12-20: "i want the chart to show in 1s time
+  // frame and keep it there through the trading"): the page opens on 1s and
+  // Auto never changes the chart's timeframe. "" = off.
+  tf: store.get("pwe.tfLock", "1s")
+    ? store.get("pwe.tfLock", "1s")
+    : AUTO_TFS.includes(store.get("pwe.autoTf", "30s"))
+      ? store.get("pwe.autoTf", "30s")
+      : "30s",
+  tfLock: store.get("pwe.tfLock", "1s"),
   side: "buy",
   slippageBps: store.get("pwe.slippageBps", TRADING.defaultSlippageBps),
   watch: store.get("pwe.watch", []), // [{ pool, token, symbol }]
@@ -1293,6 +1305,8 @@ function bindTfFloat() {
       `<button type="button" data-podcast class="${state.podcast ? "active" : ""}" aria-pressed="${state.podcast}" title="🎙 PWE Podcast: two hosts talk you through what's happening, once every 30 seconds (trades, the coin on screen, strength, hype, Auto's scan). Close talk is the exit rules, not a forecast. Uses your browser's voices; follows Mute">🎙 Podcast</button>` +
       `<button type="button" data-music class="${state.music ? "active" : ""}" aria-pressed="${state.music}" title="🎵 Trading music: original music made in your browser that follows the trade (calm while scanning, build-up when a buy is close, upbeat in profit, darker in the red). Ducks under the podcast. Right-click for volume. Follows Mute">🎵 ${"▁▃▅"[state.musicVol] || "▁"}</button>` +
       `<button type="button" data-emalines class="${state.emaLines ? "active" : ""}" aria-pressed="${state.emaLines}" title="〰 EMA 34 and EMA 89 on the chart: green while price is over a rising line, red otherwise">〰 EMA</button>` +
+      `<button type="button" data-pakalways class="${state.pakAlways ? "active" : ""}" aria-pressed="${state.pakAlways}" title="🧭 Pakwone always: every Auto buy needs GR (long). RG closes an Auto long and opens a practice short, covered on GR. Practice only">🧭 GR/RG</button>` +
+      `<button type="button" data-tflock class="${state.tfLock ? "active" : ""}" aria-pressed="${!!state.tfLock}" title="🔒 1s lock: the chart opens on 1s candles and stays there through the trading. Auto, the 0.786 entry and coin changes never switch it. Click to unlock">🔒 1s</button>` +
       `<button type="button" data-wave0 class="${state.wave0 ? "active" : ""}" aria-pressed="${state.wave0}" title="🌊 Wave-0 fast buy: in Elliott wave-1 mode with Auto on, buy as soon as point 0 is placed and a green candle comes with strong volume. Skips the scorecard and slow checks; the safety check, slots and PWE-coin rule stay. Practice only">🌊 W0</button>` +
       `<button type="button" data-fib786 class="${state.fib786 ? "active" : ""}" aria-pressed="${state.fib786}" title="📐 0.786 entry: with Auto on, buy when price dips to the 0.786 Fibonacci of the last climb (not under 0.886) and a green candle closes back at it. Practice only">📐 .786</button>` +
       `<button type="button" data-sbox class="${state.sbox ? "active" : ""}" aria-pressed="${state.sbox}" title="📦 Session Boxes: opening-range box over the first ${state.sboxLen} min of Tokyo, London and New York (and a young coin's launch), on the seconds, 1m, 2m and 5m charts. A close above the box = BOX BREAK ↑ (with Auto on, a practice buy), below = BOX BREAK ↓. Right-click: 30 ⇄ 60 min. Practice only, not a forecast">📦 Box ${state.sboxLen}m</button>` +
@@ -1334,6 +1348,25 @@ function bindTfFloat() {
       return setLongExit(!state.longExit);
     if (e.target.closest("[data-music]")) return setMusic(!state.music);
     if (e.target.closest("[data-sbox]")) return setSbox(!state.sbox);
+    if (e.target.closest("[data-tflock]")) return setTfLock(!state.tfLock);
+    if (e.target.closest("[data-pakalways]")) {
+      state.pakAlways = !state.pakAlways;
+      store.set("pwe.pakAlways.v1", state.pakAlways);
+      if (state.pakAlways) {
+        state.pakFollow = "grrg";
+        store.set("pwe.pak.follow", "grrg");
+      }
+      for (const b of document.querySelectorAll("[data-pakalways]")) {
+        b.classList.toggle("active", state.pakAlways);
+        b.setAttribute("aria-pressed", String(state.pakAlways));
+      }
+      return toast(
+        state.pakAlways
+          ? "🧭 Pakwone always on: Auto buys only on GR; RG closes the long and opens a practice short"
+          : "🧭 Pakwone always off: earlier Pakwone rules (Classic etc.)",
+        "soft",
+      );
+    }
     if (e.target.closest("[data-fib786]")) {
       state.fib786 = !state.fib786;
       store.set("pwe.fib786", state.fib786);
@@ -3799,6 +3832,7 @@ function setAutoTf(tf) {
 // then goes back to the Auto candles and the strategy reads the coin again.
 let tfHold = null; // { pool, back, until, timer }
 function tfHoldStart(p, tf, ms) {
+  if (state.tfLock) return; // 🔒 the chart stays on its locked timeframe
   if (tfHold) clearTimeout(tfHold.timer);
   const back = state.tf === tf ? state.autoTf : state.tf;
   $("tf")?.querySelector(`[data-tf="${tf}"]`)?.click();
@@ -3822,7 +3856,24 @@ function tfHoldStart(p, tf, ms) {
 }
 window.pweHold = (ms = 60_000) =>
   state.selected && tfHoldStart(state.selected, "2s", ms);
+function setTfLock(on) {
+  state.tfLock = on ? "1s" : "";
+  store.set("pwe.tfLock", state.tfLock);
+  for (const b of document.querySelectorAll("[data-tflock]")) {
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-pressed", String(on));
+  }
+  if (on && state.tf !== "1s")
+    $("tf")?.querySelector('[data-tf="1s"]')?.click();
+  toast(
+    on
+      ? "🔒 Chart locked on 1s: Auto, the 0.786 entry and coin changes keep it on 1s"
+      : `🔓 1s lock off: Auto switches the chart to its ${state.autoTf} candles`,
+    "soft",
+  );
+}
 function useAutoTf() {
+  if (state.tfLock) return;
   if (tfHold && Date.now() < tfHold.until) return;
   if (!state.sig?.auto || state.tf === state.autoTf) return;
   $("tf")?.querySelector(`[data-tf="${state.autoTf}"]`)?.click();
@@ -4112,11 +4163,18 @@ const STRAT_FOLDER = [
         what: "Elliott wave-1 mode + Auto: buys as soon as point 0 is placed (1 candle after the low, price within 10% of it) and a green candle comes with strong volume. Skips the scorecard and slow checks, keeps the safety check. Explains why on screen and out loud.",
       },
       {
+        btn: "pakalways",
+        on: () => state.pakAlways,
+        name: "🧭 Pakwone always · GR long / RG short",
+        since: "Dec 20",
+        what: "Every Auto buy (wave-0, Micro, 0.786, EMA, Session Box, dev entry, snipes) needs code GR. RG closes the Auto long at once and opens a practice short, covered when GR comes back.",
+      },
+      {
         btn: "fib786",
         on: () => state.fib786,
         name: "📐 Fibonacci 0.786 entry",
         since: "Dec 20",
-        what: "Read on 1s candles: Auto buys when price dips to the 0.786 retracement of the last climb (not under 0.886) and ticks back up at it. After the buy the chart sits on 2s for about a minute, then goes back and re-reads the coin. Note: on a straight run with no dip it never fires.",
+        what: "Read on 1s candles: Auto buys when price dips to the 0.786 retracement of the last climb (not under 0.886) and ticks back up at it. With the 🔒 1s lock on (default) the chart stays on 1s; with it off, the chart sits on 2s for a minute after the buy, then goes back and re-reads the coin. Note: on a straight run with no dip it never fires.",
       },
       {
         btn: "sbox",
@@ -6444,7 +6502,7 @@ async function loadChart({ quiet = false } = {}) {
     // trades still loading) would be blank: show the 1m candles until enough
     // trades arrive (Eugenius, 2026-12-19: "i dont see the chart").
     let fellBack = false;
-    if (isTradeTf() && rows.length < 3) {
+    if (isTradeTf() && rows.length < (state.tfLock ? 1 : 3)) {
       if (secFallback.pool !== p.pool || Date.now() - secFallback.at > 30_000) {
         secFallback = { pool: p.pool, at: Date.now(), rows: [] };
         secFallback.rows =
@@ -7863,6 +7921,38 @@ function bindResearch() {
   renderResearch();
   setInterval(renderWho, 3_000);
   setInterval(() => quickResearchTick().catch(() => {}), isSim() ? 500 : 2_500);
+}
+
+// 🧭 RG = going short (practice): with Auto and 🧭 Pakwone always on, the
+// coin on screen gets a paper short when its code turns RG, covered when it
+// turns GR. Real PWE coins are never auto-traded.
+let pakShortBusy = false;
+async function pakShortTick() {
+  const p = state.selected;
+  if (!state.pakAlways || !state.sig.auto || !p || pakShortBusy) return;
+  if (isPweCoin(p.token.address)) return;
+  const code = pakFor(p)?.code;
+  if (!code) return;
+  const mine = paper.shorts().filter((x) => x.token === p.token.address);
+  pakShortBusy = true;
+  try {
+    if (code === pakLong() && mine.length) {
+      for (const sh of mine)
+        await coverPaperShort(sh.id, `🧭 Pakwone ${pakLong()}: covered`);
+    } else if (
+      code === pakShort() &&
+      !mine.length &&
+      paper.tokenBalance(p.token.address) === 0n
+    ) {
+      const ml = stratMarks.get(p.pool) || [];
+      const ts = lastRows.at(-1)?.time;
+      if (ts) ml.push({ ts, text: `🧭 ${pakShort()} · SHORT` });
+      stratMarks.set(p.pool, ml.slice(-20));
+      await openPaperShort();
+    }
+  } finally {
+    pakShortBusy = false;
+  }
 }
 
 // ---------- 📉 paper shorts (practice only) ----------
@@ -10182,7 +10272,11 @@ async function waveFast() {
     for (const s of list) {
       if (px > s.peak) s.peak = px;
       targetTick(s, px);
-      const lx = longExitWhy(s, px);
+      const lx =
+        longExitWhy(s, px) ||
+        (state.pakAlways && pakFor(p)?.code === pakShort()
+          ? `🧭 Pakwone ${pakShort()}: short side`
+          : null);
       if (lx) {
         const up = (px / s.entry - 1) * 100;
         const label = `${lx} (${up >= 0 ? "+" : ""}${up.toFixed(1)}%): closed 100%`;
@@ -10618,6 +10712,20 @@ async function practiceBuyNow(
       const lf = lastFlashes[lastFlashes.length - 1];
       if (lf && lf.side !== "buy") {
         autoWhy.push({ t: Date.now(), why: "⚡ last signal is SELL" });
+        return;
+      }
+    }
+    if (state.pakAlways && why.startsWith("Auto")) {
+      const code = pakFor(state.selected)?.code || "";
+      if (code !== pakLong()) {
+        const k = `pakA:${state.selected.pool}`;
+        if (Date.now() - (pakNoted.get(k) || 0) > 60_000) {
+          pakNoted.set(k, Date.now());
+          autoWhy.push({
+            t: Date.now(),
+            why: `🧭 GR only: ${state.selected.token.symbol} code ${code && !code.includes("–") ? code : "not readable yet"}`,
+          });
+        }
         return;
       }
     }
@@ -12592,6 +12700,7 @@ async function start() {
     devEntryTick();
     emaBuyTick();
     fib786Tick();
+    pakShortTick();
   });
   every(10_000, () => {
     if (Object.values(state.stops).some((s) => s.agents && !s.sim))

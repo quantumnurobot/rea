@@ -415,6 +415,7 @@ async function main() {
       localStorage.setItem("pwe.hype.read", "false");
     localStorage.setItem("pwe.popout", "false");
     localStorage.setItem("pwe.autoTf", JSON.stringify("2m"));
+    localStorage.setItem("pwe.tfLock", JSON.stringify(""));
     // ...and with the pullback marks shown (off by default), to test them.
     if (!localStorage.getItem("pwe.sig.offv1")) {
       localStorage.setItem("pwe.sig.offv1", "true");
