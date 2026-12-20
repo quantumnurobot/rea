@@ -4599,3 +4599,28 @@ body.rug-alarm::after {
   cursor: pointer;
   pointer-events: auto;
 }
+
+.strat-folder .sf-set {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: 4px 12px 10px;
+  font-size: 13px;
+}
+.strat-folder .sf-set select,
+.strat-folder .sf-set input {
+  width: 72px;
+  margin-left: 4px;
+}
+.quick-order .qo-trades {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.quick-order .qo-trades select {
+  padding: 2px 4px;
+  font-weight: 700;
+}
