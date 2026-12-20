@@ -4817,3 +4817,23 @@ body.rug-alarm::after {
   padding: 6px 10px;
   font-size: 13px;
 }
+
+.chart-pnl .cp-sym .cp-symrow {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.05;
+}
+.chart-pnl .cp-sym .cp-symrow + .cp-symrow {
+  margin-top: 3px;
+}
+.chart-pnl .cp-sym .cp-symrow small {
+  font-size: 12px;
+  font-weight: 800;
+}
+.chart-pnl .cp-sym small.up {
+  color: #22e39a;
+}
+.chart-pnl .cp-sym small.down {
+  color: #f2545b;
+}

@@ -1008,6 +1008,68 @@ async function scanTick() {
   }
 }
 
+// ⭐ Auto watch list (same day: he named PILLAMA as a 3rd trade forming):
+// coins by name that Auto looks up and visits first, every 60 s, while not
+// held. They still buy only under the confirmed-buy rules.
+let autoWatch = store.get("pwe.autoWatch.v1", null);
+if (!autoWatch) {
+  autoWatch = ["PILLAMA"];
+  store.set("pwe.autoWatch.v1", autoWatch);
+}
+const watchCache = new Map(); // SYMBOL → { at, p }
+async function watchPool(sym) {
+  const k = sym.toUpperCase();
+  const c = watchCache.get(k);
+  if (c && Date.now() - c.at < 5 * 60_000) return c.p;
+  let p = null;
+  try {
+    const list = await market().searchPools(sym);
+    p =
+      list
+        .filter((x) => x.token?.symbol?.toUpperCase() === k)
+        .sort((a, b) => (b.liquidity || 0) - (a.liquidity || 0))[0] || null;
+  } catch {}
+  watchCache.set(k, { at: Date.now(), p });
+  return p;
+}
+async function nextWatched(now) {
+  if (isSim()) return null;
+  for (const sym of autoWatch) {
+    const p = await watchPool(sym);
+    if (!p || p.pool === state.selected?.pool) continue;
+    if (paper.tokenBalance(p.token.address) > 0n) continue;
+    if (now - (scan.seen.get(p.pool) || 0) < 60_000) continue;
+    return p;
+  }
+  return null;
+}
+function toggleAutoWatch() {
+  const sym = state.selected?.token.symbol;
+  if (!sym) return toast("Open a coin first", "error");
+  const k = sym.toUpperCase();
+  autoWatch = autoWatch.some((x) => x.toUpperCase() === k)
+    ? autoWatch.filter((x) => x.toUpperCase() !== k)
+    : [...autoWatch, sym];
+  store.set("pwe.autoWatch.v1", autoWatch);
+  paintAutoWatch();
+  toast(
+    autoWatch.length
+      ? `⭐ Auto watch: ${autoWatch.join(", ")} (visited first, buys only when confirmed)`
+      : "⭐ Auto watch list is empty",
+    "soft",
+  );
+}
+function paintAutoWatch() {
+  const on = autoWatch.some(
+    (x) => x.toUpperCase() === state.selected?.token.symbol?.toUpperCase(),
+  );
+  for (const b of document.querySelectorAll("[data-autowatch]")) {
+    b.classList.toggle("active", on);
+    b.title = `⭐ Auto watch: Auto visits these coins first, every minute: ${autoWatch.join(", ") || "none"}. Click to add or remove the coin on screen; right-click to clear`;
+  }
+}
+window.pweWatch = () => autoWatch;
+
 async function scanStep() {
   if (!state.sig.auto) return renderScan();
   const now = Date.now();
@@ -1108,7 +1170,8 @@ async function scanStep() {
     fire &&
     fire.pool !== state.selected?.pool &&
     !paper.tokenBalance(fire.token.address);
-  const p = (fireOk && fire) || back?.p || list[0];
+  const starred = fireOk ? null : await nextWatched(now);
+  const p = (fireOk && fire) || starred || back?.p || list[0];
   if (!p) {
     scan.next = now + 10_000;
     return renderScan();
@@ -1360,6 +1423,7 @@ function bindTfFloat() {
       `<button type="button" data-wave0 class="${state.wave0 ? "active" : ""}" aria-pressed="${state.wave0}" title="🌊 Wave-0 fast buy: in Elliott wave-1 mode with Auto on, buy as soon as point 0 is placed and a green candle comes with strong volume. Skips the scorecard and slow checks; the safety check, slots and PWE-coin rule stay. Practice only">🌊 W0</button>` +
       `<button type="button" data-renkoactive class="${state.renkoActive ? "active" : ""}" aria-pressed="${state.renkoActive}" title="🧱 Renko active: Auto buys only while the last Renko brick is up (trend confirmed on bricks); the entry is still timed on the 1s candles. Practice only">🧱 Renko</button>` +
       `<button type="button" data-callbuy class="${state.callBuy ? "active" : ""}" aria-pressed="${state.callBuy}" title="📣 PWE CALL +3 buy: Auto buys a GR coin when the PWE CALL card reads LONG +3 or higher (Renko check and safety check stay). −3 or lower never buys. Practice only">📣 +3</button>` +
+      `<button type="button" data-autowatch title="⭐ Auto watch">⭐ Watch</button>` +
       `<button type="button" data-linespop title="👁 Choose which lines and labels show on the chart, and hide the volume bars">👁 Lines</button>` +
       `<button type="button" data-rugonly class="${state.rugOnly ? "active" : ""}" aria-pressed="${state.rugOnly}" title="🚨 Rug-only exits: Auto never sells on its own except on a rug alarm. Wave-1 top asks you with a SELL button; 💰 SELL NOW always works. Hard stop, trailing stop, targets and the bird exit are held while this is on. Practice only">🚨 Rug-only</button>` +
       `<button type="button" data-strictbuy class="${state.strictBuy ? "active" : ""}" aria-pressed="${state.strictBuy}" title="✅ Confirmed buys: Auto buys only when GR, the Renko trend green, PWE CALL LONG +3 or higher and an entry trigger all agree, plus the safety check. Fewer buys. Practice only">✅ Confirmed</button>` +
@@ -1472,6 +1536,7 @@ function bindTfFloat() {
         "soft",
       );
     }
+    if (e.target.closest("[data-autowatch]")) return toggleAutoWatch();
     if (e.target.closest("[data-linespop]"))
       return toggleLinesPop(e.target.closest("[data-linespop]"));
     if (e.target.closest("[data-rugonly]")) {
@@ -6081,19 +6146,30 @@ function flashChartPnl(usd) {
 // (Eugenius, 2026-12-20: "add name of the token larger in this area"):
 // open trades first (the one on screen leads), else the coin on screen, dim.
 function cpTradeName() {
-  const open = paper.holdings().filter((h) => h.amount > 0n);
+  const open = paper.holdings().filter((h) => h.amount > 0n && h.symbol);
   const here = state.selected?.token.address;
   open.sort((a, b) => (b.address === here) - (a.address === here));
-  const names = open.map((h) => h.symbol).filter(Boolean);
-  const fs = (n) =>
-    `font-size:${n.length <= 5 ? 26 : n.length <= 8 ? 18 : 14}px`;
-  if (names.length)
-    return `<b class="cp-sym live" style="${fs(names.reduce((x, y) => (y.length > x.length ? y : x), ""))}" title="Active practice trade${names.length > 1 ? "s" : ""}">${names
-      .slice(0, 2)
-      .map(esc)
-      .join("<br>")}</b>`;
-  // No open trade (Eugenius, 2026-12-20): "stand-by", pink.
-  return `<b class="cp-sym standby" title="No open practice trade">stand-by</b>`;
+  if (!open.length)
+    // No open trade (Eugenius, 2026-12-20): "stand-by", pink.
+    return `<b class="cp-sym standby" title="No open practice trade">stand-by</b>`;
+  // Each open trade with its live P&L (his "show p&L on it too").
+  const size = open.length === 1 ? 24 : open.length === 2 ? 18 : 15;
+  const rows = open.slice(0, MAX_OPEN_CAP).map((h) => {
+    const px =
+      h.address === here && Number(state.selected.priceUsd) > 0
+        ? Number(state.selected.priceUsd)
+        : lastPxMemo.get(h.address);
+    const units = Number(h.amount) / 10 ** (h.decimals ?? 18);
+    const usd = px > 0 && h.costUsd > 0 ? units * px - h.costUsd : null;
+    const pct = usd === null ? null : (usd / h.costUsd) * 100;
+    const cls = usd > 0 ? "up" : usd < 0 ? "down" : "";
+    const pnl =
+      usd === null
+        ? `<small class="muted">P&amp;L –</small>`
+        : `<small class="${cls}">${signedUsd(usd)} (${pct >= 0 ? "+" : ""}${pct.toFixed(1)}%)</small>`;
+    return `<span class="cp-symrow"><span style="font-size:${size}px">${esc(h.symbol)}</span>${pnl}</span>`;
+  });
+  return `<b class="cp-sym live" title="Active practice trade${open.length > 1 ? "s" : ""}">${rows.join("")}</b>`;
 }
 function renderChartPnl() {
   const el = $("chart-pnl");
@@ -11481,6 +11557,13 @@ if (!store.get("pwe.maxOpen.v2", false)) {
   store.set("pwe.maxOpen.v2", true);
   store.set("pwe.maxOpen.v5", true);
 }
+// One-time: 3 trades (Eugenius, 2026-12-20: "i see a 3rd trade forming so
+// add it ... thats your job to add").
+if (!store.get("pwe.maxOpen.v3", false)) {
+  state.sig.maxOpen = Math.max(3, Number(state.sig.maxOpen) || 0);
+  store.set("pwe.signals", state.sig);
+  store.set("pwe.maxOpen.v3", true);
+}
 const autoMaxOpen = () => Math.min(Number(state.sig.maxOpen) || 5, 5);
 // 🔢 Trades at once (Eugenius, 2026-12-20: "activate multiple trading and
 // create qty of trades to buy"): 1-10 practice positions open at the same
@@ -13496,6 +13579,15 @@ async function start() {
   every(2000, renderTrades);
   every(1000, tradeLampTick);
   every(12_000, birdCoachTick);
+  every(2000, paintAutoWatch);
+  document.addEventListener("contextmenu", (e) => {
+    if (!e.target.closest?.("[data-autowatch]")) return;
+    e.preventDefault();
+    autoWatch = [];
+    store.set("pwe.autoWatch.v1", autoWatch);
+    paintAutoWatch();
+    toast("⭐ Auto watch list cleared", "soft");
+  });
   // Prices for open trades on coins not on screen (they showed "…").
   every(12_000, async () => {
     const want = paper
