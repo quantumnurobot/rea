@@ -408,6 +408,9 @@ async function main() {
   await page.addInitScript(() => {
     if (!localStorage.getItem("pwe.book.v1"))
       localStorage.setItem("pwe.book.v1", "true");
+    // The smoke trades the original book, not the Pakwone book.
+    if (!localStorage.getItem("pwe.bookPak.v1"))
+      localStorage.setItem("pwe.bookPak.v1", "true");
     // The cloud test box can't reach PumpPortal's websocket.
     if (localStorage.getItem("pwe.pumpLive") == null)
       localStorage.setItem("pwe.pumpLive", "false");
