@@ -4865,8 +4865,26 @@ function paintAutoState() {
       : "○ Off Auto Trading";
   }
 }
+// 🐦 Profit beside the bird (Eugenius, 2026-12-20: "show Profit of auto
+// trading next to the floating bird after active trade"): the open practice
+// trade on the coin on screen, in $ and %, every second.
+function birdPnl() {
+  const p = state.selected;
+  if (!bird || !p) return bird?.setPnl(null);
+  const h = paper
+    .holdings()
+    .find((x) => x.address === p.token.address && x.amount > 0n);
+  const px =
+    Number(p.priceUsd) > 0 ? Number(p.priceUsd) : lastRows.at(-1)?.close;
+  if (!h || !(px > 0) || !(h.costUsd > 0)) return bird.setPnl(null);
+  const usd = (Number(h.amount) / 10 ** h.decimals) * px - h.costUsd;
+  bird.setPnl({ usd, pct: (usd / h.costUsd) * 100 }, (v) =>
+    fmtUsd(v).replace(/^\+/, ""),
+  );
+}
 function tradeLampTick() {
   paintAutoState();
+  birdPnl();
   const open = paper.holdings().some((h) => h.amount > 0n);
   const mode = !state.sig.auto ? "off" : open ? "trade" : "search";
   for (const b of document.querySelectorAll("[data-tradelamp]")) {
@@ -8684,15 +8702,18 @@ let fib786Busy = false;
 async function fib786Tick() {
   const p = state.selected;
   if (!state.fib786 || !state.sig.auto || !p || fib786Busy) return;
-  if (paper.tokenBalance(p.token.address) > 0n || !grReady(p)) return;
+  if (paper.tokenBalance(p.token.address) > 0n)
+    return (fireNote.fib = "already holding");
+  if (!grReady(p)) return (fireNote.fib = "code not GR");
   // Read on 1s candles from the live trades (his "use the 1s timing"),
   // whatever the chart shows; the chart's candles if trades are thin.
   const sec = signals.candlesFromTrades([...state.tradeBuf.values()], 1);
   const rows = (sec.length >= 8 ? sec : lastRows).filter((r) => r.close > 0);
-  if (rows.length < 8) return;
+  if (rows.length < 8) return (fireNote.fib = `only ${rows.length} 1s candles`);
   const plan = fibm.fibPlan(rows, 300);
   const t = fibm.touch786(rows, plan);
-  if (!t?.touched) return;
+  if (!t?.touched)
+    return (fireNote.fib = plan ? "no dip to 0.786 yet" : "no swing yet");
   // 📐 + 📈 together (Eugenius, 2026-12-20: "keep the .786% and EMA buy work
   // together"): after the dip to 0.786, buy when price is back over the
   // EMA 34 on the same 1s candles (the EMA buy signal), not on the bounce alone.
@@ -8700,7 +8721,11 @@ async function fib786Tick() {
   let e34 = rows[0].close;
   for (const r of rows) e34 = r.close * k34 + e34 * (1 - k34);
   const lastPx = rows[rows.length - 1].close;
-  if (!(t.ready && lastPx > e34)) return;
+  if (!(t.ready && lastPx > e34))
+    return (fireNote.fib = t.ready
+      ? "at 0.786, waiting for price over EMA 34"
+      : "at 0.786, waiting for a green candle");
+  fireNote.fib = "ready: buying";
   const key = `${p.pool}:${plan.highTime}`;
   if (fib786Seen.has(key)) return;
   fib786Seen.add(key);
@@ -8738,6 +8763,20 @@ const WAVE0_NEAR_PCT = 10; // buy area: up to 10% above point 0
 const wave0Seen = new Set();
 let wave0Busy = false;
 let wave0Last = null; // last explanation, for window.pweWave0()
+// 🔥 Why each buy trigger is waiting on the coin on screen (window.pweFire()).
+const fireNote = { wave0: "not checked yet", fib: "not checked yet" };
+window.pweFire = () => ({
+  coin: state.selected?.token.symbol,
+  code: state.selected ? pakFor(state.selected)?.code || "–" : "–",
+  tf: state.tf,
+  rows: lastRows.length,
+  open: paper.holdings().filter((h) => h.amount > 0n).length,
+  max: autoMaxOpen(),
+  review: needsReview(),
+  step: lastStrat?.title || "",
+  ...fireNote,
+  why: window.pweWhy(),
+});
 window.pweWave0 = () => wave0Last;
 // 🧭 GR first: triggers stay quiet on coins the GR rule would refuse.
 const grReady = (p) => !state.pakAlways || pakFor(p)?.code === pakLong();
@@ -8770,24 +8809,31 @@ async function wave0Tick(p, r, rows) {
     (state.strategy !== "elliott" || state.elliottMode !== "w1")
   )
     return;
-  if (r?.sell || rows.length < 4) return;
-  if (paper.tokenBalance(p.token.address) > 0n || !grReady(p)) return;
+  if (r?.sell) return (fireNote.wave0 = "strategy says SELL");
+  if (rows.length < 4) return (fireNote.wave0 = `only ${rows.length} candles`);
+  if (paper.tokenBalance(p.token.address) > 0n)
+    return (fireNote.wave0 = "already holding");
+  if (!grReady(p)) return (fireNote.wave0 = "code not GR");
   // Point 0: the lowest low of the last 30 candles, with at least one
   // candle after it (the Elliott card needs two; this buys a candle sooner).
   const win = rows.slice(-30);
   let lo = 0;
   for (let i = 1; i < win.length; i++) if (win[i].low <= win[lo].low) lo = i;
-  if (lo > win.length - 2 || !(win[lo].low > 0)) return;
+  if (lo > win.length - 2 || !(win[lo].low > 0))
+    return (fireNote.wave0 = "point 0 not placed (new low on the last candle)");
   const z = { time: win[lo].time, price: win[lo].low };
   const last = rows[rows.length - 1];
   const rise = (last.close / z.price - 1) * 100;
-  if (!(rise >= 0 && rise <= WAVE0_NEAR_PCT)) return;
-  if (!(last.close >= last.open)) return;
+  if (!(rise >= 0 && rise <= WAVE0_NEAR_PCT))
+    return (fireNote.wave0 = `price +${rise.toFixed(1)}% over point 0 (buy area ≤${WAVE0_NEAR_PCT}%)`);
+  if (!(last.close >= last.open)) return (fireNote.wave0 = "last candle red");
   const vol = wave0Volume(rows);
   const share = wave0BuyShare();
   const volOk =
     (vol.x !== null && vol.x >= 1.3) || (share !== null && share >= 0.55);
-  if (!volOk) return;
+  if (!volOk)
+    return (fireNote.wave0 = `volume weak (${vol.x === null ? "–" : vol.x.toFixed(1) + "×"}, buyers ${share === null ? "–" : Math.round(share * 100) + "%"})`);
+  fireNote.wave0 = "ready: buying";
   const key = `${p.pool}:${z.time}`;
   if (wave0Seen.has(key)) return;
   wave0Seen.add(key);
@@ -8964,7 +9010,12 @@ function runStrategy() {
       const y = candles?.priceToCoordinate(P.entry);
       if (Number.isFinite(y) && state.strategy === "hummingbird")
         bird?.dart(y - 20);
-      if (state.sig.auto && !needsReview())
+      if (state.sig.auto && needsReview())
+        autoWhy.push({
+          t: Date.now(),
+          why: `⏸ ${p.token.symbol} scorecard ${state.gate?.total ?? "?"}/100: review before a strategy buy`,
+        });
+      else if (state.sig.auto)
         practiceBuyNow(
           tradeSize(),
           `Auto practice buy on ${S.label.replace(/^\S+ /, "")} ${BL}`,
@@ -11044,7 +11095,7 @@ async function practiceBuyNow(
       }
     }
   }
-  if (!skipReview && needsReview()) {
+  if (!skipReview && !early && needsReview()) {
     notify(
       `⏸ ${state.selected.token.symbol} scored ${state.gate.total}/100: wait, let's review it together before buying`,
       "review",
@@ -12123,9 +12174,33 @@ function bindJournal() {
     armed = null;
     btn.textContent = "Reset";
     btn.classList.remove("confirm");
-    $("paper-reset").click();
+    resetPaperRecord();
   });
 }
+
+// 📒 Reset (Eugenius, 2026-12-20: "reset the paper trading the win rate"):
+// a fresh start for every practice book the journal and the 🏆 record read
+// (both chains), the win-rate line and the "Paper trading" clock. The old
+// closed trades are kept once in this browser as a backup first.
+function resetPaperRecord() {
+  const books = journalBooks();
+  const old = paper.closedFrom(books);
+  if (old.length)
+    store.set("pwe.journal.backup", {
+      at: new Date().toISOString(),
+      trades: old,
+    });
+  for (const k of books) paper.resetKey(k);
+  store.set(`pwe.bookSince.${state.book || "original"}`, Date.now());
+  recordCache = { at: 0, text: "" };
+  $("paper-reset").click();
+  paintPaperTime();
+  toast(
+    `📒 Practice record reset: 0 trades, win rate starts fresh${old.length ? ` (${old.length} old trades kept as a backup in this browser)` : ""}`,
+    "ok",
+  );
+}
+window.pweJournalBackup = () => store.get("pwe.journal.backup", null);
 
 async function loadPaperPortfolio() {
   const weth = CHAIN.nativePriceToken;

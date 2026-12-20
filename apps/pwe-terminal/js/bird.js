@@ -58,11 +58,12 @@ export class Bird {
       '<img class="hb-wing-l" src="assets/hb-photo-wing-l.png" alt="" />' +
       '<img class="hb-pbody" src="assets/hb-photo-body.png" alt="" />' +
       "</span></span>" +
-      '<b class="hb-tag"></b>';
+      '<b class="hb-tag"></b><b class="hb-pnl" hidden></b>';
     container.append(this.el);
     this.body = this.el.querySelector(".hb-body");
     this.photo = this.el.querySelector(".hb-photo");
     this.tag = this.el.querySelector(".hb-tag");
+    this.pnlTag = this.el.querySelector(".hb-pnl");
     this.pos = { x: 0, y: 0 };
     this.placed = false;
     this.phase = Math.random() * 10;
@@ -80,6 +81,19 @@ export class Bird {
     this.enabled = on;
     this.el.hidden = !on;
     if (on) this.start();
+  }
+
+  // Live profit of the open trade beside the bird: { usd, pct } or null.
+  setPnl(v, fmtUsd) {
+    const t = this.pnlTag;
+    if (!v) {
+      t.hidden = true;
+      return;
+    }
+    const sign = v.usd > 0 ? "+" : v.usd < 0 ? "−" : "";
+    t.textContent = `${sign}${fmtUsd(Math.abs(v.usd))} (${v.pct >= 0 ? "+" : "−"}${Math.abs(v.pct).toFixed(1)}%)`;
+    t.className = `hb-pnl ${v.usd > 0 ? "up" : v.usd < 0 ? "down" : ""}`;
+    t.hidden = false;
   }
 
   // Momentum from the chart: { m: −1 … +1, label }.

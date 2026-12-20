@@ -56,6 +56,23 @@ export function reset(startEth = START) {
   return book;
 }
 
+// Reset another book (for example the other chain's practice wallet) to its
+// own starting balance; the open book resets in memory too.
+export function resetKey(key) {
+  if (key === KEY) return reset();
+  let start = START_ETH;
+  try {
+    start = JSON.parse(localStorage.getItem(key))?.startEth || START_ETH;
+  } catch {
+    /* unreadable: start fresh */
+  }
+  try {
+    localStorage.setItem(key, JSON.stringify(blank(start)));
+  } catch {
+    /* private mode */
+  }
+}
+
 export const ethBalance = () => BigInt(load().eth);
 export const tokenBalance = (token) =>
   BigInt(load().tokens[token]?.amount || "0");

@@ -4624,3 +4624,30 @@ body.rug-alarm::after {
   padding: 2px 4px;
   font-weight: 700;
 }
+
+/* 🐦 live profit of the open practice trade, beside the bird */
+.hb-sprite .hb-pnl {
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  transform: translate(-50%, -4px);
+  white-space: nowrap;
+  font: 700 13px/1.2 system-ui, sans-serif;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(10, 14, 22, 0.85);
+  color: #e6edf3;
+  border: 1px solid #2b3445;
+  pointer-events: none;
+}
+.hb-sprite .hb-pnl.up {
+  color: #22e39a;
+  border-color: #22e39a66;
+}
+.hb-sprite .hb-pnl.down {
+  color: #f2545b;
+  border-color: #f2545b66;
+}
+.hb-sprite .hb-pnl[hidden] {
+  display: none;
+}
