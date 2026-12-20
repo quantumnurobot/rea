@@ -4712,3 +4712,29 @@ body.rug-alarm::after {
 .chart-pnl .cp-sym.live {
   color: #f5d76e;
 }
+
+/* 💬 talking hummingbird: speech bubble up and left of the bird */
+.hb-sprite .hb-say {
+  position: absolute;
+  right: 60%;
+  bottom: calc(100% + 26px);
+  width: max-content;
+  max-width: 280px;
+  padding: 7px 10px;
+  border-radius: 12px 12px 2px 12px;
+  background: rgba(12, 18, 28, 0.94);
+  border: 1px solid #22e39a66;
+  color: #e6edf3;
+  font: 600 13px/1.35 system-ui, sans-serif;
+  white-space: normal;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+}
+.hb-sprite .hb-say[hidden] {
+  display: none;
+}
+
+/* the bird's bubble reads over the chart cards */
+.hb-sprite:has(.hb-say:not([hidden])) {
+  z-index: 7;
+}

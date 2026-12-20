@@ -58,12 +58,14 @@ export class Bird {
       '<img class="hb-wing-l" src="assets/hb-photo-wing-l.png" alt="" />' +
       '<img class="hb-pbody" src="assets/hb-photo-body.png" alt="" />' +
       "</span></span>" +
-      '<b class="hb-tag"></b><b class="hb-pnl" hidden></b>';
+      '<b class="hb-tag"></b><b class="hb-pnl" hidden></b><span class="hb-say" hidden></span>';
     container.append(this.el);
     this.body = this.el.querySelector(".hb-body");
     this.photo = this.el.querySelector(".hb-photo");
     this.tag = this.el.querySelector(".hb-tag");
     this.pnlTag = this.el.querySelector(".hb-pnl");
+    this.sayEl = this.el.querySelector(".hb-say");
+    this.sayTimer = null;
     this.pos = { x: 0, y: 0 };
     this.placed = false;
     this.phase = Math.random() * 10;
@@ -81,6 +83,14 @@ export class Bird {
     this.enabled = on;
     this.el.hidden = !on;
     if (on) this.start();
+  }
+
+  // 💬 A speech bubble by the bird for ms milliseconds ("" hides it).
+  say(text, ms = 9000) {
+    clearTimeout(this.sayTimer);
+    this.sayEl.textContent = text || "";
+    this.sayEl.hidden = !text;
+    if (text) this.sayTimer = setTimeout(() => (this.sayEl.hidden = true), ms);
   }
 
   // Live profit of the open trade beside the bird: { usd, pct } or null.
