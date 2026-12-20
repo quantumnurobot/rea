@@ -4632,7 +4632,9 @@ body.rug-alarm::after {
   bottom: 100%;
   transform: translate(-50%, -4px);
   white-space: nowrap;
-  font: 700 13px/1.2 system-ui, sans-serif;
+  font:
+    700 13px/1.2 system-ui,
+    sans-serif;
   padding: 2px 7px;
   border-radius: 6px;
   background: rgba(10, 14, 22, 0.85);
@@ -4733,7 +4735,9 @@ body.rug-alarm::after {
   background: rgba(12, 18, 28, 0.94);
   border: 1px solid #22e39a66;
   color: #e6edf3;
-  font: 600 13px/1.35 system-ui, sans-serif;
+  font:
+    600 13px/1.35 system-ui,
+    sans-serif;
   white-space: normal;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
   pointer-events: none;
@@ -4851,4 +4855,19 @@ body.rug-alarm::after {
 }
 .tf-link:hover {
   background: #2dd4bf22;
+}
+
+/* ● LIVE stamp on the coin lists */
+.feed-live {
+  font-weight: 700;
+  margin-right: 4px;
+}
+.feed-live.on {
+  color: #3ddc84;
+}
+.feed-live.stale {
+  color: #f5a623;
+}
+.feed-live.sim {
+  color: #c792ea;
 }

@@ -12,19 +12,19 @@ import {
   REFRESH_MS,
   RISK,
   TRADING,
-} from "./config.js?v=8d1f028";
-import * as api from "./api.js?v=8d1f028";
-import * as dexscreener from "./dexscreener.js?v=8d1f028";
-import * as paper from "./paper.js?v=8d1f028";
-import * as signals from "./signals.js?v=8d1f028";
-import { QuantumView } from "./quantum.js?v=8d1f028";
-import * as launch from "./launch.js?v=8d1f028";
-import * as sim from "./sim.js?v=8d1f028";
-import * as ct from "./charttypes.js?v=8d1f028";
-import * as strategy from "./strategy.js?v=8d1f028";
-import * as sophonics from "./sophonics.js?v=8d1f028";
-import { flipTest } from "./sophoflip.js?v=8d1f028";
-import { Bird, birdMomentum } from "./bird.js?v=8d1f028";
+} from "./config.js?v=0552764";
+import * as api from "./api.js?v=0552764";
+import * as dexscreener from "./dexscreener.js?v=0552764";
+import * as paper from "./paper.js?v=0552764";
+import * as signals from "./signals.js?v=0552764";
+import { QuantumView } from "./quantum.js?v=0552764";
+import * as launch from "./launch.js?v=0552764";
+import * as sim from "./sim.js?v=0552764";
+import * as ct from "./charttypes.js?v=0552764";
+import * as strategy from "./strategy.js?v=0552764";
+import * as sophonics from "./sophonics.js?v=0552764";
+import { flipTest } from "./sophoflip.js?v=0552764";
+import { Bird, birdMomentum } from "./bird.js?v=0552764";
 import {
   shadeColors,
   momentumSeries,
@@ -36,30 +36,30 @@ import {
   SHADE_SELL_MIN,
   GREEN,
   RED,
-} from "./shades.js?v=8d1f028";
-import * as upnext from "./upnext.js?v=8d1f028";
-import * as draw from "./draw.js?v=8d1f028";
-import * as pat from "./patterns.js?v=8d1f028";
-import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=8d1f028";
-import * as hotkeys from "./hotkeys.js?v=8d1f028";
-import { initSplits } from "./splits.js?v=8d1f028";
-import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=8d1f028";
-import "./proscan.js?v=8d1f028";
-import "./tradecard.js?v=8d1f028";
-import * as agents from "./agents.js?v=8d1f028";
-import * as rug from "./rugguard.js?v=8d1f028";
-import * as erp from "./erp.js?v=8d1f028";
-import { Chart3D } from "./chart3d.js?v=8d1f028";
-import { buildReport, reportHtml } from "./report.js?v=8d1f028";
-import * as pak from "./pakwone.js?v=8d1f028";
-import { pickStrategy } from "./stratpick.js?v=8d1f028";
-import * as top from "./toppicks.js?v=8d1f028";
-import * as sky from "./skydive.js?v=8d1f028";
-import * as vcmd from "./voicecmd.js?v=8d1f028";
-import * as mood from "./mood.js?v=8d1f028";
-import * as research from "./research.js?v=8d1f028";
-import * as strategies from "./strategies.js?v=8d1f028";
-import { sounds, isMuted, setMuted } from "./sound.js?v=8d1f028";
+} from "./shades.js?v=0552764";
+import * as upnext from "./upnext.js?v=0552764";
+import * as draw from "./draw.js?v=0552764";
+import * as pat from "./patterns.js?v=0552764";
+import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=0552764";
+import * as hotkeys from "./hotkeys.js?v=0552764";
+import { initSplits } from "./splits.js?v=0552764";
+import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=0552764";
+import "./proscan.js?v=0552764";
+import "./tradecard.js?v=0552764";
+import * as agents from "./agents.js?v=0552764";
+import * as rug from "./rugguard.js?v=0552764";
+import * as erp from "./erp.js?v=0552764";
+import { Chart3D } from "./chart3d.js?v=0552764";
+import { buildReport, reportHtml } from "./report.js?v=0552764";
+import * as pak from "./pakwone.js?v=0552764";
+import { pickStrategy } from "./stratpick.js?v=0552764";
+import * as top from "./toppicks.js?v=0552764";
+import * as sky from "./skydive.js?v=0552764";
+import * as vcmd from "./voicecmd.js?v=0552764";
+import * as mood from "./mood.js?v=0552764";
+import * as research from "./research.js?v=0552764";
+import * as strategies from "./strategies.js?v=0552764";
+import { sounds, isMuted, setMuted } from "./sound.js?v=0552764";
 import {
   say,
   setVoice,
@@ -70,22 +70,22 @@ import {
   voiceScore,
   setVoiceName,
   sample as sampleVoice,
-} from "./voice.js?v=8d1f028";
-import * as fx from "./sessions.js?v=8d1f028";
-import * as sbox from "./sessionbox.js?v=8d1f028";
-import * as devw from "./devwatch.js?v=8d1f028";
-import * as fibm from "./fib.js?v=8d1f028";
-import * as scalpm from "./scalpi.js?v=8d1f028";
-import * as pp from "./pumpportal.js?v=8d1f028";
-import * as hype from "./hype.js?v=8d1f028";
-import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=8d1f028";
+} from "./voice.js?v=0552764";
+import * as fx from "./sessions.js?v=0552764";
+import * as sbox from "./sessionbox.js?v=0552764";
+import * as devw from "./devwatch.js?v=0552764";
+import * as fibm from "./fib.js?v=0552764";
+import * as scalpm from "./scalpi.js?v=0552764";
+import * as pp from "./pumpportal.js?v=0552764";
+import * as hype from "./hype.js?v=0552764";
+import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=0552764";
 import {
   formatUnits,
   isAddress,
   minOut,
   parseUnits,
   percentOf,
-} from "./abi.js?v=8d1f028";
+} from "./abi.js?v=0552764";
 import {
   esc,
   fmtAge,
@@ -96,7 +96,7 @@ import {
   pctClass,
   safeImageUrl,
   shortAddr,
-} from "./format.js?v=8d1f028";
+} from "./format.js?v=0552764";
 import {
   connect,
   disconnect,
@@ -107,12 +107,12 @@ import {
   tokenBalance,
   tokenDecimals,
   wallet,
-} from "./wallet.js?v=8d1f028";
-import { executeSwap, quote } from "./swap.js?v=8d1f028";
-import * as lv from "./levels.js?v=8d1f028";
-import * as podcast from "./podcast.js?v=8d1f028";
-import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=8d1f028";
-import { spoken } from "./voice.js?v=8d1f028";
+} from "./wallet.js?v=0552764";
+import { executeSwap, quote } from "./swap.js?v=0552764";
+import * as lv from "./levels.js?v=0552764";
+import * as podcast from "./podcast.js?v=0552764";
+import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=0552764";
+import { spoken } from "./voice.js?v=0552764";
 import {
   connectSol,
   disconnectSol,
@@ -120,14 +120,14 @@ import {
   listSolWallets,
   onSolChange,
   solWallet,
-} from "./solwallet.js?v=8d1f028";
+} from "./solwallet.js?v=0552764";
 import {
   executeSol,
   getJupKey,
   holdingsSol,
   quoteSol,
   setJupKey,
-} from "./solswap.js?v=8d1f028";
+} from "./solswap.js?v=0552764";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -271,6 +271,10 @@ const state = {
   // ✅ Confirmed buys (same day: "buy it when the buy signal is accurate"):
   // GR + Renko green + PWE CALL LONG +3 + an entry trigger + safety check.
   strictBuy: store.get("pwe.strictBuy", true),
+  // ✅ Confirmed needs all of Renko green, PWE CALL +3 and a trigger (true),
+  // or 2 of those 3 (false, default since 2026-12-20 "not much firing").
+  // GR/GG and the safety check are always required.
+  strictAll: store.get("pwe.strictAll", false),
   fib786: store.get("pwe.fib786.v2", true), // 📐 0.786 entry (his default)
   sboxLen: store.get("pwe.sbox.len", 30), // minutes: 30 | 60
   // 🎵 Background music (opt-in), volume step 0-2.
@@ -471,6 +475,39 @@ if (!store.get("pwe.bookPak.v1", false)) {
   store.set("pwe.maxOpen.v3", true);
   store.set("pwe.maxOpen.v5", true);
   store.set("pwe.bookPak.v1", true);
+}
+// One-time (Eugenius, 2026-12-20 "reset all please"): Pakwone and Denise B
+// start again at $5,000 with no trades; old books kept as a backup.
+if (!store.get("pwe.resetAll.v1", false)) {
+  store.set("pwe.resetAll.v1", true);
+  const backup = {};
+  try {
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const k = localStorage.key(i);
+      if (!/^pwe\.paper.*\.(pakwone|deniseb)$/.test(k || "")) continue;
+      backup[k] = localStorage.getItem(k);
+      localStorage.removeItem(k);
+    }
+    for (const b of ["pakwone", "deniseb"])
+      localStorage.removeItem(`pwe.bookSince.${b}`);
+    const keep = (o) =>
+      Object.fromEntries(
+        Object.entries(o || {}).filter(
+          ([, v]) => !/\.(pakwone|deniseb)$/.test(String(v?.book || "")),
+        ),
+      );
+    state.stops = keep(state.stops);
+    state.rugWatch = keep(state.rugWatch);
+    store.set("pwe.stops", state.stops);
+    store.set("pwe.rugwatch", state.rugWatch);
+  } catch {
+    /* private mode */
+  }
+  if (Object.keys(backup).length)
+    store.set("pwe.resetAll.backup", {
+      at: new Date().toISOString(),
+      books: backup,
+    });
 }
 state.book = store.get("pwe.book", "");
 if (!(state.book in BOOKS)) state.book = "";
@@ -1551,7 +1588,7 @@ function bindTfFloat() {
       `<button type="button" data-autowatch title="⭐ Auto watch">⭐ Watch</button>` +
       `<button type="button" data-linespop title="👁 Choose which lines and labels show on the chart, and hide the volume bars">👁 Lines</button>` +
       `<button type="button" data-rugonly class="${state.rugOnly ? "active" : ""}" aria-pressed="${state.rugOnly}" title="🚨 Rug-only exits: Auto never sells on its own except on a rug alarm. Wave-1 top asks you with a SELL button; 💰 SELL NOW always works. Hard stop, trailing stop, targets and the bird exit are held while this is on. Practice only">🚨 Rug-only</button>` +
-      `<button type="button" data-strictbuy class="${state.strictBuy ? "active" : ""}" aria-pressed="${state.strictBuy}" title="✅ Confirmed buys: Auto buys only when GR, the Renko trend green, PWE CALL LONG +3 or higher and an entry trigger all agree, plus the safety check. Fewer buys. Practice only">✅ Confirmed</button>` +
+      `<button type="button" data-strictbuy class="${state.strictBuy ? "active" : ""}" aria-pressed="${state.strictBuy}" title="✅ Confirmed buys: Auto buys only on GR/GG with the safety check passed, plus 2 of 3 (or all 3) of: Renko trend green, PWE CALL LONG +3 or higher, an entry trigger. Right-click to switch 2 of 3 ⇄ all 3. Practice only">${strictLabel()}</button>` +
       `<button type="button" data-birdtalk class="${state.birdTalk ? "active" : ""}" aria-pressed="${state.birdTalk}" title="💬 The hummingbird says what Auto is doing and why (and out loud when 🗣 voice is on). Rules, not a forecast">💬 Bird</button>` +
       `<button type="button" data-fib786 class="${state.fib786 ? "active" : ""}" aria-pressed="${state.fib786}" title="📐 0.786 entry: with Auto on, buy when price dips to the 0.786 Fibonacci of the last climb (not under 0.886) and a green candle closes back at it. Practice only">📐 .786</button>` +
       `<button type="button" data-sbox class="${state.sbox ? "active" : ""}" aria-pressed="${state.sbox}" title="📦 Session Boxes: opening-range box over the first ${state.sboxLen} min of Tokyo, London and New York (and a young coin's launch), on the seconds, 1m, 2m and 5m charts. A close above the box = BOX BREAK ↑ (with Auto on, a practice buy), below = BOX BREAK ↓. Right-click: 30 ⇄ 60 min. Practice only, not a forecast">📦 Box ${state.sboxLen}m</button>` +
@@ -1578,6 +1615,19 @@ function bindTfFloat() {
     if (e.target.closest("[data-sbox]")) {
       e.preventDefault();
       return setSbox(true, state.sboxLen === 30 ? 60 : 30);
+    }
+    if (e.target.closest("[data-strictbuy]")) {
+      e.preventDefault();
+      state.strictAll = !state.strictAll;
+      store.set("pwe.strictAll", state.strictAll);
+      for (const b of document.querySelectorAll("[data-strictbuy]"))
+        b.textContent = strictLabel();
+      return toast(
+        state.strictAll
+          ? "✅ Confirmed: all 3 (Renko green + PWE CALL +3 + a trigger). Fewest buys"
+          : "✅ Confirmed: 2 of 3 (Renko green / PWE CALL +3 / a trigger). GR/GG and the safety check always required",
+        "soft",
+      );
     }
     if (!e.target.closest("[data-longexit]")) return;
     e.preventDefault();
@@ -1701,7 +1751,7 @@ function bindTfFloat() {
       }
       return toast(
         state.strictBuy
-          ? "✅ Confirmed buys on: GR + Renko green + PWE CALL +3 + a trigger + safety"
+          ? `✅ Confirmed buys on: GR + ${state.strictAll ? "all 3" : "2 of 3"} of Renko green / PWE CALL +3 / a trigger + safety. Right-click to switch 2 of 3 ⇄ all 3`
           : "✅ Confirmed buys off: each trigger buys on its own rules",
         "soft",
       );
@@ -3314,13 +3364,96 @@ function bindFeedSort() {
 }
 
 let feedToken = 0;
+// Live lists: when two windows are open (⧉ split screen) they share one
+// fetch through localStorage, so the free GeckoTerminal limit (about 10
+// calls a minute for both) isn't spent twice and the lists stay current.
+const FEED_SHARE_MS = 25_000;
+function sharedFeed(kind, fetcher) {
+  if (isSim()) return fetcher();
+  const key = `pwe.feedShare.${state.source}.${CHAIN.key}.${kind}`;
+  const had = store.get(key, null);
+  if (had && Date.now() - had.at < FEED_SHARE_MS && Array.isArray(had.pools)) {
+    feedAt = had.at;
+    return Promise.resolve(had.pools);
+  }
+  return fetcher().then((pools) => {
+    try {
+      store.set(key, { at: Date.now(), pools });
+    } catch {
+      /* storage full: this window keeps its own copy */
+    }
+    return pools;
+  });
+}
+let feedAt = 0; // when the list on screen was fetched
+let rowsAt = 0; // when the rows' prices and % were last refreshed
+const ago = (t) => {
+  const s = Math.max(0, Math.round((Date.now() - t) / 1000));
+  return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${s % 60}s`;
+};
+function paintFeedAge() {
+  const el = $("feed-status");
+  if (!el || !feedAt || !["new", "trending", "watch"].includes(state.feed))
+    return;
+  const live = !isSim();
+  const last = Math.max(feedAt, rowsAt);
+  const s = (Date.now() - last) / 1000;
+  el.innerHTML = live
+    ? `<b class="feed-live ${s > 45 ? "stale" : "on"}">● LIVE</b> prices ${ago(last)} ago · list ${ago(feedAt)} ago`
+    : `<b class="feed-live sim">● SIM</b> updated ${ago(feedAt)} ago`;
+}
+// ⚡ Real-time rows (Eugenius, 2026-12-20 "the category is not in real
+// time"): GeckoTerminal's free limit lets the list itself refresh only every
+// 30-90 s, so every 10 s the rows' price, % change, buys/sells, volume and
+// liquidity (and so their GR/RG code) are refreshed from DEX Screener, which
+// allows many more calls. New coins still join the list on its own refresh.
+const ROW_FIELDS = [
+  "priceUsd",
+  "change",
+  "txns",
+  "volume",
+  "liquidity",
+  "marketCap",
+  "fdv",
+];
+let rowsBusy = false;
+async function refreshFeedRows() {
+  if (isSim() || rowsBusy || state.source !== "gecko") return;
+  if (!["new", "trending", "watch"].includes(state.feed)) return;
+  const want = state.feedPools.filter((p) => !p.placeholder && p.pool);
+  if (!want.length) return;
+  rowsBusy = true;
+  try {
+    const fresh = await dexscreener
+      .getPools(want.slice(0, 30).map((p) => p.pool))
+      .catch(() => []);
+    if (!fresh.length) return;
+    const by = new Map(fresh.map((f) => [String(f.pool).toLowerCase(), f]));
+    let n = 0;
+    for (const p of state.feedPools) {
+      const f = by.get(String(p.pool).toLowerCase());
+      if (!f) continue;
+      for (const k of ROW_FIELDS) if (f[k] != null) p[k] = f[k];
+      n++;
+    }
+    if (!n) return;
+    rowsAt = Date.now();
+    renderFeed();
+    paintFeedAge();
+  } finally {
+    rowsBusy = false;
+  }
+}
 async function loadFeed({ quiet = false } = {}) {
   const mine = ++feedToken;
   if (!quiet) $("feed-status").textContent = "Loading…";
   try {
     let pools;
-    if (state.feed === "new") pools = await market().newPools();
-    else if (state.feed === "trending") pools = await market().trendingPools();
+    const t0 = Date.now();
+    if (state.feed === "new")
+      pools = await sharedFeed("new", () => market().newPools());
+    else if (state.feed === "trending")
+      pools = await sharedFeed("trending", () => market().trendingPools());
     else if (state.feed === "watch")
       pools = await market().getPools(state.watch.map((w) => w.pool));
     else if (state.feed === "pwe") pools = await loadPweCoins();
@@ -3329,10 +3462,11 @@ async function loadFeed({ quiet = false } = {}) {
     if (mine !== feedToken) return;
     state.feedPools = pools;
     renderFeed();
-    $("feed-status").textContent =
-      state.feed === "launch"
-        ? `${pools.length} launches under ${state.launch.maxAgeHours}h, biggest first push first. Open a coin for the full launch check.`
-        : `Updated ${new Date().toLocaleTimeString()}`;
+    if (feedAt < t0) feedAt = Date.now();
+    if (state.feed === "launch")
+      $("feed-status").textContent =
+        `${pools.length} launches under ${state.launch.maxAgeHours}h, biggest first push first. Open a coin for the full launch check.`;
+    else paintFeedAge();
   } catch (err) {
     if (mine === feedToken) $("feed-status").textContent = err.message;
   }
@@ -9850,6 +9984,9 @@ function bindStrategy() {
 // still apply. −3 or lower never buys; closing stays with his exit rules
 // (red bird, trailing stop, rug watch, 💰 SELL NOW).
 const CALL_BUY_MIN = 3;
+function strictLabel() {
+  return `✅ Confirmed ${state.strictAll ? "3/3" : "2/3"}`;
+}
 let lastCallPts = null; // { pool, call, points } of the PWE CALL on screen
 const callBuySeen = new Set();
 let callBuyBusy = false;
@@ -9859,7 +9996,9 @@ async function callBuyTick(p, r) {
       ? `LONG +${r.points}`
       : `${r.call.toUpperCase()} ${r.points >= 0 ? "+" : ""}${r.points} (needs LONG +${CALL_BUY_MIN})`;
   if (!state.callBuy || !state.sig.auto || callBuyBusy) return;
-  if (state.strictBuy) return; // +3 is then a required check, not a trigger
+  // With ✅ all 3 required, +3 is a check, not a trigger. With 2 of 3 it
+  // fires and practiceBuyNow then needs the Renko trend green too.
+  if (state.strictBuy && state.strictAll) return;
   if (!(r.call === "long" && r.points >= CALL_BUY_MIN)) return;
   if (paper.tokenBalance(p.token.address) > 0n || !grReady(p)) return;
   const t = lastRows.at(-1)?.time ?? 0;
@@ -11775,12 +11914,27 @@ function setMaxOpen(n) {
   );
 }
 
-async function practiceBuyNow(
+// Two Auto triggers on the same coin in the same second (for example 🌊
+// wave 0 and 📣 CALL +3) make one buy, not two.
+const autoBuying = new Set();
+async function practiceBuyNow(sizeEth, why = "Practice buy on signal", opts) {
+  const pool = state.selected?.pool;
+  const auto = String(why).startsWith("Auto");
+  if (auto && pool && autoBuying.has(pool)) return;
+  if (auto && pool) autoBuying.add(pool);
+  try {
+    return await practiceBuyOnce(sizeEth, why, opts);
+  } finally {
+    if (auto && pool) autoBuying.delete(pool);
+  }
+}
+async function practiceBuyOnce(
   sizeEth,
   why = "Practice buy on signal",
   { skipReview = false, early = false } = {},
 ) {
   if (!state.selected) return;
+  let confirmRead = null;
   if (why.startsWith("Auto")) {
     if (isPweCoin(state.selected.token.address)) {
       notify(
@@ -11802,9 +11956,13 @@ async function practiceBuyNow(
       );
       return;
     }
+    let renkoOk = null;
     if (state.renkoActive && state.scanMode !== "agents") {
       const rk = renkoConfirm(lastRows);
-      if (!rk.up) {
+      renkoOk = rk.up;
+      // ✅ 2 of 3: a red Renko can be made up by PWE CALL +3 and a trigger.
+      const lenient = state.strictBuy && !state.strictAll;
+      if (!rk.up && !lenient) {
         autoWhy.push({ t: Date.now(), why: `🧱 Renko ${rk.why}` });
         return;
       }
@@ -11904,13 +12062,21 @@ async function practiceBuyNow(
     }
     if (state.strictBuy && state.scanMode !== "agents") {
       const c = lastCallPts?.pool === state.selected.pool ? lastCallPts : null;
-      if (!(c && c.call === "long" && c.points >= CALL_BUY_MIN)) {
+      const callOk = !!(c && c.call === "long" && c.points >= CALL_BUY_MIN);
+      if (renkoOk === null) renkoOk = renkoConfirm(lastRows).up;
+      // The trigger that called this buy counts as one; 📣 CALL +3 used as
+      // the trigger itself doesn't count twice.
+      const trigOk = !/PWE CALL LONG/.test(why);
+      const got = [renkoOk, callOk, trigOk].filter(Boolean).length;
+      const need = state.strictAll ? 3 : 2;
+      if (got < need) {
         autoWhy.push({
           t: Date.now(),
-          why: `✅ PWE CALL ${c ? `${c.call.toUpperCase()} ${c.points >= 0 ? "+" : ""}${c.points}` : "not read yet"}, confirmed buy needs LONG +${CALL_BUY_MIN}`,
+          why: `✅ ${got}/3 checks (Renko ${renkoOk ? "green" : "red"}, PWE CALL ${c ? `${c.call.toUpperCase()} ${c.points >= 0 ? "+" : ""}${c.points}` : "not read yet"}${trigOk ? ", trigger" : ""}), confirmed buy needs ${need}/3`,
         });
         return;
       }
+      confirmRead = { renkoOk, callOk, trigOk, points: c?.points };
     }
     const pg = pakGate(state.selected);
     // Eugenius' rule: only GR (long) follows the trend; GG and RR never do,
@@ -12012,16 +12178,18 @@ async function practiceBuyNow(
     why.startsWith("Auto") &&
     state.scanMode !== "agents"
   ) {
-    const c = lastCallPts;
+    const cr = confirmRead || {};
+    const pts = cr.points;
     const trig = why.replace(/^Auto practice buy on\s*/, "").slice(0, 60);
+    const n = [cr.renkoOk, cr.callOk, cr.trigOk].filter(Boolean).length;
     notify(
-      `✅ Confirmed buy ${state.selected.token.symbol}: ${pakFor(state.selected)?.code || pakLong()} ✓ · Renko green ✓ · PWE CALL LONG +${c?.points} ✓ · trigger: ${trig} ✓${state.rug.on ? " · safety check ✓" : ""}. Practice only`,
+      `✅ Confirmed buy ${state.selected.token.symbol} (${n}/3): ${pakFor(state.selected)?.code || pakLong()} ✓ · Renko ${cr.renkoOk ? "green ✓" : "red ✗"} · PWE CALL ${pts === undefined ? "–" : (pts >= 0 ? "+" : "") + pts} ${cr.callOk ? "✓" : "✗"} · trigger: ${trig}${state.rug.on ? " · safety check ✓" : ""}. Practice only`,
       "signal",
     );
     const ml = stratMarks.get(state.selected.pool) || [];
     ml.push({
       ts: lastRows.at(-1)?.time ?? Math.floor(Date.now() / 1000),
-      text: `✅ CONFIRMED +${c?.points}`,
+      text: `✅ CONFIRMED ${n}/3`,
     });
     stratMarks.set(state.selected.pool, ml.slice(-20));
   }
@@ -13897,7 +14065,15 @@ async function start() {
   }
   // Live polls wait their turn when the market-data line is already long.
   const lineLong = () => !isSim() && api.apiQueueStats().waiting > 4;
-  every(REFRESH_MS.feed, () => !lineLong() && loadFeed({ quiet: true }));
+  // Lists refresh every 30 s; a busy line can delay them, never past 90 s.
+  every(
+    30_000,
+    () =>
+      (!lineLong() || Date.now() - feedAt > 90_000) &&
+      loadFeed({ quiet: true }),
+  );
+  every(1000, paintFeedAge);
+  every(10_000, refreshFeedRows);
   every(REFRESH_MS.pool, () => !lineLong() && refreshPool());
   every(REFRESH_MS.trades, () => !isTradeTf() && !lineLong() && loadTrades());
   every(
