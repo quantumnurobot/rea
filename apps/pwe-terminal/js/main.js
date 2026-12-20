@@ -300,7 +300,12 @@ const state = {
   },
   stops: store.get("pwe.stops", {}), // "book|token" -> practice stop
   paper: store.get("pwe.practice", false), // practice wallet on
-  source: store.get("pwe.source", "gecko"), // "gecko" | "dexscreener"
+  // His ask: real-time market data is the default. A saved "sim" choice no longer
+  // sticks across page opens; ?sim=1 (or picking it in the menu) still opens practice.
+  source: (() => {
+    const s = store.get("pwe.source", "gecko");
+    return s === "sim" ? "gecko" : s;
+  })(), // "gecko" | "dexscreener" | "sim" (this visit only)
   feedPools: [],
   selected: null,
   tf: AUTO_TFS.includes(store.get("pwe.autoTf", "30s"))
