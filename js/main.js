@@ -12,19 +12,19 @@ import {
   REFRESH_MS,
   RISK,
   TRADING,
-} from "./config.js?v=9d55a9f";
-import * as api from "./api.js?v=9d55a9f";
-import * as dexscreener from "./dexscreener.js?v=9d55a9f";
-import * as paper from "./paper.js?v=9d55a9f";
-import * as signals from "./signals.js?v=9d55a9f";
-import { QuantumView } from "./quantum.js?v=9d55a9f";
-import * as launch from "./launch.js?v=9d55a9f";
-import * as sim from "./sim.js?v=9d55a9f";
-import * as ct from "./charttypes.js?v=9d55a9f";
-import * as strategy from "./strategy.js?v=9d55a9f";
-import * as sophonics from "./sophonics.js?v=9d55a9f";
-import { flipTest } from "./sophoflip.js?v=9d55a9f";
-import { Bird, birdMomentum } from "./bird.js?v=9d55a9f";
+} from "./config.js?v=d182091";
+import * as api from "./api.js?v=d182091";
+import * as dexscreener from "./dexscreener.js?v=d182091";
+import * as paper from "./paper.js?v=d182091";
+import * as signals from "./signals.js?v=d182091";
+import { QuantumView } from "./quantum.js?v=d182091";
+import * as launch from "./launch.js?v=d182091";
+import * as sim from "./sim.js?v=d182091";
+import * as ct from "./charttypes.js?v=d182091";
+import * as strategy from "./strategy.js?v=d182091";
+import * as sophonics from "./sophonics.js?v=d182091";
+import { flipTest } from "./sophoflip.js?v=d182091";
+import { Bird, birdMomentum } from "./bird.js?v=d182091";
 import {
   shadeColors,
   momentumSeries,
@@ -36,30 +36,30 @@ import {
   SHADE_SELL_MIN,
   GREEN,
   RED,
-} from "./shades.js?v=9d55a9f";
-import * as upnext from "./upnext.js?v=9d55a9f";
-import * as draw from "./draw.js?v=9d55a9f";
-import * as pat from "./patterns.js?v=9d55a9f";
-import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=9d55a9f";
-import * as hotkeys from "./hotkeys.js?v=9d55a9f";
-import { initSplits } from "./splits.js?v=9d55a9f";
-import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=9d55a9f";
-import "./proscan.js?v=9d55a9f";
-import "./tradecard.js?v=9d55a9f";
-import * as agents from "./agents.js?v=9d55a9f";
-import * as rug from "./rugguard.js?v=9d55a9f";
-import * as erp from "./erp.js?v=9d55a9f";
-import { Chart3D } from "./chart3d.js?v=9d55a9f";
-import { buildReport, reportHtml } from "./report.js?v=9d55a9f";
-import * as pak from "./pakwone.js?v=9d55a9f";
-import { pickStrategy } from "./stratpick.js?v=9d55a9f";
-import * as top from "./toppicks.js?v=9d55a9f";
-import * as sky from "./skydive.js?v=9d55a9f";
-import * as vcmd from "./voicecmd.js?v=9d55a9f";
-import * as mood from "./mood.js?v=9d55a9f";
-import * as research from "./research.js?v=9d55a9f";
-import * as strategies from "./strategies.js?v=9d55a9f";
-import { sounds, isMuted, setMuted } from "./sound.js?v=9d55a9f";
+} from "./shades.js?v=d182091";
+import * as upnext from "./upnext.js?v=d182091";
+import * as draw from "./draw.js?v=d182091";
+import * as pat from "./patterns.js?v=d182091";
+import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=d182091";
+import * as hotkeys from "./hotkeys.js?v=d182091";
+import { initSplits } from "./splits.js?v=d182091";
+import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=d182091";
+import "./proscan.js?v=d182091";
+import "./tradecard.js?v=d182091";
+import * as agents from "./agents.js?v=d182091";
+import * as rug from "./rugguard.js?v=d182091";
+import * as erp from "./erp.js?v=d182091";
+import { Chart3D } from "./chart3d.js?v=d182091";
+import { buildReport, reportHtml } from "./report.js?v=d182091";
+import * as pak from "./pakwone.js?v=d182091";
+import { pickStrategy } from "./stratpick.js?v=d182091";
+import * as top from "./toppicks.js?v=d182091";
+import * as sky from "./skydive.js?v=d182091";
+import * as vcmd from "./voicecmd.js?v=d182091";
+import * as mood from "./mood.js?v=d182091";
+import * as research from "./research.js?v=d182091";
+import * as strategies from "./strategies.js?v=d182091";
+import { sounds, isMuted, setMuted } from "./sound.js?v=d182091";
 import {
   say,
   setVoice,
@@ -70,22 +70,22 @@ import {
   voiceScore,
   setVoiceName,
   sample as sampleVoice,
-} from "./voice.js?v=9d55a9f";
-import * as fx from "./sessions.js?v=9d55a9f";
-import * as sbox from "./sessionbox.js?v=9d55a9f";
-import * as devw from "./devwatch.js?v=9d55a9f";
-import * as fibm from "./fib.js?v=9d55a9f";
-import * as scalpm from "./scalpi.js?v=9d55a9f";
-import * as pp from "./pumpportal.js?v=9d55a9f";
-import * as hype from "./hype.js?v=9d55a9f";
-import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=9d55a9f";
+} from "./voice.js?v=d182091";
+import * as fx from "./sessions.js?v=d182091";
+import * as sbox from "./sessionbox.js?v=d182091";
+import * as devw from "./devwatch.js?v=d182091";
+import * as fibm from "./fib.js?v=d182091";
+import * as scalpm from "./scalpi.js?v=d182091";
+import * as pp from "./pumpportal.js?v=d182091";
+import * as hype from "./hype.js?v=d182091";
+import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=d182091";
 import {
   formatUnits,
   isAddress,
   minOut,
   parseUnits,
   percentOf,
-} from "./abi.js?v=9d55a9f";
+} from "./abi.js?v=d182091";
 import {
   esc,
   fmtAge,
@@ -96,7 +96,7 @@ import {
   pctClass,
   safeImageUrl,
   shortAddr,
-} from "./format.js?v=9d55a9f";
+} from "./format.js?v=d182091";
 import {
   connect,
   disconnect,
@@ -107,12 +107,12 @@ import {
   tokenBalance,
   tokenDecimals,
   wallet,
-} from "./wallet.js?v=9d55a9f";
-import { executeSwap, quote } from "./swap.js?v=9d55a9f";
-import * as lv from "./levels.js?v=9d55a9f";
-import * as podcast from "./podcast.js?v=9d55a9f";
-import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=9d55a9f";
-import { spoken } from "./voice.js?v=9d55a9f";
+} from "./wallet.js?v=d182091";
+import { executeSwap, quote } from "./swap.js?v=d182091";
+import * as lv from "./levels.js?v=d182091";
+import * as podcast from "./podcast.js?v=d182091";
+import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=d182091";
+import { spoken } from "./voice.js?v=d182091";
 import {
   connectSol,
   disconnectSol,
@@ -120,14 +120,14 @@ import {
   listSolWallets,
   onSolChange,
   solWallet,
-} from "./solwallet.js?v=9d55a9f";
+} from "./solwallet.js?v=d182091";
 import {
   executeSol,
   getJupKey,
   holdingsSol,
   quoteSol,
   setJupKey,
-} from "./solswap.js?v=9d55a9f";
+} from "./solswap.js?v=d182091";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -232,9 +232,11 @@ const state = {
   sophoOn: store.get("pwe.sopho", true), // JEV Sophonics overlay and panel
   // Coin-name watermark, percent. Eugenius asked for 80% (2026-12-14), so
   // older saved values are lifted to 80 once.
-  wmOpacity: store.get("pwe.wm80", false)
-    ? store.get("pwe.wmOpacity", 80)
-    : (store.set("pwe.wm80", true), store.set("pwe.wmOpacity", 80), 80),
+  // One-time 50% (Eugenius, 2026-12-20: "lower the opacity of the watermark
+  // to 50%"); the 🎨 setting still changes it after.
+  wmOpacity: store.get("pwe.wm50", false)
+    ? store.get("pwe.wmOpacity", 50)
+    : (store.set("pwe.wm50", true), store.set("pwe.wmOpacity", 50), 50),
   candleShades: store.get("pwe.candleShades", true), // 7-shade momentum candles
   fib: store.get("pwe.fib", false), // 📐 Fibonacci levels + Auto uses them
   scalpi: store.get("pwe.scalpi", true), // ⚡ Scalpi Pro indicator on the chart
@@ -4884,6 +4886,7 @@ function birdPnl() {
 }
 function tradeLampTick() {
   paintAutoState();
+  paintWmAuto();
   birdPnl();
   const open = paper.holdings().some((h) => h.amount > 0n);
   const mode = !state.sig.auto ? "off" : open ? "trade" : "search";
@@ -9205,6 +9208,13 @@ function wmColor(side, a) {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
   return `rgba(${r}, ${g}, ${b}, ${a})`;
 }
+function paintWmAuto() {
+  const t = document.querySelector("#chart-wm .wm-auto");
+  if (!t) return;
+  const on = !!state.sig.auto;
+  t.classList.toggle("on", on);
+  t.textContent = on ? "● AUTO ON" : "○ AUTO OFF";
+}
 function drawWatermark(side = wmSide) {
   wmSide = side;
   if (!chart) return;
@@ -9230,6 +9240,11 @@ function drawWatermark(side = wmSide) {
     el.title = "Drag the coin name to move it · double-click to reset";
   }
   el.textContent = `${p.token.symbol}${side === "long" ? " ▲" : side === "short" ? " ▼" : ""}`;
+  // 🤖 Auto on/off badge beside the coin name (Eugenius, 2026-12-20).
+  const tag = document.createElement("span");
+  tag.className = "wm-auto";
+  el.append(tag);
+  paintWmAuto();
   el.style.color = wmColor(side, a);
   el.style.fontSize = `${Math.round(
     0.75 * Math.min(160, Math.max(48, $("chart").clientWidth / 7)),

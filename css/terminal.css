@@ -4651,3 +4651,33 @@ body.rug-alarm::after {
 .hb-sprite .hb-pnl[hidden] {
   display: none;
 }
+
+/* 🤖 Auto on/off badge beside the watermark coin name */
+.chart-wm .wm-auto {
+  display: inline-block;
+  vertical-align: middle;
+  margin-left: 0.35em;
+  padding: 0.12em 0.45em;
+  border-radius: 0.4em;
+  font-size: 0.24em;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #9aa4b2;
+  background: rgba(10, 14, 22, 0.7);
+  border: 2px solid #9aa4b266;
+}
+.chart-wm .wm-auto.on {
+  color: #22e39a;
+  border-color: #22e39a88;
+  animation: wm-auto-pulse 1.6s ease-in-out infinite;
+}
+@keyframes wm-auto-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chart-wm .wm-auto.on {
+    animation: none;
+  }
+}
