@@ -4659,9 +4659,9 @@ body.rug-alarm::after {
   margin-left: 0.35em;
   padding: 0.12em 0.45em;
   border-radius: 0.4em;
-  font-size: 0.24em;
+  font-size: 0.2em;
   font-weight: 800;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
   color: #9aa4b2;
   background: rgba(10, 14, 22, 0.7);
   border: 2px solid #9aa4b266;
@@ -4680,4 +4680,35 @@ body.rug-alarm::after {
   .chart-wm .wm-auto.on {
     animation: none;
   }
+}
+
+/* P&L box: active trade's token, large, bottom right */
+.chart-pnl .cp-foot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  align-self: stretch;
+}
+.chart-pnl .cp-foot-l {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.chart-pnl .cp-sym {
+  font-size: 24px;
+  font-weight: 900;
+  line-height: 1.05;
+  text-align: right;
+  color: #8b95a5;
+  white-space: nowrap;
+}
+.chart-pnl:has(.cp-foot) {
+  max-width: 330px;
+}
+.chart-pnl .cp-foot-l span {
+  white-space: nowrap;
+}
+.chart-pnl .cp-sym.live {
+  color: #f5d76e;
 }
