@@ -6,7 +6,7 @@
 // or more) and the Heikin Ashi candle at that moment agrees with the new
 // direction. For study and practice, not advice.
 
-import { atr } from "./signals.js?v=e2b0350";
+import { atr } from "./signals.js?v=9d55a9f";
 
 export function heikinAshi(rows) {
   const out = [];
