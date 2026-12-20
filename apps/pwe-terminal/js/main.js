@@ -72,6 +72,7 @@ import {
   sample as sampleVoice,
 } from "./voice.js";
 import * as fx from "./sessions.js";
+import * as sbox from "./sessionbox.js";
 import * as devw from "./devwatch.js";
 import * as fibm from "./fib.js";
 import * as scalpm from "./scalpi.js";
@@ -242,6 +243,8 @@ const state = {
   // similar to tradingview"): the chart cards stack in a docked side panel.
   rail: store.get("pwe.rail", true),
   emaLines: store.get("pwe.emaLines", true),
+  sbox: store.get("pwe.sbox", false), // 📦 Session Boxes (opt-in)
+  sboxLen: store.get("pwe.sbox.len", 30), // minutes: 30 | 60
   // 🎵 Background music (opt-in), volume step 0-2.
   music: store.get("pwe.music", false),
   musicVol: store.get("pwe.musicVol", 0),
@@ -1288,6 +1291,7 @@ function bindTfFloat() {
       `<button type="button" data-podcast class="${state.podcast ? "active" : ""}" aria-pressed="${state.podcast}" title="🎙 PWE Podcast: two hosts talk you through what's happening, once every 30 seconds (trades, the coin on screen, strength, hype, Auto's scan). Close talk is the exit rules, not a forecast. Uses your browser's voices; follows Mute">🎙 Podcast</button>` +
       `<button type="button" data-music class="${state.music ? "active" : ""}" aria-pressed="${state.music}" title="🎵 Trading music: original music made in your browser that follows the trade (calm while scanning, build-up when a buy is close, upbeat in profit, darker in the red). Ducks under the podcast. Right-click for volume. Follows Mute">🎵 ${"▁▃▅"[state.musicVol] || "▁"}</button>` +
       `<button type="button" data-emalines class="${state.emaLines ? "active" : ""}" aria-pressed="${state.emaLines}" title="〰 EMA 34 and EMA 89 on the chart: green while price is over a rising line, red otherwise">〰 EMA</button>` +
+      `<button type="button" data-sbox class="${state.sbox ? "active" : ""}" aria-pressed="${state.sbox}" title="📦 Session Boxes: opening-range box over the first ${state.sboxLen} min of Tokyo, London and New York (and a young coin's launch), on the seconds, 1m, 2m and 5m charts. A close above the box = BOX BREAK ↑ (with Auto on, a practice buy), below = BOX BREAK ↓. Right-click: 30 ⇄ 60 min. Practice only, not a forecast">📦 Box ${state.sboxLen}m</button>` +
       `<button type="button" data-longexit class="${state.longExit ? "active" : ""}" aria-pressed="${state.longExit}" title="📉 Long exit: close 100% when price falls under the ${state.longRetr}% retracement from the high since the buy, or on a pink (medium red) or dark red candle. Closes at once, no white→red wait. Right-click to change the retracement %. Practice only">📉 ${state.longRetr}%</button>` +
       `<button type="button" data-autotf class="active" title="⏱ Auto candles: Auto trades on ${state.autoTf} candles (the chart switches to them when Auto moves to a coin, and the 📈 EMA sweep reads them). Click to switch 30s ⇄ 2m. Practice only">⏱ Auto ${state.autoTf}</button>` +
       `<button type="button" data-emabuy class="${state.emaBuy ? "active" : ""}" aria-pressed="${state.emaBuy}" title="📈 EMA buy: with Auto on, the coin on screen gets a practice buy the moment price crosses over the EMA 34, without waiting for the strategy. Rug gate and slots stay. Practice only">📈 EMA buy</button>` +
@@ -1303,6 +1307,10 @@ function bindTfFloat() {
     if (e.target.closest("[data-music]")) {
       e.preventDefault();
       return setMusicVol((state.musicVol + 1) % MUSIC_VOLS.length);
+    }
+    if (e.target.closest("[data-sbox]")) {
+      e.preventDefault();
+      return setSbox(true, state.sboxLen === 30 ? 60 : 30);
     }
     if (!e.target.closest("[data-longexit]")) return;
     e.preventDefault();
@@ -1321,6 +1329,7 @@ function bindTfFloat() {
     if (e.target.closest("[data-longexit]"))
       return setLongExit(!state.longExit);
     if (e.target.closest("[data-music]")) return setMusic(!state.music);
+    if (e.target.closest("[data-sbox]")) return setSbox(!state.sbox);
     if (e.target.closest("[data-emalines]")) {
       state.emaLines = !state.emaLines;
       store.set("pwe.emaLines", state.emaLines);
@@ -3757,6 +3766,439 @@ function setAutoTf(tf) {
 function useAutoTf() {
   if (!state.sig?.auto || state.tf === state.autoTf) return;
   $("tf")?.querySelector(`[data-tf="${state.autoTf}"]`)?.click();
+}
+
+// ---------- 📦 Session Boxes (Eugenius, 2026-12-20: "an opening-range box
+// break, extended from 30m to 1h, but time frame will be in seconds and 1m,
+// and 5 minutes") ----------
+const sboxData = { pool: "", at: 0, rows: [], busy: false };
+const sboxSeen = new Set(); // breaks already marked / acted on
+let sboxPrim = null; // { series, prim }
+let sboxShown = []; // boxes drawn on the chart
+let sboxBusy = false;
+window.pweBox = () => ({
+  on: state.sbox,
+  tf: state.tf,
+  rows5m: sboxData.rows.length,
+  pool: sboxData.pool,
+  shown: sboxShown,
+  attached: !!sboxPrim,
+});
+function setSbox(on, len = state.sboxLen) {
+  state.sbox = on;
+  state.sboxLen = len;
+  store.set("pwe.sbox", on);
+  store.set("pwe.sbox.len", len);
+  for (const b of document.querySelectorAll("[data-sbox]")) {
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-pressed", String(on));
+    b.textContent = `📦 Box ${len}m`;
+  }
+  sboxData.at = 0;
+  toast(
+    on
+      ? `📦 Session Boxes on: ${len}-minute opening range of Tokyo, London, New York and the coin's launch, on seconds/1m/2m/5m charts. A close above the box marks BOX BREAK ↑ and, with Auto on, makes a practice buy. Right-click for ${len === 30 ? 60 : 30} min`
+      : "📦 Session Boxes off",
+    "soft",
+  );
+  sboxTick();
+}
+async function sboxLoad(p) {
+  if (sboxData.busy) return;
+  if (sboxData.pool === p.pool && Date.now() - sboxData.at < 120_000) return;
+  sboxData.busy = true;
+  try {
+    const rows = await data()
+      .ohlcv(p.pool, "5m", p.side, 1)
+      .catch(() => null);
+    if (state.selected?.pool !== p.pool) return;
+    sboxData.pool = p.pool;
+    sboxData.at = Date.now();
+    sboxData.rows = Array.isArray(rows) ? rows : [];
+  } finally {
+    sboxData.busy = false;
+  }
+}
+// Chart time → x pixel, between bars too (5m box edges on a 30s chart).
+function sboxX(t) {
+  const ts = shownTimes;
+  if (!chart || !ts?.length) return null;
+  let lo = 0;
+  let hi = ts.length - 1;
+  if (t <= ts[0]) return chart.timeScale().logicalToCoordinate(0);
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (ts[mid] <= t) lo = mid;
+    else hi = mid - 1;
+  }
+  const step =
+    lo + 1 < ts.length
+      ? ts[lo + 1] - ts[lo]
+      : ts.length > 1
+        ? ts[lo] - ts[lo - 1]
+        : 60;
+  return chart
+    .timeScale()
+    .logicalToCoordinate(lo + Math.min((t - ts[lo]) / (step || 60), 1e4));
+}
+const SBOX_COLORS = {
+  tokyo: "236, 72, 153",
+  london: "59, 130, 246",
+  newyork: "245, 158, 11",
+  launch: "45, 212, 191",
+};
+class SboxPrimitive {
+  attached({ requestUpdate }) {
+    this.req = requestUpdate;
+  }
+  detached() {
+    this.req = null;
+  }
+  update() {
+    this.req?.();
+  }
+  updateAllViews() {}
+  paneViews() {
+    return [
+      {
+        zOrder: () => "bottom",
+        renderer: () => ({
+          draw: (target) =>
+            target.useMediaCoordinateSpace(({ context: ctx }) => {
+              if (!candles) return;
+              const now = Math.floor(Date.now() / 1000);
+              for (const b of sboxShown) {
+                const x1 = sboxX(b.start);
+                const xe = sboxX(b.end);
+                const x2 = sboxX(Math.min(b.until, now));
+                const y1 = candles.priceToCoordinate(b.high);
+                const y2 = candles.priceToCoordinate(b.low);
+                if ([x1, xe, x2, y1, y2].some((v) => v === null)) continue;
+                const rgb = SBOX_COLORS[b.kind] || "148, 163, 184";
+                // The opening window: filled box.
+                ctx.fillStyle = `rgba(${rgb}, 0.14)`;
+                ctx.fillRect(x1, y1, Math.max(xe - x1, 2), y2 - y1);
+                ctx.strokeStyle = `rgba(${rgb}, 0.9)`;
+                ctx.lineWidth = 1.5;
+                ctx.setLineDash([]);
+                ctx.strokeRect(x1, y1, Math.max(xe - x1, 2), y2 - y1);
+                // Top and bottom carried on through the session, dashed.
+                if (x2 > xe) {
+                  ctx.setLineDash([5, 4]);
+                  ctx.beginPath();
+                  ctx.moveTo(xe, y1);
+                  ctx.lineTo(x2, y1);
+                  ctx.moveTo(xe, y2);
+                  ctx.lineTo(x2, y2);
+                  ctx.stroke();
+                  ctx.setLineDash([]);
+                }
+                ctx.fillStyle = `rgba(${rgb}, 1)`;
+                ctx.font = "600 11px system-ui, sans-serif";
+                ctx.fillText(
+                  `📦 ${b.name}${b.forming ? " (forming)" : ""}`,
+                  x1 + 3,
+                  y1 - 4,
+                );
+              }
+            }),
+        }),
+      },
+    ];
+  }
+}
+function sboxDraw(boxes) {
+  sboxShown = boxes;
+  if (!candles) return;
+  if (sboxPrim && sboxPrim.series !== candles) sboxPrim = null;
+  if (!sboxPrim && boxes.length) {
+    const prim = new SboxPrimitive();
+    try {
+      candles.attachPrimitive(prim);
+      sboxPrim = { series: candles, prim };
+    } catch {
+      return;
+    }
+  }
+  sboxPrim?.prim.update();
+}
+// Every 5 s: load the 5m day, build the boxes, widen the forming one with
+// the chart's own candles, mark breaks and (Auto on) buy an upside break.
+async function sboxTick() {
+  const p = state.selected;
+  const on = state.sbox && p && sbox.boxTf(state.tf) && state.ctype !== "renko";
+  if (!on) {
+    if (sboxShown.length) sboxDraw([]);
+    return;
+  }
+  await sboxLoad(p);
+  if (state.selected?.pool !== p.pool || sboxData.pool !== p.pool) return;
+  // Launch box: only when the data reaches back to the launch.
+  const created = Date.parse(p.createdAt) / 1000;
+  const first = sboxData.rows[0]?.time ?? lastRows[0]?.time;
+  const launchAt =
+    created > 0 && first && created >= first - 600 ? created : null;
+  const now = Math.floor(Date.now() / 1000);
+  const rows = lastRows.filter((r) => r.close > 0);
+  const boxes = sbox
+    .sessionBoxes(sboxData.rows, { lenMin: state.sboxLen, now, launchAt })
+    .map((b) => {
+      const w = rows.length ? sbox.widen(b, rows) : b;
+      // The chart's candles find the break sooner than the 5m day does.
+      const brk = w.forming ? null : sbox.findBreak(w, rows) || w.brk;
+      return { ...w, brk };
+    })
+    .filter((b) => b.until >= (rows[0]?.time ?? now - 6 * 3600));
+  sboxDraw(boxes);
+  for (const b of boxes) {
+    if (!b.brk) continue;
+    const key = `${p.pool}:${b.key}:${b.brk.dir}`;
+    if (sboxSeen.has(key)) continue;
+    sboxSeen.add(key);
+    const fresh = now - b.brk.time < 15 * 60;
+    const ml = stratMarks.get(p.pool) || [];
+    ml.push({
+      ts: b.brk.time,
+      text: `📦 ${b.name.toUpperCase()} BOX BREAK ${b.brk.dir === "up" ? "↑" : "↓"}`,
+    });
+    stratMarks.set(p.pool, ml.slice(-20));
+    if (!fresh) continue;
+    notify(
+      `📦 ${p.token.symbol} ${b.brk.dir === "up" ? "closed above" : "closed under"} the ${b.name} ${state.sboxLen}-min box (${fmtPrice(b.brk.dir === "up" ? b.high : b.low)})`,
+      "signal",
+    );
+    if (
+      b.brk.dir === "up" &&
+      state.sig.auto &&
+      !sboxBusy &&
+      paper.tokenBalance(p.token.address) === 0n
+    ) {
+      sboxBusy = true;
+      try {
+        await practiceBuyNow(
+          tradeSize(),
+          `Auto practice buy on 📦 ${b.name} box break ↑ (${state.sboxLen}-min opening range)`,
+          { early: true },
+        );
+      } finally {
+        sboxBusy = false;
+      }
+    }
+  }
+}
+
+// ---------- 📁 Strategies folder (Eugenius, 2026-12-20: "add a tab that has
+// a folder of all strategies I am developing") ----------
+// Menu strategies switch with the strategy picker; the rest are the on/off
+// buttons of the chart's tool strip, so one click here = one click there.
+const STRAT_FOLDER = [
+  {
+    group: "📂 Buy strategies (strategy menu, one at a time)",
+    items: [
+      {
+        pick: "hummingbird",
+        name: "🐦 PWE Hummingbird Hover",
+        since: "first build",
+        what: "Scout → top fixed → hover → dart: buys the dart after a push and a calm hover.",
+      },
+      {
+        pick: "elliott",
+        mode: "w1",
+        name: "🌊 Elliott · buy at 0, sell end of wave 1",
+        since: "Dec 19",
+        what: "Buys within 6% of a fresh swing low on a green turn candle; the green trail rides 4% under the top once +5%, and a red candle through it closes.",
+      },
+      {
+        pick: "elliott",
+        mode: "w3",
+        name: "🌊 Elliott · wave 3",
+        since: "earlier",
+        what: "Buys the 50% pullback after wave 1, aiming for wave 3.",
+      },
+      {
+        pick: "breakout",
+        name: "📏 PWE ATR Breakout",
+        since: "earlier",
+        what: "Buys a close over the recent range by more than the average true range.",
+      },
+      {
+        pick: "pattern",
+        name: "🔷 Pattern",
+        since: "Dec 19",
+        what: "Buys a bullish chart pattern (double bottom, inverse H&S, ascending triangle, falling wedge, bull flag) breaking out on a green candle, not past half way to its target.",
+      },
+      {
+        pick: "custom",
+        name: "⚙️ Custom settings",
+        since: "earlier",
+        what: "Your own pullback settings.",
+      },
+    ],
+  },
+  {
+    group: "📂 Extra buy triggers (on top of the strategy)",
+    items: [
+      {
+        btn: "sbox",
+        on: () => state.sbox,
+        name: "📦 Session Boxes",
+        since: "Dec 20",
+        what: () =>
+          `Opening-range box over the first ${state.sboxLen} min of Tokyo, London, New York and the coin's launch, on seconds/1m/2m/5m. A close above the box = practice buy. Right-click its chart button for 30/60 min.`,
+      },
+      {
+        btn: "emabuy",
+        on: () => state.emaBuy,
+        name: "📈 EMA buy + 🟢 green lines",
+        since: "Dec 19",
+        what: "Buys when price crosses over EMA 34/89, or when both lines are green and rising with a green candle. The EMA sweep looks across New and Trending.",
+      },
+      {
+        btn: "deventry",
+        on: () => state.devEntry,
+        name: "💉 Dev injection entry",
+        since: "Dec 19",
+        what: "On coins under 24 h, buys right after the dev wallet's own buy shows up.",
+      },
+      {
+        btn: "classic",
+        on: () => state.classicFire,
+        name: "🔁 Classic firing",
+        since: "Dec 19",
+        what: "The looser earlier gates: Pakwone doesn't block (non-GR at half size), no bearish-pattern skip.",
+      },
+      {
+        btn: "original",
+        on: () => state.original,
+        name: "🕰 Original",
+        since: "Dec 19",
+        what: "On = the extra triggers from Dec 19 night (dev entry, consensus, second firing, wave-2 re-buy) stay off.",
+      },
+      {
+        btn: "fib",
+        on: () => state.fib,
+        name: "📐 Fibonacci zone",
+        since: "earlier",
+        what: "Buys only inside the 0.5–0.786 zone of the last swing; TPs at the swing high, 1.272 and 1.618.",
+      },
+      {
+        btn: "autotf",
+        on: () => true,
+        name: () => `⏱ Auto candles · ${state.autoTf}`,
+        since: "Dec 19",
+        what: "Which candles Auto trades on. Click to switch 30s ⇄ 2m.",
+      },
+    ],
+  },
+  {
+    group: "📂 Exits",
+    items: [
+      {
+        btn: "longexit",
+        on: () => state.longExit,
+        name: () => `📉 Long exit · ${state.longRetr}%`,
+        since: "Dec 19",
+        what: "Closes 100% under the retracement from the high since the buy, or on a pink or dark red candle. Announced on the chart and by the podcast.",
+      },
+      {
+        btn: "whitered",
+        on: () => state.whiteRed,
+        name: "⚪→🔴 Exit hold",
+        since: "Dec 19",
+        what: "SELL signals and trailing exits wait for a white then red candle and a red hummingbird for 5 s. The hard stop still fires.",
+      },
+      {
+        fixed: true,
+        name: "🎯 Target + extension",
+        since: "Dec 19",
+        what: "Gold target line at the next TP; past the last TP it extends by 0.618× the move and says so.",
+      },
+      {
+        fixed: true,
+        name: "🛑 Stop-loss and trail",
+        since: "first build",
+        what: "Stop and trail % from the Trade panel, checked every second on the coin on screen.",
+      },
+    ],
+  },
+  {
+    group: "📂 Readings (no trades on their own)",
+    items: [
+      {
+        btn: "scalpi",
+        on: () => state.scalpi,
+        name: "⚡ Scalpi Pro",
+        since: "Dec 19",
+        what: "VWAP, EMA 34/89 and the opening range: LONG/SHORT arrows where 3 of 4 line up.",
+      },
+      {
+        btn: "emalines",
+        on: () => state.emaLines,
+        name: "〰 EMA 34/89 lines",
+        since: "Dec 19",
+        what: "Green while price is over a rising line, red otherwise.",
+      },
+    ],
+  },
+];
+function stratFolderHtml() {
+  const val = (v) => (typeof v === "function" ? v() : v);
+  const row = (it, i, j) => {
+    const active = it.pick
+      ? state.strategy === it.pick &&
+        (!it.mode || state.elliottMode === it.mode)
+      : it.fixed || (it.on ? it.on() : false);
+    const ctl = it.fixed
+      ? `<span class="sf-pill on">always on</span>`
+      : it.pick
+        ? active
+          ? `<span class="sf-pill on">in use</span>`
+          : `<button type="button" class="sf-btn" data-sf="${i}:${j}">Use</button>`
+        : it.btn === "autotf"
+          ? `<button type="button" class="sf-btn" data-sf="${i}:${j}">Switch</button>`
+          : `<button type="button" class="sf-btn ${active ? "on" : ""}" data-sf="${i}:${j}" aria-pressed="${active}">${active ? "ON" : "OFF"}</button>`;
+    return `<li class="sf-row${active ? " active" : ""}"><div><b>${esc(val(it.name))}</b> <small class="muted">· ${esc(it.since)}</small><p>${esc(val(it.what))}</p></div>${ctl}</li>`;
+  };
+  return (
+    `<p class="muted small pad">Every strategy you're developing, in one folder. Buttons here are the same as on the chart. Practice wallets only, not advice.</p>` +
+    STRAT_FOLDER.map(
+      (g, i) =>
+        `<details open class="sf-group"><summary>${esc(g.group)}</summary><ul>${g.items.map((it, j) => row(it, i, j)).join("")}</ul></details>`,
+    ).join("")
+  );
+}
+function showStratFolder(on) {
+  const box = $("strat-folder");
+  if (!box) return;
+  box.hidden = !on;
+  $("feed-list").hidden = on;
+  const ff = document.querySelector(".feed-filters");
+  if (ff) ff.style.display = on ? "none" : "";
+  if (on) box.innerHTML = stratFolderHtml();
+}
+function bindStratFolder() {
+  const box = $("strat-folder");
+  box?.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-sf]");
+    if (!b) return;
+    const [i, j] = b.dataset.sf.split(":").map(Number);
+    const it = STRAT_FOLDER[i]?.items[j];
+    if (!it) return;
+    if (it.pick) {
+      const sel = $("strategy");
+      sel.value = it.pick;
+      sel.dispatchEvent(new Event("change", { bubbles: true }));
+      if (it.mode) {
+        const em = $("elliott-mode");
+        em.value = it.mode;
+        em.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+    } else if (it.btn) {
+      const t = document.querySelector(`[data-${it.btn}]`);
+      t?.click();
+    }
+    setTimeout(() => !box.hidden && (box.innerHTML = stratFolderHtml()), 50);
+  });
 }
 
 function setEmaBuy(on) {
@@ -11434,6 +11876,10 @@ function bind() {
       document
         .querySelectorAll(".tab")
         .forEach((t) => t.classList.toggle("active", t === tab));
+      // 📁 Strategies is a folder, not a coin list: Auto keeps scanning the
+      // last coin tab underneath.
+      showStratFolder(!!tab.dataset.folder);
+      if (tab.dataset.folder) return;
       state.feed = tab.dataset.feed;
       state.feedPools = [];
       renderFeed();
@@ -11841,6 +12287,8 @@ async function start() {
   every(10_000, () => isSim() && runLaunch());
   every(isSim() ? 15_000 : 30_000, () => emaSweep());
   every(podcast.PODCAST_EVERY_MS, () => podcastTick());
+  every(5_000, () => sboxTick());
+  bindStratFolder();
   renderPodcast();
   every(5_000, () => checkStops({ simOnly: true }));
   {

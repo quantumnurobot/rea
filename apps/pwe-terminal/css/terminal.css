@@ -4516,3 +4516,62 @@ body.rug-alarm::after {
 .pod-l.h1 b {
   color: #f0a020;
 }
+
+/* 📁 Strategies folder tab */
+.strat-folder {
+  overflow-y: auto;
+  min-height: 0;
+  flex: 1;
+}
+.strat-folder .sf-group {
+  border-top: 1px solid var(--line, #263238);
+}
+.strat-folder summary {
+  cursor: pointer;
+  padding: 8px 12px;
+  font-weight: 600;
+}
+.strat-folder ul {
+  list-style: none;
+  margin: 0;
+  padding: 0 8px 8px;
+}
+.strat-folder .sf-row {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 8px;
+  border-radius: 8px;
+}
+.strat-folder .sf-row.active {
+  background: rgba(45, 212, 191, 0.08);
+}
+.strat-folder .sf-row p {
+  margin: 3px 0 0;
+  font-size: 12px;
+  opacity: 0.8;
+}
+.strat-folder .sf-btn,
+.strat-folder .sf-pill {
+  flex: none;
+  min-width: 56px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  text-align: center;
+  border: 1px solid var(--line, #33424a);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.strat-folder .sf-btn.on,
+.strat-folder .sf-pill.on {
+  background: #2dd4bf;
+  color: #0b1416;
+  border-color: #2dd4bf;
+  font-weight: 700;
+}
+.strat-folder .sf-pill {
+  cursor: default;
+}
