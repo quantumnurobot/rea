@@ -4837,3 +4837,18 @@ body.rug-alarm::after {
 .chart-pnl .cp-sym small.down {
   color: #f2545b;
 }
+
+/* ⧉ link styled like the strip buttons */
+.tf-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 6px;
+  color: #2dd4bf;
+  text-decoration: none;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.tf-link:hover {
+  background: #2dd4bf22;
+}

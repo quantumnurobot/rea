@@ -12,19 +12,19 @@ import {
   REFRESH_MS,
   RISK,
   TRADING,
-} from "./config.js?v=7a7ce51";
-import * as api from "./api.js?v=7a7ce51";
-import * as dexscreener from "./dexscreener.js?v=7a7ce51";
-import * as paper from "./paper.js?v=7a7ce51";
-import * as signals from "./signals.js?v=7a7ce51";
-import { QuantumView } from "./quantum.js?v=7a7ce51";
-import * as launch from "./launch.js?v=7a7ce51";
-import * as sim from "./sim.js?v=7a7ce51";
-import * as ct from "./charttypes.js?v=7a7ce51";
-import * as strategy from "./strategy.js?v=7a7ce51";
-import * as sophonics from "./sophonics.js?v=7a7ce51";
-import { flipTest } from "./sophoflip.js?v=7a7ce51";
-import { Bird, birdMomentum } from "./bird.js?v=7a7ce51";
+} from "./config.js?v=8d1f028";
+import * as api from "./api.js?v=8d1f028";
+import * as dexscreener from "./dexscreener.js?v=8d1f028";
+import * as paper from "./paper.js?v=8d1f028";
+import * as signals from "./signals.js?v=8d1f028";
+import { QuantumView } from "./quantum.js?v=8d1f028";
+import * as launch from "./launch.js?v=8d1f028";
+import * as sim from "./sim.js?v=8d1f028";
+import * as ct from "./charttypes.js?v=8d1f028";
+import * as strategy from "./strategy.js?v=8d1f028";
+import * as sophonics from "./sophonics.js?v=8d1f028";
+import { flipTest } from "./sophoflip.js?v=8d1f028";
+import { Bird, birdMomentum } from "./bird.js?v=8d1f028";
 import {
   shadeColors,
   momentumSeries,
@@ -36,30 +36,30 @@ import {
   SHADE_SELL_MIN,
   GREEN,
   RED,
-} from "./shades.js?v=7a7ce51";
-import * as upnext from "./upnext.js?v=7a7ce51";
-import * as draw from "./draw.js?v=7a7ce51";
-import * as pat from "./patterns.js?v=7a7ce51";
-import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=7a7ce51";
-import * as hotkeys from "./hotkeys.js?v=7a7ce51";
-import { initSplits } from "./splits.js?v=7a7ce51";
-import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=7a7ce51";
-import "./proscan.js?v=7a7ce51";
-import "./tradecard.js?v=7a7ce51";
-import * as agents from "./agents.js?v=7a7ce51";
-import * as rug from "./rugguard.js?v=7a7ce51";
-import * as erp from "./erp.js?v=7a7ce51";
-import { Chart3D } from "./chart3d.js?v=7a7ce51";
-import { buildReport, reportHtml } from "./report.js?v=7a7ce51";
-import * as pak from "./pakwone.js?v=7a7ce51";
-import { pickStrategy } from "./stratpick.js?v=7a7ce51";
-import * as top from "./toppicks.js?v=7a7ce51";
-import * as sky from "./skydive.js?v=7a7ce51";
-import * as vcmd from "./voicecmd.js?v=7a7ce51";
-import * as mood from "./mood.js?v=7a7ce51";
-import * as research from "./research.js?v=7a7ce51";
-import * as strategies from "./strategies.js?v=7a7ce51";
-import { sounds, isMuted, setMuted } from "./sound.js?v=7a7ce51";
+} from "./shades.js?v=8d1f028";
+import * as upnext from "./upnext.js?v=8d1f028";
+import * as draw from "./draw.js?v=8d1f028";
+import * as pat from "./patterns.js?v=8d1f028";
+import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=8d1f028";
+import * as hotkeys from "./hotkeys.js?v=8d1f028";
+import { initSplits } from "./splits.js?v=8d1f028";
+import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=8d1f028";
+import "./proscan.js?v=8d1f028";
+import "./tradecard.js?v=8d1f028";
+import * as agents from "./agents.js?v=8d1f028";
+import * as rug from "./rugguard.js?v=8d1f028";
+import * as erp from "./erp.js?v=8d1f028";
+import { Chart3D } from "./chart3d.js?v=8d1f028";
+import { buildReport, reportHtml } from "./report.js?v=8d1f028";
+import * as pak from "./pakwone.js?v=8d1f028";
+import { pickStrategy } from "./stratpick.js?v=8d1f028";
+import * as top from "./toppicks.js?v=8d1f028";
+import * as sky from "./skydive.js?v=8d1f028";
+import * as vcmd from "./voicecmd.js?v=8d1f028";
+import * as mood from "./mood.js?v=8d1f028";
+import * as research from "./research.js?v=8d1f028";
+import * as strategies from "./strategies.js?v=8d1f028";
+import { sounds, isMuted, setMuted } from "./sound.js?v=8d1f028";
 import {
   say,
   setVoice,
@@ -70,22 +70,22 @@ import {
   voiceScore,
   setVoiceName,
   sample as sampleVoice,
-} from "./voice.js?v=7a7ce51";
-import * as fx from "./sessions.js?v=7a7ce51";
-import * as sbox from "./sessionbox.js?v=7a7ce51";
-import * as devw from "./devwatch.js?v=7a7ce51";
-import * as fibm from "./fib.js?v=7a7ce51";
-import * as scalpm from "./scalpi.js?v=7a7ce51";
-import * as pp from "./pumpportal.js?v=7a7ce51";
-import * as hype from "./hype.js?v=7a7ce51";
-import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=7a7ce51";
+} from "./voice.js?v=8d1f028";
+import * as fx from "./sessions.js?v=8d1f028";
+import * as sbox from "./sessionbox.js?v=8d1f028";
+import * as devw from "./devwatch.js?v=8d1f028";
+import * as fibm from "./fib.js?v=8d1f028";
+import * as scalpm from "./scalpi.js?v=8d1f028";
+import * as pp from "./pumpportal.js?v=8d1f028";
+import * as hype from "./hype.js?v=8d1f028";
+import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=8d1f028";
 import {
   formatUnits,
   isAddress,
   minOut,
   parseUnits,
   percentOf,
-} from "./abi.js?v=7a7ce51";
+} from "./abi.js?v=8d1f028";
 import {
   esc,
   fmtAge,
@@ -96,7 +96,7 @@ import {
   pctClass,
   safeImageUrl,
   shortAddr,
-} from "./format.js?v=7a7ce51";
+} from "./format.js?v=8d1f028";
 import {
   connect,
   disconnect,
@@ -107,12 +107,12 @@ import {
   tokenBalance,
   tokenDecimals,
   wallet,
-} from "./wallet.js?v=7a7ce51";
-import { executeSwap, quote } from "./swap.js?v=7a7ce51";
-import * as lv from "./levels.js?v=7a7ce51";
-import * as podcast from "./podcast.js?v=7a7ce51";
-import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=7a7ce51";
-import { spoken } from "./voice.js?v=7a7ce51";
+} from "./wallet.js?v=8d1f028";
+import { executeSwap, quote } from "./swap.js?v=8d1f028";
+import * as lv from "./levels.js?v=8d1f028";
+import * as podcast from "./podcast.js?v=8d1f028";
+import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=8d1f028";
+import { spoken } from "./voice.js?v=8d1f028";
 import {
   connectSol,
   disconnectSol,
@@ -120,14 +120,14 @@ import {
   listSolWallets,
   onSolChange,
   solWallet,
-} from "./solwallet.js?v=7a7ce51";
+} from "./solwallet.js?v=8d1f028";
 import {
   executeSol,
   getJupKey,
   holdingsSol,
   quoteSol,
   setJupKey,
-} from "./solswap.js?v=7a7ce51";
+} from "./solswap.js?v=8d1f028";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -431,9 +431,15 @@ const sizeFor = (ethSize) =>
 // Practice size for signal and auto buys, in the selected coin's own coin:
 // ETH on Base, SOL on Solana (each set in Settings).
 const tradeSize = () =>
-  (isSim() && simChain() === "solana") || isSol()
-    ? String(state.sig.sizeSol ?? +(Number(state.sig.size) * 20).toFixed(4))
-    : String(state.sig.size);
+  // A book with `split` buys an equal share of its starting balance per
+  // trade (PWE5K: $5,000 ÷ 5 = $1,000 a trade).
+  BOOKS[state.book]?.split
+    ? String(
+        +(Number(paper.startAmount()) / BOOKS[state.book].split).toPrecision(4),
+      )
+    : (isSim() && simChain() === "solana") || isSol()
+      ? String(state.sig.sizeSol ?? +(Number(state.sig.size) * 20).toFixed(4))
+      : String(state.sig.size);
 const decOf = (token) =>
   isSim() || (isSol() && state.paper)
     ? Promise.resolve(18)
@@ -448,9 +454,49 @@ const BOOKS = {
   // Eugenius (2026-12-19): a second $-sized book, $1,000 of SOL (and of ETH
   // on Base), kept apart from PWE300.
   qta1: { label: "🪙 QTA1 · $1,000", usd: 1000 },
+  // Eugenius (2026-12-20): "create a paper account of deposit of $5000 USD
+  // with 5 trading multiple paper trading" → "name the paper trading to
+  // Pakwone and another account to Denise B same amounts": $1,000 a trade,
+  // 5 at once, each.
+  pakwone: { label: "🧭 Pakwone · $5,000 · 5 trades", usd: 5000, split: 5 },
+  deniseb: { label: "💼 Denise B · $5,000 · 5 trades", usd: 5000, split: 5 },
 };
+// One-time: open Pakwone with 5 trades at once (other books kept as they are).
+if (!store.get("pwe.bookPak.v1", false)) {
+  store.set("pwe.book", "pakwone");
+  store.set("pwe.book.v1", true); // the older one-time PWE300 switch
+  state.sig.maxOpen = 5;
+  store.set("pwe.signals", state.sig);
+  store.set("pwe.maxOpen.v2", true);
+  store.set("pwe.maxOpen.v3", true);
+  store.set("pwe.maxOpen.v5", true);
+  store.set("pwe.bookPak.v1", true);
+}
 state.book = store.get("pwe.book", "");
 if (!(state.book in BOOKS)) state.book = "";
+// ⧉ Split screen (Eugenius, 2026-12-20: "split screens in 2 and show 2
+// accounts being auto trade"): split.html opens two terminals, each with
+// ?book=<name>. That window trades only its own book: it keeps only its own
+// stops and rug watches and merges its saves with the other window's.
+const URL_BOOK = (location.search.match(/[?&]book=(\w+)/) || [])[1] || "";
+const SPLIT_BOOK = URL_BOOK in BOOKS && URL_BOOK ? URL_BOOK : "";
+if (SPLIT_BOOK) state.book = SPLIT_BOOK;
+const ownEntry = (x) =>
+  !SPLIT_BOOK || String(x?.book || "").endsWith(`.${SPLIT_BOOK}`);
+const ownOnly = (o) =>
+  Object.fromEntries(Object.entries(o || {}).filter(([, v]) => ownEntry(v)));
+function mergeSave(key, mine) {
+  if (!SPLIT_BOOK) return store.set(key, mine);
+  const others = Object.fromEntries(
+    Object.entries(store.get(key, {}) || {}).filter(([, v]) => !ownEntry(v)),
+  );
+  store.set(key, { ...others, ...mine });
+}
+if (SPLIT_BOOK) {
+  state.stops = ownOnly(state.stops);
+  state.rugWatch = ownOnly(state.rugWatch);
+  document.documentElement.dataset.splitBook = SPLIT_BOOK;
+}
 const bookKeyFor = (base) => (state.book ? `${base}.${state.book}` : base);
 // A $-sized book whose live price wasn't known yet: rough price for now
 // (ETH $3000, SOL $150, or the last one seen), fixed when the book opens.
@@ -510,7 +556,7 @@ async function prepareBook(name) {
 async function setBook(name, { quiet = false } = {}) {
   await prepareBook(name);
   state.book = name;
-  store.set("pwe.book", name);
+  if (!SPLIT_BOOK) store.set("pwe.book", name);
   syncBook();
   const sel = $("book-pick");
   if (sel) sel.value = name;
@@ -530,6 +576,7 @@ function bindBooks() {
     .join("");
   sel.value = state.book;
   sel.addEventListener("change", () => setBook(sel.value));
+  if (SPLIT_BOOK) sel.disabled = true; // one book per split-screen half
   // Eugenius asked (2026-12-16) to start Auto on a fresh $300 book named
   // PWE300 and keep the existing one: switch once, on the first load.
   if (!store.get("pwe.book.v1", false)) {
@@ -1499,6 +1546,7 @@ function bindTfFloat() {
       `<button type="button" data-wave0 class="${state.wave0 ? "active" : ""}" aria-pressed="${state.wave0}" title="🌊 Wave-0 fast buy: in Elliott wave-1 mode with Auto on, buy as soon as point 0 is placed and a green candle comes with strong volume. Skips the scorecard and slow checks; the safety check, slots and PWE-coin rule stay. Practice only">🌊 W0</button>` +
       `<button type="button" data-renkoactive class="${state.renkoActive ? "active" : ""}" aria-pressed="${state.renkoActive}" title="🧱 Renko active: Auto buys only while the last Renko brick is up (trend confirmed on bricks); the entry is still timed on the 1s candles. Practice only">🧱 Renko</button>` +
       `<button type="button" data-callbuy class="${state.callBuy ? "active" : ""}" aria-pressed="${state.callBuy}" title="📣 PWE CALL +3 buy: Auto buys a GR coin when the PWE CALL card reads LONG +3 or higher (Renko check and safety check stay). −3 or lower never buys. Practice only">📣 +3</button>` +
+      `<a class="tf-link" href="split.html${isSim() ? "?sim=1" : ""}" title="⧉ Split screen: Pakwone and Denise B auto-trading side by side (opens in this tab; each half trades only its own book)">⧉ 2 accounts</a>` +
       `<button type="button" data-ggok class="${state.ggOk ? "active" : ""}" aria-pressed="${state.ggOk}" title="🟢 GG too: a green coin side (GR or GG) counts as long for Auto. RG and RR never buy. Off = GR only">🟢 GR+GG</button>` +
       `<button type="button" data-autowatch title="⭐ Auto watch">⭐ Watch</button>` +
       `<button type="button" data-linespop title="👁 Choose which lines and labels show on the chart, and hide the volume bars">👁 Lines</button>` +
@@ -2971,7 +3019,7 @@ function rugWatchAdd(p) {
     liqEntry: p.liquidity || 0,
     px: [],
   };
-  store.set("pwe.rugwatch", state.rugWatch);
+  mergeSave("pwe.rugwatch", state.rugWatch);
 }
 
 let rugBusy = false;
@@ -3067,7 +3115,7 @@ async function rugWatchTick() {
         agentsLog("block", `🚨 ${w.symbol}: ${alarm} → sold`);
     }
   } finally {
-    store.set("pwe.rugwatch", state.rugWatch);
+    mergeSave("pwe.rugwatch", state.rugWatch);
     rugBusy = false;
   }
 }
@@ -10657,7 +10705,7 @@ function bindSophonics() {
 // ---------- practice stop-loss with trailing stop ----------
 let stopLine = null;
 const stopId = (book, token) => `${book}|${token}`;
-const saveStops = () => store.set("pwe.stops", state.stops);
+const saveStops = () => mergeSave("pwe.stops", state.stops);
 
 // Hard stop below the entry; once price is up by the trail %, the stop
 // follows the highest price at the trail % below it.
@@ -13906,6 +13954,15 @@ async function start() {
   every(REFRESH_MS.portfolio, () => checkStops());
   every(10_000, () => isSim() && state.paper && loadPortfolio());
   every(REFRESH_MS.portfolio, loadPortfolio);
+  // ⧉ Split screen halves: ?auto=1 turns Auto on, ?view=chart opens the
+  // chart-only view.
+  if (SPLIT_BOOK) {
+    const q = location.search;
+    setTimeout(() => {
+      if (/[?&]view=chart\b/.test(q)) $("top-chart-full")?.click();
+      if (/[?&]auto=1\b/.test(q) && !state.sig.auto) $("auto-btn")?.click();
+    }, 4000);
+  }
 
   // Reconnect silently if the wallet already trusts this site.
   const savedSol = localStorage.getItem("pwe.solwallet");
