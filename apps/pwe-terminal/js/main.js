@@ -1360,6 +1360,7 @@ function bindTfFloat() {
       `<button type="button" data-wave0 class="${state.wave0 ? "active" : ""}" aria-pressed="${state.wave0}" title="🌊 Wave-0 fast buy: in Elliott wave-1 mode with Auto on, buy as soon as point 0 is placed and a green candle comes with strong volume. Skips the scorecard and slow checks; the safety check, slots and PWE-coin rule stay. Practice only">🌊 W0</button>` +
       `<button type="button" data-renkoactive class="${state.renkoActive ? "active" : ""}" aria-pressed="${state.renkoActive}" title="🧱 Renko active: Auto buys only while the last Renko brick is up (trend confirmed on bricks); the entry is still timed on the 1s candles. Practice only">🧱 Renko</button>` +
       `<button type="button" data-callbuy class="${state.callBuy ? "active" : ""}" aria-pressed="${state.callBuy}" title="📣 PWE CALL +3 buy: Auto buys a GR coin when the PWE CALL card reads LONG +3 or higher (Renko check and safety check stay). −3 or lower never buys. Practice only">📣 +3</button>` +
+      `<button type="button" data-linespop title="👁 Choose which lines and labels show on the chart, and hide the volume bars">👁 Lines</button>` +
       `<button type="button" data-rugonly class="${state.rugOnly ? "active" : ""}" aria-pressed="${state.rugOnly}" title="🚨 Rug-only exits: Auto never sells on its own except on a rug alarm. Wave-1 top asks you with a SELL button; 💰 SELL NOW always works. Hard stop, trailing stop, targets and the bird exit are held while this is on. Practice only">🚨 Rug-only</button>` +
       `<button type="button" data-strictbuy class="${state.strictBuy ? "active" : ""}" aria-pressed="${state.strictBuy}" title="✅ Confirmed buys: Auto buys only when GR, the Renko trend green, PWE CALL LONG +3 or higher and an entry trigger all agree, plus the safety check. Fewer buys. Practice only">✅ Confirmed</button>` +
       `<button type="button" data-birdtalk class="${state.birdTalk ? "active" : ""}" aria-pressed="${state.birdTalk}" title="💬 The hummingbird says what Auto is doing and why (and out loud when 🗣 voice is on). Rules, not a forecast">💬 Bird</button>` +
@@ -1471,6 +1472,8 @@ function bindTfFloat() {
         "soft",
       );
     }
+    if (e.target.closest("[data-linespop]"))
+      return toggleLinesPop(e.target.closest("[data-linespop]"));
     if (e.target.closest("[data-rugonly]")) {
       state.rugOnly = !state.rugOnly;
       store.set("pwe.rugOnly", state.rugOnly);
@@ -4489,6 +4492,7 @@ function stratFolderHtml() {
     `<p class="muted small pad">Every strategy you're developing, in one folder. Buttons here are the same as on the chart. Practice wallets only, not advice.</p>` +
     `<div class="sf-set"><label>🔢 Trades at once <select id="sf-maxopen">${Array.from({ length: MAX_OPEN_CAP }, (_, i) => `<option value="${i + 1}"${i + 1 === autoMaxOpen() ? " selected" : ""}>${i + 1}</option>`).join("")}</select></label>` +
     `<label>💵 Buy per trade <input id="sf-size" type="number" min="0" step="0.01" value="${esc(tradeSize())}" /> ${(isSim() && simChain() === "solana") || isSol() ? "SOL" : "ETH"}</label></div>` +
+    `<details open class="sf-group sf-lines"><summary>👁 Chart lines and volume (show / hide)</summary><div class="sf-linelist">${lineListHtml()}</div></details>` +
     STRAT_FOLDER.map(
       (g, i) =>
         `<details open class="sf-group"><summary>${esc(g.group)}</summary><ul>${g.items.map((it, j) => row(it, i, j)).join("")}</ul></details>`,
@@ -5235,10 +5239,27 @@ function ensureChart() {
   });
   // On white/grey backgrounds, pale line colors swap for deeper ones.
   const createLine = candles.createPriceLine.bind(candles);
-  candles.createPriceLine = (o) => createLine({ ...o, color: lc(o.color) });
+  const removeLine = candles.removePriceLine.bind(candles);
+  // 👁 Every price line gets a kind from its title, so each kind can be
+  // shown or hidden from the 👁 Lines list.
+  candles.createPriceLine = (o) => {
+    const cat = lineCat(o.title || "");
+    const line = createLine({
+      ...o,
+      color: lc(o.color),
+      ...(lineShown(cat) ? {} : LINE_HIDDEN),
+    });
+    chartLines.set(line, { cat, o: { ...o, color: lc(o.color) } });
+    return line;
+  };
+  candles.removePriceLine = (line) => {
+    chartLines.delete(line);
+    return removeLine(line);
+  };
   volumes = chart.addHistogramSeries({
     priceScaleId: "vol",
     priceFormat: { type: "volume" },
+    visible: lineShown("volume"),
   });
   chart
     .priceScale("vol")
@@ -5280,6 +5301,9 @@ function ensureChart() {
     e89: scLine("#a78bfa", 2),
   };
   scalpiSeries.e34.applyOptions({ lastValueVisible: true, title: "EMA 34" });
+  if (!lineShown("ema"))
+    for (const sr of [scalpiSeries.e34, scalpiSeries.e89])
+      sr.applyOptions({ visible: false });
   scalpiSeries.e89.applyOptions({ lastValueVisible: true, title: "EMA 89" });
   // JEV Sophonics: XABCD legs drawn over the candles.
   sophoSeries = chart.addLineSeries({
@@ -7330,6 +7354,89 @@ async function rebuyTick() {
       rebuyBusy = false;
     }
   }
+}
+
+// 👁 Chart lines (Eugenius, 2026-12-20: "add select on each of whats on the
+// chart ... it looks confusing and put an option of turning off the lower
+// volume indicator"). Each kind can be shown or hidden; the cleaner default
+// keeps your own trade, the Fibonacci/geometry lines (his 0.786 entry),
+// the EMAs and volume, and hides the strategy plan, day/week levels and
+// Scalpi opening-range lines.
+const LINE_KINDS = [
+  ["trade", "🟢 Your trade: buy, stop/trail, TPs, target", true],
+  ["fib", "📐 Fibonacci & geometry (0.786, ext, AB=CD, POC)", true],
+  ["plan", "🗺 Strategy plan: entry, stop, TP1-3, ceiling, floor", false],
+  ["levels", "📊 Day/week high & low (PDH, PDL, PWH, PWL)", false],
+  ["scalpi", "⚡ Scalpi opening-range lines", false],
+  ["ema", "〰 EMA 34 / 89", true],
+  ["volume", "▮ Volume bars (bottom)", true],
+];
+const LINE_HIDDEN = { lineVisible: false, axisLabelVisible: false, title: "" };
+const chartLines = new Map(); // line → { cat, o }
+let lineCats = store.get("pwe.lineCats.v1", null);
+if (!lineCats) {
+  lineCats = Object.fromEntries(LINE_KINDS.map(([k, , on]) => [k, on]));
+  store.set("pwe.lineCats.v1", lineCats);
+}
+const lineShown = (cat) => lineCats[cat] !== false;
+function lineCat(t) {
+  if (/^(🟢 YOUR BUY|🎯 TARGET|🌺 TP|🌊 Wave-1 trail|🎯 Trail|🛑 Stop)/.test(t))
+    return "trade";
+  if (t.startsWith("📐")) return "fib";
+  if (/^(PDH|PDL|PWH|PWL)$/.test(t)) return "levels";
+  if (t.startsWith("⚡")) return "scalpi";
+  return "plan";
+}
+function setLineCat(cat, on) {
+  lineCats = { ...lineCats, [cat]: on };
+  store.set("pwe.lineCats.v1", lineCats);
+  if (cat === "volume") volumes?.applyOptions({ visible: on });
+  else if (cat === "ema") {
+    for (const sr of [scalpiSeries?.e34, scalpiSeries?.e89])
+      try {
+        sr?.applyOptions({ visible: on });
+      } catch {}
+  } else
+    for (const [line, v] of chartLines)
+      if (v.cat === cat)
+        try {
+          line.applyOptions(
+            on
+              ? {
+                  ...v.o,
+                  lineVisible: true,
+                  axisLabelVisible: v.o.axisLabelVisible !== false,
+                }
+              : LINE_HIDDEN,
+          );
+        } catch {
+          chartLines.delete(line);
+        }
+  for (const el of document.querySelectorAll(`[data-linecat="${cat}"]`))
+    el.checked = on;
+}
+function lineListHtml() {
+  return LINE_KINDS.map(
+    ([k, label]) =>
+      `<label class="check"><input type="checkbox" data-linecat="${k}"${lineShown(k) ? " checked" : ""}/> ${esc(label)}</label>`,
+  ).join("");
+}
+document.addEventListener("change", (e) => {
+  const c = e.target.closest?.("[data-linecat]");
+  if (c) setLineCat(c.dataset.linecat, c.checked);
+});
+function toggleLinesPop(btn) {
+  let pop = $("lines-pop");
+  if (pop) return pop.remove();
+  pop = document.createElement("div");
+  pop.id = "lines-pop";
+  pop.className = "lines-pop";
+  pop.innerHTML = `<b>👁 Show on the chart</b>${lineListHtml()}<small>Also in the 📁 Strategies tab</small>`;
+  $("chart-area").append(pop);
+  const r = btn.getBoundingClientRect();
+  const a = $("chart-area").getBoundingClientRect();
+  pop.style.left = `${Math.max(8, Math.min(r.left - a.left, a.width - 300))}px`;
+  pop.style.top = `${r.bottom - a.top + 6}px`;
 }
 
 // ---------- PWE Hummingbird Hover strategy ----------
