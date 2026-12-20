@@ -178,6 +178,7 @@ const state = {
   // code - always GR and RG mode GR (Long) and RG (going short)"): every
   // Auto buy needs GR, RG closes an Auto long and opens a practice short.
   pakAlways: store.get("pwe.pakAlways.v1", true),
+  myExits: store.get("pwe.myExits", true), // 🎮 exits on his command
   pakAuto: store.get("pwe.pak.strict", false), // non-GR (GG, RR, RG) never buys; strict: only a proven GR; off: unproven GR at half size // GR = 1h then 5m | usd then index
   autoFit: store.get("pwe.autoFit.on", true), // 📌 keep buy + live price in view (on by default since 2026-12-16)
   renkoTrend: store.get("pwe.renkoTrend", true), // 〰 Renko micro-trend line
@@ -251,7 +252,7 @@ const state = {
   emaLines: store.get("pwe.emaLines", true),
   sbox: store.get("pwe.sbox", false), // 📦 Session Boxes (opt-in)
   wave0: store.get("pwe.wave0", true), // 🌊 Wave-0 fast buy (his ask)
-  fib786: store.get("pwe.fib786", false), // 📐 0.786 entry (opt-in)
+  fib786: store.get("pwe.fib786.v2", true), // 📐 0.786 entry (his default)
   sboxLen: store.get("pwe.sbox.len", 30), // minutes: 30 | 60
   // 🎵 Background music (opt-in), volume step 0-2.
   music: store.get("pwe.music", false),
@@ -1305,6 +1306,8 @@ function bindTfFloat() {
       `<button type="button" data-podcast class="${state.podcast ? "active" : ""}" aria-pressed="${state.podcast}" title="🎙 PWE Podcast: two hosts talk you through what's happening, once every 30 seconds (trades, the coin on screen, strength, hype, Auto's scan). Close talk is the exit rules, not a forecast. Uses your browser's voices; follows Mute">🎙 Podcast</button>` +
       `<button type="button" data-music class="${state.music ? "active" : ""}" aria-pressed="${state.music}" title="🎵 Trading music: original music made in your browser that follows the trade (calm while scanning, build-up when a buy is close, upbeat in profit, darker in the red). Ducks under the podcast. Right-click for volume. Follows Mute">🎵 ${"▁▃▅"[state.musicVol] || "▁"}</button>` +
       `<button type="button" data-emalines class="${state.emaLines ? "active" : ""}" aria-pressed="${state.emaLines}" title="〰 EMA 34 and EMA 89 on the chart: green while price is over a rising line, red otherwise">〰 EMA</button>` +
+      `<button type="button" data-sellnow class="sell-now" title="💰 SELL NOW: close the practice trade on this coin at once (also Shift+S, or say &quot;sell&quot;)">💰 SELL NOW</button>` +
+      `<button type="button" data-myexits class="${state.myExits ? "active" : ""}" aria-pressed="${state.myExits}" title="🐦 My rules: buy on 1s at the 0.786 Fib or Elliott wave 0 (GR only). Close only when the bird turns red after the wave-1 top, or the trailing stop goes red. TPs, SELL signals and the other exits wait. Rug-watch, the hard stop-loss and 💰 SELL NOW always close. Click to turn off">🐦 My rules</button>` +
       `<button type="button" data-pakalways class="${state.pakAlways ? "active" : ""}" aria-pressed="${state.pakAlways}" title="🧭 Pakwone always: every Auto buy needs GR (long). RG closes an Auto long and opens a practice short, covered on GR. Practice only">🧭 GR/RG</button>` +
       `<button type="button" data-tflock class="${state.tfLock ? "active" : ""}" aria-pressed="${!!state.tfLock}" title="🔒 1s lock: the chart opens on 1s candles and stays there through the trading. Auto, the 0.786 entry and coin changes never switch it. Click to unlock">🔒 1s</button>` +
       `<button type="button" data-wave0 class="${state.wave0 ? "active" : ""}" aria-pressed="${state.wave0}" title="🌊 Wave-0 fast buy: in Elliott wave-1 mode with Auto on, buy as soon as point 0 is placed and a green candle comes with strong volume. Skips the scorecard and slow checks; the safety check, slots and PWE-coin rule stay. Practice only">🌊 W0</button>` +
@@ -1349,6 +1352,21 @@ function bindTfFloat() {
     if (e.target.closest("[data-music]")) return setMusic(!state.music);
     if (e.target.closest("[data-sbox]")) return setSbox(!state.sbox);
     if (e.target.closest("[data-tflock]")) return setTfLock(!state.tfLock);
+    if (e.target.closest("[data-sellnow]")) return void sellNow();
+    if (e.target.closest("[data-myexits]")) {
+      state.myExits = !state.myExits;
+      store.set("pwe.myExits", state.myExits);
+      for (const b of document.querySelectorAll("[data-myexits]")) {
+        b.classList.toggle("active", state.myExits);
+        b.setAttribute("aria-pressed", String(state.myExits));
+      }
+      return toast(
+        state.myExits
+          ? "🐦 My rules on: buy at 0.786 / wave 0 on GR; close on a red bird after the wave-1 top or a red trailing stop"
+          : "🐦 My rules off: all of Auto's exits (TPs, SELL signals, long exits…) close trades again",
+        "soft",
+      );
+    }
     if (e.target.closest("[data-pakalways]")) {
       state.pakAlways = !state.pakAlways;
       store.set("pwe.pakAlways.v1", state.pakAlways);
@@ -1369,7 +1387,7 @@ function bindTfFloat() {
     }
     if (e.target.closest("[data-fib786]")) {
       state.fib786 = !state.fib786;
-      store.set("pwe.fib786", state.fib786);
+      store.set("pwe.fib786.v2", state.fib786);
       for (const b of document.querySelectorAll("[data-fib786]")) {
         b.classList.toggle("active", state.fib786);
         b.setAttribute("aria-pressed", String(state.fib786));
@@ -4165,9 +4183,9 @@ const STRAT_FOLDER = [
       {
         btn: "pakalways",
         on: () => state.pakAlways,
-        name: "🧭 Pakwone always · GR long / RG short",
+        name: "🧭 Pakwone always · GR only",
         since: "Dec 20",
-        what: "Every Auto buy (wave-0, Micro, 0.786, EMA, Session Box, dev entry, snipes) needs code GR. RG closes the Auto long at once and opens a practice short, covered when GR comes back.",
+        what: "Every Auto buy (wave-0, Micro, 0.786, EMA, Session Box, dev entry, snipes) needs code GR. RG = no buy. Buys only, no shorts.",
       },
       {
         btn: "fib786",
@@ -4231,6 +4249,13 @@ const STRAT_FOLDER = [
   {
     group: "📂 Exits",
     items: [
+      {
+        btn: "myexits",
+        on: () => state.myExits,
+        name: "🐦 My rules (default)",
+        since: "Dec 20",
+        what: 'Buy on 1s candles at the 0.786 Fib or Elliott wave 0, code GR only. Hold while the bird is green; close when the bird turns red after the wave-1 top (+3% or more), or when the trailing stop goes red. TPs, SELL signals, long exits and wave exits wait. Rug-watch, the hard stop-loss and 💰 SELL NOW (Shift+S, or say "sell") always close.',
+      },
       {
         btn: "longexit",
         on: () => state.longExit,
@@ -5881,6 +5906,9 @@ function renderChartPnl() {
     `<span class="auto-state" data-auto-state></span>` +
     `<small class="paper-time" data-paper-time></small>` +
     `<small class="paper-time" data-record></small>` +
+    (state.selected && paper.tokenBalance(state.selected.token.address) > 0n
+      ? `<button type="button" class="cp-sellnow sell-now" data-sellnow-card title="Close the practice trade on this coin now (Shift+S)">💰 SELL NOW</button>`
+      : "") +
     `<span class="cp-total"><b class="${cls(total)}">${signedUsd(total)}</b>${startUsd ? ` <small>${total >= 0 ? "+" : ""}${((total / startUsd) * 100).toFixed(1)}% of $${startUsd}</small>` : ""}</span>` +
     `<span>Subtotal <b class="${cls(subUsd)}">${signedUsd(subUsd)}</b> <small>closed trades</small></span>` +
     `<span>Today <b class="${cls(todayUsd)}">${signedUsd(todayUsd)}</b> <small>${todayN} trade${todayN === 1 ? "" : "s"}</small></span>` +
@@ -6927,10 +6955,13 @@ async function targetExitTick() {
   targetBusy = true;
   try {
     const name = pat.PATTERNS[pt.key]?.name || "pattern";
-    await fireStop(rec, false, px, {
-      share: 1n,
-      label: `🎯 ${name} target reached: closed 100%`,
-    });
+    if (
+      (await fireStop(rec, false, px, {
+        share: 1n,
+        label: `🎯 ${name} target reached: closed 100%`,
+      })) === false
+    )
+      return;
     delete state.stops[stopId(book, p.token.address)];
     saveStops();
     renderChartPnl();
@@ -6961,10 +6992,13 @@ async function sellOnRedTick(p) {
   const px = Number(p.priceUsd) > 0 ? Number(p.priceUsd) : last;
   targetBusy = true;
   try {
-    await fireStop(rec, false, px, {
-      share: 1n,
-      label: `⚡ SELL flash + 🎨 red candle ${sr.level + 1}/7: closed 100%`,
-    });
+    if (
+      (await fireStop(rec, false, px, {
+        share: 1n,
+        label: `⚡ SELL flash + 🎨 red candle ${sr.level + 1}/7: closed 100%`,
+      })) === false
+    )
+      return;
     delete state.stops[stopId(book, p.token.address)];
     saveStops();
     renderChartPnl();
@@ -7021,7 +7055,7 @@ async function closeOnSell(rec, px, label) {
   }
   const book = rec.book || paper.bookKey();
   const top = Math.max(Number(rec.peak) || 0, px);
-  await fireStop(rec, false, px, { share: 1n, label });
+  if ((await fireStop(rec, false, px, { share: 1n, label })) === false) return;
   delete state.stops[stopId(book, rec.token)];
   saveStops();
   drawStopLine();
@@ -7929,7 +7963,10 @@ function bindResearch() {
 let pakShortBusy = false;
 async function pakShortTick() {
   const p = state.selected;
+  // Buys only (Eugenius, 2026-12-20): no automatic shorts. Kept so an old
+  // practice short is still covered when GR comes back.
   if (!state.pakAlways || !state.sig.auto || !p || pakShortBusy) return;
+  if (!paper.shorts().some((x) => x.token === p.token.address)) return;
   if (isPweCoin(p.token.address)) return;
   const code = pakFor(p)?.code;
   if (!code) return;
@@ -8223,6 +8260,11 @@ function bindFullpage() {
       setFullpage("", false);
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || "");
     if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
+    // 💰 Shift+S = SELL NOW (his command closes the practice trade).
+    if (e.shiftKey && (e.key === "S" || e.key === "s")) {
+      e.preventDefault();
+      return void sellNow();
+    }
     typedKey(e);
   });
 }
@@ -8688,7 +8730,11 @@ function wave0BuyShare() {
 }
 async function wave0Tick(p, r, rows) {
   if (!state.wave0 || !state.sig.auto || wave0Busy) return;
-  if (state.strategy !== "elliott" || state.elliottMode !== "w1") return;
+  if (
+    !state.myExits &&
+    (state.strategy !== "elliott" || state.elliottMode !== "w1")
+  )
+    return;
   if (r?.sell || rows.length < 4) return;
   if (paper.tokenBalance(p.token.address) > 0n) return;
   // Point 0: the lowest low of the last 30 candles, with at least one
@@ -10066,20 +10112,26 @@ async function checkStops({ simOnly = false } = {}) {
         );
         s.agents.peakPct = d.peakPct;
         if (d.exit) {
-          await fireStop(s, false, px, {
-            share: 1n,
-            label: `🎯 Agents ${d.reason}`,
-          });
+          if (
+            (await fireStop(s, false, px, {
+              share: 1n,
+              label: `🎯 Agents ${d.reason}`,
+            })) === false
+          )
+            continue;
           agentsLog("exit", `🎯 ${s.symbol}: ${d.reason}`);
         }
         continue;
       }
       const wave = waveExitWhy(s, px);
       if (wave && exitColorOk(s.token)) {
-        await fireStop(s, false, px, {
-          share: 1n,
-          label: `🌊 First wave topped +${((s.peak / s.entry - 1) * 100).toFixed(1)}% · ${wave}: closed 100%`,
-        });
+        if (
+          (await fireStop(s, false, px, {
+            share: 1n,
+            label: `🌊 First wave topped +${((s.peak / s.entry - 1) * 100).toFixed(1)}% · ${wave}: closed 100%`,
+          })) === false
+        )
+          continue;
         delete state.stops[stopId(s.book, s.token)];
         watchRebuy(s.token, s.peak);
         continue;
@@ -10094,7 +10146,12 @@ async function checkStops({ simOnly = false } = {}) {
         !lastCandleRed()
       ) {
         // Green candle under the trail: leave it alone until it turns red.
-      } else if (px <= level && trailing && !exitColorOk(s.token)) {
+      } else if (
+        px <= level &&
+        trailing &&
+        !state.myExits &&
+        !exitColorOk(s.token)
+      ) {
         // ⚪→🔴: the trail waits for a white then red candle.
       } else if (px <= level) await fireStop(s, trailing, px);
       else if (
@@ -10272,15 +10329,34 @@ async function waveFast() {
     for (const s of list) {
       if (px > s.peak) s.peak = px;
       targetTick(s, px);
-      const lx =
-        longExitWhy(s, px) ||
-        (state.pakAlways && pakFor(p)?.code === pakShort()
-          ? `🧭 Pakwone ${pakShort()}: short side`
-          : null);
+      // 🐦 His exit (2026-12-20): "close the trade upon when elliott reaches
+      // maximum wave 1 and only close when the bird is red and if bird is
+      // green do not close and keep it going long".
+      if (state.myExits) {
+        const topUp = (s.peak / s.entry - 1) * 100;
+        if (
+          topUp >= BIRD_EXIT_MIN_PCT &&
+          px < s.peak &&
+          birdRedSince !== null &&
+          Date.now() - birdRedSince >= BIRD_RED_MS
+        ) {
+          const up = (px / s.entry - 1) * 100;
+          const label = `🐦 Bird red after the wave-1 top (+${topUp.toFixed(1)}%): closed 100% at ${up >= 0 ? "+" : ""}${up.toFixed(1)}%`;
+          if ((await fireStop(s, false, px, { share: 1n, label })) === false)
+            continue;
+          announceClose(s, label, up);
+          delete state.stops[stopId(s.book, s.token)];
+          saveStops();
+          drawStopLine();
+          continue;
+        }
+      }
+      const lx = state.myExits ? null : longExitWhy(s, px);
       if (lx) {
         const up = (px / s.entry - 1) * 100;
         const label = `${lx} (${up >= 0 ? "+" : ""}${up.toFixed(1)}%): closed 100%`;
-        await fireStop(s, false, px, { share: 1n, label });
+        if ((await fireStop(s, false, px, { share: 1n, label })) === false)
+          continue;
         announceClose(s, label, up);
         delete state.stops[stopId(s.book, s.token)];
         saveStops();
@@ -10295,14 +10371,17 @@ async function waveFast() {
       if (
         lv.trailing &&
         px <= lv.level &&
-        (!elliottW1() || lastCandleRed()) &&
-        exitColorOk(s.token)
+        (!(elliottW1() || state.myExits) || lastCandleRed()) &&
+        (state.myExits || exitColorOk(s.token))
       ) {
         const up = (px / s.entry - 1) * 100;
-        await fireStop(s, lv.trailing, px, {
-          share: 1n,
-          label: `🔴 Red candle crossed the trailing stop · end of wave 1 (${up >= 0 ? "+" : ""}${up.toFixed(1)}%): closed 100%`,
-        });
+        if (
+          (await fireStop(s, lv.trailing, px, {
+            share: 1n,
+            label: `🔴 Red candle crossed the trailing stop · end of wave 1 (${up >= 0 ? "+" : ""}${up.toFixed(1)}%): closed 100%`,
+          })) === false
+        )
+          continue;
         delete state.stops[stopId(s.book, s.token)];
         watchRebuy(s.token, s.peak);
         saveStops();
@@ -10322,10 +10401,13 @@ async function waveFast() {
       }
       const wave = waveExitWhy(s, px);
       if (!wave || !exitColorOk(s.token)) continue;
-      await fireStop(s, false, px, {
-        share: 1n,
-        label: `🌊 First wave topped +${((s.peak / s.entry - 1) * 100).toFixed(1)}% · ${wave}: closed 100%`,
-      });
+      if (
+        (await fireStop(s, false, px, {
+          share: 1n,
+          label: `🌊 First wave topped +${((s.peak / s.entry - 1) * 100).toFixed(1)}% · ${wave}: closed 100%`,
+        })) === false
+      )
+        continue;
       delete state.stops[stopId(s.book, s.token)];
       watchRebuy(s.token, s.peak);
       saveStops();
@@ -10348,14 +10430,72 @@ async function fireTarget(s, px) {
   const n = s.tpHit;
   const share = TP_SHARE[n];
   s.tpHit = n + 1;
-  await fireStop(s, false, px, {
+  const done = await fireStop(s, false, px, {
     share,
     label: `🌺 TP${n + 1} hit (sold ${TP_TEXT[n]})`,
   });
+  if (done === false) s.tpHit = n; // 🎮 held for his command
   if (s.tpHit < 3 && state.stops[stopId(s.book, s.token)]) saveStops();
 }
 
+// 🎮 My exits (Eugenius, 2026-12-20: "i just care about buy signal only until
+// it reaches maximum before the rug pull which i want you to control through
+// my command"): Auto's own exits wait for his command (💰 SELL NOW button,
+// Shift+S, or saying "sell"). Rug-watch and the hard stop-loss still close.
+const heldNoted = new Map();
+const BIRD_EXIT_MIN_PCT = 3; // wave 1 has to have climbed 3%+ first
+function exitHeld(s, trailing, take) {
+  if (!state.myExits || take?.manual) return false;
+  const label = take?.label || "";
+  if (label.startsWith("🚨")) return false; // rug-watch
+  if (!take && !trailing) return false; // hard stop-loss
+  if (/stop.?loss|\bSL\b|rug/i.test(label)) return false;
+  // His exit rules (2026-12-20): the bird turning red after the wave-1 top,
+  // and the trailing stop going red.
+  if (label.startsWith("🐦") || trailing || /trailing stop/i.test(label))
+    return false;
+  const k = `${s.token}:${label.slice(0, 24)}`;
+  if (Date.now() - (heldNoted.get(k) || 0) > 60_000) {
+    heldNoted.set(k, Date.now());
+    autoWhy.push({
+      t: Date.now(),
+      why: `🐦 held ${s.symbol}: ${label.slice(0, 40)} (bird still green or no trail cross)`,
+    });
+  }
+  return true;
+}
+async function sellNow() {
+  const p = state.selected;
+  if (!p) return toast("Open a coin first", "error");
+  const recs = Object.values(state.stops).filter(
+    (x) => x.token === p.token.address,
+  );
+  const px =
+    Number(lastLivePx) > 0
+      ? Number(lastLivePx)
+      : Number(lastRows.at(-1)?.close) || Number(p.priceUsd);
+  if (!recs.length) {
+    if (paper.tokenBalance(p.token.address) > 0n)
+      return $("tf") && quickOrder("sell", 100);
+    return toast(`No practice position on ${p.token.symbol}`, "soft");
+  }
+  for (const r of recs) {
+    const up = (px / r.entry - 1) * 100;
+    const label = `💰 SELL NOW (your command, ${up >= 0 ? "+" : ""}${up.toFixed(1)}%): closed 100%`;
+    await fireStop(r, false, px, { share: 1n, label, manual: true });
+    announceClose(r, label, up);
+    delete state.stops[stopId(r.book, r.token)];
+  }
+  saveStops();
+  drawStopLine();
+  renderChartPnl();
+}
+window.pweSellNow = sellNow;
+document.addEventListener("click", (e) => {
+  if (e.target.closest("[data-sellnow-card]")) sellNow();
+});
 async function fireStop(s, trailing, px, take = null) {
+  if (exitHeld(s, trailing, take)) return false;
   paper.useBook(s.book, s.start);
   try {
     const held = paper.tokenBalance(s.token);
@@ -10726,6 +10866,11 @@ async function practiceBuyNow(
             why: `🧭 GR only: ${state.selected.token.symbol} code ${code && !code.includes("–") ? code : "not readable yet"}`,
           });
         }
+        if (state.scanMode === "agents")
+          agentsLog(
+            "block",
+            `🧭 Pakwone skipped ${state.selected.token.symbol}: GR only, code ${code || "not readable yet"}`,
+          );
         return;
       }
     }

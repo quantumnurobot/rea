@@ -4575,3 +4575,23 @@ body.rug-alarm::after {
 .strat-folder .sf-pill {
   cursor: default;
 }
+
+/* 💰 SELL NOW */
+[data-sellnow].sell-now {
+  background: #e11d48 !important;
+  color: #fff !important;
+  font-weight: 800;
+  border-color: #e11d48 !important;
+}
+.cp-sellnow {
+  margin: 6px 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid #e11d48;
+  background: #e11d48;
+  color: #fff;
+  font-weight: 800;
+  font-size: 14px;
+  cursor: pointer;
+  pointer-events: auto;
+}
