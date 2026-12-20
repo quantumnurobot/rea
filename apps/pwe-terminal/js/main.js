@@ -656,7 +656,25 @@ function winBurst() {
 // Each candidate opens on the chart for a while so the whole check runs on it:
 // launch scorecard, Multi-level, Hummingbird Hover. A dart buys with the
 // practice wallet only (see practiceBuyNow's limits).
-const SCAN_DWELL = () => (isSim() ? 15_000 : 45_000);
+// Faster selection between trades (Eugenius, 2026-12-20: "analyze as fast
+// as possible between trades selection"): 25 s per coin live (was 45 s), and
+// a coin that can't be bought under his rules (a readable non-GR code, or the
+// 🧱 Renko trend down) is left after 8 s once its candles are in.
+const SCAN_DWELL = () => (isSim() ? 12_000 : 25_000);
+const SCAN_FAST = () => (isSim() ? 4_000 : 8_000);
+function scanFastSkip(now) {
+  const sel = state.selected;
+  if (!sel || scan.fireNext || scan.readyHold === sel.pool) return false;
+  if (now - (scan.seen.get(sel.pool) || 0) < SCAN_FAST()) return false;
+  if (paper.tokenBalance(sel.token.address) > 0n || lastRows.length < 3)
+    return false;
+  const code = pakFor(sel)?.code || "";
+  if (state.pakAlways && code && !code.includes("–") && code !== pakLong())
+    return `${sel.token.symbol} is ${code}`;
+  if (state.renkoActive && !renkoConfirm(lastRows).up)
+    return `${sel.token.symbol} Renko down`;
+  return false;
+}
 const SCAN_MIN_LIQ = 5_000;
 // 🚀 Simulated PWE launches start from a 2 SOL pool (about $720), under
 // Auto's $5K floor; for practice they're exempt, so the algorithms can be
@@ -986,7 +1004,10 @@ async function scanTick() {
 async function scanStep() {
   if (!state.sig.auto) return renderScan();
   const now = Date.now();
-  if (now < scan.pausedUntil || now < scan.next) return renderScan();
+  if (now < scan.pausedUntil) return renderScan();
+  const fast = now < scan.next ? scanFastSkip(now) : false;
+  if (now < scan.next && !fast) return renderScan();
+  if (fast) scan.extra = state.selected?.pool; // no extra dwell either
   const open = paper.holdings().filter((h) => h.amount > 0n).length;
   // A coin at a dart, or one in the zone, gets more time before moving on.
   const phase = $("strat-phase").className;
