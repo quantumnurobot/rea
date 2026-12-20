@@ -263,6 +263,13 @@ const state = {
   // 📣 PWE CALL +3 buy (Eugenius, 2026-12-20: "another qualifier to buy is
   // when this area goes buy +3 or higher").
   callBuy: store.get("pwe.callBuy", true),
+  // 🚨 Rug-only exits (Eugenius, 2026-12-20: "do not sell no matter what
+  // except when the rug is pulled and give me the option to sell
+  // notification when it reached to the top of wave 1").
+  rugOnly: store.get("pwe.rugOnly", true),
+  // ✅ Confirmed buys (same day: "buy it when the buy signal is accurate"):
+  // GR + Renko green + PWE CALL LONG +3 + an entry trigger + safety check.
+  strictBuy: store.get("pwe.strictBuy", true),
   fib786: store.get("pwe.fib786.v2", true), // 📐 0.786 entry (his default)
   sboxLen: store.get("pwe.sbox.len", 30), // minutes: 30 | 60
   // 🎵 Background music (opt-in), volume step 0-2.
@@ -1353,6 +1360,8 @@ function bindTfFloat() {
       `<button type="button" data-wave0 class="${state.wave0 ? "active" : ""}" aria-pressed="${state.wave0}" title="🌊 Wave-0 fast buy: in Elliott wave-1 mode with Auto on, buy as soon as point 0 is placed and a green candle comes with strong volume. Skips the scorecard and slow checks; the safety check, slots and PWE-coin rule stay. Practice only">🌊 W0</button>` +
       `<button type="button" data-renkoactive class="${state.renkoActive ? "active" : ""}" aria-pressed="${state.renkoActive}" title="🧱 Renko active: Auto buys only while the last Renko brick is up (trend confirmed on bricks); the entry is still timed on the 1s candles. Practice only">🧱 Renko</button>` +
       `<button type="button" data-callbuy class="${state.callBuy ? "active" : ""}" aria-pressed="${state.callBuy}" title="📣 PWE CALL +3 buy: Auto buys a GR coin when the PWE CALL card reads LONG +3 or higher (Renko check and safety check stay). −3 or lower never buys. Practice only">📣 +3</button>` +
+      `<button type="button" data-rugonly class="${state.rugOnly ? "active" : ""}" aria-pressed="${state.rugOnly}" title="🚨 Rug-only exits: Auto never sells on its own except on a rug alarm. Wave-1 top asks you with a SELL button; 💰 SELL NOW always works. Hard stop, trailing stop, targets and the bird exit are held while this is on. Practice only">🚨 Rug-only</button>` +
+      `<button type="button" data-strictbuy class="${state.strictBuy ? "active" : ""}" aria-pressed="${state.strictBuy}" title="✅ Confirmed buys: Auto buys only when GR, the Renko trend green, PWE CALL LONG +3 or higher and an entry trigger all agree, plus the safety check. Fewer buys. Practice only">✅ Confirmed</button>` +
       `<button type="button" data-birdtalk class="${state.birdTalk ? "active" : ""}" aria-pressed="${state.birdTalk}" title="💬 The hummingbird says what Auto is doing and why (and out loud when 🗣 voice is on). Rules, not a forecast">💬 Bird</button>` +
       `<button type="button" data-fib786 class="${state.fib786 ? "active" : ""}" aria-pressed="${state.fib786}" title="📐 0.786 entry: with Auto on, buy when price dips to the 0.786 Fibonacci of the last climb (not under 0.886) and a green candle closes back at it. Practice only">📐 .786</button>` +
       `<button type="button" data-sbox class="${state.sbox ? "active" : ""}" aria-pressed="${state.sbox}" title="📦 Session Boxes: opening-range box over the first ${state.sboxLen} min of Tokyo, London and New York (and a young coin's launch), on the seconds, 1m, 2m and 5m charts. A close above the box = BOX BREAK ↑ (with Auto on, a practice buy), below = BOX BREAK ↓. Right-click: 30 ⇄ 60 min. Practice only, not a forecast">📦 Box ${state.sboxLen}m</button>` +
@@ -1459,6 +1468,34 @@ function bindTfFloat() {
         state.renkoActive
           ? "🧱 Renko active: Auto buys only while the Renko trend is up, timed on 1s candles"
           : "🧱 Renko active off: Auto buys without the Renko trend check",
+        "soft",
+      );
+    }
+    if (e.target.closest("[data-rugonly]")) {
+      state.rugOnly = !state.rugOnly;
+      store.set("pwe.rugOnly", state.rugOnly);
+      for (const b of document.querySelectorAll("[data-rugonly]")) {
+        b.classList.toggle("active", state.rugOnly);
+        b.setAttribute("aria-pressed", String(state.rugOnly));
+      }
+      return toast(
+        state.rugOnly
+          ? "🚨 Rug-only exits on: Auto sells only on a rug alarm; wave-1 top asks you. A slow bleed with no rug alarm won't close by itself"
+          : "🚨 Rug-only exits off: stops, trail and your bird rule close trades again",
+        "soft",
+      );
+    }
+    if (e.target.closest("[data-strictbuy]")) {
+      state.strictBuy = !state.strictBuy;
+      store.set("pwe.strictBuy", state.strictBuy);
+      for (const b of document.querySelectorAll("[data-strictbuy]")) {
+        b.classList.toggle("active", state.strictBuy);
+        b.setAttribute("aria-pressed", String(state.strictBuy));
+      }
+      return toast(
+        state.strictBuy
+          ? "✅ Confirmed buys on: GR + Renko green + PWE CALL +3 + a trigger + safety"
+          : "✅ Confirmed buys off: each trigger buys on its own rules",
         "soft",
       );
     }
@@ -4272,6 +4309,20 @@ const STRAT_FOLDER = [
         what: "Trend check on Renko bricks (size from the brick % setting): Auto buys only while the last brick is up. The entry is still timed on the 1s candles. Agents snipes skip it (brand-new pools have no bricks).",
       },
       {
+        btn: "strictbuy",
+        on: () => state.strictBuy,
+        name: "✅ Confirmed buys",
+        since: "Dec 20",
+        what: "Auto buys only when everything agrees: GR code, Renko trend green, PWE CALL LONG +3 or higher, one entry trigger (wave 0, 0.786 + EMA, EMA buy, Micro pullback or the strategy's BUY) and the safety check. The buy shows the checklist. Fewer, stricter buys.",
+      },
+      {
+        btn: "rugonly",
+        on: () => state.rugOnly,
+        name: "🚨 Rug-only exits",
+        since: "Dec 20",
+        what: "Auto never sells by itself except on a rug alarm. At the wave-1 top (bird red after +3%) it asks you with a 💰 SELL button and a sound; 💰 SELL NOW always works. With this on, a slow bleed without a rug alarm stays open.",
+      },
+      {
         btn: "callbuy",
         on: () => state.callBuy,
         name: "📣 PWE CALL +3 buy",
@@ -6011,7 +6062,7 @@ function cpTradeName() {
   open.sort((a, b) => (b.address === here) - (a.address === here));
   const names = open.map((h) => h.symbol).filter(Boolean);
   const fs = (n) =>
-    `font-size:${n.length <= 5 ? 26 : n.length <= 8 ? 20 : 15}px`;
+    `font-size:${n.length <= 5 ? 26 : n.length <= 8 ? 18 : 14}px`;
   if (names.length)
     return `<b class="cp-sym live" style="${fs(names.reduce((x, y) => (y.length > x.length ? y : x), ""))}" title="Active practice trade${names.length > 1 ? "s" : ""}">${names
       .slice(0, 2)
@@ -9445,6 +9496,7 @@ function bindStrategy() {
 // still apply. −3 or lower never buys; closing stays with his exit rules
 // (red bird, trailing stop, rug watch, 💰 SELL NOW).
 const CALL_BUY_MIN = 3;
+let lastCallPts = null; // { pool, call, points } of the PWE CALL on screen
 const callBuySeen = new Set();
 let callBuyBusy = false;
 async function callBuyTick(p, r) {
@@ -9453,6 +9505,7 @@ async function callBuyTick(p, r) {
       ? `LONG +${r.points}`
       : `${r.call.toUpperCase()} ${r.points >= 0 ? "+" : ""}${r.points} (needs LONG +${CALL_BUY_MIN})`;
   if (!state.callBuy || !state.sig.auto || callBuyBusy) return;
+  if (state.strictBuy) return; // +3 is then a required check, not a trigger
   if (!(r.call === "long" && r.points >= CALL_BUY_MIN)) return;
   if (paper.tokenBalance(p.token.address) > 0n || !grReady(p)) return;
   const t = lastRows.at(-1)?.time ?? 0;
@@ -9538,6 +9591,7 @@ function showCall(phase, sopho, eng = engine()) {
       r.call === "long" ? "signal" : "sell",
     );
   lastCall = key;
+  lastCallPts = { pool: p.pool, call: r.call, points: r.points };
   callBuyTick(p, r);
   const holding = paper
     .holdings()
@@ -10838,6 +10892,10 @@ async function waveFast() {
           birdRedSince !== null &&
           Date.now() - birdRedSince >= BIRD_RED_MS
         ) {
+          if (state.rugOnly) {
+            w1Prompt(s, px, topUp);
+            continue;
+          }
           const up = (px / s.entry - 1) * 100;
           const label = `🐦 Bird red after the wave-1 top (+${topUp.toFixed(1)}%): closed 100% at ${up >= 0 ? "+" : ""}${up.toFixed(1)}%`;
           if ((await fireStop(s, false, px, { share: 1n, label })) === false)
@@ -10943,8 +11001,21 @@ async function fireTarget(s, px) {
 const heldNoted = new Map();
 const BIRD_EXIT_MIN_PCT = 3; // wave 1 has to have climbed 3%+ first
 function exitHeld(s, trailing, take) {
-  if (!state.myExits || take?.manual) return false;
+  if (take?.manual) return false;
   const label = take?.label || "";
+  if (state.rugOnly) {
+    if (label.startsWith("🚨") || /\brug\b/i.test(label)) return false;
+    const k = `${s.token}:rugonly`;
+    if (Date.now() - (heldNoted.get(k) || 0) > 60_000) {
+      heldNoted.set(k, Date.now());
+      autoWhy.push({
+        t: Date.now(),
+        why: `🚨 held ${s.symbol}: rug-only exits (${(label || (trailing ? "trailing stop" : "stop")).slice(0, 36)})`,
+      });
+    }
+    return true;
+  }
+  if (!state.myExits) return false;
   if (label.startsWith("🚨")) return false; // rug-watch
   if (!take && !trailing) return false; // hard stop-loss
   if (/stop.?loss|\bSL\b|rug/i.test(label)) return false;
@@ -10963,6 +11034,49 @@ function exitHeld(s, trailing, take) {
   }
   return true;
 }
+// 🌊 Wave-1 top: ask, don't sell (rug-only exits). Once per top; asks again
+// only after a new peak 3% higher.
+function w1Prompt(s, px, topUp) {
+  if (s.w1Asked && s.peak < s.w1Asked * 1.03) return;
+  s.w1Asked = s.peak;
+  const up = (px / s.entry - 1) * 100;
+  const sym = s.symbol || state.selected?.token.symbol || "";
+  notify(
+    `🌊 Wave 1 topped on ${sym} (top +${topUp.toFixed(1)}%, now ${up >= 0 ? "+" : ""}${up.toFixed(1)}%). The bird is red. Sell? Your call: 💰 SELL or keep holding`,
+    "queue",
+  );
+  document.querySelector(".w1-prompt")?.remove();
+  const box = document.createElement("div");
+  box.className = "w1-prompt";
+  box.setAttribute("role", "alertdialog");
+  box.innerHTML =
+    `<b>🌊 Wave 1 top · ${esc(sym)}</b>` +
+    `<span>Top +${topUp.toFixed(1)}% · now ${up >= 0 ? "+" : ""}${up.toFixed(1)}% · bird red</span>` +
+    `<div><button type="button" class="sell-now" data-w1sell>💰 SELL</button>` +
+    `<button type="button" data-w1hold>Keep holding</button></div>` +
+    `<small>Practice · your call · not advice</small>`;
+  $("chart-area").append(box);
+  box.querySelector("[data-w1sell]").addEventListener("click", () => {
+    box.remove();
+    sellNow();
+  });
+  box
+    .querySelector("[data-w1hold]")
+    .addEventListener("click", () => box.remove());
+  setTimeout(() => box.remove(), 60_000);
+}
+// Debug/preview: show the wave-1 prompt for the coin on screen.
+window.pweW1 = () => {
+  const p = state.selected;
+  if (!p) return "no coin";
+  const px = Number(p.priceUsd) || lastRows.at(-1)?.close || 1;
+  w1Prompt(
+    { symbol: p.token.symbol, entry: px / 1.05, peak: px * 1.03 },
+    px,
+    8.2,
+  );
+  return "shown";
+};
 async function sellNow() {
   const p = state.selected;
   if (!p) return toast("Open a coin first", "error");
@@ -11406,6 +11520,16 @@ async function practiceBuyNow(
         return;
       }
     }
+    if (state.strictBuy && state.scanMode !== "agents") {
+      const c = lastCallPts?.pool === state.selected.pool ? lastCallPts : null;
+      if (!(c && c.call === "long" && c.points >= CALL_BUY_MIN)) {
+        autoWhy.push({
+          t: Date.now(),
+          why: `✅ PWE CALL ${c ? `${c.call.toUpperCase()} ${c.points >= 0 ? "+" : ""}${c.points}` : "not read yet"}, confirmed buy needs LONG +${CALL_BUY_MIN}`,
+        });
+        return;
+      }
+    }
     const pg = pakGate(state.selected);
     // Eugenius' rule: only GR (long) follows the trend; GG and RR never do,
     // so a coin without GR is skipped. A GR without enough past proof on
@@ -11500,6 +11624,24 @@ async function practiceBuyNow(
         }
       }
     }
+  }
+  if (
+    state.strictBuy &&
+    why.startsWith("Auto") &&
+    state.scanMode !== "agents"
+  ) {
+    const c = lastCallPts;
+    const trig = why.replace(/^Auto practice buy on\s*/, "").slice(0, 60);
+    notify(
+      `✅ Confirmed buy ${state.selected.token.symbol}: GR ✓ · Renko green ✓ · PWE CALL LONG +${c?.points} ✓ · trigger: ${trig} ✓${state.rug.on ? " · safety check ✓" : ""}. Practice only`,
+      "signal",
+    );
+    const ml = stratMarks.get(state.selected.pool) || [];
+    ml.push({
+      ts: lastRows.at(-1)?.time ?? Math.floor(Date.now() / 1000),
+      text: `✅ CONFIRMED +${c?.points}`,
+    });
+    stratMarks.set(state.selected.pool, ml.slice(-20));
   }
   if (!skipReview && !early && needsReview()) {
     notify(
