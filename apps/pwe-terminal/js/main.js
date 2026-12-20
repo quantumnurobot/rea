@@ -244,6 +244,8 @@ const state = {
   rail: store.get("pwe.rail", true),
   emaLines: store.get("pwe.emaLines", true),
   sbox: store.get("pwe.sbox", false), // 📦 Session Boxes (opt-in)
+  wave0: store.get("pwe.wave0", true), // 🌊 Wave-0 fast buy (his ask)
+  fib786: store.get("pwe.fib786", false), // 📐 0.786 entry (opt-in)
   sboxLen: store.get("pwe.sbox.len", 30), // minutes: 30 | 60
   // 🎵 Background music (opt-in), volume step 0-2.
   music: store.get("pwe.music", false),
@@ -1291,6 +1293,8 @@ function bindTfFloat() {
       `<button type="button" data-podcast class="${state.podcast ? "active" : ""}" aria-pressed="${state.podcast}" title="🎙 PWE Podcast: two hosts talk you through what's happening, once every 30 seconds (trades, the coin on screen, strength, hype, Auto's scan). Close talk is the exit rules, not a forecast. Uses your browser's voices; follows Mute">🎙 Podcast</button>` +
       `<button type="button" data-music class="${state.music ? "active" : ""}" aria-pressed="${state.music}" title="🎵 Trading music: original music made in your browser that follows the trade (calm while scanning, build-up when a buy is close, upbeat in profit, darker in the red). Ducks under the podcast. Right-click for volume. Follows Mute">🎵 ${"▁▃▅"[state.musicVol] || "▁"}</button>` +
       `<button type="button" data-emalines class="${state.emaLines ? "active" : ""}" aria-pressed="${state.emaLines}" title="〰 EMA 34 and EMA 89 on the chart: green while price is over a rising line, red otherwise">〰 EMA</button>` +
+      `<button type="button" data-wave0 class="${state.wave0 ? "active" : ""}" aria-pressed="${state.wave0}" title="🌊 Wave-0 fast buy: in Elliott wave-1 mode with Auto on, buy as soon as point 0 is placed and a green candle comes with strong volume. Skips the scorecard and slow checks; the safety check, slots and PWE-coin rule stay. Practice only">🌊 W0</button>` +
+      `<button type="button" data-fib786 class="${state.fib786 ? "active" : ""}" aria-pressed="${state.fib786}" title="📐 0.786 entry: with Auto on, buy when price dips to the 0.786 Fibonacci of the last climb (not under 0.886) and a green candle closes back at it. Practice only">📐 .786</button>` +
       `<button type="button" data-sbox class="${state.sbox ? "active" : ""}" aria-pressed="${state.sbox}" title="📦 Session Boxes: opening-range box over the first ${state.sboxLen} min of Tokyo, London and New York (and a young coin's launch), on the seconds, 1m, 2m and 5m charts. A close above the box = BOX BREAK ↑ (with Auto on, a practice buy), below = BOX BREAK ↓. Right-click: 30 ⇄ 60 min. Practice only, not a forecast">📦 Box ${state.sboxLen}m</button>` +
       `<button type="button" data-longexit class="${state.longExit ? "active" : ""}" aria-pressed="${state.longExit}" title="📉 Long exit: close 100% when price falls under the ${state.longRetr}% retracement from the high since the buy, or on a pink (medium red) or dark red candle. Closes at once, no white→red wait. Right-click to change the retracement %. Practice only">📉 ${state.longRetr}%</button>` +
       `<button type="button" data-autotf class="active" title="⏱ Auto candles: Auto trades on ${state.autoTf} candles (the chart switches to them when Auto moves to a coin, and the 📈 EMA sweep reads them). Click to switch 30s ⇄ 2m. Practice only">⏱ Auto ${state.autoTf}</button>` +
@@ -1330,6 +1334,34 @@ function bindTfFloat() {
       return setLongExit(!state.longExit);
     if (e.target.closest("[data-music]")) return setMusic(!state.music);
     if (e.target.closest("[data-sbox]")) return setSbox(!state.sbox);
+    if (e.target.closest("[data-fib786]")) {
+      state.fib786 = !state.fib786;
+      store.set("pwe.fib786", state.fib786);
+      for (const b of document.querySelectorAll("[data-fib786]")) {
+        b.classList.toggle("active", state.fib786);
+        b.setAttribute("aria-pressed", String(state.fib786));
+      }
+      return toast(
+        state.fib786
+          ? "📐 0.786 entry on: Auto buys a dip to the 0.786 Fibonacci that turns green (practice)"
+          : "📐 0.786 entry off",
+        "soft",
+      );
+    }
+    if (e.target.closest("[data-wave0]")) {
+      state.wave0 = !state.wave0;
+      store.set("pwe.wave0", state.wave0);
+      for (const b of document.querySelectorAll("[data-wave0]")) {
+        b.classList.toggle("active", state.wave0);
+        b.setAttribute("aria-pressed", String(state.wave0));
+      }
+      return toast(
+        state.wave0
+          ? "🌊 Wave-0 fast buy on: Elliott wave-1 + Auto buys at point 0 with strong volume (safety check stays)"
+          : "🌊 Wave-0 fast buy off",
+        "soft",
+      );
+    }
     if (e.target.closest("[data-emalines]")) {
       state.emaLines = !state.emaLines;
       store.set("pwe.emaLines", state.emaLines);
@@ -1364,7 +1396,7 @@ function bindTfFloat() {
       return setClassic(!state.classicFire);
     if (e.target.closest("[data-hype]")) return showHype(true);
     if (e.target.closest("[data-pakfollow]")) return setPakFollow();
-    if (e.target.closest("[data-tradelamp]")) return setAuto(!state.sig.auto);
+    if (e.target.closest("[data-tradelamp]")) return void $("auto-btn").click();
     if (e.target.closest("[data-light]")) return cycleChartBg();
     if (e.target.closest("[data-to3d]"))
       return $("view").querySelector('[data-view="3d"]')?.click();
@@ -3763,7 +3795,35 @@ function setAutoTf(tf) {
   );
 }
 // Puts the chart on Auto's candles (Auto on only).
+// After a 📐 0.786 buy the chart sits on 2s for about a minute (his ask),
+// then goes back to the Auto candles and the strategy reads the coin again.
+let tfHold = null; // { pool, back, until, timer }
+function tfHoldStart(p, tf, ms) {
+  if (tfHold) clearTimeout(tfHold.timer);
+  const back = state.tf === tf ? state.autoTf : state.tf;
+  $("tf")?.querySelector(`[data-tf="${tf}"]`)?.click();
+  tfHold = {
+    pool: p.pool,
+    back,
+    until: Date.now() + ms,
+    timer: setTimeout(() => {
+      const h = tfHold;
+      tfHold = null;
+      if (state.selected?.pool !== h.pool) return;
+      $("tf")?.querySelector(`[data-tf="${h.back}"]`)?.click();
+      toast(
+        `🔄 1 minute in on 2s: back to ${h.back} and re-reading ${p.token.symbol}`,
+        "soft",
+      );
+      setTimeout(runStrategy, 1500);
+    }, ms),
+  };
+  toast(`📐 In position: chart on ${tf} for about a minute`, "soft");
+}
+window.pweHold = (ms = 60_000) =>
+  state.selected && tfHoldStart(state.selected, "2s", ms);
 function useAutoTf() {
+  if (tfHold && Date.now() < tfHold.until) return;
   if (!state.sig?.auto || state.tf === state.autoTf) return;
   $("tf")?.querySelector(`[data-tf="${state.autoTf}"]`)?.click();
 }
@@ -4044,6 +4104,20 @@ const STRAT_FOLDER = [
   {
     group: "📂 Extra buy triggers (on top of the strategy)",
     items: [
+      {
+        btn: "wave0",
+        on: () => state.wave0,
+        name: "🌊 Wave-0 fast buy",
+        since: "Dec 20",
+        what: "Elliott wave-1 mode + Auto: buys as soon as point 0 is placed (1 candle after the low, price within 10% of it) and a green candle comes with strong volume. Skips the scorecard and slow checks, keeps the safety check. Explains why on screen and out loud.",
+      },
+      {
+        btn: "fib786",
+        on: () => state.fib786,
+        name: "📐 Fibonacci 0.786 entry",
+        since: "Dec 20",
+        what: "Read on 1s candles: Auto buys when price dips to the 0.786 retracement of the last climb (not under 0.886) and ticks back up at it. After the buy the chart sits on 2s for about a minute, then goes back and re-reads the coin. Note: on a straight run with no dip it never fires.",
+      },
       {
         btn: "sbox",
         on: () => state.sbox,
@@ -4637,7 +4711,33 @@ function autoSince() {
   }
   return t;
 }
+// 🏆 PWE Auto record (Eugenius, 2026-12-20: "simply show pwe is a winning
+// auto platform"): the real practice record, whole trades (TP scale-outs
+// count once), vs a 50% coin flip. Past practice only, never a promise.
+let recordCache = { at: 0, text: "" };
+function autoRecord() {
+  if (Date.now() - recordCache.at < 10_000) return recordCache.text;
+  let n = 0;
+  let w = 0;
+  let pnl = 0;
+  try {
+    for (const g of paper.positions(paper.closedFrom(journalBooks()))) {
+      if (g.open) continue;
+      n++;
+      if (g.pnlUsd > 0) w++;
+      pnl += g.pnlUsd || 0;
+    }
+  } catch {}
+  const text = n
+    ? `🏆 PWE Auto practice record: ${n} trade${n === 1 ? "" : "s"} · ${w} win${w === 1 ? "" : "s"} (${Math.round((w / n) * 100)}% vs a 50% coin flip) · ${signedUsd(pnl)} · past practice, not a forecast`
+    : "🏆 PWE Auto practice record: no closed trades yet";
+  recordCache = { at: Date.now(), text };
+  return text;
+}
 function paintPaperTime() {
+  const rec = autoRecord();
+  for (const el of document.querySelectorAll("[data-record]"))
+    el.textContent = rec;
   const now = Date.now();
   const a = autoSince();
   for (const el of document.querySelectorAll("[data-paper-time]"))
@@ -5722,6 +5822,7 @@ function renderChartPnl() {
     `<small class="cp-head">📒 ${esc(bookName)} P&amp;L · practice</small>` +
     `<span class="auto-state" data-auto-state></span>` +
     `<small class="paper-time" data-paper-time></small>` +
+    `<small class="paper-time" data-record></small>` +
     `<span class="cp-total"><b class="${cls(total)}">${signedUsd(total)}</b>${startUsd ? ` <small>${total >= 0 ? "+" : ""}${((total / startUsd) * 100).toFixed(1)}% of $${startUsd}</small>` : ""}</span>` +
     `<span>Subtotal <b class="${cls(subUsd)}">${signedUsd(subUsd)}</b> <small>closed trades</small></span>` +
     `<span>Today <b class="${cls(todayUsd)}">${signedUsd(todayUsd)}</b> <small>${todayN} trade${todayN === 1 ? "" : "s"}</small></span>` +
@@ -8417,6 +8518,144 @@ function microRun(p, common) {
   });
 }
 
+// 📐 0.786 entry (Eugenius, 2026-12-20: "on the auto trading can you enter
+// the trade upon a fibonacci of .785"): with Auto on, the coin on screen
+// gets a practice buy when price dips to the 0.786 retracement of the last
+// climb (not under 0.886) and a green candle closes back at 0.786. Opt-in.
+const fib786Seen = new Set();
+let fib786Busy = false;
+async function fib786Tick() {
+  const p = state.selected;
+  if (!state.fib786 || !state.sig.auto || !p || fib786Busy) return;
+  if (paper.tokenBalance(p.token.address) > 0n) return;
+  // Read on 1s candles from the live trades (his "use the 1s timing"),
+  // whatever the chart shows; the chart's candles if trades are thin.
+  const sec = signals.candlesFromTrades([...state.tradeBuf.values()], 1);
+  const rows = (sec.length >= 8 ? sec : lastRows).filter((r) => r.close > 0);
+  if (rows.length < 8) return;
+  const plan = fibm.fibPlan(rows, 300);
+  const t = fibm.touch786(rows, plan);
+  if (!t?.ready) return;
+  const key = `${p.pool}:${plan.highTime}`;
+  if (fib786Seen.has(key)) return;
+  fib786Seen.add(key);
+  const ml = stratMarks.get(p.pool) || [];
+  ml.push({ ts: rows[rows.length - 1].time, text: "📐 0.786 · BUY" });
+  stratMarks.set(p.pool, ml.slice(-20));
+  notify(
+    `📐 ${p.token.symbol} dipped to the 0.786 Fibonacci (${fmtPrice(t.level)}) and turned green. Stop under 0.886 (${fmtPrice(t.stop)}). Practice only`,
+    "signal",
+  );
+  fib786Busy = true;
+  try {
+    await practiceBuyNow(
+      tradeSize(),
+      `Auto practice buy on 📐 Fibonacci 0.786 (${fmtPrice(t.level)}, 1s candles)`,
+      { early: true },
+    );
+    if (paper.tokenBalance(p.token.address) > 0n) tfHoldStart(p, "2s", 60_000);
+  } finally {
+    fib786Busy = false;
+  }
+}
+
+// 🌊 Wave-0 fast buy (Eugenius, 2026-12-20: "when auto trader activates make
+// sure it is on a buy side with elliott wave 0 ... buy it as soon as possible
+// no matter what because i recognize the pattern with a volume strength").
+// Elliott wave-1 mode + Auto on: once point 0 is placed (fresh swing low),
+// price is still within the buy area above it, the last candle is green and
+// volume is strong (last 3 candles ≥ 1.3× the 10 before, or buyers ≥ 55% of
+// the last minute's trades), Auto makes a practice buy at once. It skips the
+// scorecard, the longer timeframes, Pakwone, the color rule and the patterns.
+// It keeps the safety (rug) check, the open-trade slots and the PWE-coin
+// rule. The reasons are shown, spoken and told by the podcast.
+const WAVE0_NEAR_PCT = 10; // buy area: up to 10% above point 0
+const wave0Seen = new Set();
+let wave0Busy = false;
+let wave0Last = null; // last explanation, for window.pweWave0()
+window.pweWave0 = () => wave0Last;
+function wave0Volume(rows) {
+  const v = rows.map((r) => r.volume || 0);
+  const n = v.length;
+  if (n < 6) return { x: null };
+  const now = (v[n - 1] + v[n - 2] + v[n - 3]) / 3;
+  const prior = v.slice(Math.max(0, n - 13), n - 3);
+  const avg = prior.length
+    ? prior.reduce((a, b) => a + b, 0) / prior.length
+    : 0;
+  return { x: avg > 0 ? now / avg : null };
+}
+function wave0BuyShare() {
+  const since = Date.now() - 60_000;
+  let b = 0;
+  let s = 0;
+  for (const t of state.tradeBuf.values()) {
+    if (Date.parse(t.time) < since) continue;
+    if (t.kind === "buy") b += t.usd || 0;
+    else if (t.kind === "sell") s += t.usd || 0;
+  }
+  return b + s > 0 ? b / (b + s) : null;
+}
+async function wave0Tick(p, r, rows) {
+  if (!state.wave0 || !state.sig.auto || wave0Busy) return;
+  if (state.strategy !== "elliott" || state.elliottMode !== "w1") return;
+  if (r?.sell || rows.length < 4) return;
+  if (paper.tokenBalance(p.token.address) > 0n) return;
+  // Point 0: the lowest low of the last 30 candles, with at least one
+  // candle after it (the Elliott card needs two; this buys a candle sooner).
+  const win = rows.slice(-30);
+  let lo = 0;
+  for (let i = 1; i < win.length; i++) if (win[i].low <= win[lo].low) lo = i;
+  if (lo > win.length - 2 || !(win[lo].low > 0)) return;
+  const z = { time: win[lo].time, price: win[lo].low };
+  const last = rows[rows.length - 1];
+  const rise = (last.close / z.price - 1) * 100;
+  if (!(rise >= 0 && rise <= WAVE0_NEAR_PCT)) return;
+  if (!(last.close >= last.open)) return;
+  const vol = wave0Volume(rows);
+  const share = wave0BuyShare();
+  const volOk =
+    (vol.x !== null && vol.x >= 1.3) || (share !== null && share >= 0.55);
+  if (!volOk) return;
+  const key = `${p.pool}:${z.time}`;
+  if (wave0Seen.has(key)) return;
+  wave0Seen.add(key);
+  const bird = birdMomentum(rows);
+  const why = [
+    `point 0 placed at ${fmtPrice(z.price)}`,
+    `price +${rise.toFixed(1)}% above 0 on a green candle`,
+    vol.x !== null ? `volume ${vol.x.toFixed(1)}× the candles before` : null,
+    share !== null
+      ? `buyers ${Math.round(share * 100)}% of the last minute`
+      : null,
+    bird?.m > 0 ? "hummingbird green" : null,
+  ].filter(Boolean);
+  wave0Last = { symbol: p.token.symbol, at: new Date().toISOString(), why };
+  const ml = stratMarks.get(p.pool) || [];
+  ml.push({ ts: last.time, text: "🌊 WAVE 0 · BUY" });
+  stratMarks.set(p.pool, ml.slice(-20));
+  notify(
+    `🌊 Wave 0 buy on ${p.token.symbol}: ${why.join(", ")}. Skipped the scorecard and slow checks; the safety check still ran. ${autoRecord()}.`,
+    "signal",
+  );
+  podcastEvent(
+    `${p.token.symbol} wave 0 buy: ${why.slice(0, 3).join(", ")}`,
+    "buy",
+  );
+  wave0Busy = true;
+  try {
+    await practiceBuyNow(
+      tradeSize(),
+      `Auto practice buy on 🌊 wave 0: ${why.join(", ")}`,
+      {
+        early: true,
+      },
+    );
+  } finally {
+    wave0Busy = false;
+  }
+}
+
 function runStrategy() {
   renderErp();
   const p = state.selected;
@@ -8480,6 +8719,7 @@ function runStrategy() {
                 mtf: mtfArg,
               });
   emit("strategy", { pool: p, result: r, fixed: !!eng.fixed });
+  wave0Tick(p, r, rows);
   lastStrat = {
     pool: p.pool,
     title: r.title,
@@ -12351,6 +12591,7 @@ async function start() {
     rebuyTick();
     devEntryTick();
     emaBuyTick();
+    fib786Tick();
   });
   every(10_000, () => {
     if (Object.values(state.stops).some((s) => s.agents && !s.sim))
