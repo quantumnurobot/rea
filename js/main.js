@@ -12,19 +12,19 @@ import {
   REFRESH_MS,
   RISK,
   TRADING,
-} from "./config.js?v=bbc43ce";
-import * as api from "./api.js?v=bbc43ce";
-import * as dexscreener from "./dexscreener.js?v=bbc43ce";
-import * as paper from "./paper.js?v=bbc43ce";
-import * as signals from "./signals.js?v=bbc43ce";
-import { QuantumView } from "./quantum.js?v=bbc43ce";
-import * as launch from "./launch.js?v=bbc43ce";
-import * as sim from "./sim.js?v=bbc43ce";
-import * as ct from "./charttypes.js?v=bbc43ce";
-import * as strategy from "./strategy.js?v=bbc43ce";
-import * as sophonics from "./sophonics.js?v=bbc43ce";
-import { flipTest } from "./sophoflip.js?v=bbc43ce";
-import { Bird, birdMomentum } from "./bird.js?v=bbc43ce";
+} from "./config.js?v=63a1b15";
+import * as api from "./api.js?v=63a1b15";
+import * as dexscreener from "./dexscreener.js?v=63a1b15";
+import * as paper from "./paper.js?v=63a1b15";
+import * as signals from "./signals.js?v=63a1b15";
+import { QuantumView } from "./quantum.js?v=63a1b15";
+import * as launch from "./launch.js?v=63a1b15";
+import * as sim from "./sim.js?v=63a1b15";
+import * as ct from "./charttypes.js?v=63a1b15";
+import * as strategy from "./strategy.js?v=63a1b15";
+import * as sophonics from "./sophonics.js?v=63a1b15";
+import { flipTest } from "./sophoflip.js?v=63a1b15";
+import { Bird, birdMomentum } from "./bird.js?v=63a1b15";
 import {
   shadeColors,
   momentumSeries,
@@ -36,30 +36,30 @@ import {
   SHADE_SELL_MIN,
   GREEN,
   RED,
-} from "./shades.js?v=bbc43ce";
-import * as upnext from "./upnext.js?v=bbc43ce";
-import * as draw from "./draw.js?v=bbc43ce";
-import * as pat from "./patterns.js?v=bbc43ce";
-import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=bbc43ce";
-import * as hotkeys from "./hotkeys.js?v=bbc43ce";
-import { initSplits } from "./splits.js?v=bbc43ce";
-import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=bbc43ce";
-import "./proscan.js?v=bbc43ce";
-import "./tradecard.js?v=bbc43ce";
-import * as agents from "./agents.js?v=bbc43ce";
-import * as rug from "./rugguard.js?v=bbc43ce";
-import * as erp from "./erp.js?v=bbc43ce";
-import { Chart3D } from "./chart3d.js?v=bbc43ce";
-import { buildReport, reportHtml } from "./report.js?v=bbc43ce";
-import * as pak from "./pakwone.js?v=bbc43ce";
-import { pickStrategy } from "./stratpick.js?v=bbc43ce";
-import * as top from "./toppicks.js?v=bbc43ce";
-import * as sky from "./skydive.js?v=bbc43ce";
-import * as vcmd from "./voicecmd.js?v=bbc43ce";
-import * as mood from "./mood.js?v=bbc43ce";
-import * as research from "./research.js?v=bbc43ce";
-import * as strategies from "./strategies.js?v=bbc43ce";
-import { sounds, isMuted, setMuted } from "./sound.js?v=bbc43ce";
+} from "./shades.js?v=63a1b15";
+import * as upnext from "./upnext.js?v=63a1b15";
+import * as draw from "./draw.js?v=63a1b15";
+import * as pat from "./patterns.js?v=63a1b15";
+import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=63a1b15";
+import * as hotkeys from "./hotkeys.js?v=63a1b15";
+import { initSplits } from "./splits.js?v=63a1b15";
+import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=63a1b15";
+import "./proscan.js?v=63a1b15";
+import "./tradecard.js?v=63a1b15";
+import * as agents from "./agents.js?v=63a1b15";
+import * as rug from "./rugguard.js?v=63a1b15";
+import * as erp from "./erp.js?v=63a1b15";
+import { Chart3D } from "./chart3d.js?v=63a1b15";
+import { buildReport, reportHtml } from "./report.js?v=63a1b15";
+import * as pak from "./pakwone.js?v=63a1b15";
+import { pickStrategy } from "./stratpick.js?v=63a1b15";
+import * as top from "./toppicks.js?v=63a1b15";
+import * as sky from "./skydive.js?v=63a1b15";
+import * as vcmd from "./voicecmd.js?v=63a1b15";
+import * as mood from "./mood.js?v=63a1b15";
+import * as research from "./research.js?v=63a1b15";
+import * as strategies from "./strategies.js?v=63a1b15";
+import { sounds, isMuted, setMuted } from "./sound.js?v=63a1b15";
 import {
   say,
   setVoice,
@@ -70,22 +70,22 @@ import {
   voiceScore,
   setVoiceName,
   sample as sampleVoice,
-} from "./voice.js?v=bbc43ce";
-import * as fx from "./sessions.js?v=bbc43ce";
-import * as sbox from "./sessionbox.js?v=bbc43ce";
-import * as devw from "./devwatch.js?v=bbc43ce";
-import * as fibm from "./fib.js?v=bbc43ce";
-import * as scalpm from "./scalpi.js?v=bbc43ce";
-import * as pp from "./pumpportal.js?v=bbc43ce";
-import * as hype from "./hype.js?v=bbc43ce";
-import { lockLevel } from "./trail.js?v=bbc43ce";
+} from "./voice.js?v=63a1b15";
+import * as fx from "./sessions.js?v=63a1b15";
+import * as sbox from "./sessionbox.js?v=63a1b15";
+import * as devw from "./devwatch.js?v=63a1b15";
+import * as fibm from "./fib.js?v=63a1b15";
+import * as scalpm from "./scalpi.js?v=63a1b15";
+import * as pp from "./pumpportal.js?v=63a1b15";
+import * as hype from "./hype.js?v=63a1b15";
+import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=63a1b15";
 import {
   formatUnits,
   isAddress,
   minOut,
   parseUnits,
   percentOf,
-} from "./abi.js?v=bbc43ce";
+} from "./abi.js?v=63a1b15";
 import {
   esc,
   fmtAge,
@@ -96,7 +96,7 @@ import {
   pctClass,
   safeImageUrl,
   shortAddr,
-} from "./format.js?v=bbc43ce";
+} from "./format.js?v=63a1b15";
 import {
   connect,
   disconnect,
@@ -107,12 +107,12 @@ import {
   tokenBalance,
   tokenDecimals,
   wallet,
-} from "./wallet.js?v=bbc43ce";
-import { executeSwap, quote } from "./swap.js?v=bbc43ce";
-import * as lv from "./levels.js?v=bbc43ce";
-import * as podcast from "./podcast.js?v=bbc43ce";
-import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=bbc43ce";
-import { spoken } from "./voice.js?v=bbc43ce";
+} from "./wallet.js?v=63a1b15";
+import { executeSwap, quote } from "./swap.js?v=63a1b15";
+import * as lv from "./levels.js?v=63a1b15";
+import * as podcast from "./podcast.js?v=63a1b15";
+import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=63a1b15";
+import { spoken } from "./voice.js?v=63a1b15";
 import {
   connectSol,
   disconnectSol,
@@ -120,14 +120,14 @@ import {
   listSolWallets,
   onSolChange,
   solWallet,
-} from "./solwallet.js?v=bbc43ce";
+} from "./solwallet.js?v=63a1b15";
 import {
   executeSol,
   getJupKey,
   holdingsSol,
   quoteSol,
   setJupKey,
-} from "./solswap.js?v=bbc43ce";
+} from "./solswap.js?v=63a1b15";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -4392,7 +4392,7 @@ let emaBuyBusy = false;
 async function emaBuyTick() {
   const p = state.selected;
   if (!state.emaBuy || !state.sig.auto || !p || emaBuyBusy) return;
-  if (paper.tokenBalance(p.token.address) > 0n) return;
+  if (paper.tokenBalance(p.token.address) > 0n || !grReady(p)) return;
   const fromSweep =
     scan.emaPending?.pool === p.pool &&
     Date.now() - scan.emaPending.at < 90_000;
@@ -8659,7 +8659,7 @@ let fib786Busy = false;
 async function fib786Tick() {
   const p = state.selected;
   if (!state.fib786 || !state.sig.auto || !p || fib786Busy) return;
-  if (paper.tokenBalance(p.token.address) > 0n) return;
+  if (paper.tokenBalance(p.token.address) > 0n || !grReady(p)) return;
   // Read on 1s candles from the live trades (his "use the 1s timing"),
   // whatever the chart shows; the chart's candles if trades are thin.
   const sec = signals.candlesFromTrades([...state.tradeBuf.values()], 1);
@@ -8667,15 +8667,23 @@ async function fib786Tick() {
   if (rows.length < 8) return;
   const plan = fibm.fibPlan(rows, 300);
   const t = fibm.touch786(rows, plan);
-  if (!t?.ready) return;
+  if (!t?.touched) return;
+  // 📐 + 📈 together (Eugenius, 2026-12-20: "keep the .786% and EMA buy work
+  // together"): after the dip to 0.786, buy when price is back over the
+  // EMA 34 on the same 1s candles (the EMA buy signal), not on the bounce alone.
+  const k34 = 2 / 35;
+  let e34 = rows[0].close;
+  for (const r of rows) e34 = r.close * k34 + e34 * (1 - k34);
+  const lastPx = rows[rows.length - 1].close;
+  if (!(t.ready && lastPx > e34)) return;
   const key = `${p.pool}:${plan.highTime}`;
   if (fib786Seen.has(key)) return;
   fib786Seen.add(key);
   const ml = stratMarks.get(p.pool) || [];
-  ml.push({ ts: rows[rows.length - 1].time, text: "📐 0.786 · BUY" });
+  ml.push({ ts: rows[rows.length - 1].time, text: "📐📈 0.786 + EMA · BUY" });
   stratMarks.set(p.pool, ml.slice(-20));
   notify(
-    `📐 ${p.token.symbol} dipped to the 0.786 Fibonacci (${fmtPrice(t.level)}) and turned green. Stop under 0.886 (${fmtPrice(t.stop)}). Practice only`,
+    `📐📈 ${p.token.symbol} dipped to the 0.786 Fibonacci (${fmtPrice(t.level)}) and is back over the EMA 34. Stop under 0.886 (${fmtPrice(t.stop)}). Practice only`,
     "signal",
   );
   fib786Busy = true;
@@ -8706,6 +8714,8 @@ const wave0Seen = new Set();
 let wave0Busy = false;
 let wave0Last = null; // last explanation, for window.pweWave0()
 window.pweWave0 = () => wave0Last;
+// 🧭 GR first: triggers stay quiet on coins the GR rule would refuse.
+const grReady = (p) => !state.pakAlways || pakFor(p)?.code === pakLong();
 function wave0Volume(rows) {
   const v = rows.map((r) => r.volume || 0);
   const n = v.length;
@@ -8736,7 +8746,7 @@ async function wave0Tick(p, r, rows) {
   )
     return;
   if (r?.sell || rows.length < 4) return;
-  if (paper.tokenBalance(p.token.address) > 0n) return;
+  if (paper.tokenBalance(p.token.address) > 0n || !grReady(p)) return;
   // Point 0: the lowest low of the last 30 candles, with at least one
   // candle after it (the Elliott card needs two; this buys a candle sooner).
   const win = rows.slice(-30);
@@ -9833,6 +9843,8 @@ const saveStops = () => store.set("pwe.stops", state.stops);
 // Hard stop below the entry; once price is up by the trail %, the stop
 // follows the highest price at the trail % below it.
 const ELLIOTT_TRAIL = 0.04;
+const ELLIOTT_TRAIL_LOOSE = 0.1;
+const LOOSE_TRAIL_PCT = 20;
 // 🌊 Elliott wave-1 exit (Eugenius, 2026-12-19): while wave 1 climbs the
 // green trail follows it; a SELL only arms the exit; the trade closes when a
 // candle turns red and price crosses down through the trail (line turns red).
@@ -9848,19 +9860,31 @@ function stopLevels(s) {
       level: s.entry * (1 - s.agents.cfg.stopLossPct / 100),
       trailing: false,
     };
-  const { stopPct, trailPct } = state.stopCfg;
+  const { stopPct } = state.stopCfg;
+  // 🐦 His rules: a looser trail (20%+ under the top, looser profit lock,
+  // Elliott 10% instead of 4%) so 1s noise doesn't close the trade.
+  const loose = !!state.myExits;
+  const trailPct = loose
+    ? Math.max(state.stopCfg.trailPct, LOOSE_TRAIL_PCT)
+    : state.stopCfg.trailPct;
   let hard = s.entry * (1 - stopPct / 100);
   if (s.planStop > 0) hard = Math.max(hard, s.planStop); // whichever is closer
   if (s.tpHit > 0) hard = Math.max(hard, s.entry); // break even after TP1
   const trailOn = trailPct > 0 && s.peak >= s.entry * (1 + trailPct / 100);
   let trail = trailOn ? s.peak * (1 - trailPct / 100) : 0;
   if (state.stopCfg.lock !== false)
-    trail = Math.max(trail, lockLevel(s.entry, s.peak));
+    trail = Math.max(
+      trail,
+      lockLevel(s.entry, s.peak, loose ? LOOSE_LOCK_STEPS : undefined),
+    );
   // 🌊 Elliott wave 1 (Eugenius: "the trade should have closed quicker"):
   // once wave 1 is +5% up, the trail rides 4% under its top, so crossing it
   // ends wave 1 and keeps most of the push.
   if (elliottW1() && s.peak >= s.entry * 1.05)
-    trail = Math.max(trail, s.peak * (1 - ELLIOTT_TRAIL));
+    trail = Math.max(
+      trail,
+      s.peak * (1 - (loose ? ELLIOTT_TRAIL_LOOSE : ELLIOTT_TRAIL)),
+    );
   return { level: Math.max(hard, trail), trailing: trail > hard };
 }
 

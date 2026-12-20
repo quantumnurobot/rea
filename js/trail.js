@@ -10,6 +10,15 @@ export const LOCK_STEPS = [
   { at: 1, trail: 0.04, floor: 1.7 },
 ];
 
+// Looser steps (Eugenius, 2026-12-20: "loosen the trailing stop"): used with
+// his rules on 1s candles, where the tight steps closed trades on noise.
+export const LOOSE_LOCK_STEPS = [
+  { at: 0.1, trail: null, floor: 1.01 }, // +10%: stop to break even
+  { at: 0.25, trail: 0.15, floor: 1.03 },
+  { at: 0.5, trail: 0.12, floor: 1.15 },
+  { at: 1, trail: 0.1, floor: 1.5 },
+];
+
 // -> stop price from the profit lock, or 0 when the trade hasn't climbed yet.
 export function lockLevel(entry, peak, steps = LOCK_STEPS) {
   if (!(entry > 0) || !(peak > 0)) return 0;
