@@ -4028,6 +4028,12 @@ const STRAT_FOLDER = [
         what: "Buys a bullish chart pattern (double bottom, inverse H&S, ascending triangle, falling wedge, bull flag) breaking out on a green candle, not past half way to its target.",
       },
       {
+        pick: "micro",
+        name: "🔬 Micro Strategy",
+        since: "Dec 20",
+        what: "First 30 min of a launch: safety (rug gate) first, dev bought and didn't sell, a burst of 5+ buyers in 30 s with buys 2× sells, and a break over the 3-minute high. Stop 12%, trail 8%, TPs +15/+30/+60% at 25/25/50.",
+      },
+      {
         pick: "custom",
         name: "⚙️ Custom settings",
         since: "earlier",
@@ -8373,6 +8379,44 @@ function bindErp() {
   renderErp();
 }
 
+// 🔬 Micro Strategy inputs: live trades, coin age, the dev wallet's trades
+// and the rug gate (asked in the background, cached 2 min).
+let microGateAt = 0;
+function microDev(p) {
+  const addr =
+    p.devAddr ||
+    pumpDevs.get(p.token.address) ||
+    (p.sim ? sim.devOf?.(p.token.address) : null) ||
+    (rugLast?.symbol === p.token.symbol ? rugLast.devAddr : null);
+  if (!addr) return "unknown";
+  const low = String(addr).toLowerCase();
+  const mine = [...state.tradeBuf.values()].filter(
+    (t) => String(t.wallet || "").toLowerCase() === low,
+  );
+  if (mine.some((t) => t.kind === "sell")) return "sold";
+  return mine.some((t) => t.kind === "buy") ? "bought" : "unknown";
+}
+function microRun(p, common) {
+  const hit = rugCache.get(p.token.address);
+  if (!hit && Date.now() - microGateAt > 10_000) {
+    microGateAt = Date.now();
+    rugGate(p)
+      .then(() => queueMicrotask(runStrategy))
+      .catch(() => {});
+  }
+  const created = Date.parse(p.createdAt);
+  return strategies.microStrategy({
+    trades: [...state.tradeBuf.values()],
+    now: Date.now(),
+    ageMin: Number.isFinite(created) ? (Date.now() - created) / 60_000 : null,
+    dev: microDev(p),
+    safety: hit?.res || null,
+    score: common.score,
+    reviewScore: common.reviewScore,
+    reviewed: common.reviewed,
+  });
+}
+
 function runStrategy() {
   renderErp();
   const p = state.selected;
@@ -8414,25 +8458,27 @@ function runStrategy() {
       ? strategies.elliottWave({ ...common, mode: state.elliottMode })
       : state.strategy === "breakout"
         ? strategies.atrBreakout(common)
-        : state.strategy === "pattern"
-          ? strategies.patternStrategy({
-              ...common,
-              hist: patLens.histKey.startsWith(`${p.pool}|`)
-                ? patLens.hist
-                : {},
-            })
-          : strategy.hummingbird({
-              rows,
-              setups: eng.setups,
-              launch: L?.ev || null,
-              flashes: eng.flashes,
-              ha: rows.length ? ct.heikinAshi(rows.slice(-3)) : [],
-              score: L ? L.score : null,
-              reviewScore: state.launch.reviewScore,
-              reviewed: state.reviewed.includes(p.token.address),
-              sopho,
-              mtf: mtfArg,
-            });
+        : state.strategy === "micro"
+          ? microRun(p, common)
+          : state.strategy === "pattern"
+            ? strategies.patternStrategy({
+                ...common,
+                hist: patLens.histKey.startsWith(`${p.pool}|`)
+                  ? patLens.hist
+                  : {},
+              })
+            : strategy.hummingbird({
+                rows,
+                setups: eng.setups,
+                launch: L?.ev || null,
+                flashes: eng.flashes,
+                ha: rows.length ? ct.heikinAshi(rows.slice(-3)) : [],
+                score: L ? L.score : null,
+                reviewScore: state.launch.reviewScore,
+                reviewed: state.reviewed.includes(p.token.address),
+                sopho,
+                mtf: mtfArg,
+              });
   emit("strategy", { pool: p, result: r, fixed: !!eng.fixed });
   lastStrat = {
     pool: p.pool,

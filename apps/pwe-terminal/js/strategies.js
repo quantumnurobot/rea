@@ -32,6 +32,11 @@ export const STRATEGIES = {
     buyLabel: "Pattern",
     stops: { on: true, stopPct: 20, trailPct: 12 },
   },
+  micro: {
+    label: "🔬 Micro Strategy",
+    buyLabel: "Micro",
+    stops: { on: true, stopPct: 12, trailPct: 8 },
+  },
 };
 
 // 🔷 Pattern (Eugenius, 2026-12-19: "add a pattern recognition to the
@@ -660,5 +665,219 @@ export function patternStrategy({
     base: ready
       ? { ...base, note: `${pick.name} broke out on a green candle.` }
       : base,
+  });
+}
+
+// 🔬 Micro Strategy (Eugenius, 2026-12-20: early-launch buying, "yes and you
+// name it Micro Strategy"). For the first minutes after a launch, read from
+// the live trades: safety first (rug gate), the dev hasn't sold, a burst of
+// buyers and buy volume in the last 30 s, and a micro breakout over the
+// 3-minute high. Fast exits: stop 12%, trail 8%, TPs +15/+30/+60% (25/25/50).
+// A reading of live trades, not a forecast.
+export const MICRO = {
+  maxAgeMin: 30, // launch window
+  burstSec: 30, // the "now" window
+  baseSec: 150, // the window before it
+  minBuyers: 5, // unique buyers in the burst
+  buySellRatio: 2, // buy $ vs sell $ in the burst
+  rateX: 2, // buy $ per second vs the window before
+  rangeSec: 180, // micro range: high of the 3 min before the burst
+  maxChasePct: 15, // skip when already 15% over the range high
+  stopPct: 12,
+  tps: [15, 30, 60],
+};
+
+export function microRead(trades = [], nowMs = Date.now(), cfg = MICRO) {
+  const t = trades
+    .map((x) => ({ ...x, ms: Date.parse(x.time) }))
+    .filter((x) => Number.isFinite(x.ms) && x.ms <= nowMs + 5000)
+    .sort((a, b) => a.ms - b.ms);
+  const burstFrom = nowMs - cfg.burstSec * 1000;
+  const baseFrom = burstFrom - cfg.baseSec * 1000;
+  const rangeFrom = burstFrom - cfg.rangeSec * 1000;
+  const burst = t.filter((x) => x.ms >= burstFrom);
+  const base = t.filter((x) => x.ms >= baseFrom && x.ms < burstFrom);
+  const range = t.filter(
+    (x) => x.ms >= rangeFrom && x.ms < burstFrom && x.priceUsd > 0,
+  );
+  const usd = (list, kind) =>
+    list.filter((x) => x.kind === kind).reduce((a, x) => a + (x.usd || 0), 0);
+  const buyers = new Set(
+    burst.filter((x) => x.kind === "buy").map((x) => x.wallet || x.id),
+  ).size;
+  const buyUsd = usd(burst, "buy");
+  const sellUsd = usd(burst, "sell");
+  const prices = (list) =>
+    list.filter((x) => x.priceUsd > 0).map((x) => x.priceUsd);
+  const rp = prices(range);
+  const bp = prices(burst);
+  return {
+    trades: t.length,
+    buyers,
+    buyUsd,
+    sellUsd,
+    rateNow: buyUsd / cfg.burstSec,
+    rateBefore: usd(base, "buy") / cfg.baseSec,
+    last: prices(t).at(-1) ?? null,
+    rangeHigh: rp.length ? Math.max(...rp) : null,
+    rangeLow: rp.length ? Math.min(...rp) : null,
+    burstHigh: bp.length ? Math.max(...bp) : null,
+  };
+}
+
+export function microStrategy({
+  trades = [],
+  now = Date.now(),
+  ageMin = null,
+  dev = "unknown", // "bought" | "sold" | "unknown"
+  safety = null, // rug gate result { pass, fails, ok } or null while checking
+  score = null,
+  reviewScore = 60,
+  reviewed = false,
+  cfg = MICRO,
+} = {}) {
+  const name = STRATEGIES.micro.label;
+  const steps = [];
+  const step = (label, st, note = "") => steps.push({ label, state: st, note });
+  const r = microRead(trades, now, cfg);
+  const fresh = ageMin !== null && ageMin <= cfg.maxAgeMin;
+  step(
+    `Launch window: coin under ${cfg.maxAgeMin} min old`,
+    ageMin === null ? "todo" : fresh ? "done" : "fail",
+    ageMin === null ? "age unknown" : `${ageMin.toFixed(0)} min old`,
+  );
+  const safe = safety ? !!safety.pass : null;
+  step(
+    "Safety first: LP, mint, freeze, top-10, dev share, tax (rug gate)",
+    safe === null ? "todo" : safe ? "done" : "fail",
+    !safety
+      ? "checking"
+      : safe
+        ? (safety.ok || []).slice(0, 2).join(", ") || "passed"
+        : (safety.fails || []).slice(0, 2).join(", "),
+  );
+  step(
+    "Dev: bought, no dev sell",
+    dev === "sold" ? "fail" : dev === "bought" ? "done" : "todo",
+    dev === "unknown" ? "dev wallet not seen yet" : `dev ${dev}`,
+  );
+  const burstOk =
+    r.buyers >= cfg.minBuyers &&
+    r.buyUsd >= cfg.buySellRatio * Math.max(r.sellUsd, 1e-9) &&
+    (r.rateBefore === 0 || r.rateNow >= cfg.rateX * r.rateBefore);
+  const pace =
+    r.rateBefore > 0 ? `${(r.rateNow / r.rateBefore).toFixed(1)}×` : "new";
+  step(
+    `Buyer burst: ${cfg.minBuyers}+ buyers in ${cfg.burstSec} s, buys ${cfg.buySellRatio}× sells, pace ${cfg.rateX}× the minutes before`,
+    burstOk ? "done" : "wait",
+    `${r.buyers} buyers · $${r.buyUsd.toFixed(0)} in / $${r.sellUsd.toFixed(0)} out · pace ${pace}`,
+  );
+  const broke =
+    r.rangeHigh !== null &&
+    r.burstHigh !== null &&
+    r.burstHigh > r.rangeHigh &&
+    r.last >= r.rangeHigh;
+  const chasePct = r.rangeHigh && r.last ? (r.last / r.rangeHigh - 1) * 100 : 0;
+  const chased = broke && chasePct > cfg.maxChasePct;
+  step(
+    "Micro breakout: price over the 3-minute high",
+    broke ? "done" : "wait",
+    r.rangeHigh === null
+      ? "range still forming"
+      : `${broke ? `+${chasePct.toFixed(1)}% over` : "under"} ${r.rangeHigh.toPrecision(4)}`,
+  );
+  if (broke)
+    step(
+      `Not chasing: under +${cfg.maxChasePct}% over the range`,
+      chased ? "fail" : "done",
+    );
+  const scoreOk = score === null ? null : score >= reviewScore || reviewed;
+  step(
+    `Check: project scorecard ${reviewScore}+ or reviewed together`,
+    scoreOk === null ? "todo" : scoreOk ? "done" : "fail",
+    score === null ? "not scored yet" : `${score}/100`,
+  );
+  const ready =
+    fresh && safe === true && dev !== "sold" && burstOk && broke && !chased;
+  const entry = r.last;
+  const plan =
+    entry > 0
+      ? {
+          entry,
+          entryTime: ready ? Math.floor(now / 1000) : null,
+          // The range low, when it sits under the entry, else a flat stop.
+          stop:
+            r.rangeLow > 0 && r.rangeLow < entry
+              ? Math.max(r.rangeLow, entry * (1 - cfg.stopPct / 100))
+              : entry * (1 - cfg.stopPct / 100),
+          tp1: entry * (1 + cfg.tps[0] / 100),
+          tp2: entry * (1 + cfg.tps[1] / 100),
+          tp3: entry * (1 + cfg.tps[2] / 100),
+          low: r.rangeLow,
+          high: r.rangeHigh,
+        }
+      : null;
+  step(
+    `Plan: stop ${cfg.stopPct}% (or the range low), TPs +${cfg.tps.join("/+")}% at 25/25/50, trail 8%`,
+    ready ? "done" : "todo",
+  );
+  let base;
+  if (!fresh)
+    base = {
+      phase: "scout",
+      title: "🔬 Not a fresh launch",
+      note: `Micro reads only the first ${cfg.maxAgeMin} minutes.`,
+    };
+  else if (safe === false)
+    base = {
+      phase: "hover",
+      title: "🔬 Safety check failed",
+      note: (safety.fails || []).join("; "),
+    };
+  else if (dev === "sold")
+    base = {
+      phase: "hover",
+      title: "🔬 Dev sold",
+      note: "No entry after a dev sell.",
+    };
+  else if (!burstOk)
+    base = {
+      phase: "hover",
+      title: "🔬 Waiting for a buyer burst",
+      note: `${r.buyers} buyers in the last ${cfg.burstSec} s.`,
+    };
+  else if (!broke)
+    base = {
+      phase: "hover-zone",
+      title: "🔬 Burst, waiting for the micro breakout",
+      note: "Buyers are in; price hasn't cleared the 3-minute high.",
+    };
+  else if (chased)
+    base = {
+      phase: "hover-zone",
+      title: "🔬 Too far past the breakout",
+      note: `Already +${chasePct.toFixed(0)}% over the range.`,
+    };
+  else if (safe === null)
+    base = {
+      phase: "hover-zone",
+      title: "🔬 Checking safety",
+      note: "Waiting for the rug gate.",
+    };
+  else
+    base = {
+      phase: "hover-zone",
+      title: "🔬 Micro setup",
+      note: `Buyer burst (${r.buyers} buyers) and a break over the 3-minute high.`,
+    };
+  return finish({
+    name,
+    steps,
+    plan,
+    ready,
+    checks: { scoreOk, mtfBlocks: false },
+    waitTitle: "🔬 Micro: BUY",
+    waitNote: "",
+    base,
   });
 }
