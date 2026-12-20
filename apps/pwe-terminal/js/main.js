@@ -5996,10 +5996,8 @@ function cpTradeName() {
       .slice(0, 2)
       .map(esc)
       .join("<br>")}</b>`;
-  const sym = state.selected?.token.symbol;
-  return sym
-    ? `<b class="cp-sym" style="${fs(sym)}" title="Coin on screen (no open trade)">${esc(sym)}</b>`
-    : "";
+  // No open trade (Eugenius, 2026-12-20): "stand-by", pink.
+  return `<b class="cp-sym standby" title="No open practice trade">stand-by</b>`;
 }
 function renderChartPnl() {
   const el = $("chart-pnl");
