@@ -12,19 +12,19 @@ import {
   REFRESH_MS,
   RISK,
   TRADING,
-} from "./config.js?v=6d20788";
-import * as api from "./api.js?v=6d20788";
-import * as dexscreener from "./dexscreener.js?v=6d20788";
-import * as paper from "./paper.js?v=6d20788";
-import * as signals from "./signals.js?v=6d20788";
-import { QuantumView } from "./quantum.js?v=6d20788";
-import * as launch from "./launch.js?v=6d20788";
-import * as sim from "./sim.js?v=6d20788";
-import * as ct from "./charttypes.js?v=6d20788";
-import * as strategy from "./strategy.js?v=6d20788";
-import * as sophonics from "./sophonics.js?v=6d20788";
-import { flipTest } from "./sophoflip.js?v=6d20788";
-import { Bird, birdMomentum } from "./bird.js?v=6d20788";
+} from "./config.js?v=1286814";
+import * as api from "./api.js?v=1286814";
+import * as dexscreener from "./dexscreener.js?v=1286814";
+import * as paper from "./paper.js?v=1286814";
+import * as signals from "./signals.js?v=1286814";
+import { QuantumView } from "./quantum.js?v=1286814";
+import * as launch from "./launch.js?v=1286814";
+import * as sim from "./sim.js?v=1286814";
+import * as ct from "./charttypes.js?v=1286814";
+import * as strategy from "./strategy.js?v=1286814";
+import * as sophonics from "./sophonics.js?v=1286814";
+import { flipTest } from "./sophoflip.js?v=1286814";
+import { Bird, birdMomentum } from "./bird.js?v=1286814";
 import {
   shadeColors,
   momentumSeries,
@@ -36,30 +36,30 @@ import {
   SHADE_SELL_MIN,
   GREEN,
   RED,
-} from "./shades.js?v=6d20788";
-import * as upnext from "./upnext.js?v=6d20788";
-import * as draw from "./draw.js?v=6d20788";
-import * as pat from "./patterns.js?v=6d20788";
-import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=6d20788";
-import * as hotkeys from "./hotkeys.js?v=6d20788";
-import { initSplits } from "./splits.js?v=6d20788";
-import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=6d20788";
-import "./proscan.js?v=6d20788";
-import "./tradecard.js?v=6d20788";
-import * as agents from "./agents.js?v=6d20788";
-import * as rug from "./rugguard.js?v=6d20788";
-import * as erp from "./erp.js?v=6d20788";
-import { Chart3D } from "./chart3d.js?v=6d20788";
-import { buildReport, reportHtml } from "./report.js?v=6d20788";
-import * as pak from "./pakwone.js?v=6d20788";
-import { pickStrategy } from "./stratpick.js?v=6d20788";
-import * as top from "./toppicks.js?v=6d20788";
-import * as sky from "./skydive.js?v=6d20788";
-import * as vcmd from "./voicecmd.js?v=6d20788";
-import * as mood from "./mood.js?v=6d20788";
-import * as research from "./research.js?v=6d20788";
-import * as strategies from "./strategies.js?v=6d20788";
-import { sounds, isMuted, setMuted } from "./sound.js?v=6d20788";
+} from "./shades.js?v=1286814";
+import * as upnext from "./upnext.js?v=1286814";
+import * as draw from "./draw.js?v=1286814";
+import * as pat from "./patterns.js?v=1286814";
+import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=1286814";
+import * as hotkeys from "./hotkeys.js?v=1286814";
+import { initSplits } from "./splits.js?v=1286814";
+import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=1286814";
+import "./proscan.js?v=1286814";
+import "./tradecard.js?v=1286814";
+import * as agents from "./agents.js?v=1286814";
+import * as rug from "./rugguard.js?v=1286814";
+import * as erp from "./erp.js?v=1286814";
+import { Chart3D } from "./chart3d.js?v=1286814";
+import { buildReport, reportHtml } from "./report.js?v=1286814";
+import * as pak from "./pakwone.js?v=1286814";
+import { pickStrategy } from "./stratpick.js?v=1286814";
+import * as top from "./toppicks.js?v=1286814";
+import * as sky from "./skydive.js?v=1286814";
+import * as vcmd from "./voicecmd.js?v=1286814";
+import * as mood from "./mood.js?v=1286814";
+import * as research from "./research.js?v=1286814";
+import * as strategies from "./strategies.js?v=1286814";
+import { sounds, isMuted, setMuted } from "./sound.js?v=1286814";
 import {
   say,
   setVoice,
@@ -70,22 +70,22 @@ import {
   voiceScore,
   setVoiceName,
   sample as sampleVoice,
-} from "./voice.js?v=6d20788";
-import * as fx from "./sessions.js?v=6d20788";
-import * as sbox from "./sessionbox.js?v=6d20788";
-import * as devw from "./devwatch.js?v=6d20788";
-import * as fibm from "./fib.js?v=6d20788";
-import * as scalpm from "./scalpi.js?v=6d20788";
-import * as pp from "./pumpportal.js?v=6d20788";
-import * as hype from "./hype.js?v=6d20788";
-import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=6d20788";
+} from "./voice.js?v=1286814";
+import * as fx from "./sessions.js?v=1286814";
+import * as sbox from "./sessionbox.js?v=1286814";
+import * as devw from "./devwatch.js?v=1286814";
+import * as fibm from "./fib.js?v=1286814";
+import * as scalpm from "./scalpi.js?v=1286814";
+import * as pp from "./pumpportal.js?v=1286814";
+import * as hype from "./hype.js?v=1286814";
+import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=1286814";
 import {
   formatUnits,
   isAddress,
   minOut,
   parseUnits,
   percentOf,
-} from "./abi.js?v=6d20788";
+} from "./abi.js?v=1286814";
 import {
   esc,
   fmtAge,
@@ -96,7 +96,7 @@ import {
   pctClass,
   safeImageUrl,
   shortAddr,
-} from "./format.js?v=6d20788";
+} from "./format.js?v=1286814";
 import {
   connect,
   disconnect,
@@ -107,12 +107,12 @@ import {
   tokenBalance,
   tokenDecimals,
   wallet,
-} from "./wallet.js?v=6d20788";
-import { executeSwap, quote } from "./swap.js?v=6d20788";
-import * as lv from "./levels.js?v=6d20788";
-import * as podcast from "./podcast.js?v=6d20788";
-import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=6d20788";
-import { spoken } from "./voice.js?v=6d20788";
+} from "./wallet.js?v=1286814";
+import { executeSwap, quote } from "./swap.js?v=1286814";
+import * as lv from "./levels.js?v=1286814";
+import * as podcast from "./podcast.js?v=1286814";
+import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=1286814";
+import { spoken } from "./voice.js?v=1286814";
 import {
   connectSol,
   disconnectSol,
@@ -120,14 +120,14 @@ import {
   listSolWallets,
   onSolChange,
   solWallet,
-} from "./solwallet.js?v=6d20788";
+} from "./solwallet.js?v=1286814";
 import {
   executeSol,
   getJupKey,
   holdingsSol,
   quoteSol,
   setJupKey,
-} from "./solswap.js?v=6d20788";
+} from "./solswap.js?v=1286814";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -656,7 +656,25 @@ function winBurst() {
 // Each candidate opens on the chart for a while so the whole check runs on it:
 // launch scorecard, Multi-level, Hummingbird Hover. A dart buys with the
 // practice wallet only (see practiceBuyNow's limits).
-const SCAN_DWELL = () => (isSim() ? 15_000 : 45_000);
+// Faster selection between trades (Eugenius, 2026-12-20: "analyze as fast
+// as possible between trades selection"): 25 s per coin live (was 45 s), and
+// a coin that can't be bought under his rules (a readable non-GR code, or the
+// 🧱 Renko trend down) is left after 8 s once its candles are in.
+const SCAN_DWELL = () => (isSim() ? 12_000 : 25_000);
+const SCAN_FAST = () => (isSim() ? 4_000 : 8_000);
+function scanFastSkip(now) {
+  const sel = state.selected;
+  if (!sel || scan.fireNext || scan.readyHold === sel.pool) return false;
+  if (now - (scan.seen.get(sel.pool) || 0) < SCAN_FAST()) return false;
+  if (paper.tokenBalance(sel.token.address) > 0n || lastRows.length < 3)
+    return false;
+  const code = pakFor(sel)?.code || "";
+  if (state.pakAlways && code && !code.includes("–") && code !== pakLong())
+    return `${sel.token.symbol} is ${code}`;
+  if (state.renkoActive && !renkoConfirm(lastRows).up)
+    return `${sel.token.symbol} Renko down`;
+  return false;
+}
 const SCAN_MIN_LIQ = 5_000;
 // 🚀 Simulated PWE launches start from a 2 SOL pool (about $720), under
 // Auto's $5K floor; for practice they're exempt, so the algorithms can be
@@ -986,7 +1004,10 @@ async function scanTick() {
 async function scanStep() {
   if (!state.sig.auto) return renderScan();
   const now = Date.now();
-  if (now < scan.pausedUntil || now < scan.next) return renderScan();
+  if (now < scan.pausedUntil) return renderScan();
+  const fast = now < scan.next ? scanFastSkip(now) : false;
+  if (now < scan.next && !fast) return renderScan();
+  if (fast) scan.extra = state.selected?.pool; // no extra dwell either
   const open = paper.holdings().filter((h) => h.amount > 0n).length;
   // A coin at a dart, or one in the zone, gets more time before moving on.
   const phase = $("strat-phase").className;

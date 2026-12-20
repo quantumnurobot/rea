@@ -2,8 +2,8 @@
 // your wallet signs it, /execute sends it. Works without a key at a low rate;
 // paste a free key from portal.jup.ag in the trade panel for more.
 
-import { API, SOLANA } from "./config.js?v=6d20788";
-import { signSolTransaction } from "./solwallet.js?v=6d20788";
+import { API, SOLANA } from "./config.js?v=1286814";
+import { signSolTransaction } from "./solwallet.js?v=1286814";
 
 export const getJupKey = () => {
   try {
