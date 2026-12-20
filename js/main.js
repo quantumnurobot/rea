@@ -12,19 +12,19 @@ import {
   REFRESH_MS,
   RISK,
   TRADING,
-} from "./config.js?v=8e9ee36";
-import * as api from "./api.js?v=8e9ee36";
-import * as dexscreener from "./dexscreener.js?v=8e9ee36";
-import * as paper from "./paper.js?v=8e9ee36";
-import * as signals from "./signals.js?v=8e9ee36";
-import { QuantumView } from "./quantum.js?v=8e9ee36";
-import * as launch from "./launch.js?v=8e9ee36";
-import * as sim from "./sim.js?v=8e9ee36";
-import * as ct from "./charttypes.js?v=8e9ee36";
-import * as strategy from "./strategy.js?v=8e9ee36";
-import * as sophonics from "./sophonics.js?v=8e9ee36";
-import { flipTest } from "./sophoflip.js?v=8e9ee36";
-import { Bird, birdMomentum } from "./bird.js?v=8e9ee36";
+} from "./config.js?v=7dafc70";
+import * as api from "./api.js?v=7dafc70";
+import * as dexscreener from "./dexscreener.js?v=7dafc70";
+import * as paper from "./paper.js?v=7dafc70";
+import * as signals from "./signals.js?v=7dafc70";
+import { QuantumView } from "./quantum.js?v=7dafc70";
+import * as launch from "./launch.js?v=7dafc70";
+import * as sim from "./sim.js?v=7dafc70";
+import * as ct from "./charttypes.js?v=7dafc70";
+import * as strategy from "./strategy.js?v=7dafc70";
+import * as sophonics from "./sophonics.js?v=7dafc70";
+import { flipTest } from "./sophoflip.js?v=7dafc70";
+import { Bird, birdMomentum } from "./bird.js?v=7dafc70";
 import {
   shadeColors,
   momentumSeries,
@@ -36,30 +36,30 @@ import {
   SHADE_SELL_MIN,
   GREEN,
   RED,
-} from "./shades.js?v=8e9ee36";
-import * as upnext from "./upnext.js?v=8e9ee36";
-import * as draw from "./draw.js?v=8e9ee36";
-import * as pat from "./patterns.js?v=8e9ee36";
-import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=8e9ee36";
-import * as hotkeys from "./hotkeys.js?v=8e9ee36";
-import { initSplits } from "./splits.js?v=8e9ee36";
-import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=8e9ee36";
-import "./proscan.js?v=8e9ee36";
-import "./tradecard.js?v=8e9ee36";
-import * as agents from "./agents.js?v=8e9ee36";
-import * as rug from "./rugguard.js?v=8e9ee36";
-import * as erp from "./erp.js?v=8e9ee36";
-import { Chart3D } from "./chart3d.js?v=8e9ee36";
-import { buildReport, reportHtml } from "./report.js?v=8e9ee36";
-import * as pak from "./pakwone.js?v=8e9ee36";
-import { pickStrategy } from "./stratpick.js?v=8e9ee36";
-import * as top from "./toppicks.js?v=8e9ee36";
-import * as sky from "./skydive.js?v=8e9ee36";
-import * as vcmd from "./voicecmd.js?v=8e9ee36";
-import * as mood from "./mood.js?v=8e9ee36";
-import * as research from "./research.js?v=8e9ee36";
-import * as strategies from "./strategies.js?v=8e9ee36";
-import { sounds, isMuted, setMuted } from "./sound.js?v=8e9ee36";
+} from "./shades.js?v=7dafc70";
+import * as upnext from "./upnext.js?v=7dafc70";
+import * as draw from "./draw.js?v=7dafc70";
+import * as pat from "./patterns.js?v=7dafc70";
+import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=7dafc70";
+import * as hotkeys from "./hotkeys.js?v=7dafc70";
+import { initSplits } from "./splits.js?v=7dafc70";
+import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=7dafc70";
+import "./proscan.js?v=7dafc70";
+import "./tradecard.js?v=7dafc70";
+import * as agents from "./agents.js?v=7dafc70";
+import * as rug from "./rugguard.js?v=7dafc70";
+import * as erp from "./erp.js?v=7dafc70";
+import { Chart3D } from "./chart3d.js?v=7dafc70";
+import { buildReport, reportHtml } from "./report.js?v=7dafc70";
+import * as pak from "./pakwone.js?v=7dafc70";
+import { pickStrategy } from "./stratpick.js?v=7dafc70";
+import * as top from "./toppicks.js?v=7dafc70";
+import * as sky from "./skydive.js?v=7dafc70";
+import * as vcmd from "./voicecmd.js?v=7dafc70";
+import * as mood from "./mood.js?v=7dafc70";
+import * as research from "./research.js?v=7dafc70";
+import * as strategies from "./strategies.js?v=7dafc70";
+import { sounds, isMuted, setMuted } from "./sound.js?v=7dafc70";
 import {
   say,
   setVoice,
@@ -70,22 +70,22 @@ import {
   voiceScore,
   setVoiceName,
   sample as sampleVoice,
-} from "./voice.js?v=8e9ee36";
-import * as fx from "./sessions.js?v=8e9ee36";
-import * as sbox from "./sessionbox.js?v=8e9ee36";
-import * as devw from "./devwatch.js?v=8e9ee36";
-import * as fibm from "./fib.js?v=8e9ee36";
-import * as scalpm from "./scalpi.js?v=8e9ee36";
-import * as pp from "./pumpportal.js?v=8e9ee36";
-import * as hype from "./hype.js?v=8e9ee36";
-import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=8e9ee36";
+} from "./voice.js?v=7dafc70";
+import * as fx from "./sessions.js?v=7dafc70";
+import * as sbox from "./sessionbox.js?v=7dafc70";
+import * as devw from "./devwatch.js?v=7dafc70";
+import * as fibm from "./fib.js?v=7dafc70";
+import * as scalpm from "./scalpi.js?v=7dafc70";
+import * as pp from "./pumpportal.js?v=7dafc70";
+import * as hype from "./hype.js?v=7dafc70";
+import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=7dafc70";
 import {
   formatUnits,
   isAddress,
   minOut,
   parseUnits,
   percentOf,
-} from "./abi.js?v=8e9ee36";
+} from "./abi.js?v=7dafc70";
 import {
   esc,
   fmtAge,
@@ -96,7 +96,7 @@ import {
   pctClass,
   safeImageUrl,
   shortAddr,
-} from "./format.js?v=8e9ee36";
+} from "./format.js?v=7dafc70";
 import {
   connect,
   disconnect,
@@ -107,12 +107,12 @@ import {
   tokenBalance,
   tokenDecimals,
   wallet,
-} from "./wallet.js?v=8e9ee36";
-import { executeSwap, quote } from "./swap.js?v=8e9ee36";
-import * as lv from "./levels.js?v=8e9ee36";
-import * as podcast from "./podcast.js?v=8e9ee36";
-import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=8e9ee36";
-import { spoken } from "./voice.js?v=8e9ee36";
+} from "./wallet.js?v=7dafc70";
+import { executeSwap, quote } from "./swap.js?v=7dafc70";
+import * as lv from "./levels.js?v=7dafc70";
+import * as podcast from "./podcast.js?v=7dafc70";
+import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=7dafc70";
+import { spoken } from "./voice.js?v=7dafc70";
 import {
   connectSol,
   disconnectSol,
@@ -120,14 +120,14 @@ import {
   listSolWallets,
   onSolChange,
   solWallet,
-} from "./solwallet.js?v=8e9ee36";
+} from "./solwallet.js?v=7dafc70";
 import {
   executeSol,
   getJupKey,
   holdingsSol,
   quoteSol,
   setJupKey,
-} from "./solswap.js?v=8e9ee36";
+} from "./solswap.js?v=7dafc70";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -254,6 +254,15 @@ const state = {
   emaLines: store.get("pwe.emaLines", true),
   sbox: store.get("pwe.sbox", false), // 📦 Session Boxes (opt-in)
   wave0: store.get("pwe.wave0", true), // 🌊 Wave-0 fast buy (his ask)
+  // 🧱 Renko active (Eugenius, 2026-12-20: "can you make that happen on the
+  // renko active"): Auto buys only while the last Renko brick is up (trend
+  // confirmed), the entry itself still timed on the 1s candles.
+  renkoActive: store.get("pwe.renkoActive", true),
+  // 💬 The hummingbird talks: what Auto is doing and why (his ask).
+  birdTalk: store.get("pwe.birdTalk", true),
+  // 📣 PWE CALL +3 buy (Eugenius, 2026-12-20: "another qualifier to buy is
+  // when this area goes buy +3 or higher").
+  callBuy: store.get("pwe.callBuy", true),
   fib786: store.get("pwe.fib786.v2", true), // 📐 0.786 entry (his default)
   sboxLen: store.get("pwe.sbox.len", 30), // minutes: 30 | 60
   // 🎵 Background music (opt-in), volume step 0-2.
@@ -546,6 +555,13 @@ state.chimes = store.get("pwe.chimes", true);
 function notify(message, sound, link) {
   toast(message, "soft", link);
   podcastEvent(message, sound);
+  // (try: notify can run before the bird is set up)
+  try {
+    if (state.birdTalk && ["buy", "profit", "loss", "sell"].includes(sound)) {
+      bird?.say(String(message).slice(0, 140), 9000);
+      birdCoachLast = { text: "", at: Date.now() };
+    }
+  } catch {}
   const closing = ["profit", "loss", "sell"].includes(sound);
   if (state.chimes && sound === "buy") sounds.fire?.();
   else if (state.chimes && closing) sounds.close?.();
@@ -1314,6 +1330,9 @@ function bindTfFloat() {
       `<button type="button" data-pakalways class="${state.pakAlways ? "active" : ""}" aria-pressed="${state.pakAlways}" title="🧭 Pakwone always: every Auto buy needs GR (long). RG closes an Auto long and opens a practice short, covered on GR. Practice only">🧭 GR/RG</button>` +
       `<button type="button" data-tflock class="${state.tfLock ? "active" : ""}" aria-pressed="${!!state.tfLock}" title="🔒 1s lock: the chart opens on 1s candles and stays there through the trading. Auto, the 0.786 entry and coin changes never switch it. Click to unlock">🔒 1s</button>` +
       `<button type="button" data-wave0 class="${state.wave0 ? "active" : ""}" aria-pressed="${state.wave0}" title="🌊 Wave-0 fast buy: in Elliott wave-1 mode with Auto on, buy as soon as point 0 is placed and a green candle comes with strong volume. Skips the scorecard and slow checks; the safety check, slots and PWE-coin rule stay. Practice only">🌊 W0</button>` +
+      `<button type="button" data-renkoactive class="${state.renkoActive ? "active" : ""}" aria-pressed="${state.renkoActive}" title="🧱 Renko active: Auto buys only while the last Renko brick is up (trend confirmed on bricks); the entry is still timed on the 1s candles. Practice only">🧱 Renko</button>` +
+      `<button type="button" data-callbuy class="${state.callBuy ? "active" : ""}" aria-pressed="${state.callBuy}" title="📣 PWE CALL +3 buy: Auto buys a GR coin when the PWE CALL card reads LONG +3 or higher (Renko check and safety check stay). −3 or lower never buys. Practice only">📣 +3</button>` +
+      `<button type="button" data-birdtalk class="${state.birdTalk ? "active" : ""}" aria-pressed="${state.birdTalk}" title="💬 The hummingbird says what Auto is doing and why (and out loud when 🗣 voice is on). Rules, not a forecast">💬 Bird</button>` +
       `<button type="button" data-fib786 class="${state.fib786 ? "active" : ""}" aria-pressed="${state.fib786}" title="📐 0.786 entry: with Auto on, buy when price dips to the 0.786 Fibonacci of the last climb (not under 0.886) and a green candle closes back at it. Practice only">📐 .786</button>` +
       `<button type="button" data-sbox class="${state.sbox ? "active" : ""}" aria-pressed="${state.sbox}" title="📦 Session Boxes: opening-range box over the first ${state.sboxLen} min of Tokyo, London and New York (and a young coin's launch), on the seconds, 1m, 2m and 5m charts. A close above the box = BOX BREAK ↑ (with Auto on, a practice buy), below = BOX BREAK ↓. Right-click: 30 ⇄ 60 min. Practice only, not a forecast">📦 Box ${state.sboxLen}m</button>` +
       `<button type="button" data-longexit class="${state.longExit ? "active" : ""}" aria-pressed="${state.longExit}" title="📉 Long exit: close 100% when price falls under the ${state.longRetr}% retracement from the high since the buy, or on a pink (medium red) or dark red candle. Closes at once, no white→red wait. Right-click to change the retracement %. Practice only">📉 ${state.longRetr}%</button>` +
@@ -1405,6 +1424,48 @@ function bindTfFloat() {
         state.fib786
           ? "📐 0.786 entry on: Auto buys a dip to the 0.786 Fibonacci that turns green (practice)"
           : "📐 0.786 entry off",
+        "soft",
+      );
+    }
+    if (e.target.closest("[data-renkoactive]")) {
+      state.renkoActive = !state.renkoActive;
+      store.set("pwe.renkoActive", state.renkoActive);
+      for (const b of document.querySelectorAll("[data-renkoactive]")) {
+        b.classList.toggle("active", state.renkoActive);
+        b.setAttribute("aria-pressed", String(state.renkoActive));
+      }
+      return toast(
+        state.renkoActive
+          ? "🧱 Renko active: Auto buys only while the Renko trend is up, timed on 1s candles"
+          : "🧱 Renko active off: Auto buys without the Renko trend check",
+        "soft",
+      );
+    }
+    if (e.target.closest("[data-callbuy]")) {
+      state.callBuy = !state.callBuy;
+      store.set("pwe.callBuy", state.callBuy);
+      for (const b of document.querySelectorAll("[data-callbuy]")) {
+        b.classList.toggle("active", state.callBuy);
+        b.setAttribute("aria-pressed", String(state.callBuy));
+      }
+      return toast(
+        state.callBuy
+          ? "📣 PWE CALL +3 buy on: Auto buys a GR coin at LONG +3 or higher"
+          : "📣 PWE CALL +3 buy off",
+        "soft",
+      );
+    }
+    if (e.target.closest("[data-birdtalk]")) {
+      state.birdTalk = !state.birdTalk;
+      store.set("pwe.birdTalk", state.birdTalk);
+      for (const b of document.querySelectorAll("[data-birdtalk]")) {
+        b.classList.toggle("active", state.birdTalk);
+        b.setAttribute("aria-pressed", String(state.birdTalk));
+      }
+      if (!state.birdTalk) bird?.say("");
+      else birdCoachLast = { text: "", at: 0 };
+      return toast(
+        state.birdTalk ? "💬 Bird talk on" : "💬 Bird talk off",
         "soft",
       );
     }
@@ -4182,6 +4243,27 @@ const STRAT_FOLDER = [
   {
     group: "📂 Extra buy triggers (on top of the strategy)",
     items: [
+      {
+        btn: "renkoactive",
+        on: () => state.renkoActive,
+        name: "🧱 Renko active",
+        since: "Dec 20",
+        what: "Trend check on Renko bricks (size from the brick % setting): Auto buys only while the last brick is up. The entry is still timed on the 1s candles. Agents snipes skip it (brand-new pools have no bricks).",
+      },
+      {
+        btn: "callbuy",
+        on: () => state.callBuy,
+        name: "📣 PWE CALL +3 buy",
+        since: "Dec 20",
+        what: "Auto buys a GR coin when the PWE CALL card reads LONG +3 or higher, once per 15 s. The Renko trend check, slots and safety check stay. −3 or lower never buys; closing stays with your exit rules.",
+      },
+      {
+        btn: "birdtalk",
+        on: () => state.birdTalk,
+        name: "💬 Talking hummingbird",
+        since: "Dec 20",
+        what: "The bird says what Auto is doing and why: GR code, Renko trend, wave 0 / 0.786 + EMA / Micro waits, the open trade and your exit rules, plus short memecoin tips. Out loud when 🗣 voice is on. Rules, not a forecast.",
+      },
       {
         btn: "wave0",
         on: () => state.wave0,
@@ -7187,6 +7269,116 @@ let lastPlan = null; // { pool, plan }
 let stratLines = [];
 let renkoLine = null;
 
+// 🧱 Renko trend on the chart's own (1s) candles: the last brick's colour.
+function renkoConfirm(rows) {
+  const r = (rows || []).filter((x) => x.close > 0);
+  if (r.length < 3) return { up: false, why: "no candles yet" };
+  const bricks = ct.renko(r, ct.brickSize(r, Number(state.sig.brickPct) || 3));
+  if (!bricks.length)
+    return { up: false, why: "no brick yet (price hasn't moved a full brick)" };
+  const last = bricks[bricks.length - 1];
+  let run = 0;
+  for (let i = bricks.length - 1; i >= 0 && bricks[i].up === last.up; i--)
+    run++;
+  return last.up
+    ? {
+        up: true,
+        run,
+        why: `trend up (${run} green brick${run === 1 ? "" : "s"})`,
+      }
+    : {
+        up: false,
+        run,
+        why: `trend down (${run} red brick${run === 1 ? "" : "s"})`,
+      };
+}
+
+// 💬 Talking hummingbird (Eugenius, 2026-12-20: "let the bird tell me that
+// and give bird the memecoin trading skill and what we are strategizing").
+// Every 12 s it says one short line: the open trade and his exit rules, or
+// why Auto is waiting on the coin on screen (his entry rules in order), with
+// a memecoin tip now and then. Practice only; rules, not a forecast.
+const BIRD_TIPS = [
+  "Memecoins move in seconds, so I read 1-second candles.",
+  "A dev who sells early is the loudest red flag on a new coin.",
+  "Thin liquidity rugs easily: small pools move the most and fall the fastest.",
+  "Most new memecoins fade. That's why every trade here is practice first.",
+  "I only buy GR: green coin, red dollar. RG means wait.",
+  "PWE CALL at LONG +3 or higher on a GR coin is a buy qualifier. Minus 3 never buys.",
+  "Wave 0 is the fresh low. I like buying near it, not after the run.",
+  "A dip to the 0.786 Fibonacci that comes back over EMA 34 is my second entry.",
+  "Bricks filter the noise: a green Renko brick confirms the trend, 1s candles time the entry.",
+  "Rug watch runs every 4 seconds. A rug alarm closes the trade at once.",
+  "Buyers outnumbering sellers in a burst is the volume I want to see.",
+];
+let birdCoachLast = { text: "", at: 0 };
+let birdTipAt = 0;
+let birdTipI = 0;
+function birdCoachLine() {
+  const p = state.selected;
+  if (!state.sig.auto)
+    return "Auto is off. Turn it on and I'll hunt GR coins on 1-second candles.";
+  if (!p) return "Scanning for the next coin.";
+  const sym = p.token.symbol;
+  const h = paper
+    .holdings()
+    .find((x) => x.address === p.token.address && x.amount > 0n);
+  if (h) {
+    const px =
+      Number(p.priceUsd) > 0 ? Number(p.priceUsd) : lastRows.at(-1)?.close;
+    const pct =
+      h.costUsd > 0 && px > 0
+        ? (((Number(h.amount) / 10 ** h.decimals) * px) / h.costUsd - 1) * 100
+        : null;
+    const at =
+      pct === null ? "" : ` at ${pct >= 0 ? "+" : ""}${pct.toFixed(1)}%`;
+    const red = birdRedSince !== null;
+    if (state.strategy === "micro")
+      return `In ${sym}${at}. Micro rule: I hold over EMA 34 and sell all if a candle closes under EMA 34 and 89.`;
+    return red
+      ? `In ${sym}${at}. I'm red: if we're past +${BIRD_EXIT_MIN_PCT}% from entry and I stay red 5 seconds, I close it.`
+      : `In ${sym}${at}. I'm green, so I hold. I close when I turn red after the wave-1 top, or the trailing stop goes red.`;
+  }
+  const open = paper.holdings().filter((x) => x.amount > 0n).length;
+  if (open >= autoMaxOpen())
+    return `${open} practice trades open, that's the limit. I'm watching them.`;
+  const code = pakFor(p)?.code || "";
+  if (state.pakAlways && code !== pakLong())
+    return code && !code.includes("–")
+      ? `${sym} is ${code}. I only buy GR, so I wait.`
+      : `${sym}'s code isn't readable yet. I wait for GR.`;
+  if (state.renkoActive) {
+    const rk = renkoConfirm(lastRows);
+    if (!rk.up)
+      return `${sym} is GR, but Renko says ${rk.why}. I wait for a green brick.`;
+  }
+  if (state.strategy === "micro" && fireNote.micro)
+    return `${sym}, Micro: ${fireNote.micro}.`;
+  const w = fireNote.wave0 || "";
+  const f = fireNote.fib || "";
+  if (/^ready/.test(w) || /^ready/.test(f))
+    return `${sym}: entry ready, buying now.`;
+  if (state.callBuy && /^LONG \+/.test(fireNote.call))
+    return `${sym}: PWE CALL ${fireNote.call} on a GR coin. That's a buy qualifier.`;
+  return `${sym} is GR${state.renkoActive ? " with the Renko trend up" : ""}. Wave 0: ${w}. Fibonacci: ${f}.`;
+}
+function birdCoachTick() {
+  if (!bird) return;
+  if (!state.birdTalk) return;
+  const now = Date.now();
+  let text = birdCoachLine();
+  // A memecoin tip every ~45 s while nothing changes.
+  if (text === birdCoachLast.text && now - birdTipAt > 45_000) {
+    birdTipAt = now;
+    text = BIRD_TIPS[birdTipI++ % BIRD_TIPS.length];
+  } else if (text === birdCoachLast.text) return;
+  birdCoachLast = { text, at: now };
+  bird.say(text, 10_000);
+  if (state.podcast || !voiceAvailable()) return; // the podcast does the talking
+  if (!speechSynthesis.speaking && !speechSynthesis.pending) say(text);
+}
+window.pweBird = () => birdCoachLine();
+
 function drawRenkoTrend(rows) {
   if (!renkoLine) return;
   const on = state.renkoTrend && state.ctype !== "renko" && rows.length > 2;
@@ -8793,6 +8985,7 @@ const fireNote = {
   wave0: "not checked yet",
   fib: "not checked yet",
   micro: "Micro strategy not picked",
+  call: "no PWE CALL yet",
 };
 window.pweFire = () => ({
   coin: state.selected?.token.symbol,
@@ -9228,6 +9421,48 @@ function bindStrategy() {
   });
 }
 
+// 📣 PWE CALL +3 or higher on a GR coin is its own Auto buy trigger (timed
+// on the same 1s candles); the 🧱 Renko trend check, slots and safety check
+// still apply. −3 or lower never buys; closing stays with his exit rules
+// (red bird, trailing stop, rug watch, 💰 SELL NOW).
+const CALL_BUY_MIN = 3;
+const callBuySeen = new Set();
+let callBuyBusy = false;
+async function callBuyTick(p, r) {
+  fireNote.call =
+    r.call === "long" && r.points >= CALL_BUY_MIN
+      ? `LONG +${r.points}`
+      : `${r.call.toUpperCase()} ${r.points >= 0 ? "+" : ""}${r.points} (needs LONG +${CALL_BUY_MIN})`;
+  if (!state.callBuy || !state.sig.auto || callBuyBusy) return;
+  if (!(r.call === "long" && r.points >= CALL_BUY_MIN)) return;
+  if (paper.tokenBalance(p.token.address) > 0n || !grReady(p)) return;
+  const t = lastRows.at(-1)?.time ?? 0;
+  const key = `${p.pool}:${Math.floor(t / 15)}`; // once per 15 s window
+  if (callBuySeen.has(key)) return;
+  callBuySeen.add(key);
+  const ml = stratMarks.get(p.pool) || [];
+  ml.push({ ts: t, text: `📣 CALL +${r.points} · BUY` });
+  stratMarks.set(p.pool, ml.slice(-20));
+  notify(
+    `📣 PWE CALL LONG +${r.points} on ${p.token.symbol} (GR): ${r.reasons
+      .filter((x) => x.n > 0)
+      .slice(0, 2)
+      .map((x) => x.why)
+      .join(", ")}. Practice only`,
+    "signal",
+  );
+  callBuyBusy = true;
+  try {
+    await practiceBuyNow(
+      tradeSize(),
+      `Auto practice buy on 📣 PWE CALL LONG +${r.points}`,
+      { early: true },
+    );
+  } finally {
+    callBuyBusy = false;
+  }
+}
+
 // ---------- PWE Call: one overall call from every signal ----------
 let lastCall = null;
 function showCall(phase, sopho, eng = engine()) {
@@ -9284,6 +9519,7 @@ function showCall(phase, sopho, eng = engine()) {
       r.call === "long" ? "signal" : "sell",
     );
   lastCall = key;
+  callBuyTick(p, r);
   const holding = paper
     .holdings()
     .some((h) => h.amount > 0n && h.address === p.token.address);
@@ -11050,6 +11286,13 @@ async function practiceBuyNow(
         "review",
       );
       return;
+    }
+    if (state.renkoActive && state.scanMode !== "agents") {
+      const rk = renkoConfirm(lastRows);
+      if (!rk.up) {
+        autoWhy.push({ t: Date.now(), why: `🧱 Renko ${rk.why}` });
+        return;
+      }
     }
     // 📈 Chart patterns: a bearish pattern on screen whose past hit rate on
     // this chart beat a 50% coin flip (3+ cases) blocks an Auto buy.
@@ -12984,6 +13227,7 @@ async function start() {
   initCreator();
   every(2000, renderTrades);
   every(1000, tradeLampTick);
+  every(12_000, birdCoachTick);
   // Prices for open trades on coins not on screen (they showed "…").
   every(12_000, async () => {
     const want = paper
