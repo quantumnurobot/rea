@@ -12,19 +12,19 @@ import {
   REFRESH_MS,
   RISK,
   TRADING,
-} from "./config.js?v=fe9ecc8";
-import * as api from "./api.js?v=fe9ecc8";
-import * as dexscreener from "./dexscreener.js?v=fe9ecc8";
-import * as paper from "./paper.js?v=fe9ecc8";
-import * as signals from "./signals.js?v=fe9ecc8";
-import { QuantumView } from "./quantum.js?v=fe9ecc8";
-import * as launch from "./launch.js?v=fe9ecc8";
-import * as sim from "./sim.js?v=fe9ecc8";
-import * as ct from "./charttypes.js?v=fe9ecc8";
-import * as strategy from "./strategy.js?v=fe9ecc8";
-import * as sophonics from "./sophonics.js?v=fe9ecc8";
-import { flipTest } from "./sophoflip.js?v=fe9ecc8";
-import { Bird, birdMomentum } from "./bird.js?v=fe9ecc8";
+} from "./config.js?v=913fb02";
+import * as api from "./api.js?v=913fb02";
+import * as dexscreener from "./dexscreener.js?v=913fb02";
+import * as paper from "./paper.js?v=913fb02";
+import * as signals from "./signals.js?v=913fb02";
+import { QuantumView } from "./quantum.js?v=913fb02";
+import * as launch from "./launch.js?v=913fb02";
+import * as sim from "./sim.js?v=913fb02";
+import * as ct from "./charttypes.js?v=913fb02";
+import * as strategy from "./strategy.js?v=913fb02";
+import * as sophonics from "./sophonics.js?v=913fb02";
+import { flipTest } from "./sophoflip.js?v=913fb02";
+import { Bird, birdMomentum } from "./bird.js?v=913fb02";
 import {
   shadeColors,
   momentumSeries,
@@ -36,30 +36,30 @@ import {
   SHADE_SELL_MIN,
   GREEN,
   RED,
-} from "./shades.js?v=fe9ecc8";
-import * as upnext from "./upnext.js?v=fe9ecc8";
-import * as draw from "./draw.js?v=fe9ecc8";
-import * as pat from "./patterns.js?v=fe9ecc8";
-import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=fe9ecc8";
-import * as hotkeys from "./hotkeys.js?v=fe9ecc8";
-import { initSplits } from "./splits.js?v=fe9ecc8";
-import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=fe9ecc8";
-import "./proscan.js?v=fe9ecc8";
-import "./tradecard.js?v=fe9ecc8";
-import * as agents from "./agents.js?v=fe9ecc8";
-import * as rug from "./rugguard.js?v=fe9ecc8";
-import * as erp from "./erp.js?v=fe9ecc8";
-import { Chart3D } from "./chart3d.js?v=fe9ecc8";
-import { buildReport, reportHtml } from "./report.js?v=fe9ecc8";
-import * as pak from "./pakwone.js?v=fe9ecc8";
-import { pickStrategy } from "./stratpick.js?v=fe9ecc8";
-import * as top from "./toppicks.js?v=fe9ecc8";
-import * as sky from "./skydive.js?v=fe9ecc8";
-import * as vcmd from "./voicecmd.js?v=fe9ecc8";
-import * as mood from "./mood.js?v=fe9ecc8";
-import * as research from "./research.js?v=fe9ecc8";
-import * as strategies from "./strategies.js?v=fe9ecc8";
-import { sounds, isMuted, setMuted } from "./sound.js?v=fe9ecc8";
+} from "./shades.js?v=913fb02";
+import * as upnext from "./upnext.js?v=913fb02";
+import * as draw from "./draw.js?v=913fb02";
+import * as pat from "./patterns.js?v=913fb02";
+import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=913fb02";
+import * as hotkeys from "./hotkeys.js?v=913fb02";
+import { initSplits } from "./splits.js?v=913fb02";
+import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=913fb02";
+import "./proscan.js?v=913fb02";
+import "./tradecard.js?v=913fb02";
+import * as agents from "./agents.js?v=913fb02";
+import * as rug from "./rugguard.js?v=913fb02";
+import * as erp from "./erp.js?v=913fb02";
+import { Chart3D } from "./chart3d.js?v=913fb02";
+import { buildReport, reportHtml } from "./report.js?v=913fb02";
+import * as pak from "./pakwone.js?v=913fb02";
+import { pickStrategy } from "./stratpick.js?v=913fb02";
+import * as top from "./toppicks.js?v=913fb02";
+import * as sky from "./skydive.js?v=913fb02";
+import * as vcmd from "./voicecmd.js?v=913fb02";
+import * as mood from "./mood.js?v=913fb02";
+import * as research from "./research.js?v=913fb02";
+import * as strategies from "./strategies.js?v=913fb02";
+import { sounds, isMuted, setMuted } from "./sound.js?v=913fb02";
 import {
   say,
   setVoice,
@@ -70,22 +70,22 @@ import {
   voiceScore,
   setVoiceName,
   sample as sampleVoice,
-} from "./voice.js?v=fe9ecc8";
-import * as fx from "./sessions.js?v=fe9ecc8";
-import * as sbox from "./sessionbox.js?v=fe9ecc8";
-import * as devw from "./devwatch.js?v=fe9ecc8";
-import * as fibm from "./fib.js?v=fe9ecc8";
-import * as scalpm from "./scalpi.js?v=fe9ecc8";
-import * as pp from "./pumpportal.js?v=fe9ecc8";
-import * as hype from "./hype.js?v=fe9ecc8";
-import { lockLevel } from "./trail.js?v=fe9ecc8";
+} from "./voice.js?v=913fb02";
+import * as fx from "./sessions.js?v=913fb02";
+import * as sbox from "./sessionbox.js?v=913fb02";
+import * as devw from "./devwatch.js?v=913fb02";
+import * as fibm from "./fib.js?v=913fb02";
+import * as scalpm from "./scalpi.js?v=913fb02";
+import * as pp from "./pumpportal.js?v=913fb02";
+import * as hype from "./hype.js?v=913fb02";
+import { lockLevel } from "./trail.js?v=913fb02";
 import {
   formatUnits,
   isAddress,
   minOut,
   parseUnits,
   percentOf,
-} from "./abi.js?v=fe9ecc8";
+} from "./abi.js?v=913fb02";
 import {
   esc,
   fmtAge,
@@ -96,7 +96,7 @@ import {
   pctClass,
   safeImageUrl,
   shortAddr,
-} from "./format.js?v=fe9ecc8";
+} from "./format.js?v=913fb02";
 import {
   connect,
   disconnect,
@@ -107,12 +107,12 @@ import {
   tokenBalance,
   tokenDecimals,
   wallet,
-} from "./wallet.js?v=fe9ecc8";
-import { executeSwap, quote } from "./swap.js?v=fe9ecc8";
-import * as lv from "./levels.js?v=fe9ecc8";
-import * as podcast from "./podcast.js?v=fe9ecc8";
-import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=fe9ecc8";
-import { spoken } from "./voice.js?v=fe9ecc8";
+} from "./wallet.js?v=913fb02";
+import { executeSwap, quote } from "./swap.js?v=913fb02";
+import * as lv from "./levels.js?v=913fb02";
+import * as podcast from "./podcast.js?v=913fb02";
+import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=913fb02";
+import { spoken } from "./voice.js?v=913fb02";
 import {
   connectSol,
   disconnectSol,
@@ -120,14 +120,14 @@ import {
   listSolWallets,
   onSolChange,
   solWallet,
-} from "./solwallet.js?v=fe9ecc8";
+} from "./solwallet.js?v=913fb02";
 import {
   executeSol,
   getJupKey,
   holdingsSol,
   quoteSol,
   setJupKey,
-} from "./solswap.js?v=fe9ecc8";
+} from "./solswap.js?v=913fb02";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -4026,6 +4026,12 @@ const STRAT_FOLDER = [
         name: "🔷 Pattern",
         since: "Dec 19",
         what: "Buys a bullish chart pattern (double bottom, inverse H&S, ascending triangle, falling wedge, bull flag) breaking out on a green candle, not past half way to its target.",
+      },
+      {
+        pick: "micro",
+        name: "🔬 Micro Strategy",
+        since: "Dec 20",
+        what: "First 30 min of a launch: safety (rug gate) first, dev bought and didn't sell, a burst of 5+ buyers in 30 s with buys 2× sells, and a break over the 3-minute high. Stop 12%, trail 8%, TPs +15/+30/+60% at 25/25/50.",
       },
       {
         pick: "custom",
@@ -8373,6 +8379,44 @@ function bindErp() {
   renderErp();
 }
 
+// 🔬 Micro Strategy inputs: live trades, coin age, the dev wallet's trades
+// and the rug gate (asked in the background, cached 2 min).
+let microGateAt = 0;
+function microDev(p) {
+  const addr =
+    p.devAddr ||
+    pumpDevs.get(p.token.address) ||
+    (p.sim ? sim.devOf?.(p.token.address) : null) ||
+    (rugLast?.symbol === p.token.symbol ? rugLast.devAddr : null);
+  if (!addr) return "unknown";
+  const low = String(addr).toLowerCase();
+  const mine = [...state.tradeBuf.values()].filter(
+    (t) => String(t.wallet || "").toLowerCase() === low,
+  );
+  if (mine.some((t) => t.kind === "sell")) return "sold";
+  return mine.some((t) => t.kind === "buy") ? "bought" : "unknown";
+}
+function microRun(p, common) {
+  const hit = rugCache.get(p.token.address);
+  if (!hit && Date.now() - microGateAt > 10_000) {
+    microGateAt = Date.now();
+    rugGate(p)
+      .then(() => queueMicrotask(runStrategy))
+      .catch(() => {});
+  }
+  const created = Date.parse(p.createdAt);
+  return strategies.microStrategy({
+    trades: [...state.tradeBuf.values()],
+    now: Date.now(),
+    ageMin: Number.isFinite(created) ? (Date.now() - created) / 60_000 : null,
+    dev: microDev(p),
+    safety: hit?.res || null,
+    score: common.score,
+    reviewScore: common.reviewScore,
+    reviewed: common.reviewed,
+  });
+}
+
 function runStrategy() {
   renderErp();
   const p = state.selected;
@@ -8414,25 +8458,27 @@ function runStrategy() {
       ? strategies.elliottWave({ ...common, mode: state.elliottMode })
       : state.strategy === "breakout"
         ? strategies.atrBreakout(common)
-        : state.strategy === "pattern"
-          ? strategies.patternStrategy({
-              ...common,
-              hist: patLens.histKey.startsWith(`${p.pool}|`)
-                ? patLens.hist
-                : {},
-            })
-          : strategy.hummingbird({
-              rows,
-              setups: eng.setups,
-              launch: L?.ev || null,
-              flashes: eng.flashes,
-              ha: rows.length ? ct.heikinAshi(rows.slice(-3)) : [],
-              score: L ? L.score : null,
-              reviewScore: state.launch.reviewScore,
-              reviewed: state.reviewed.includes(p.token.address),
-              sopho,
-              mtf: mtfArg,
-            });
+        : state.strategy === "micro"
+          ? microRun(p, common)
+          : state.strategy === "pattern"
+            ? strategies.patternStrategy({
+                ...common,
+                hist: patLens.histKey.startsWith(`${p.pool}|`)
+                  ? patLens.hist
+                  : {},
+              })
+            : strategy.hummingbird({
+                rows,
+                setups: eng.setups,
+                launch: L?.ev || null,
+                flashes: eng.flashes,
+                ha: rows.length ? ct.heikinAshi(rows.slice(-3)) : [],
+                score: L ? L.score : null,
+                reviewScore: state.launch.reviewScore,
+                reviewed: state.reviewed.includes(p.token.address),
+                sopho,
+                mtf: mtfArg,
+              });
   emit("strategy", { pool: p, result: r, fixed: !!eng.fixed });
   lastStrat = {
     pool: p.pool,
