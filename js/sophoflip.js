@@ -13,7 +13,7 @@
 // This checks that the levels are drawn consistently from the candles. It says
 // nothing about whether price will respect them. For study and practice only.
 
-import { analyze } from "./sophonics.js?v=223f2fe";
+import { analyze } from "./sophonics.js?v=e111a1c";
 
 const copy = (rows) => rows.map((r) => ({ ...r }));
 const close = (x, y) =>

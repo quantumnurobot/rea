@@ -4,7 +4,7 @@
 // Describes moves that already happened. Candidates for practice paper
 // shorts only (real DEX coins can't be shorted); not a forecast or advice.
 
-import { pivots } from "./patterns.js?v=223f2fe";
+import { pivots } from "./patterns.js?v=e111a1c";
 
 const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : null);
 

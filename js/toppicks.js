@@ -8,9 +8,9 @@
 // A ranking of past moves and setups. Not a forecast, not advice, and it
 // can't say which coin will make money fastest.
 
-import * as pak from "./pakwone.js?v=223f2fe";
-import { PATTERNS, detect, replay } from "./patterns.js?v=223f2fe";
-import { hypeScore, narrativeLevel } from "./hype.js?v=223f2fe";
+import * as pak from "./pakwone.js?v=e111a1c";
+import { PATTERNS, detect, replay } from "./patterns.js?v=e111a1c";
+import { hypeScore, narrativeLevel } from "./hype.js?v=e111a1c";
 
 export const CATEGORIES = [
   ["dogs", "🐶 Dogs", /dog|doge|inu|pup|shib|wif|bonk|corgi|husky/i],
