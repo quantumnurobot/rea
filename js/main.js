@@ -12,19 +12,19 @@ import {
   REFRESH_MS,
   RISK,
   TRADING,
-} from "./config.js?v=595065c";
-import * as api from "./api.js?v=595065c";
-import * as dexscreener from "./dexscreener.js?v=595065c";
-import * as paper from "./paper.js?v=595065c";
-import * as signals from "./signals.js?v=595065c";
-import { QuantumView } from "./quantum.js?v=595065c";
-import * as launch from "./launch.js?v=595065c";
-import * as sim from "./sim.js?v=595065c";
-import * as ct from "./charttypes.js?v=595065c";
-import * as strategy from "./strategy.js?v=595065c";
-import * as sophonics from "./sophonics.js?v=595065c";
-import { flipTest } from "./sophoflip.js?v=595065c";
-import { Bird, birdMomentum } from "./bird.js?v=595065c";
+} from "./config.js?v=79b94b0";
+import * as api from "./api.js?v=79b94b0";
+import * as dexscreener from "./dexscreener.js?v=79b94b0";
+import * as paper from "./paper.js?v=79b94b0";
+import * as signals from "./signals.js?v=79b94b0";
+import { QuantumView } from "./quantum.js?v=79b94b0";
+import * as launch from "./launch.js?v=79b94b0";
+import * as sim from "./sim.js?v=79b94b0";
+import * as ct from "./charttypes.js?v=79b94b0";
+import * as strategy from "./strategy.js?v=79b94b0";
+import * as sophonics from "./sophonics.js?v=79b94b0";
+import { flipTest } from "./sophoflip.js?v=79b94b0";
+import { Bird, birdMomentum } from "./bird.js?v=79b94b0";
 import {
   shadeColors,
   momentumSeries,
@@ -36,30 +36,30 @@ import {
   SHADE_SELL_MIN,
   GREEN,
   RED,
-} from "./shades.js?v=595065c";
-import * as upnext from "./upnext.js?v=595065c";
-import * as draw from "./draw.js?v=595065c";
-import * as pat from "./patterns.js?v=595065c";
-import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=595065c";
-import * as hotkeys from "./hotkeys.js?v=595065c";
-import { initSplits } from "./splits.js?v=595065c";
-import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=595065c";
-import "./proscan.js?v=595065c";
-import "./tradecard.js?v=595065c";
-import * as agents from "./agents.js?v=595065c";
-import * as rug from "./rugguard.js?v=595065c";
-import * as erp from "./erp.js?v=595065c";
-import { Chart3D } from "./chart3d.js?v=595065c";
-import { buildReport, reportHtml } from "./report.js?v=595065c";
-import * as pak from "./pakwone.js?v=595065c";
-import { pickStrategy } from "./stratpick.js?v=595065c";
-import * as top from "./toppicks.js?v=595065c";
-import * as sky from "./skydive.js?v=595065c";
-import * as vcmd from "./voicecmd.js?v=595065c";
-import * as mood from "./mood.js?v=595065c";
-import * as research from "./research.js?v=595065c";
-import * as strategies from "./strategies.js?v=595065c";
-import { sounds, isMuted, setMuted } from "./sound.js?v=595065c";
+} from "./shades.js?v=79b94b0";
+import * as upnext from "./upnext.js?v=79b94b0";
+import * as draw from "./draw.js?v=79b94b0";
+import * as pat from "./patterns.js?v=79b94b0";
+import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=79b94b0";
+import * as hotkeys from "./hotkeys.js?v=79b94b0";
+import { initSplits } from "./splits.js?v=79b94b0";
+import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=79b94b0";
+import "./proscan.js?v=79b94b0";
+import "./tradecard.js?v=79b94b0";
+import * as agents from "./agents.js?v=79b94b0";
+import * as rug from "./rugguard.js?v=79b94b0";
+import * as erp from "./erp.js?v=79b94b0";
+import { Chart3D } from "./chart3d.js?v=79b94b0";
+import { buildReport, reportHtml } from "./report.js?v=79b94b0";
+import * as pak from "./pakwone.js?v=79b94b0";
+import { pickStrategy } from "./stratpick.js?v=79b94b0";
+import * as top from "./toppicks.js?v=79b94b0";
+import * as sky from "./skydive.js?v=79b94b0";
+import * as vcmd from "./voicecmd.js?v=79b94b0";
+import * as mood from "./mood.js?v=79b94b0";
+import * as research from "./research.js?v=79b94b0";
+import * as strategies from "./strategies.js?v=79b94b0";
+import { sounds, isMuted, setMuted } from "./sound.js?v=79b94b0";
 import {
   say,
   setVoice,
@@ -70,22 +70,22 @@ import {
   voiceScore,
   setVoiceName,
   sample as sampleVoice,
-} from "./voice.js?v=595065c";
-import * as fx from "./sessions.js?v=595065c";
-import * as sbox from "./sessionbox.js?v=595065c";
-import * as devw from "./devwatch.js?v=595065c";
-import * as fibm from "./fib.js?v=595065c";
-import * as scalpm from "./scalpi.js?v=595065c";
-import * as pp from "./pumpportal.js?v=595065c";
-import * as hype from "./hype.js?v=595065c";
-import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=595065c";
+} from "./voice.js?v=79b94b0";
+import * as fx from "./sessions.js?v=79b94b0";
+import * as sbox from "./sessionbox.js?v=79b94b0";
+import * as devw from "./devwatch.js?v=79b94b0";
+import * as fibm from "./fib.js?v=79b94b0";
+import * as scalpm from "./scalpi.js?v=79b94b0";
+import * as pp from "./pumpportal.js?v=79b94b0";
+import * as hype from "./hype.js?v=79b94b0";
+import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=79b94b0";
 import {
   formatUnits,
   isAddress,
   minOut,
   parseUnits,
   percentOf,
-} from "./abi.js?v=595065c";
+} from "./abi.js?v=79b94b0";
 import {
   esc,
   fmtAge,
@@ -96,7 +96,7 @@ import {
   pctClass,
   safeImageUrl,
   shortAddr,
-} from "./format.js?v=595065c";
+} from "./format.js?v=79b94b0";
 import {
   connect,
   disconnect,
@@ -107,12 +107,12 @@ import {
   tokenBalance,
   tokenDecimals,
   wallet,
-} from "./wallet.js?v=595065c";
-import { executeSwap, quote } from "./swap.js?v=595065c";
-import * as lv from "./levels.js?v=595065c";
-import * as podcast from "./podcast.js?v=595065c";
-import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=595065c";
-import { spoken } from "./voice.js?v=595065c";
+} from "./wallet.js?v=79b94b0";
+import { executeSwap, quote } from "./swap.js?v=79b94b0";
+import * as lv from "./levels.js?v=79b94b0";
+import * as podcast from "./podcast.js?v=79b94b0";
+import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=79b94b0";
+import { spoken } from "./voice.js?v=79b94b0";
 import {
   connectSol,
   disconnectSol,
@@ -120,14 +120,14 @@ import {
   listSolWallets,
   onSolChange,
   solWallet,
-} from "./solwallet.js?v=595065c";
+} from "./solwallet.js?v=79b94b0";
 import {
   executeSol,
   getJupKey,
   holdingsSol,
   quoteSol,
   setJupKey,
-} from "./solswap.js?v=595065c";
+} from "./solswap.js?v=79b94b0";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -667,8 +667,8 @@ function winBurst() {
 // as possible between trades selection"): 25 s per coin live (was 45 s), and
 // a coin that can't be bought under his rules (a readable non-GR code, or the
 // 🧱 Renko trend down) is left after 8 s once its candles are in.
-const SCAN_DWELL = () => (isSim() ? 12_000 : 25_000);
-const SCAN_FAST = () => (isSim() ? 4_000 : 8_000);
+const SCAN_DWELL = () => (isSim() ? 12_000 : 20_000); // his 15-30 s
+const SCAN_FAST = () => (isSim() ? 3_000 : 5_000);
 function scanFastSkip(now) {
   const sel = state.selected;
   if (!sel || scan.fireNext || scan.readyHold === sel.pool) return false;
@@ -1033,9 +1033,12 @@ async function watchPool(sym) {
   return p;
 }
 async function nextWatched(now) {
-  if (isSim()) return null;
   for (const sym of autoWatch) {
-    const p = await watchPool(sym);
+    const k = sym.toUpperCase();
+    const p =
+      (scan.lastQueue || []).find(
+        (x) => x.token?.symbol?.toUpperCase() === k,
+      ) || (isSim() ? null : await watchPool(sym));
     if (!p || p.pool === state.selected?.pool) continue;
     if (paper.tokenBalance(p.token.address) > 0n) continue;
     if (now - (scan.seen.get(p.pool) || 0) < 60_000) continue;
@@ -1069,6 +1072,76 @@ function paintAutoWatch() {
   }
 }
 window.pweWatch = () => autoWatch;
+
+// 🔥 Hot jump (Eugenius, 2026-12-20: "you missed the good trade ... even now
+// zepup ... you are actually 20-30 seconds too slow"): every 2 s, look at
+// every coin in the scan list at once (their 5-minute move from the feed)
+// and jump straight to the one pumping hardest instead of waiting for the
+// coin-by-coin turn. GR coins only while 🧭 GR-only is on; held coins and
+// coins visited in the last 30 s are skipped. Buys still follow the rules.
+const HOT_MIN_M5 = 8; // % in 5 minutes
+let hotBusy = false;
+let hotLast = { pool: "", at: 0 };
+async function hotTick() {
+  if (!state.sig.auto || hotBusy || state.scanMode === "agents") return;
+  const now = Date.now();
+  if (now < scan.pausedUntil) return;
+  const open = paper.holdings().filter((h) => h.amount > 0n).length;
+  if (open >= autoMaxOpen()) return;
+  hotBusy = true;
+  try {
+    const q = isSim() ? await scanQueue() : scan.lastQueue || [];
+    let best = null;
+    for (const p of q) {
+      if (!p?.token || p.pool === state.selected?.pool) continue;
+      if (isPweCoin(p.token.address) || rugged.has(p.token.address)) continue;
+      if (paper.tokenBalance(p.token.address) > 0n) continue;
+      if (now - (scan.seen.get(p.pool) || 0) < 30_000) continue;
+      const m5 = Number(p.change?.m5);
+      const h1 = Number(p.change?.h1);
+      // 🧱 Floor bounce (his "floor and ceiling is the runs we are looking
+      // for, scan fast via the floor level"): fell hard this hour and the
+      // last 5 minutes turned up = wave 0 off the floor.
+      const floor = h1 <= -20 && m5 >= 2;
+      if (!(m5 >= HOT_MIN_M5 || floor)) continue;
+      if (state.pakAlways && pakFor(p)?.code !== pakLong()) continue;
+      // Floor bounces rank first (earliest in the run), then the biggest push.
+      const score = (floor ? 1000 : 0) + m5;
+      if (!best || score > best.score) best = { ...p, score, floor };
+    }
+    if (!best) return;
+    // Stay on a coin on screen that is itself hot and GR.
+    const cur = state.selected;
+    if (
+      cur &&
+      !best.floor &&
+      Number(cur.change?.m5) >= Number(best.change.m5) &&
+      (!state.pakAlways || pakFor(cur)?.code === pakLong())
+    )
+      return;
+    hotLast = { pool: best.pool, at: now, floor: best.floor };
+    scan.fireNext = q.find((x) => x.pool === best.pool) || best;
+    scan.next = now;
+    toast(
+      best.floor
+        ? `🧱 Floor bounce: ${best.token.symbol} ${Number(best.change.h1).toFixed(0)}% this hour, +${Number(best.change.m5).toFixed(1)}% in 5 min (GR). Checking wave 0 now`
+        : `🔥 Hot jump: ${best.token.symbol} +${Number(best.change.m5).toFixed(1)}% in 5 min (GR), checking it now`,
+      "info",
+    );
+    scanTick();
+  } catch {
+  } finally {
+    hotBusy = false;
+  }
+}
+window.pweHot = () => hotLast;
+window.pweHotList = async () =>
+  (isSim() ? await scanQueue() : scan.lastQueue || []).map((p) => [
+    p.token?.symbol,
+    p.change?.m5,
+    p.change?.h1,
+    pakFor(p)?.code,
+  ]);
 
 async function scanStep() {
   if (!state.sig.auto) return renderScan();
@@ -1106,7 +1179,9 @@ async function scanStep() {
   // Full: keep moving through new coins to look, but buys stay blocked.
   const queue = await scanQueue();
   scan.lastQueue = queue;
-  let list = queue.filter((p) => p.pool !== state.selected?.pool);
+  let list = queue.filter(
+    (p) => p.pool !== state.selected?.pool && !rugged.has(p.token?.address),
+  );
   // Quiet market: nothing rising, so look at the other listed coins anyway
   // (least recently checked first) instead of sitting on one coin.
   // When this list is all junk (new Base pairs often are), Trending is read too.
@@ -2941,7 +3016,13 @@ async function rugWatchTick() {
           pakCode,
         },
         Date.now(),
-        state.rug,
+        // 🚨 Rug-only exits: only a real rug sells (liquidity pulled, or a
+        // −30% dump inside a minute). The 35% retrace and the RG −15% exits
+        // were closing trades as "rug" alarms at small losses (his report:
+        // "auto is activating but losing few dollars at a time").
+        state.rugOnly
+          ? { ...state.rug, retracePct: Infinity, pakDropPct: Infinity }
+          : state.rug,
       );
       if (!alarm) continue;
       delete state.rugWatch[id];
@@ -2955,6 +3036,17 @@ async function rugWatchTick() {
         label: `🚨 RUG-WATCH (${alarm})`,
       });
       emit("rug", { alarm, symbol: w.symbol, token: w.token });
+      // After a rug (Eugenius, 2026-12-20: "after rug pull i want you to look
+      // for other opportunities instead of waiting the short move"): never
+      // come back to this coin, and leave it now if it's on screen.
+      rugged.add(w.token);
+      rebuyWatch.delete(w.token);
+      for (const [k, v] of scan.watch)
+        if (v.p?.token?.address === w.token) scan.watch.delete(k);
+      if (state.sig.auto && state.selected?.token.address === w.token) {
+        scan.next = Date.now();
+        scanTick();
+      }
       if (state.scanMode === "agents")
         agentsLog("block", `🚨 ${w.symbol}: ${alarm} → sold`);
     }
@@ -7384,6 +7476,7 @@ async function closeOnSell(rec, px, label) {
 }
 // 🌊 Wave 2 re-buy watch: coin token -> { top, low, until }.
 const rebuyWatch = new Map();
+const rugged = new Set(); // tokens closed on a rug alarm: Auto never returns
 function watchRebuy(token, top) {
   const p = state.selected;
   if (state.original) return;
@@ -9692,7 +9785,7 @@ async function callBuyTick(p, r) {
   if (!(r.call === "long" && r.points >= CALL_BUY_MIN)) return;
   if (paper.tokenBalance(p.token.address) > 0n || !grReady(p)) return;
   const t = lastRows.at(-1)?.time ?? 0;
-  const key = `${p.pool}:${Math.floor(t / 15)}`; // once per 15 s window
+  const key = `${p.pool}:${Math.floor(t / 5)}`; // once per 5 s window
   if (callBuySeen.has(key)) return;
   callBuySeen.add(key);
   const ml = stratMarks.get(p.pool) || [];
@@ -11064,6 +11157,24 @@ async function waveFast() {
           continue;
         }
       }
+      // 🎯 His wave 0→1 runs: about +100% to +180% (Eugenius, 2026-12-20).
+      // Rug-only exits ask once at +100% and once at +180%.
+      if (state.rugOnly) {
+        const up = (px / s.entry - 1) * 100;
+        for (const z of [180, 100])
+          if (up >= z && !(s.zoneAsked >= z)) {
+            s.zoneAsked = z;
+            w1Prompt(
+              s,
+              px,
+              (s.peak / s.entry - 1) * 100,
+              z === 100
+                ? "in the +100–180% zone"
+                : "at +180%, the top of the zone",
+            );
+            break;
+          }
+      }
       // 🐦 His exit (2026-12-20): "close the trade upon when elliott reaches
       // maximum wave 1 and only close when the bird is red and if bird is
       // green do not close and keep it going long".
@@ -11219,13 +11330,15 @@ function exitHeld(s, trailing, take) {
 }
 // 🌊 Wave-1 top: ask, don't sell (rug-only exits). Once per top; asks again
 // only after a new peak 3% higher.
-function w1Prompt(s, px, topUp) {
-  if (s.w1Asked && s.peak < s.w1Asked * 1.03) return;
-  s.w1Asked = s.peak;
+function w1Prompt(s, px, topUp, why = "bird red") {
+  if (why === "bird red") {
+    if (s.w1Asked && s.peak < s.w1Asked * 1.03) return;
+    s.w1Asked = s.peak;
+  }
   const up = (px / s.entry - 1) * 100;
   const sym = s.symbol || state.selected?.token.symbol || "";
   notify(
-    `🌊 Wave 1 topped on ${sym} (top +${topUp.toFixed(1)}%, now ${up >= 0 ? "+" : ""}${up.toFixed(1)}%). The bird is red. Sell? Your call: 💰 SELL or keep holding`,
+    `🌊 Wave 1 ${why === "bird red" ? "topped" : why} on ${sym} (top +${topUp.toFixed(1)}%, now ${up >= 0 ? "+" : ""}${up.toFixed(1)}%). Sell? Your call: 💰 SELL or keep holding`,
     "queue",
   );
   document.querySelector(".w1-prompt")?.remove();
@@ -11234,7 +11347,7 @@ function w1Prompt(s, px, topUp) {
   box.setAttribute("role", "alertdialog");
   box.innerHTML =
     `<b>🌊 Wave 1 top · ${esc(sym)}</b>` +
-    `<span>Top +${topUp.toFixed(1)}% · now ${up >= 0 ? "+" : ""}${up.toFixed(1)}% · bird red</span>` +
+    `<span>Top +${topUp.toFixed(1)}% · now ${up >= 0 ? "+" : ""}${up.toFixed(1)}% · ${esc(why)}</span>` +
     `<div><button type="button" class="sell-now" data-w1sell>💰 SELL</button>` +
     `<button type="button" data-w1hold>Keep holding</button></div>` +
     `<small>Practice · your call · not advice</small>`;
@@ -11599,6 +11712,7 @@ async function practiceBuyNow(
       return;
     }
     if (!state.paper) setPractice(true);
+    if (rugged.has(state.selected.token.address)) return; // rugged earlier
     const open = paper.holdings().filter((h) => h.amount > 0n);
     if (open.some((h) => h.address === state.selected.token.address)) return; // already holding this coin
     if (open.length >= autoMaxOpen()) {
@@ -13579,6 +13693,7 @@ async function start() {
   every(2000, renderTrades);
   every(1000, tradeLampTick);
   every(12_000, birdCoachTick);
+  every(2000, hotTick);
   every(2000, paintAutoWatch);
   document.addEventListener("contextmenu", (e) => {
     if (!e.target.closest?.("[data-autowatch]")) return;
