@@ -232,9 +232,11 @@ const state = {
   sophoOn: store.get("pwe.sopho", true), // JEV Sophonics overlay and panel
   // Coin-name watermark, percent. Eugenius asked for 80% (2026-12-14), so
   // older saved values are lifted to 80 once.
-  wmOpacity: store.get("pwe.wm80", false)
-    ? store.get("pwe.wmOpacity", 80)
-    : (store.set("pwe.wm80", true), store.set("pwe.wmOpacity", 80), 80),
+  // One-time 50% (Eugenius, 2026-12-20: "lower the opacity of the watermark
+  // to 50%"); the 🎨 setting still changes it after.
+  wmOpacity: store.get("pwe.wm50", false)
+    ? store.get("pwe.wmOpacity", 50)
+    : (store.set("pwe.wm50", true), store.set("pwe.wmOpacity", 50), 50),
   candleShades: store.get("pwe.candleShades", true), // 7-shade momentum candles
   fib: store.get("pwe.fib", false), // 📐 Fibonacci levels + Auto uses them
   scalpi: store.get("pwe.scalpi", true), // ⚡ Scalpi Pro indicator on the chart
@@ -4884,6 +4886,7 @@ function birdPnl() {
 }
 function tradeLampTick() {
   paintAutoState();
+  paintWmAuto();
   birdPnl();
   const open = paper.holdings().some((h) => h.amount > 0n);
   const mode = !state.sig.auto ? "off" : open ? "trade" : "search";
@@ -9205,6 +9208,13 @@ function wmColor(side, a) {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
   return `rgba(${r}, ${g}, ${b}, ${a})`;
 }
+function paintWmAuto() {
+  const t = document.querySelector("#chart-wm .wm-auto");
+  if (!t) return;
+  const on = !!state.sig.auto;
+  t.classList.toggle("on", on);
+  t.textContent = on ? "● AUTO ON" : "○ AUTO OFF";
+}
 function drawWatermark(side = wmSide) {
   wmSide = side;
   if (!chart) return;
@@ -9230,6 +9240,11 @@ function drawWatermark(side = wmSide) {
     el.title = "Drag the coin name to move it · double-click to reset";
   }
   el.textContent = `${p.token.symbol}${side === "long" ? " ▲" : side === "short" ? " ▼" : ""}`;
+  // 🤖 Auto on/off badge beside the coin name (Eugenius, 2026-12-20).
+  const tag = document.createElement("span");
+  tag.className = "wm-auto";
+  el.append(tag);
+  paintWmAuto();
   el.style.color = wmColor(side, a);
   el.style.fontSize = `${Math.round(
     0.75 * Math.min(160, Math.max(48, $("chart").clientWidth / 7)),
