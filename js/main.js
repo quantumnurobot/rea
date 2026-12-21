@@ -12,19 +12,19 @@ import {
   REFRESH_MS,
   RISK,
   TRADING,
-} from "./config.js?v=2019f28";
-import * as api from "./api.js?v=2019f28";
-import * as dexscreener from "./dexscreener.js?v=2019f28";
-import * as paper from "./paper.js?v=2019f28";
-import * as signals from "./signals.js?v=2019f28";
-import { QuantumView } from "./quantum.js?v=2019f28";
-import * as launch from "./launch.js?v=2019f28";
-import * as sim from "./sim.js?v=2019f28";
-import * as ct from "./charttypes.js?v=2019f28";
-import * as strategy from "./strategy.js?v=2019f28";
-import * as sophonics from "./sophonics.js?v=2019f28";
-import { flipTest } from "./sophoflip.js?v=2019f28";
-import { Bird, birdMomentum } from "./bird.js?v=2019f28";
+} from "./config.js?v=cb216a2";
+import * as api from "./api.js?v=cb216a2";
+import * as dexscreener from "./dexscreener.js?v=cb216a2";
+import * as paper from "./paper.js?v=cb216a2";
+import * as signals from "./signals.js?v=cb216a2";
+import { QuantumView } from "./quantum.js?v=cb216a2";
+import * as launch from "./launch.js?v=cb216a2";
+import * as sim from "./sim.js?v=cb216a2";
+import * as ct from "./charttypes.js?v=cb216a2";
+import * as strategy from "./strategy.js?v=cb216a2";
+import * as sophonics from "./sophonics.js?v=cb216a2";
+import { flipTest } from "./sophoflip.js?v=cb216a2";
+import { Bird, birdMomentum } from "./bird.js?v=cb216a2";
 import {
   shadeColors,
   momentumSeries,
@@ -37,30 +37,30 @@ import {
   SHADE_SELL_MIN,
   GREEN,
   RED,
-} from "./shades.js?v=2019f28";
-import * as upnext from "./upnext.js?v=2019f28";
-import * as draw from "./draw.js?v=2019f28";
-import * as pat from "./patterns.js?v=2019f28";
-import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=2019f28";
-import * as hotkeys from "./hotkeys.js?v=2019f28";
-import { initSplits } from "./splits.js?v=2019f28";
-import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=2019f28";
-import "./proscan.js?v=2019f28";
-import "./tradecard.js?v=2019f28";
-import * as agents from "./agents.js?v=2019f28";
-import * as rug from "./rugguard.js?v=2019f28";
-import * as erp from "./erp.js?v=2019f28";
-import { Chart3D } from "./chart3d.js?v=2019f28";
-import { buildReport, reportHtml } from "./report.js?v=2019f28";
-import * as pak from "./pakwone.js?v=2019f28";
-import { pickStrategy } from "./stratpick.js?v=2019f28";
-import * as top from "./toppicks.js?v=2019f28";
-import * as sky from "./skydive.js?v=2019f28";
-import * as vcmd from "./voicecmd.js?v=2019f28";
-import * as mood from "./mood.js?v=2019f28";
-import * as research from "./research.js?v=2019f28";
-import * as strategies from "./strategies.js?v=2019f28";
-import { sounds, isMuted, setMuted } from "./sound.js?v=2019f28";
+} from "./shades.js?v=cb216a2";
+import * as upnext from "./upnext.js?v=cb216a2";
+import * as draw from "./draw.js?v=cb216a2";
+import * as pat from "./patterns.js?v=cb216a2";
+import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=cb216a2";
+import * as hotkeys from "./hotkeys.js?v=cb216a2";
+import { initSplits } from "./splits.js?v=cb216a2";
+import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=cb216a2";
+import "./proscan.js?v=cb216a2";
+import "./tradecard.js?v=cb216a2";
+import * as agents from "./agents.js?v=cb216a2";
+import * as rug from "./rugguard.js?v=cb216a2";
+import * as erp from "./erp.js?v=cb216a2";
+import { Chart3D } from "./chart3d.js?v=cb216a2";
+import { buildReport, reportHtml } from "./report.js?v=cb216a2";
+import * as pak from "./pakwone.js?v=cb216a2";
+import { pickStrategy } from "./stratpick.js?v=cb216a2";
+import * as top from "./toppicks.js?v=cb216a2";
+import * as sky from "./skydive.js?v=cb216a2";
+import * as vcmd from "./voicecmd.js?v=cb216a2";
+import * as mood from "./mood.js?v=cb216a2";
+import * as research from "./research.js?v=cb216a2";
+import * as strategies from "./strategies.js?v=cb216a2";
+import { sounds, isMuted, setMuted } from "./sound.js?v=cb216a2";
 import {
   say,
   setVoice,
@@ -71,22 +71,22 @@ import {
   voiceScore,
   setVoiceName,
   sample as sampleVoice,
-} from "./voice.js?v=2019f28";
-import * as fx from "./sessions.js?v=2019f28";
-import * as sbox from "./sessionbox.js?v=2019f28";
-import * as devw from "./devwatch.js?v=2019f28";
-import * as fibm from "./fib.js?v=2019f28";
-import * as scalpm from "./scalpi.js?v=2019f28";
-import * as pp from "./pumpportal.js?v=2019f28";
-import * as hype from "./hype.js?v=2019f28";
-import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=2019f28";
+} from "./voice.js?v=cb216a2";
+import * as fx from "./sessions.js?v=cb216a2";
+import * as sbox from "./sessionbox.js?v=cb216a2";
+import * as devw from "./devwatch.js?v=cb216a2";
+import * as fibm from "./fib.js?v=cb216a2";
+import * as scalpm from "./scalpi.js?v=cb216a2";
+import * as pp from "./pumpportal.js?v=cb216a2";
+import * as hype from "./hype.js?v=cb216a2";
+import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=cb216a2";
 import {
   formatUnits,
   isAddress,
   minOut,
   parseUnits,
   percentOf,
-} from "./abi.js?v=2019f28";
+} from "./abi.js?v=cb216a2";
 import {
   esc,
   fmtAge,
@@ -97,7 +97,7 @@ import {
   pctClass,
   safeImageUrl,
   shortAddr,
-} from "./format.js?v=2019f28";
+} from "./format.js?v=cb216a2";
 import {
   connect,
   disconnect,
@@ -108,12 +108,12 @@ import {
   tokenBalance,
   tokenDecimals,
   wallet,
-} from "./wallet.js?v=2019f28";
-import { executeSwap, quote } from "./swap.js?v=2019f28";
-import * as lv from "./levels.js?v=2019f28";
-import * as podcast from "./podcast.js?v=2019f28";
-import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=2019f28";
-import { spoken } from "./voice.js?v=2019f28";
+} from "./wallet.js?v=cb216a2";
+import { executeSwap, quote } from "./swap.js?v=cb216a2";
+import * as lv from "./levels.js?v=cb216a2";
+import * as podcast from "./podcast.js?v=cb216a2";
+import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=cb216a2";
+import { spoken } from "./voice.js?v=cb216a2";
 import {
   connectSol,
   disconnectSol,
@@ -121,14 +121,14 @@ import {
   listSolWallets,
   onSolChange,
   solWallet,
-} from "./solwallet.js?v=2019f28";
+} from "./solwallet.js?v=cb216a2";
 import {
   executeSol,
   getJupKey,
   holdingsSol,
   quoteSol,
   setJupKey,
-} from "./solswap.js?v=2019f28";
+} from "./solswap.js?v=cb216a2";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -7068,7 +7068,7 @@ function placeChartStatus() {
       { left: c.left - a.left + 10, top: bottom - 40 },
       { left: right, top: c.top - a.top + 52 },
     ],
-    // The ⚛ IN TRADE box counts too (2026-12-21: it sat on the AUTO card).
+    ["pulley-box"],
   );
 }
 
@@ -9326,9 +9326,6 @@ function renderErp() {
 }
 // ⛶ Full page: the chart area or the ERP panel fills the window; Esc exits.
 function setFullpage(id, on) {
-  // Remember Chart only, so the page opens with the chart and its ▥ side
-  // panel next time (his "right side ... to be on after it").
-  if (id === "chart-area" || !on) store.set("pwe.chartOnly", on);
   for (const el of document.querySelectorAll(".fullpage"))
     if (el.id !== id || !on) el.classList.remove("fullpage");
   if (on) $(id).classList.add("fullpage");
@@ -9380,14 +9377,6 @@ function bindFullpage() {
       b.style.left = `${c.left - a.left + c.width / 2 - b.offsetWidth / 2}px`;
       b.style.top = `${c.top - a.top + c.height / 2 - b.offsetHeight / 2}px`;
     }
-  });
-  // Open in Chart only (with the ▥ side panel) once the first coin is on
-  // screen, unless he left Chart only last time. Split halves pick their own.
-  let chartOnlyDone = !store.get("pwe.chartOnly", true) || !!SPLIT_BOOK;
-  every(1000, () => {
-    if (chartOnlyDone || !state.selected) return;
-    chartOnlyDone = true;
-    if (!document.querySelector(".fullpage")) setFullpage("chart-area", true);
   });
   $("top-chart-full").addEventListener("click", () =>
     setFullpage("chart-area", !$("chart-area").classList.contains("fullpage")),
@@ -14445,15 +14434,6 @@ async function start() {
     store.set("pwe.view", v);
     requestAnimationFrame(renderErp);
   };
-  // One-time (his "right side of build out ... to be on"): the ▥ side
-  // panel only shows in Chart view, so turn it on and open Chart view once.
-  if (!store.get("pwe.rail.v2", false)) {
-    store.set("pwe.rail.v2", true);
-    store.set("pwe.rail", true);
-    state.rail = true;
-    if (store.get("pwe.view", "split") === "split")
-      store.set("pwe.view", "candles");
-  }
   setView(store.get("pwe.view", "split"));
   const setCtype = (v) => {
     state.ctype = v;
