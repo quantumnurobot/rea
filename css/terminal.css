@@ -4954,3 +4954,13 @@ body.rug-alarm::after {
     box-shadow: 0 0 0 0 transparent;
   }
 }
+
+/* P&L box: open-trade names open the coin */
+.cp-symrow[data-opencoin] {
+  cursor: pointer;
+}
+.cp-symrow[data-opencoin]:hover .cp-link,
+.cp-symrow[data-opencoin]:focus-visible .cp-link {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
