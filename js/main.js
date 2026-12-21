@@ -12,19 +12,19 @@ import {
   REFRESH_MS,
   RISK,
   TRADING,
-} from "./config.js?v=80d0e7d";
-import * as api from "./api.js?v=80d0e7d";
-import * as dexscreener from "./dexscreener.js?v=80d0e7d";
-import * as paper from "./paper.js?v=80d0e7d";
-import * as signals from "./signals.js?v=80d0e7d";
-import { QuantumView } from "./quantum.js?v=80d0e7d";
-import * as launch from "./launch.js?v=80d0e7d";
-import * as sim from "./sim.js?v=80d0e7d";
-import * as ct from "./charttypes.js?v=80d0e7d";
-import * as strategy from "./strategy.js?v=80d0e7d";
-import * as sophonics from "./sophonics.js?v=80d0e7d";
-import { flipTest } from "./sophoflip.js?v=80d0e7d";
-import { Bird, birdMomentum } from "./bird.js?v=80d0e7d";
+} from "./config.js?v=5be038c";
+import * as api from "./api.js?v=5be038c";
+import * as dexscreener from "./dexscreener.js?v=5be038c";
+import * as paper from "./paper.js?v=5be038c";
+import * as signals from "./signals.js?v=5be038c";
+import { QuantumView } from "./quantum.js?v=5be038c";
+import * as launch from "./launch.js?v=5be038c";
+import * as sim from "./sim.js?v=5be038c";
+import * as ct from "./charttypes.js?v=5be038c";
+import * as strategy from "./strategy.js?v=5be038c";
+import * as sophonics from "./sophonics.js?v=5be038c";
+import { flipTest } from "./sophoflip.js?v=5be038c";
+import { Bird, birdMomentum } from "./bird.js?v=5be038c";
 import {
   shadeColors,
   momentumSeries,
@@ -37,30 +37,30 @@ import {
   SHADE_SELL_MIN,
   GREEN,
   RED,
-} from "./shades.js?v=80d0e7d";
-import * as upnext from "./upnext.js?v=80d0e7d";
-import * as draw from "./draw.js?v=80d0e7d";
-import * as pat from "./patterns.js?v=80d0e7d";
-import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=80d0e7d";
-import * as hotkeys from "./hotkeys.js?v=80d0e7d";
-import { initSplits } from "./splits.js?v=80d0e7d";
-import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=80d0e7d";
-import "./proscan.js?v=80d0e7d";
-import "./tradecard.js?v=80d0e7d";
-import * as agents from "./agents.js?v=80d0e7d";
-import * as rug from "./rugguard.js?v=80d0e7d";
-import * as erp from "./erp.js?v=80d0e7d";
-import { Chart3D } from "./chart3d.js?v=80d0e7d";
-import { buildReport, reportHtml } from "./report.js?v=80d0e7d";
-import * as pak from "./pakwone.js?v=80d0e7d";
-import { pickStrategy } from "./stratpick.js?v=80d0e7d";
-import * as top from "./toppicks.js?v=80d0e7d";
-import * as sky from "./skydive.js?v=80d0e7d";
-import * as vcmd from "./voicecmd.js?v=80d0e7d";
-import * as mood from "./mood.js?v=80d0e7d";
-import * as research from "./research.js?v=80d0e7d";
-import * as strategies from "./strategies.js?v=80d0e7d";
-import { sounds, isMuted, setMuted } from "./sound.js?v=80d0e7d";
+} from "./shades.js?v=5be038c";
+import * as upnext from "./upnext.js?v=5be038c";
+import * as draw from "./draw.js?v=5be038c";
+import * as pat from "./patterns.js?v=5be038c";
+import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=5be038c";
+import * as hotkeys from "./hotkeys.js?v=5be038c";
+import { initSplits } from "./splits.js?v=5be038c";
+import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=5be038c";
+import "./proscan.js?v=5be038c";
+import "./tradecard.js?v=5be038c";
+import * as agents from "./agents.js?v=5be038c";
+import * as rug from "./rugguard.js?v=5be038c";
+import * as erp from "./erp.js?v=5be038c";
+import { Chart3D } from "./chart3d.js?v=5be038c";
+import { buildReport, reportHtml } from "./report.js?v=5be038c";
+import * as pak from "./pakwone.js?v=5be038c";
+import { pickStrategy } from "./stratpick.js?v=5be038c";
+import * as top from "./toppicks.js?v=5be038c";
+import * as sky from "./skydive.js?v=5be038c";
+import * as vcmd from "./voicecmd.js?v=5be038c";
+import * as mood from "./mood.js?v=5be038c";
+import * as research from "./research.js?v=5be038c";
+import * as strategies from "./strategies.js?v=5be038c";
+import { sounds, isMuted, setMuted } from "./sound.js?v=5be038c";
 import {
   say,
   setVoice,
@@ -71,22 +71,22 @@ import {
   voiceScore,
   setVoiceName,
   sample as sampleVoice,
-} from "./voice.js?v=80d0e7d";
-import * as fx from "./sessions.js?v=80d0e7d";
-import * as sbox from "./sessionbox.js?v=80d0e7d";
-import * as devw from "./devwatch.js?v=80d0e7d";
-import * as fibm from "./fib.js?v=80d0e7d";
-import * as scalpm from "./scalpi.js?v=80d0e7d";
-import * as pp from "./pumpportal.js?v=80d0e7d";
-import * as hype from "./hype.js?v=80d0e7d";
-import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=80d0e7d";
+} from "./voice.js?v=5be038c";
+import * as fx from "./sessions.js?v=5be038c";
+import * as sbox from "./sessionbox.js?v=5be038c";
+import * as devw from "./devwatch.js?v=5be038c";
+import * as fibm from "./fib.js?v=5be038c";
+import * as scalpm from "./scalpi.js?v=5be038c";
+import * as pp from "./pumpportal.js?v=5be038c";
+import * as hype from "./hype.js?v=5be038c";
+import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=5be038c";
 import {
   formatUnits,
   isAddress,
   minOut,
   parseUnits,
   percentOf,
-} from "./abi.js?v=80d0e7d";
+} from "./abi.js?v=5be038c";
 import {
   esc,
   fmtAge,
@@ -97,7 +97,7 @@ import {
   pctClass,
   safeImageUrl,
   shortAddr,
-} from "./format.js?v=80d0e7d";
+} from "./format.js?v=5be038c";
 import {
   connect,
   disconnect,
@@ -108,12 +108,12 @@ import {
   tokenBalance,
   tokenDecimals,
   wallet,
-} from "./wallet.js?v=80d0e7d";
-import { executeSwap, quote } from "./swap.js?v=80d0e7d";
-import * as lv from "./levels.js?v=80d0e7d";
-import * as podcast from "./podcast.js?v=80d0e7d";
-import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=80d0e7d";
-import { spoken } from "./voice.js?v=80d0e7d";
+} from "./wallet.js?v=5be038c";
+import { executeSwap, quote } from "./swap.js?v=5be038c";
+import * as lv from "./levels.js?v=5be038c";
+import * as podcast from "./podcast.js?v=5be038c";
+import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=5be038c";
+import { spoken } from "./voice.js?v=5be038c";
 import {
   connectSol,
   disconnectSol,
@@ -121,14 +121,14 @@ import {
   listSolWallets,
   onSolChange,
   solWallet,
-} from "./solwallet.js?v=80d0e7d";
+} from "./solwallet.js?v=5be038c";
 import {
   executeSol,
   getJupKey,
   holdingsSol,
   quoteSol,
   setJupKey,
-} from "./solswap.js?v=80d0e7d";
+} from "./solswap.js?v=5be038c";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -267,6 +267,10 @@ const state = {
   // 👨‍💻 Dev-sell exit and 📦 bundle check (Eugenius, 2026-12-21 "yes").
   devSellExit: store.get("pwe.devSellExit", true),
   bundleCheck: store.get("pwe.bundleCheck", true),
+  // 🔓 Gates released (Eugenius, 2026-12-21: "hardgate release ... yes hard
+  // block fix it"): the buy checks become advice; Auto still buys. The PWE
+  // coin rule, slots, rugged coins and the rug gate (safety check) stay.
+  gatesOff: store.get("pwe.gatesOff", true),
   // 🟩 New coins: buy only on mid green getting darker (his rule, 2026-12-21).
   shadeRise: store.get("pwe.shadeRise.v2", false), // held: he asked to go back first
   // 💬 The hummingbird talks: what Auto is doing and why (his ask).
@@ -766,8 +770,8 @@ function winBurst() {
 // as possible between trades selection"): 25 s per coin live (was 45 s), and
 // a coin that can't be bought under his rules (a readable non-GR code, or the
 // 🧱 Renko trend down) is left after 8 s once its candles are in.
-const SCAN_DWELL = () => (isSim() ? 12_000 : 20_000); // his 15-30 s
-const SCAN_FAST = () => (isSim() ? 3_000 : 5_000);
+const SCAN_DWELL = () => (isSim() ? 6_000 : 8_000); // his "speed up the scan"
+const SCAN_FAST = () => (isSim() ? 2_000 : 2_500);
 function scanFastSkip(now) {
   const sel = state.selected;
   if (!sel || scan.fireNext || scan.readyHold === sel.pool) return false;
@@ -787,7 +791,7 @@ const SCAN_MIN_LIQ = 5_000;
 // 🚀 Simulated PWE launches start from a 2 SOL pool (about $720), under
 // Auto's $5K floor; for practice they're exempt, so the algorithms can be
 // watched on them. Real coins keep the floor.
-const minLiqFor = (p) => (p?.pweSim ? 0 : SCAN_MIN_LIQ);
+const minLiqFor = (p) => (p?.pweSim || p?.pumpFun ? 0 : SCAN_MIN_LIQ);
 const scan = {
   idx: 0,
   next: 0,
@@ -1031,14 +1035,51 @@ async function feedPools(key) {
     new Promise((r) => setTimeout(() => r([]), 8000)),
   ]);
 }
+const pumpPoolCache = new Map(); // mint -> { at, p }
+async function pumpPools({ minBuys = 4, minBuyers = 3 } = {}) {
+  if (!isSol() || pumpLive?.state !== "live") return [];
+  const now = Date.now();
+  const hot = pumpNew
+    .filter((c) => now - c.at <= PUMP_MAX_AGE && !rugged.has(c.mint))
+    .map((c) => ({ c, b: pumpBurst(c.mint, now) }))
+    .filter(
+      ({ b }) => b.buys >= minBuys && b.buyers >= minBuyers && b.buys > b.sells,
+    )
+    .sort((a, b) => b.b.buyUsd - a.b.buyUsd)
+    .slice(0, 5);
+  const out = [];
+  for (const { c, b } of hot) {
+    let hit = pumpPoolCache.get(c.mint);
+    if (!hit || now - hit.at > 60_000) {
+      const p = (await dexscreener.tokenPools(c.mint).catch(() => []))[0];
+      hit = { at: now, p: p || null };
+      pumpPoolCache.set(c.mint, hit);
+    }
+    if (!hit.p) continue;
+    out.push({
+      ...hit.p,
+      createdAt: hit.p.createdAt || new Date(c.at).toISOString(),
+      pumpFun: true,
+      devAddr: hit.p.devAddr || c.trader,
+      pumpBurst: b,
+    });
+  }
+  return out;
+}
+registerScanSource("pump", "🔴 pump.fun live launches (Solana)", async () =>
+  pumpPools(),
+);
+
 registerScanSource("strategy", "Strategy scan", async () => {
   const keys = state.scanFeeds.length ? state.scanFeeds : ["list"];
   const byPool = new Map();
   for (const k of keys)
     for (const p of await feedPools(k)) byPool.set(p.pool, p);
   const all = [...byPool.values()];
+  const pumpHot = await pumpPools().catch(() => []);
   // PWE coins are watched for alerts even without a 5-minute move.
   return [
+    ...pumpHot.filter((p) => !byPool.has(p.pool)),
     ...scanCandidates(all.filter((p) => !p.pweWatch)),
     ...all.filter((p) => p.pweWatch && !scan.seen.has(p.pool)),
   ];
@@ -1184,11 +1225,34 @@ const HOT_MIN_M5 = 8; // % in 5 minutes
 let hotBusy = false;
 let hotLast = { pool: "", at: 0 };
 async function hotTick() {
-  if (!state.sig.auto || hotBusy || state.scanMode === "agents") return;
+  if (!state.sig.auto || hotBusy) return;
   const now = Date.now();
   if (now < scan.pausedUntil) return;
   const open = paper.holdings().filter((h) => h.amount > 0n).length;
   if (open >= autoMaxOpen()) return;
+  if (isSol() && !scan.fireNext) {
+    const jump = (await pumpPools().catch(() => [])).find(
+      (p) =>
+        p.pool !== state.selected?.pool &&
+        !paper.tokenBalance(p.token.address) &&
+        now - (scan.seen.get(p.pool) || 0) > 60_000,
+    );
+    if (jump) {
+      scan.fireNext =
+        state.scanMode === "agents" && !agentsSkip(jump.token.address)
+          ? {
+              ...jump,
+              agentSnipe: {
+                why: `pump.fun live: ${jump.pumpBurst.buys} buys from ${jump.pumpBurst.buyers} wallets in 60 s`,
+                scout: true,
+              },
+            }
+          : jump;
+      scan.next = now;
+      return;
+    }
+  }
+  if (state.scanMode === "agents") return;
   hotBusy = true;
   try {
     const q = isSim() ? await scanQueue() : scan.lastQueue || [];
@@ -1605,6 +1669,7 @@ function bindTfFloat() {
       `<button type="button" data-renkoactive class="${state.renkoActive ? "active" : ""}" aria-pressed="${state.renkoActive}" title="🧱 Renko active: Auto buys only while the last Renko brick is up (trend confirmed on bricks); the entry is still timed on the 1s candles. Practice only">🧱 Renko</button>` +
       `<button type="button" data-shaderise class="${state.shadeRise ? "active" : ""}" aria-pressed="${state.shadeRise}" title="🟩 New coins (under 24 h): Auto buys only when the 1s candle is mid green (4 of 7 shades) or deeper and the green is getting darker. Practice only">🟩 Mid green</button>` +
       `<button type="button" data-devsell class="${state.devSellExit ? "active" : ""}" aria-pressed="${state.devSellExit}" title="👨‍💻 Dev-sell exit: when the coin's dev wallet sells after Auto bought, the practice trade closes at once (counts as a rug exit, so 🚨 Rug-only lets it through) and Auto never re-buys that coin. Practice only">👨‍💻 Dev sell</button>` +
+      `<button type="button" data-gatesoff class="${state.gatesOff ? "active" : ""}" aria-pressed="${state.gatesOff}" title="🔓 Gates released: Renko, Mid green, patterns, Fib, candle color, BUY-only, GR-only, ✅ Confirmed, bundle, research, dev-buying and the scorecard review no longer stop an Auto buy; they show as advice. The safety check (rug gate), PWE-coin rule, slots and rugged coins still block. Practice only">🔓 Gates off</button>` +
       `<button type="button" data-bundle class="${state.bundleCheck ? "active" : ""}" aria-pressed="${state.bundleCheck}" title="📦 Bundle check: Auto skips a coin when 4 or more wallets (not the dev) bought in its first 3 seconds, a bundled or sniped launch. If the launch trades can't be seen, it doesn't block. Practice only">📦 Bundle</button>` +
       `<button type="button" data-callbuy class="${state.callBuy ? "active" : ""}" aria-pressed="${state.callBuy}" title="📣 PWE CALL +3 buy: Auto buys a GR coin when the PWE CALL card reads LONG +3 or higher (Renko check and safety check stay). −3 or lower never buys. Practice only">📣 +3</button>` +
       `<a class="tf-link" href="split.html${isSim() ? "?sim=1" : ""}" title="⧉ Split screen: Pakwone and Denise B auto-trading side by side (opens in this tab; each half trades only its own book)">⧉ 2 accounts</a>` +
@@ -1745,6 +1810,20 @@ function bindTfFloat() {
         state.devSellExit
           ? "👨‍💻 Dev-sell exit on: a dev wallet sell after the buy closes the practice trade"
           : "👨‍💻 Dev-sell exit off",
+        "soft",
+      );
+    }
+    if (e.target.closest("[data-gatesoff]")) {
+      state.gatesOff = !state.gatesOff;
+      store.set("pwe.gatesOff", state.gatesOff);
+      for (const b of document.querySelectorAll("[data-gatesoff]")) {
+        b.classList.toggle("active", state.gatesOff);
+        b.setAttribute("aria-pressed", String(state.gatesOff));
+      }
+      return toast(
+        state.gatesOff
+          ? "🔓 Gates released: buy checks are advice only; the safety check, slots and PWE-coin rule still block"
+          : "🔒 Gates back on: every buy check blocks again",
         "soft",
       );
     }
@@ -2804,6 +2883,7 @@ async function scoutPools() {
         ["GeckoTerminal new pools", () => api.newPools()],
         ["DEX Screener latest", () => dexscreener.newPools()],
         ["DEX Screener boosted", () => dexscreener.trendingPools()],
+        ...(isSol() ? [["pump.fun live (PumpPortal)", () => pumpPools()]] : []),
       ];
   const lists = await Promise.all(
     feeds.map(async ([name, fn]) => {
@@ -2847,9 +2927,11 @@ registerScanSource(
         (p) => p.createdAt && Date.now() - Date.parse(p.createdAt) <= maxMs,
       );
       agentStats.fresh = fresh.length;
+      // pump.fun bonding-curve coins often show no "liquidity"; their live
+      // buyer burst (checked in pumpPools) stands in for it.
       const ok = fresh.filter(
         (p) =>
-          (p.liquidity || 0) >= state.agents.scoutMinLiqUsd &&
+          ((p.liquidity || 0) >= state.agents.scoutMinLiqUsd || p.pumpFun) &&
           !agentsSkip(p.token.address),
       );
       if (!fresh.length)
@@ -2861,7 +2943,9 @@ registerScanSource(
         out.push({
           ...p,
           agentSnipe: {
-            why: `Launch Scout: new pool ${fmtAge(p.createdAt)} old`,
+            why: p.pumpFun
+              ? `pump.fun live: ${p.pumpBurst.buys} buys from ${p.pumpBurst.buyers} wallets in 60 s, ${fmtAge(p.createdAt)} old`
+              : `Launch Scout: new pool ${fmtAge(p.createdAt)} old`,
             scout: true,
           },
         });
@@ -3755,7 +3839,9 @@ function renderHead() {
     ? (Date.now() - Date.parse(p.createdAt)) / 3.6e6
     : null;
   if (ageH !== null && ageH < RISK.youngPoolHours)
-    warnings.push(`Pair is under ${RISK.youngPoolHours}h old.`);
+    warnings.push(
+      `New pair (under ${RISK.youngPoolHours}h old): info only, it does not block a buy.`,
+    );
   if ((p.liquidity ?? 0) < RISK.lowLiquidityUsd)
     warnings.push(
       `Liquidity is below ${fmtUsd(RISK.lowLiquidityUsd)}; prices can move sharply.`,
@@ -4830,6 +4916,13 @@ const STRAT_FOLDER = [
         name: "👨‍💻 Dev-sell exit",
         since: "Dec 21",
         what: "When the coin's dev wallet sells after Auto bought, the practice trade closes at once and the coin is never bought again. Counts as a rug exit, so it works with 🚨 Rug-only. Needs the dev wallet to be known (launch data, the safety check or the simulator).",
+      },
+      {
+        btn: "gatesoff",
+        on: () => state.gatesOff,
+        name: "🔓 Gates released",
+        since: "Dec 21",
+        what: "The buy checks (Renko, Mid green, patterns, Fib, candle color, BUY-only, GR-only, ✅ Confirmed, bundle, research, dev-buying, scorecard review) become advice: Auto notes them and still buys. Still blocking: the safety check (rug gate: liquidity, honeypot, authorities), the PWE-coin rule, open-trade slots and coins already rugged.",
       },
       {
         btn: "bundle",
@@ -6129,9 +6222,35 @@ const pumpNew = []; // newest first
 const pumpDevs = new Map(); // mint -> dev wallet (the creator, from the launch)
 let pumpRenderAt = 0;
 let pumpChartAt = 0;
+// 🔴 pump.fun fast path (Eugenius, 2026-12-21: "lets do pump.fun for now"):
+// the newest launches' trades stream from PumpPortal in real time, so Auto
+// sees a buyer burst seconds after it starts, not 1–3 min later.
+const PUMP_WATCH_N = 12; // newest launches whose trades are streamed
+const PUMP_MAX_AGE = 15 * 60_000;
+const pumpStats = new Map(); // mint -> { trades: [{at, side, usd, who}], mcUsd }
+function pumpBurst(mint, now = Date.now()) {
+  const st = pumpStats.get(mint);
+  if (!st) return { buys: 0, sells: 0, buyers: 0, buyUsd: 0, mcUsd: null };
+  const last = st.trades.filter((t) => now - t.at <= 60_000);
+  const buys = last.filter((t) => t.side === "buy");
+  return {
+    buys: buys.length,
+    sells: last.length - buys.length,
+    buyers: new Set(buys.map((t) => t.who)).size,
+    buyUsd: buys.reduce((a, t) => a + (t.usd || 0), 0),
+    mcUsd: st.mcUsd,
+  };
+}
 function pumpTradeIn(t) {
   const tr = pp.toTerminalTrade(t);
   if (t.priceUsd > 0) lastPxMemo.set(t.mint, t.priceUsd);
+  {
+    const st = pumpStats.get(t.mint) || { trades: [], mcUsd: null };
+    st.trades.push({ at: t.at, side: t.side, usd: t.usd, who: t.trader });
+    if (st.trades.length > 400) st.trades.splice(0, st.trades.length - 400);
+    if (t.mcUsd) st.mcUsd = t.mcUsd;
+    pumpStats.set(t.mint, st);
+  }
   const sel = state.selected;
   if (!sel || sel.token.address !== t.mint) return;
   state.tradeBuf.set(tr.id, tr);
@@ -6185,6 +6304,10 @@ async function pumpTick() {
   pumpLive.watchNew(true);
   pumpLive.watchTokens([
     state.selected?.token?.address,
+    ...pumpNew
+      .filter((c) => Date.now() - c.at <= PUMP_MAX_AGE)
+      .slice(0, PUMP_WATCH_N)
+      .map((c) => c.mint),
     ...paper
       .holdings()
       .filter((h) => h.amount > 0n)
@@ -12310,6 +12433,27 @@ async function practiceBuyOnce(
       );
       return;
     }
+    {
+      const sel = state.selected;
+      const lf = lastFlashes[lastFlashes.length - 1];
+      const c = lastCallPts?.pool === sel.pool ? lastCallPts : null;
+      const sellMode =
+        lf && lf.side !== "buy"
+          ? "last signal on the chart is SELL"
+          : c?.call === "sell"
+            ? `PWE CALL reads SELL ${c.points}`
+            : null;
+      if (sellMode) {
+        autoWhy.push({ t: Date.now(), why: `🔴 sell mode: ${sellMode}` });
+        if (state.scanMode === "agents")
+          agentsLog(
+            "block",
+            `🔴 ${sel.token.symbol} in sell mode: ${sellMode}`,
+          );
+        if (state.scanMode === "agents") shadeWait.add(sel.token.address);
+        return;
+      }
+    }
     // 🟩 New coins (under 24 h): Auto buys only when the 1s candle shows mid
     // green (4/7) or deeper and the green is getting darker. Applies to every
     // Auto buy, 🎯 agents snipes too (they come back for another look).
@@ -12324,7 +12468,7 @@ async function practiceBuyOnce(
             `🟩 ${state.selected.token.symbol}: ${g.why}, waiting for mid green getting darker`,
           );
         }
-        return;
+        if (!state.gatesOff) return;
       }
       shadeOkWhy = g.why;
     }
@@ -12336,7 +12480,7 @@ async function practiceBuyOnce(
       const lenient = state.strictBuy && !state.strictAll;
       if (!rk.up && !lenient) {
         autoWhy.push({ t: Date.now(), why: `🧱 Renko ${rk.why}` });
-        return;
+        if (!state.gatesOff) return;
       }
     }
     // 📈 Chart patterns: a bearish pattern on screen whose past hit rate on
@@ -12357,16 +12501,16 @@ async function practiceBuyOnce(
           t: Date.now(),
           why: `📈 bearish ${pat.PATTERNS[bad.key]?.name || bad.key} (${Math.round(h.rate * 100)}% of ${h.n} past cases)`,
         });
-        return;
+        if (!state.gatesOff) return;
       }
     }
     const adv = mood.moodAdvice(lastMood?.score ?? null, state.moodMode);
     if (adv.pause) {
       notify(
-        `🧊 Cold meme market (mood ${lastMood.score}): Auto skipped ${state.selected.token.symbol}`,
+        `🧊 Cold meme market (mood ${lastMood.score}): ${state.gatesOff ? "advice only, buying anyway" : "Auto skipped"} ${state.selected.token.symbol}`,
         "review",
       );
-      return;
+      if (!state.gatesOff) return;
     }
     if (adv.factor < 1)
       sizeEth = String(+(Number(sizeEth) * adv.factor).toPrecision(3));
@@ -12383,7 +12527,7 @@ async function practiceBuyOnce(
             ? "📐 price outside the Fib entry zone"
             : "📐 no Fib swing yet",
         });
-        return;
+        if (!state.gatesOff) return;
       }
     }
     // 🎨 The 7-shade color confirms the buy: last closed candle green 3/7+.
@@ -12398,7 +12542,7 @@ async function practiceBuyOnce(
           t: Date.now(),
           why: `🎨 candle ${sr.dir} ${sr.level + 1}/7, buy needs green 3/7+`,
         });
-        return;
+        if (!state.gatesOff) return;
       }
     }
     // ⚡ Buy only after a BUY signal: never while the last flash is SELL.
@@ -12410,7 +12554,7 @@ async function practiceBuyOnce(
       const lf = lastFlashes[lastFlashes.length - 1];
       if (lf && lf.side !== "buy") {
         autoWhy.push({ t: Date.now(), why: "⚡ last signal is SELL" });
-        return;
+        if (!state.gatesOff) return;
       }
     }
     if (state.pakAlways && why.startsWith("Auto")) {
@@ -12429,7 +12573,7 @@ async function practiceBuyOnce(
             "block",
             `🧭 Pakwone skipped ${state.selected.token.symbol}: GR only, code ${code || "not readable yet"}`,
           );
-        return;
+        if (!state.gatesOff) return;
       }
     }
     if (state.strictBuy && state.scanMode !== "agents") {
@@ -12446,7 +12590,7 @@ async function practiceBuyOnce(
           t: Date.now(),
           why: `✅ ${got}/3 checks (Renko ${renkoOk ? "green" : "red"}, PWE CALL ${c ? `${c.call.toUpperCase()} ${c.points >= 0 ? "+" : ""}${c.points}` : "not read yet"}${trigOk ? ", trigger" : ""}), confirmed buy needs ${need}/3`,
         });
-        return;
+        if (!state.gatesOff) return;
       }
       confirmRead = { renkoOk, callOk, trigOk, points: c?.points };
     }
@@ -12467,7 +12611,7 @@ async function practiceBuyOnce(
           "block",
           `🧭 Pakwone skipped ${state.selected.token.symbol}: ${pg.why}`,
         );
-      return;
+      if (!state.gatesOff) return;
     }
     if (!pg.pass && !state.classicFire && !early) {
       const k = `pak:${state.selected.pool}`;
@@ -12479,7 +12623,7 @@ async function practiceBuyOnce(
             `🧭 Pakwone strict: Auto skipped ${state.selected.token.symbol} (${pg.why})`,
             "review",
           );
-        return;
+        if (!state.gatesOff) return;
       }
       sizeEth = String(+(Number(sizeEth) * 0.5).toPrecision(3));
       if (say)
@@ -12498,19 +12642,19 @@ async function practiceBuyOnce(
         if (Date.now() - (pakNoted.get(k) || 0) > 120_000) {
           pakNoted.set(k, Date.now());
           notify(
-            `📦 Auto skipped ${p.token.symbol}: ${b.why}. Coins like this are often dumped on later buyers`,
+            `📦 ${state.gatesOff ? "Advice (gate released, buying anyway)" : "Auto skipped"} ${p.token.symbol}: ${b.why}. Coins like this are often dumped on later buyers`,
             "review",
           );
         }
         if (state.scanMode === "agents")
           agentsLog("block", `📦 ${p.token.symbol}: ${b.why}`);
         // Like a rug: Auto leaves it now and never comes back to it.
-        rugged.add(p.token.address);
-        if (state.sig.auto) {
+        if (!state.gatesOff) rugged.add(p.token.address);
+        if (!state.gatesOff && state.sig.auto) {
           scan.next = Date.now();
           setTimeout(scanTick, 0);
         }
-        return;
+        if (!state.gatesOff) return;
       }
     }
     if (state.rug.on) {
@@ -12536,13 +12680,13 @@ async function practiceBuyOnce(
       if (state.selected?.pool !== p.pool) return;
       if (r?.verdict === "gibberish") {
         notify(
-          `🔎 Auto skipped ${p.token.symbol}: research ${r.total}/100 looks like gibberish (${r.parts
+          `🔎 ${state.gatesOff ? "Advice (gate released, buying anyway)" : "Auto skipped"} ${p.token.symbol}: research ${r.total}/100 looks like gibberish (${r.parts
             .flatMap((x) => x.notes)
             .slice(0, 2)
             .join("; ")})`,
           "review",
         );
-        return;
+        if (!state.gatesOff) return;
       }
     }
     // 👨‍💻 New coins: buy only while the dev wallet is buying.
@@ -12560,12 +12704,12 @@ async function practiceBuyOnce(
           if (Date.now() - (pakNoted.get(k) || 0) > 120_000) {
             pakNoted.set(k, Date.now());
             notify(
-              `👨‍💻 Auto waited on ${p.token.symbol}: ${devw.DEV_TEXT[d.state]} (new coin: buys only while the dev buys)`,
+              `👨‍💻 ${state.gatesOff ? "Advice (gate released, buying anyway)" : "Auto waited on"} ${p.token.symbol}: ${devw.DEV_TEXT[d.state]} (new coin: buys only while the dev buys)`,
               "review",
             );
           }
           autoWhy.push({ t: Date.now(), why: devw.DEV_TEXT[d.state] });
-          return;
+          if (!state.gatesOff) return;
         }
       }
     }
@@ -12590,7 +12734,7 @@ async function practiceBuyOnce(
     });
     stratMarks.set(state.selected.pool, ml.slice(-20));
   }
-  if (!skipReview && !early && needsReview()) {
+  if (!skipReview && !early && !state.gatesOff && needsReview()) {
     notify(
       `⏸ ${state.selected.token.symbol} scored ${state.gate.total}/100: wait, let's review it together before buying`,
       "review",
