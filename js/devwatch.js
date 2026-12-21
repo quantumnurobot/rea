@@ -80,8 +80,11 @@ export function devSoldSince(trades, devAddr, sinceMs) {
 // trading). BUNDLE_MIN or more different wallets there = bundled launch:
 // those coins tend to be dumped on later buyers. If the coin's first trades
 // aren't in the trade history we can see, the answer is "unknown", not safe.
-export const LAUNCH_BLOCK_S = 3;
-export const BUNDLE_MIN = 4;
+// 2026-12-21: ADA (Base) was skipped with 5 wallets in its first 3 s and then
+// ran +245%: on a hot launch real buyers land in the first blocks too. Now
+// only the launch second itself counts, and 6+ wallets there.
+export const LAUNCH_BLOCK_S = 1;
+export const BUNDLE_MIN = 6;
 export function launchBundle(
   trades,
   { devAddr = null, createdAt = null } = {},

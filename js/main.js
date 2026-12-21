@@ -12,19 +12,19 @@ import {
   REFRESH_MS,
   RISK,
   TRADING,
-} from "./config.js?v=fee56ef";
-import * as api from "./api.js?v=fee56ef";
-import * as dexscreener from "./dexscreener.js?v=fee56ef";
-import * as paper from "./paper.js?v=fee56ef";
-import * as signals from "./signals.js?v=fee56ef";
-import { QuantumView } from "./quantum.js?v=fee56ef";
-import * as launch from "./launch.js?v=fee56ef";
-import * as sim from "./sim.js?v=fee56ef";
-import * as ct from "./charttypes.js?v=fee56ef";
-import * as strategy from "./strategy.js?v=fee56ef";
-import * as sophonics from "./sophonics.js?v=fee56ef";
-import { flipTest } from "./sophoflip.js?v=fee56ef";
-import { Bird, birdMomentum } from "./bird.js?v=fee56ef";
+} from "./config.js?v=d7a7fb1";
+import * as api from "./api.js?v=d7a7fb1";
+import * as dexscreener from "./dexscreener.js?v=d7a7fb1";
+import * as paper from "./paper.js?v=d7a7fb1";
+import * as signals from "./signals.js?v=d7a7fb1";
+import { QuantumView } from "./quantum.js?v=d7a7fb1";
+import * as launch from "./launch.js?v=d7a7fb1";
+import * as sim from "./sim.js?v=d7a7fb1";
+import * as ct from "./charttypes.js?v=d7a7fb1";
+import * as strategy from "./strategy.js?v=d7a7fb1";
+import * as sophonics from "./sophonics.js?v=d7a7fb1";
+import { flipTest } from "./sophoflip.js?v=d7a7fb1";
+import { Bird, birdMomentum } from "./bird.js?v=d7a7fb1";
 import {
   shadeColors,
   momentumSeries,
@@ -32,34 +32,35 @@ import {
   shadeRead,
   candleUp,
   whiteThenRed,
+  greenDeepening,
   SHADE_BUY_MIN,
   SHADE_SELL_MIN,
   GREEN,
   RED,
-} from "./shades.js?v=fee56ef";
-import * as upnext from "./upnext.js?v=fee56ef";
-import * as draw from "./draw.js?v=fee56ef";
-import * as pat from "./patterns.js?v=fee56ef";
-import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=fee56ef";
-import * as hotkeys from "./hotkeys.js?v=fee56ef";
-import { initSplits } from "./splits.js?v=fee56ef";
-import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=fee56ef";
-import "./proscan.js?v=fee56ef";
-import "./tradecard.js?v=fee56ef";
-import * as agents from "./agents.js?v=fee56ef";
-import * as rug from "./rugguard.js?v=fee56ef";
-import * as erp from "./erp.js?v=fee56ef";
-import { Chart3D } from "./chart3d.js?v=fee56ef";
-import { buildReport, reportHtml } from "./report.js?v=fee56ef";
-import * as pak from "./pakwone.js?v=fee56ef";
-import { pickStrategy } from "./stratpick.js?v=fee56ef";
-import * as top from "./toppicks.js?v=fee56ef";
-import * as sky from "./skydive.js?v=fee56ef";
-import * as vcmd from "./voicecmd.js?v=fee56ef";
-import * as mood from "./mood.js?v=fee56ef";
-import * as research from "./research.js?v=fee56ef";
-import * as strategies from "./strategies.js?v=fee56ef";
-import { sounds, isMuted, setMuted } from "./sound.js?v=fee56ef";
+} from "./shades.js?v=d7a7fb1";
+import * as upnext from "./upnext.js?v=d7a7fb1";
+import * as draw from "./draw.js?v=d7a7fb1";
+import * as pat from "./patterns.js?v=d7a7fb1";
+import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=d7a7fb1";
+import * as hotkeys from "./hotkeys.js?v=d7a7fb1";
+import { initSplits } from "./splits.js?v=d7a7fb1";
+import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=d7a7fb1";
+import "./proscan.js?v=d7a7fb1";
+import "./tradecard.js?v=d7a7fb1";
+import * as agents from "./agents.js?v=d7a7fb1";
+import * as rug from "./rugguard.js?v=d7a7fb1";
+import * as erp from "./erp.js?v=d7a7fb1";
+import { Chart3D } from "./chart3d.js?v=d7a7fb1";
+import { buildReport, reportHtml } from "./report.js?v=d7a7fb1";
+import * as pak from "./pakwone.js?v=d7a7fb1";
+import { pickStrategy } from "./stratpick.js?v=d7a7fb1";
+import * as top from "./toppicks.js?v=d7a7fb1";
+import * as sky from "./skydive.js?v=d7a7fb1";
+import * as vcmd from "./voicecmd.js?v=d7a7fb1";
+import * as mood from "./mood.js?v=d7a7fb1";
+import * as research from "./research.js?v=d7a7fb1";
+import * as strategies from "./strategies.js?v=d7a7fb1";
+import { sounds, isMuted, setMuted } from "./sound.js?v=d7a7fb1";
 import {
   say,
   setVoice,
@@ -70,22 +71,22 @@ import {
   voiceScore,
   setVoiceName,
   sample as sampleVoice,
-} from "./voice.js?v=fee56ef";
-import * as fx from "./sessions.js?v=fee56ef";
-import * as sbox from "./sessionbox.js?v=fee56ef";
-import * as devw from "./devwatch.js?v=fee56ef";
-import * as fibm from "./fib.js?v=fee56ef";
-import * as scalpm from "./scalpi.js?v=fee56ef";
-import * as pp from "./pumpportal.js?v=fee56ef";
-import * as hype from "./hype.js?v=fee56ef";
-import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=fee56ef";
+} from "./voice.js?v=d7a7fb1";
+import * as fx from "./sessions.js?v=d7a7fb1";
+import * as sbox from "./sessionbox.js?v=d7a7fb1";
+import * as devw from "./devwatch.js?v=d7a7fb1";
+import * as fibm from "./fib.js?v=d7a7fb1";
+import * as scalpm from "./scalpi.js?v=d7a7fb1";
+import * as pp from "./pumpportal.js?v=d7a7fb1";
+import * as hype from "./hype.js?v=d7a7fb1";
+import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=d7a7fb1";
 import {
   formatUnits,
   isAddress,
   minOut,
   parseUnits,
   percentOf,
-} from "./abi.js?v=fee56ef";
+} from "./abi.js?v=d7a7fb1";
 import {
   esc,
   fmtAge,
@@ -96,7 +97,7 @@ import {
   pctClass,
   safeImageUrl,
   shortAddr,
-} from "./format.js?v=fee56ef";
+} from "./format.js?v=d7a7fb1";
 import {
   connect,
   disconnect,
@@ -107,12 +108,12 @@ import {
   tokenBalance,
   tokenDecimals,
   wallet,
-} from "./wallet.js?v=fee56ef";
-import { executeSwap, quote } from "./swap.js?v=fee56ef";
-import * as lv from "./levels.js?v=fee56ef";
-import * as podcast from "./podcast.js?v=fee56ef";
-import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=fee56ef";
-import { spoken } from "./voice.js?v=fee56ef";
+} from "./wallet.js?v=d7a7fb1";
+import { executeSwap, quote } from "./swap.js?v=d7a7fb1";
+import * as lv from "./levels.js?v=d7a7fb1";
+import * as podcast from "./podcast.js?v=d7a7fb1";
+import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=d7a7fb1";
+import { spoken } from "./voice.js?v=d7a7fb1";
 import {
   connectSol,
   disconnectSol,
@@ -120,14 +121,14 @@ import {
   listSolWallets,
   onSolChange,
   solWallet,
-} from "./solwallet.js?v=fee56ef";
+} from "./solwallet.js?v=d7a7fb1";
 import {
   executeSol,
   getJupKey,
   holdingsSol,
   quoteSol,
   setJupKey,
-} from "./solswap.js?v=fee56ef";
+} from "./solswap.js?v=d7a7fb1";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -261,6 +262,8 @@ const state = {
   // 👨‍💻 Dev-sell exit and 📦 bundle check (Eugenius, 2026-12-21 "yes").
   devSellExit: store.get("pwe.devSellExit", true),
   bundleCheck: store.get("pwe.bundleCheck", true),
+  // 🟩 New coins: buy only on mid green getting darker (his rule, 2026-12-21).
+  shadeRise: store.get("pwe.shadeRise.v2", false), // held: he asked to go back first
   // 💬 The hummingbird talks: what Auto is doing and why (his ask).
   birdTalk: store.get("pwe.birdTalk", true),
   // 📣 PWE CALL +3 buy (Eugenius, 2026-12-20: "another qualifier to buy is
@@ -1588,6 +1591,7 @@ function bindTfFloat() {
       `<button type="button" data-tflock class="${state.tfLock ? "active" : ""}" aria-pressed="${!!state.tfLock}" title="🔒 1s lock: the chart opens on 1s candles and stays there through the trading. Auto, the 0.786 entry and coin changes never switch it. Click to unlock">🔒 1s</button>` +
       `<button type="button" data-wave0 class="${state.wave0 ? "active" : ""}" aria-pressed="${state.wave0}" title="🌊 Wave-0 fast buy: in Elliott wave-1 mode with Auto on, buy as soon as point 0 is placed and a green candle comes with strong volume. Skips the scorecard and slow checks; the safety check, slots and PWE-coin rule stay. Practice only">🌊 W0</button>` +
       `<button type="button" data-renkoactive class="${state.renkoActive ? "active" : ""}" aria-pressed="${state.renkoActive}" title="🧱 Renko active: Auto buys only while the last Renko brick is up (trend confirmed on bricks); the entry is still timed on the 1s candles. Practice only">🧱 Renko</button>` +
+      `<button type="button" data-shaderise class="${state.shadeRise ? "active" : ""}" aria-pressed="${state.shadeRise}" title="🟩 New coins (under 24 h): Auto buys only when the 1s candle is mid green (4 of 7 shades) or deeper and the green is getting darker. Practice only">🟩 Mid green</button>` +
       `<button type="button" data-devsell class="${state.devSellExit ? "active" : ""}" aria-pressed="${state.devSellExit}" title="👨‍💻 Dev-sell exit: when the coin's dev wallet sells after Auto bought, the practice trade closes at once (counts as a rug exit, so 🚨 Rug-only lets it through) and Auto never re-buys that coin. Practice only">👨‍💻 Dev sell</button>` +
       `<button type="button" data-bundle class="${state.bundleCheck ? "active" : ""}" aria-pressed="${state.bundleCheck}" title="📦 Bundle check: Auto skips a coin when 4 or more wallets (not the dev) bought in its first 3 seconds, a bundled or sniped launch. If the launch trades can't be seen, it doesn't block. Practice only">📦 Bundle</button>` +
       `<button type="button" data-callbuy class="${state.callBuy ? "active" : ""}" aria-pressed="${state.callBuy}" title="📣 PWE CALL +3 buy: Auto buys a GR coin when the PWE CALL card reads LONG +3 or higher (Renko check and safety check stay). −3 or lower never buys. Practice only">📣 +3</button>` +
@@ -1707,6 +1711,17 @@ function bindTfFloat() {
       );
     }
     if (e.target.closest("[data-begin]")) return setBegin(!state.begin);
+    if (e.target.closest("[data-shaderise]")) {
+      state.shadeRise = !state.shadeRise;
+      store.set("pwe.shadeRise.v2", state.shadeRise);
+      paintFlag("shaderise", state.shadeRise);
+      return toast(
+        state.shadeRise
+          ? "🟩 New coins: Auto buys only on mid green (4/7+) getting darker on the 1s candles"
+          : "🟩 Mid-green rule off",
+        "soft",
+      );
+    }
     if (e.target.closest("[data-devsell]")) {
       state.devSellExit = !state.devSellExit;
       store.set("pwe.devSellExit", state.devSellExit);
@@ -2878,11 +2893,17 @@ async function agentSnipe(p) {
     return;
   }
   if (state.selected?.pool !== p.pool) return;
+  shadeWait.delete(token);
   await practiceBuyNow(
     tradeSize(),
     `Auto · 🎯 Agents snipe ${p.token.symbol}: ${p.agentSnipe.why}`,
     { skipReview: true },
   );
+  // 🟩 Held back only by the shade rule: let the scout look at it again.
+  if (shadeWait.has(p.token.address) || shadeWait.has(token)) {
+    state.agentsDone = state.agentsDone.filter((x) => x !== token);
+    store.set("pwe.agents.done", state.agentsDone);
+  }
   const held = paper
     .holdings()
     .some((h) => h.amount > 0n && h.address === p.token.address);
@@ -4770,6 +4791,13 @@ const STRAT_FOLDER = [
         name: "✅ Confirmed buys",
         since: "Dec 20",
         what: "Every Auto buy needs GR/GG and the safety check, plus 2 of these 3: Renko trend green, PWE CALL LONG +3 or higher, an entry trigger (wave 0, 0.786 + EMA, EMA buy, Micro pullback or the strategy's BUY). Right-click the ✅ button for all 3. The buy shows the checklist.",
+      },
+      {
+        btn: "shaderise",
+        on: () => state.shadeRise,
+        name: "🟩 Mid green getting darker (new coins)",
+        since: "Dec 21",
+        what: "On coins under 24 hours old, every Auto buy (🏁 Begin snipes too) waits until the 1s candle is mid green (shade 4 of 7) or deeper and darker than the candle before, on the closed or the forming candle. A snipe that is waiting gets another look later.",
       },
       {
         btn: "devsell",
@@ -8538,8 +8566,34 @@ const pakLetters = (L) =>
     (k) =>
       `<span class="pk ${L[k] === "G" ? "g" : L[k] === "R" ? "r" : ""}" title="${pak.TF_LABEL[k]}">${L[k]}</span>`,
   ).join("");
+// 5-minute move of the coin on screen from its own live candles. The coin
+// list's m5 can lag a fresh launch by a minute or more (RATTLE read RG while
+// running +245%, 2026-12-21), so the coin on screen uses its chart.
+function liveM5(p) {
+  if (!p || state.selected?.pool !== p.pool) return null;
+  const rows = lastRows.filter((r) => r.close > 0 && Number.isFinite(r.time));
+  if (rows.length < 3) return null;
+  const last = rows[rows.length - 1];
+  if (Date.now() / 1000 - last.time > 300) return null; // stale chart
+  const from = last.time - 300;
+  const ref = rows.find((r) => r.time >= from) || rows[0];
+  const base = ref.time <= from + 60 ? ref.close : ref.open || ref.close;
+  return base > 0 ? (last.close / base - 1) * 100 : null;
+}
 function pakFor(p) {
   if (!p || !lastPak) return null;
+  const m5 = liveM5(p);
+  if (m5 !== null && p.change) {
+    const q = { ...p, change: { ...p.change, m5 } };
+    const L = pak.letters(q, lastPak.index, state.pakQuote);
+    return {
+      p,
+      letters: L,
+      trend: pak.trend(L),
+      code: pak.code(q, lastPak.index, state.pakMode, state.pakQuote),
+      live: true,
+    };
+  }
   const row = lastPak.rows.find((r) => r.p.pool === p.pool);
   if (row) return row;
   if (!p.change) return null;
@@ -9710,9 +9764,22 @@ function microRun(p, common) {
       .catch(() => {});
   }
   const created = Date.parse(p.createdAt);
+  const trades = [...state.tradeBuf.values()];
+  // Live trade lists arrive 20-60 s late: read the burst on the newest
+  // trades we have (up to 4 min behind), not on an empty last 30 s
+  // (ADA, 2026-12-21: "0 buyers" during a +238% run).
+  let newest = 0;
+  for (const t of trades) {
+    const ms = Date.parse(t.time);
+    if (ms > newest) newest = ms;
+  }
+  const now =
+    newest && Date.now() - newest <= 240_000
+      ? Math.min(Date.now(), newest + 1000)
+      : Date.now();
   return strategies.microStrategy({
-    trades: [...state.tradeBuf.values()],
-    now: Date.now(),
+    trades,
+    now,
     ageMin: Number.isFinite(created) ? (Date.now() - created) / 60_000 : null,
     dev: microDev(p),
     safety: hit?.res || null,
@@ -12168,6 +12235,8 @@ function setMaxOpen(n) {
   );
 }
 
+const shadeWait = new Set(); // agents snipes held back by 🟩, retried later
+let shadeOkWhy = "";
 // Two Auto triggers on the same coin in the same second (for example 🌊
 // wave 0 and 📣 CALL +3) make one buy, not two.
 const autoBuying = new Set();
@@ -12209,6 +12278,24 @@ async function practiceBuyOnce(
         "review",
       );
       return;
+    }
+    // 🟩 New coins (under 24 h): Auto buys only when the 1s candle shows mid
+    // green (4/7) or deeper and the green is getting darker. Applies to every
+    // Auto buy, 🎯 agents snipes too (they come back for another look).
+    if (state.shadeRise && devw.isNewCoin(state.selected)) {
+      const g = greenDeepening(lastRows);
+      if (!g.ok) {
+        autoWhy.push({ t: Date.now(), why: `🟩 ${g.why}` });
+        if (state.scanMode === "agents") {
+          shadeWait.add(state.selected.token.address);
+          agentsLog(
+            "block",
+            `🟩 ${state.selected.token.symbol}: ${g.why}, waiting for mid green getting darker`,
+          );
+        }
+        return;
+      }
+      shadeOkWhy = g.why;
     }
     let renkoOk = null;
     if (state.renkoActive && state.scanMode !== "agents") {
