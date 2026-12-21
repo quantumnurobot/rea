@@ -281,6 +281,7 @@ const state = {
   flowBuy: store.get("pwe.flowBuy", true), // ⚡ buy on live order flow
   selfTune: store.get("pwe.selfTune", true), // 🧠 pause losing entry types
   maxLoss: store.get("pwe.maxLoss", true), // 🛑 stop-loss fires under rug-only
+  secExits: store.get("pwe.secExits", true), // ⏱ his seconds exit rules
   sizeDown: store.get("pwe.sizeDown", true), // 📉 half size while losing
   // 🟩 New coins: buy only on mid green getting darker (his rule, 2026-12-21).
   shadeRise: store.get("pwe.shadeRise.v2", false), // held: he asked to go back first
@@ -1696,6 +1697,7 @@ function bindTfFloat() {
       `<button type="button" data-renkoactive class="${state.renkoActive ? "active" : ""}" aria-pressed="${state.renkoActive}" title="🧱 Renko active: Auto buys only while the last Renko brick is up (trend confirmed on bricks); the entry is still timed on the 1s candles. Practice only">🧱 Renko</button>` +
       `<button type="button" data-shaderise class="${state.shadeRise ? "active" : ""}" aria-pressed="${state.shadeRise}" title="🟩 New coins (under 24 h): Auto buys only when the 1s candle is mid green (4 of 7 shades) or deeper and the green is getting darker. Practice only">🟩 Mid green</button>` +
       `<button type="button" data-devsell class="${state.devSellExit ? "active" : ""}" aria-pressed="${state.devSellExit}" title="👨‍💻 Dev-sell exit: when the coin's dev wallet sells after Auto bought, the practice trade closes at once (counts as a rug exit, so 🚨 Rug-only lets it through) and Auto never re-buys that coin. Practice only">👨‍💻 Dev sell</button>` +
+      `<button type="button" data-secexits class="${state.secExits ? "active" : ""}" aria-pressed="${state.secExits}" title="⏱ Seconds exits (every strategy): a SELL signal after the buy closes; from +150% a give-back of 8% from the top closes and +300% closes (rug zone); wave 1 ends when price falls 23.6% of the wave's vertical height (top − point 0) from the top, which works as the trailing stop; a red candle alone never closes. 🛑 Max loss still works. Practice only">⏱ Sec exits</button>` +
       `<button type="button" data-maxloss class="${state.maxLoss ? "active" : ""}" aria-pressed="${state.maxLoss}" title="🛑 Max loss: the planned stop-loss on each practice trade fires even with 🚨 Rug-only on, so a slow bleed can't run far past the plan. Off = rug-only holds through it. Practice only">🛑 Max loss</button>` +
       `<button type="button" data-sizedown class="${state.sizeDown ? "active" : ""}" aria-pressed="${state.sizeDown}" title="📉 Size down: while fewer than 35% of the last 3 hours' practice trades (5+) won, Auto buys half size. Practice only">📉 Size</button>` +
       `<button type="button" data-selftune class="${state.selfTune ? "active" : ""}" aria-pressed="${state.selfTune}" title="🧠 Self-tune: an Auto entry type (⚡ Flow, 🎯 snipe, 📣 CALL, 🌊 wave 0…) with 4+ trades, under 40% wins and a loss in the last 3 h is paused until it recovers. Click ⏱ 3 h in the Practice journal to see the numbers. Practice only">🧠 Tune</button>` +
@@ -1846,6 +1848,12 @@ function bindTfFloat() {
       );
     }
     for (const [attr, key, on, off] of [
+      [
+        "secexits",
+        "secExits",
+        "⏱ Seconds exits on: SELL signal, rug zone +150–300%, wave-1 vertical trail; red candles don't close",
+        "⏱ Seconds exits off",
+      ],
       [
         "maxloss",
         "maxLoss",
@@ -11699,6 +11707,14 @@ function addStop(p, extra = null) {
     liq: p.liquidity || 0,
     entry,
     peak: Math.max(state.stops[id]?.peak || 0, entry),
+    at: state.stops[id]?.at || Date.now(), // when the trade opened
+    // ⏱ Point 0 of the wave (lowest low of the last 30 candles on screen),
+    // for the vertical measurement of wave 1.
+    low0: (() => {
+      if (state.selected?.pool !== p.pool || !lastRows.length) return entry;
+      const lo = Math.min(...lastRows.slice(-30).map((r) => r.low));
+      return lo > 0 && lo < entry ? lo : entry;
+    })(),
     // Strategy targets: TP1 25%, TP2 25%, TP3 half the rest. Only when they fit
     // the actual fill: targets above it and the plan's stop below it (a fill
     // above TP1 would otherwise "hit" TP1 at a loss).
@@ -11882,6 +11898,8 @@ async function checkStops({ simOnly = false } = {}) {
       const px = prices[s.token];
       if (!(px > 0)) continue;
       if (px > s.peak) s.peak = px;
+      if (await secExit(s, px, state.selected?.token.address === s.token))
+        continue;
       if (s.agents) {
         const d = agents.decideExit(
           {
@@ -12099,6 +12117,47 @@ function announceClose(s, label, up) {
 // ⚡ Fast first-wave check for the coin on screen, every second, from the
 // live candle price (no price fetch), so a SELL on a seconds chart closes
 // the trade within about a second instead of at the next stop check.
+// ⏱ Seconds exits for every strategy (Eugenius, 2026-12-21, "go for it"):
+// 1. a SELL signal on the chart after the buy closes the trade;
+// 2. rug zone: from +150% the trade closes if it gives back 8% from its top,
+//    and at +300% it closes (rugs tend to come in that zone);
+// 3. vertical measure of wave 1: H = top − point 0 (the lowest low before
+//    the buy). Once the trade is up 5%+, a drop of 23.6% of H from the top
+//    means wave 1 has ended: this works as the trailing stop;
+// 4. a red candle alone never closes (see exitHeld).
+const SEC_X = { zone: 1.5, zoneGive: 0.08, top: 3, retr: 0.236, arm: 0.05 };
+async function secExit(s, px, onScreen) {
+  if (!state.secExits || s.short || !(s.entry > 0)) return false;
+  const up = px / s.entry - 1;
+  const peakUp = s.peak / s.entry - 1;
+  let label = null;
+  if (onScreen) {
+    const lf = lastFlashes[lastFlashes.length - 1];
+    const opened = (s.at || 0) / 1000;
+    if (s.at && lf && lf.side !== "buy" && (lf.time ?? 0) > opened)
+      label = `⏱ SELL signal: closed 100% at ${fmtPct(up * 100)}`;
+  }
+  if (!label && up >= SEC_X.top)
+    label = `⏱ Rug zone: +${(up * 100).toFixed(0)}% (≥ +300%), closed 100%`;
+  if (!label && peakUp >= SEC_X.zone && px <= s.peak * (1 - SEC_X.zoneGive))
+    label = `⏱ Rug zone: gave back 8% from the +${(peakUp * 100).toFixed(0)}% top, closed 100%`;
+  if (!label && peakUp >= SEC_X.arm) {
+    const low0 = s.low0 > 0 && s.low0 <= s.entry ? s.low0 : s.entry;
+    const H = s.peak - low0;
+    const level = s.peak - SEC_X.retr * H;
+    s.vLevel = level; // shown on the stop line
+    if (H > 0 && px <= level)
+      label = `⏱ Wave 1 end: fell 23.6% of the wave's height from the +${(peakUp * 100).toFixed(0)}% top, closed 100% at ${fmtPct(up * 100)}`;
+  }
+  if (!label) return false;
+  if ((await fireStop(s, false, px, { share: 1n, label })) === false)
+    return false;
+  announceClose(s, label, up * 100);
+  delete state.stops[stopId(s.book, s.token)];
+  saveStops();
+  return true;
+}
+
 async function waveFast() {
   const p = state.selected;
   const px = Number(lastRows[lastRows.length - 1]?.close);
@@ -12111,6 +12170,7 @@ async function waveFast() {
   try {
     for (const s of list) {
       if (px > s.peak) s.peak = px;
+      if (await secExit(s, px, true)) continue;
       targetTick(s, px);
       // 🔬 Micro: closed under both EMA 34 and EMA 89 → sell 100%.
       if (state.strategy === "micro") {
@@ -12267,6 +12327,22 @@ const BIRD_EXIT_MIN_PCT = 3; // wave 1 has to have climbed 3%+ first
 function exitHeld(s, trailing, take) {
   if (take?.manual) return false;
   const label = take?.label || "";
+  if (state.secExits) {
+    // ⏱ His seconds rules (2026-12-21): SELL signal, rug zone and the
+    // trailing stop close; a red candle alone never does.
+    if (label.startsWith("⏱") || (trailing && !take)) return false;
+    if (/🩷|[Pp]ink|dark red|red candle|candle red/.test(label)) {
+      const k = `${s.token}:redhold`;
+      if (Date.now() - (heldNoted.get(k) || 0) > 60_000) {
+        heldNoted.set(k, Date.now());
+        autoWhy.push({
+          t: Date.now(),
+          why: `⏱ held ${s.symbol}: red candle alone doesn't close (trailing stop does)`,
+        });
+      }
+      return true;
+    }
+  }
   if (state.rugOnly) {
     if (label.startsWith("🚨") || /\brug\b/i.test(label)) return false;
     // 🛑 Max loss (2026-12-21, from his 3-day report): the planned stop-loss
