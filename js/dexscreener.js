@@ -2,8 +2,8 @@
 // DEX Screener has no public candle or trade history, so charts and the
 // trades list always come from GeckoTerminal.
 
-import { API, CHAIN, QUOTE_TOKENS, normAddr } from "./config.js?v=ccaecbf";
-import { num } from "./format.js?v=ccaecbf";
+import { API, CHAIN, QUOTE_TOKENS, normAddr } from "./config.js?v=2efff12";
+import { num } from "./format.js?v=2efff12";
 
 const MIN_GAP_MS = 400;
 let lastCall = 0;
@@ -97,6 +97,7 @@ export function normalizePair(p) {
       h24: num(vol.h24),
     },
     txns: { m5: tx(t.m5), h1: tx(t.h1), h24: tx(t.h24) },
+    boosts: Number(p.boosts?.active) || 0, // paid DEX Screener boosts
     url:
       typeof p.url === "string" && p.url.startsWith("https://dexscreener.com/")
         ? p.url

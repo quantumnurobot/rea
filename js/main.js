@@ -12,19 +12,19 @@ import {
   REFRESH_MS,
   RISK,
   TRADING,
-} from "./config.js?v=ccaecbf";
-import * as api from "./api.js?v=ccaecbf";
-import * as dexscreener from "./dexscreener.js?v=ccaecbf";
-import * as paper from "./paper.js?v=ccaecbf";
-import * as signals from "./signals.js?v=ccaecbf";
-import { QuantumView } from "./quantum.js?v=ccaecbf";
-import * as launch from "./launch.js?v=ccaecbf";
-import * as sim from "./sim.js?v=ccaecbf";
-import * as ct from "./charttypes.js?v=ccaecbf";
-import * as strategy from "./strategy.js?v=ccaecbf";
-import * as sophonics from "./sophonics.js?v=ccaecbf";
-import { flipTest } from "./sophoflip.js?v=ccaecbf";
-import { Bird, birdMomentum } from "./bird.js?v=ccaecbf";
+} from "./config.js?v=2efff12";
+import * as api from "./api.js?v=2efff12";
+import * as dexscreener from "./dexscreener.js?v=2efff12";
+import * as paper from "./paper.js?v=2efff12";
+import * as signals from "./signals.js?v=2efff12";
+import { QuantumView } from "./quantum.js?v=2efff12";
+import * as launch from "./launch.js?v=2efff12";
+import * as sim from "./sim.js?v=2efff12";
+import * as ct from "./charttypes.js?v=2efff12";
+import * as strategy from "./strategy.js?v=2efff12";
+import * as sophonics from "./sophonics.js?v=2efff12";
+import { flipTest } from "./sophoflip.js?v=2efff12";
+import { Bird, birdMomentum } from "./bird.js?v=2efff12";
 import {
   shadeColors,
   momentumSeries,
@@ -37,30 +37,30 @@ import {
   SHADE_SELL_MIN,
   GREEN,
   RED,
-} from "./shades.js?v=ccaecbf";
-import * as upnext from "./upnext.js?v=ccaecbf";
-import * as draw from "./draw.js?v=ccaecbf";
-import * as pat from "./patterns.js?v=ccaecbf";
-import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=ccaecbf";
-import * as hotkeys from "./hotkeys.js?v=ccaecbf";
-import { initSplits } from "./splits.js?v=ccaecbf";
-import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=ccaecbf";
-import "./proscan.js?v=ccaecbf";
-import "./tradecard.js?v=ccaecbf";
-import * as agents from "./agents.js?v=ccaecbf";
-import * as rug from "./rugguard.js?v=ccaecbf";
-import * as erp from "./erp.js?v=ccaecbf";
-import { Chart3D } from "./chart3d.js?v=ccaecbf";
-import { buildReport, reportHtml } from "./report.js?v=ccaecbf";
-import * as pak from "./pakwone.js?v=ccaecbf";
-import { pickStrategy } from "./stratpick.js?v=ccaecbf";
-import * as top from "./toppicks.js?v=ccaecbf";
-import * as sky from "./skydive.js?v=ccaecbf";
-import * as vcmd from "./voicecmd.js?v=ccaecbf";
-import * as mood from "./mood.js?v=ccaecbf";
-import * as research from "./research.js?v=ccaecbf";
-import * as strategies from "./strategies.js?v=ccaecbf";
-import { sounds, isMuted, setMuted } from "./sound.js?v=ccaecbf";
+} from "./shades.js?v=2efff12";
+import * as upnext from "./upnext.js?v=2efff12";
+import * as draw from "./draw.js?v=2efff12";
+import * as pat from "./patterns.js?v=2efff12";
+import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=2efff12";
+import * as hotkeys from "./hotkeys.js?v=2efff12";
+import { initSplits } from "./splits.js?v=2efff12";
+import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=2efff12";
+import "./proscan.js?v=2efff12";
+import "./tradecard.js?v=2efff12";
+import * as agents from "./agents.js?v=2efff12";
+import * as rug from "./rugguard.js?v=2efff12";
+import * as erp from "./erp.js?v=2efff12";
+import { Chart3D } from "./chart3d.js?v=2efff12";
+import { buildReport, reportHtml } from "./report.js?v=2efff12";
+import * as pak from "./pakwone.js?v=2efff12";
+import { pickStrategy } from "./stratpick.js?v=2efff12";
+import * as top from "./toppicks.js?v=2efff12";
+import * as sky from "./skydive.js?v=2efff12";
+import * as vcmd from "./voicecmd.js?v=2efff12";
+import * as mood from "./mood.js?v=2efff12";
+import * as research from "./research.js?v=2efff12";
+import * as strategies from "./strategies.js?v=2efff12";
+import { sounds, isMuted, setMuted } from "./sound.js?v=2efff12";
 import {
   say,
   setVoice,
@@ -71,22 +71,22 @@ import {
   voiceScore,
   setVoiceName,
   sample as sampleVoice,
-} from "./voice.js?v=ccaecbf";
-import * as fx from "./sessions.js?v=ccaecbf";
-import * as sbox from "./sessionbox.js?v=ccaecbf";
-import * as devw from "./devwatch.js?v=ccaecbf";
-import * as fibm from "./fib.js?v=ccaecbf";
-import * as scalpm from "./scalpi.js?v=ccaecbf";
-import * as pp from "./pumpportal.js?v=ccaecbf";
-import * as hype from "./hype.js?v=ccaecbf";
-import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=ccaecbf";
+} from "./voice.js?v=2efff12";
+import * as fx from "./sessions.js?v=2efff12";
+import * as sbox from "./sessionbox.js?v=2efff12";
+import * as devw from "./devwatch.js?v=2efff12";
+import * as fibm from "./fib.js?v=2efff12";
+import * as scalpm from "./scalpi.js?v=2efff12";
+import * as pp from "./pumpportal.js?v=2efff12";
+import * as hype from "./hype.js?v=2efff12";
+import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=2efff12";
 import {
   formatUnits,
   isAddress,
   minOut,
   parseUnits,
   percentOf,
-} from "./abi.js?v=ccaecbf";
+} from "./abi.js?v=2efff12";
 import {
   esc,
   fmtAge,
@@ -97,7 +97,7 @@ import {
   pctClass,
   safeImageUrl,
   shortAddr,
-} from "./format.js?v=ccaecbf";
+} from "./format.js?v=2efff12";
 import {
   connect,
   disconnect,
@@ -108,12 +108,12 @@ import {
   tokenBalance,
   tokenDecimals,
   wallet,
-} from "./wallet.js?v=ccaecbf";
-import { executeSwap, quote } from "./swap.js?v=ccaecbf";
-import * as lv from "./levels.js?v=ccaecbf";
-import * as podcast from "./podcast.js?v=ccaecbf";
-import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=ccaecbf";
-import { spoken } from "./voice.js?v=ccaecbf";
+} from "./wallet.js?v=2efff12";
+import { executeSwap, quote } from "./swap.js?v=2efff12";
+import * as lv from "./levels.js?v=2efff12";
+import * as podcast from "./podcast.js?v=2efff12";
+import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=2efff12";
+import { spoken } from "./voice.js?v=2efff12";
 import {
   connectSol,
   disconnectSol,
@@ -121,14 +121,14 @@ import {
   listSolWallets,
   onSolChange,
   solWallet,
-} from "./solwallet.js?v=ccaecbf";
+} from "./solwallet.js?v=2efff12";
 import {
   executeSol,
   getJupKey,
   holdingsSol,
   quoteSol,
   setJupKey,
-} from "./solswap.js?v=ccaecbf";
+} from "./solswap.js?v=2efff12";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -1090,10 +1090,15 @@ registerScanSource("strategy", "Strategy scan", async () => {
     for (const p of await feedPools(k)) byPool.set(p.pool, p);
   const all = [...byPool.values()];
   const pumpHot = await pumpPools().catch(() => []);
+  // 📣 High-buzz coins are looked at first.
+  const cands = scanCandidates(all.filter((p) => !p.pweWatch))
+    .map((p, i) => ({ p, i, b: buzzScore(p).score }))
+    .sort((a, b) => (b.b >= 5) - (a.b >= 5) || b.b - a.b || a.i - b.i)
+    .map((x) => x.p);
   // PWE coins are watched for alerts even without a 5-minute move.
   return [
     ...pumpHot.filter((p) => !byPool.has(p.pool)),
-    ...scanCandidates(all.filter((p) => !p.pweWatch)),
+    ...cands,
     ...all.filter((p) => p.pweWatch && !scan.seen.has(p.pool)),
   ];
 });
@@ -3532,7 +3537,7 @@ function feedRow(p) {
       <button class="star${watched ? " on" : ""}" data-star="${esc(p.pool)}" title="Watchlist" aria-label="Toggle watchlist">★</button>
     </span>
     <span class="rb-cell" data-rb="${esc(p.token.address)}">${researchBadge(p.token.address)}</span>
-    <span>${p.sim ? `<i class="chain-tag ${p.chain}">${p.chain === "solana" ? "SOL" : "BASE"}</i>` : ""}${fmtAge(p.createdAt)}</span>
+    <span>${p.sim ? `<i class="chain-tag ${p.chain}">${p.chain === "solana" ? "SOL" : "BASE"}</i>` : ""}${buzzTag(p)} ${fmtAge(p.createdAt)}</span>
     <span>${fmtUsd(p.liquidity)}</span>
     <span>${fmtUsd(p.marketCap)}</span>
     <span title="${tx1h} trades in the last hour">${fmtUsd(p.volume.h1)}</span>
@@ -3659,6 +3664,41 @@ function paintFeedAge() {
 // 30-90 s, so every 10 s the rows' price, % change, buys/sells, volume and
 // liquidity (and so their GR/RG code) are refreshed from DEX Screener, which
 // allows many more calls. New coins still join the list on its own refresh.
+// 📣 Buzz score 0–10 (Eugenius, 2026-12-21: "trade ones that has great
+// traffic with X, sentiment, social media"). X posts can't be read without
+// X's paid API, so it is built from what the data does show:
+//   X/Twitter link +2 · Telegram +1 · website +1   (DEX Screener profile)
+//   DEX Screener boosts +1 (+2 at 50+)             (paid promotion = attention)
+//   trades last hour: 300+ +2, 100+ +1             (crowd)
+//   buys ≥ 1.5× sells in 5 min +1 · 5m move > 0 +1 (sentiment of the flow)
+function buzzScore(p) {
+  if (!p) return { score: 0, parts: [] };
+  const parts = [];
+  const soc = p.links?.socials || [];
+  const has = (re) => soc.some((x) => re.test(`${x.type} ${x.url}`));
+  if (has(/twitter|x\.com/i)) parts.push(["X link", 2]);
+  if (has(/telegram|t\.me/i)) parts.push(["Telegram", 1]);
+  if ((p.links?.websites || []).length) parts.push(["website", 1]);
+  if (p.boosts >= 50) parts.push([`${p.boosts} boosts`, 2]);
+  else if (p.boosts > 0) parts.push([`${p.boosts} boosts`, 1]);
+  const h1 = (p.txns?.h1?.buys || 0) + (p.txns?.h1?.sells || 0);
+  if (h1 >= 300) parts.push([`${h1} trades/h`, 2]);
+  else if (h1 >= 100) parts.push([`${h1} trades/h`, 1]);
+  const b5 = p.txns?.m5?.buys || 0;
+  const s5 = p.txns?.m5?.sells || 0;
+  if (b5 >= 10 && b5 >= s5 * 1.5) parts.push([`${b5}/${s5} buys/sells 5m`, 1]);
+  if (Number(p.change?.m5) > 0) parts.push(["rising 5m", 1]);
+  const score = Math.min(
+    10,
+    parts.reduce((a, [, n]) => a + n, 0),
+  );
+  return { score, parts };
+}
+const buzzTag = (p) => {
+  const b = buzzScore(p);
+  return `<i class="buzz b${b.score >= 7 ? "hi" : b.score >= 4 ? "mid" : "lo"}" title="📣 Buzz ${b.score}/10: ${esc(b.parts.map(([w, n]) => `${w} +${n}`).join(", ") || "no social links or traffic seen")}. X posts themselves can't be read here">📣${b.score}</i>`;
+};
+
 const ROW_FIELDS = [
   "priceUsd",
   "change",
@@ -3667,6 +3707,8 @@ const ROW_FIELDS = [
   "liquidity",
   "marketCap",
   "fdv",
+  "links",
+  "boosts",
 ];
 let rowsBusy = false;
 async function refreshFeedRows() {
@@ -13654,6 +13696,10 @@ function rulesCheck(p) {
     (c.call === "long" && c.points >= CALL_BUY_MIN ? good : bad).push(
       `📣 CALL ${c.call.toUpperCase()} ${c.points >= 0 ? "+" : ""}${c.points}`,
     );
+  {
+    const bz = buzzScore(p);
+    (bz.score >= 5 ? good : bad).push(`📣 buzz ${bz.score}/10`);
+  }
   if (p.pumpFun || pumpStats.has(addr)) {
     const pb = pumpBurst(addr);
     (pb.buys >= 4 && pb.buyers >= 3 && pb.buys > pb.sells ? good : bad).push(
