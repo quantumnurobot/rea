@@ -105,3 +105,39 @@ export function whiteThenRed(rows, lookback = 4) {
     if (lvl(j) === 0) return true;
   return false;
 }
+
+// 🟩 Mid green getting darker (Eugenius, 2026-12-21: "when trading new coins
+// only buy when mid green color is showing and it gets darker ... in a micro
+// level"): the shade is the middle green (4 of 7) or deeper and deeper than
+// the candle before. Read on the last closed candle, or on the forming candle
+// when it is already deeper than the closed one (the earliest micro entry).
+export const SHADE_MID = 3; // 4th of 7 shades (#4ade80)
+export function greenDeepening(rows) {
+  if (!rows || rows.length < 8)
+    return { ok: false, why: `only ${rows?.length || 0} candles` };
+  const m = momentumSeries(rows);
+  const lvl = (j) => (candleUp(rows, j) ? shadeLevel(true, m[j]) : -1);
+  const f = rows.length - 1;
+  const c = f - 1;
+  const show = (l) => (l < 0 ? "red" : `green ${l + 1}/7`);
+  if (lvl(c) >= SHADE_MID && lvl(c) > lvl(c - 1))
+    return {
+      ok: true,
+      level: lvl(c),
+      why: `${show(lvl(c - 1))} → ${show(lvl(c))} (closed candle)`,
+    };
+  if (lvl(f) >= SHADE_MID && lvl(f) > lvl(c))
+    return {
+      ok: true,
+      level: lvl(f),
+      why: `${show(lvl(c))} → ${show(lvl(f))} (forming candle)`,
+    };
+  return {
+    ok: false,
+    level: lvl(f),
+    why:
+      lvl(f) < SHADE_MID && lvl(c) < SHADE_MID
+        ? `${show(Math.max(lvl(c), lvl(f)))}, needs mid green 4/7+`
+        : `green not getting darker (${show(lvl(c))} → ${show(lvl(f))})`,
+  };
+}

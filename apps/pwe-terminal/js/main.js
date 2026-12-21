@@ -32,6 +32,7 @@ import {
   shadeRead,
   candleUp,
   whiteThenRed,
+  greenDeepening,
   SHADE_BUY_MIN,
   SHADE_SELL_MIN,
   GREEN,
@@ -261,6 +262,8 @@ const state = {
   // 👨‍💻 Dev-sell exit and 📦 bundle check (Eugenius, 2026-12-21 "yes").
   devSellExit: store.get("pwe.devSellExit", true),
   bundleCheck: store.get("pwe.bundleCheck", true),
+  // 🟩 New coins: buy only on mid green getting darker (his rule, 2026-12-21).
+  shadeRise: store.get("pwe.shadeRise", true),
   // 💬 The hummingbird talks: what Auto is doing and why (his ask).
   birdTalk: store.get("pwe.birdTalk", true),
   // 📣 PWE CALL +3 buy (Eugenius, 2026-12-20: "another qualifier to buy is
@@ -1588,6 +1591,7 @@ function bindTfFloat() {
       `<button type="button" data-tflock class="${state.tfLock ? "active" : ""}" aria-pressed="${!!state.tfLock}" title="🔒 1s lock: the chart opens on 1s candles and stays there through the trading. Auto, the 0.786 entry and coin changes never switch it. Click to unlock">🔒 1s</button>` +
       `<button type="button" data-wave0 class="${state.wave0 ? "active" : ""}" aria-pressed="${state.wave0}" title="🌊 Wave-0 fast buy: in Elliott wave-1 mode with Auto on, buy as soon as point 0 is placed and a green candle comes with strong volume. Skips the scorecard and slow checks; the safety check, slots and PWE-coin rule stay. Practice only">🌊 W0</button>` +
       `<button type="button" data-renkoactive class="${state.renkoActive ? "active" : ""}" aria-pressed="${state.renkoActive}" title="🧱 Renko active: Auto buys only while the last Renko brick is up (trend confirmed on bricks); the entry is still timed on the 1s candles. Practice only">🧱 Renko</button>` +
+      `<button type="button" data-shaderise class="${state.shadeRise ? "active" : ""}" aria-pressed="${state.shadeRise}" title="🟩 New coins (under 24 h): Auto buys only when the 1s candle is mid green (4 of 7 shades) or deeper and the green is getting darker. Practice only">🟩 Mid green</button>` +
       `<button type="button" data-devsell class="${state.devSellExit ? "active" : ""}" aria-pressed="${state.devSellExit}" title="👨‍💻 Dev-sell exit: when the coin's dev wallet sells after Auto bought, the practice trade closes at once (counts as a rug exit, so 🚨 Rug-only lets it through) and Auto never re-buys that coin. Practice only">👨‍💻 Dev sell</button>` +
       `<button type="button" data-bundle class="${state.bundleCheck ? "active" : ""}" aria-pressed="${state.bundleCheck}" title="📦 Bundle check: Auto skips a coin when 4 or more wallets (not the dev) bought in its first 3 seconds, a bundled or sniped launch. If the launch trades can't be seen, it doesn't block. Practice only">📦 Bundle</button>` +
       `<button type="button" data-callbuy class="${state.callBuy ? "active" : ""}" aria-pressed="${state.callBuy}" title="📣 PWE CALL +3 buy: Auto buys a GR coin when the PWE CALL card reads LONG +3 or higher (Renko check and safety check stay). −3 or lower never buys. Practice only">📣 +3</button>` +
@@ -1707,6 +1711,17 @@ function bindTfFloat() {
       );
     }
     if (e.target.closest("[data-begin]")) return setBegin(!state.begin);
+    if (e.target.closest("[data-shaderise]")) {
+      state.shadeRise = !state.shadeRise;
+      store.set("pwe.shadeRise", state.shadeRise);
+      paintFlag("shaderise", state.shadeRise);
+      return toast(
+        state.shadeRise
+          ? "🟩 New coins: Auto buys only on mid green (4/7+) getting darker on the 1s candles"
+          : "🟩 Mid-green rule off",
+        "soft",
+      );
+    }
     if (e.target.closest("[data-devsell]")) {
       state.devSellExit = !state.devSellExit;
       store.set("pwe.devSellExit", state.devSellExit);
@@ -2878,11 +2893,17 @@ async function agentSnipe(p) {
     return;
   }
   if (state.selected?.pool !== p.pool) return;
+  shadeWait.delete(token);
   await practiceBuyNow(
     tradeSize(),
     `Auto · 🎯 Agents snipe ${p.token.symbol}: ${p.agentSnipe.why}`,
     { skipReview: true },
   );
+  // 🟩 Held back only by the shade rule: let the scout look at it again.
+  if (shadeWait.has(p.token.address) || shadeWait.has(token)) {
+    state.agentsDone = state.agentsDone.filter((x) => x !== token);
+    store.set("pwe.agents.done", state.agentsDone);
+  }
   const held = paper
     .holdings()
     .some((h) => h.amount > 0n && h.address === p.token.address);
@@ -4770,6 +4791,13 @@ const STRAT_FOLDER = [
         name: "✅ Confirmed buys",
         since: "Dec 20",
         what: "Every Auto buy needs GR/GG and the safety check, plus 2 of these 3: Renko trend green, PWE CALL LONG +3 or higher, an entry trigger (wave 0, 0.786 + EMA, EMA buy, Micro pullback or the strategy's BUY). Right-click the ✅ button for all 3. The buy shows the checklist.",
+      },
+      {
+        btn: "shaderise",
+        on: () => state.shadeRise,
+        name: "🟩 Mid green getting darker (new coins)",
+        since: "Dec 21",
+        what: "On coins under 24 hours old, every Auto buy (🏁 Begin snipes too) waits until the 1s candle is mid green (shade 4 of 7) or deeper and darker than the candle before, on the closed or the forming candle. A snipe that is waiting gets another look later.",
       },
       {
         btn: "devsell",
@@ -12168,6 +12196,8 @@ function setMaxOpen(n) {
   );
 }
 
+const shadeWait = new Set(); // agents snipes held back by 🟩, retried later
+let shadeOkWhy = "";
 // Two Auto triggers on the same coin in the same second (for example 🌊
 // wave 0 and 📣 CALL +3) make one buy, not two.
 const autoBuying = new Set();
@@ -12209,6 +12239,24 @@ async function practiceBuyOnce(
         "review",
       );
       return;
+    }
+    // 🟩 New coins (under 24 h): Auto buys only when the 1s candle shows mid
+    // green (4/7) or deeper and the green is getting darker. Applies to every
+    // Auto buy, 🎯 agents snipes too (they come back for another look).
+    if (state.shadeRise && devw.isNewCoin(state.selected)) {
+      const g = greenDeepening(lastRows);
+      if (!g.ok) {
+        autoWhy.push({ t: Date.now(), why: `🟩 ${g.why}` });
+        if (state.scanMode === "agents") {
+          shadeWait.add(state.selected.token.address);
+          agentsLog(
+            "block",
+            `🟩 ${state.selected.token.symbol}: ${g.why}, waiting for mid green getting darker`,
+          );
+        }
+        return;
+      }
+      shadeOkWhy = g.why;
     }
     let renkoOk = null;
     if (state.renkoActive && state.scanMode !== "agents") {

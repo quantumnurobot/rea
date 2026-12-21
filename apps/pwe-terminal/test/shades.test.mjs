@@ -73,3 +73,23 @@ test("whiteThenRed: a pale candle, then a red one", async () => {
   turn.push(c(q, q)); // forming candle
   assert.equal(whiteThenRed(turn), true);
 });
+
+test("greenDeepening: mid green and getting darker", async () => {
+  const { greenDeepening } = await import("../js/shades.js");
+  const mk = (closes) =>
+    closes.map((c, i) => ({
+      open: i ? closes[i - 1] : c,
+      close: c,
+      high: Math.max(c, i ? closes[i - 1] : c),
+      low: Math.min(c, i ? closes[i - 1] : c),
+    }));
+  // Flat, then a building push: the shade deepens.
+  const up = mk([
+    10, 10.01, 10, 10.01, 10, 10.01, 10, 10.01, 10, 10.01, 10.03, 10.031,
+  ]);
+  assert.equal(greenDeepening(up).ok, true);
+  // A falling chart never passes.
+  const down = mk([10, 9.9, 9.8, 9.7, 9.6, 9.5, 9.4, 9.3, 9.2, 9.1, 9.0]);
+  assert.equal(greenDeepening(down).ok, false);
+  assert.equal(greenDeepening([]).ok, false);
+});
