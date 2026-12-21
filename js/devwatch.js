@@ -59,3 +59,62 @@ export const DEV_TEXT = {
   quiet: "👨‍💻 dev quiet",
   unknown: "👨‍💻 dev wallet unknown",
 };
+
+// 👨‍💻 Dev-sell exit (Eugenius, 2026-12-21): did the dev wallet sell since we
+// bought? trades as in devActivity; sinceMs = our entry time.
+export function devSoldSince(trades, devAddr, sinceMs) {
+  if (!devAddr) return null;
+  const sells = (trades || []).filter(
+    (t) =>
+      t.kind === "sell" &&
+      same(t.wallet, devAddr) &&
+      Date.parse(t.time) >= sinceMs,
+  );
+  if (!sells.length) return null;
+  const usd = sells.reduce((s, t) => s + (Number(t.usd) || 0), 0);
+  return { n: sells.length, usd, at: sells.map((t) => t.time).sort()[0] };
+}
+
+// 📦 Bundle / sniper check (Eugenius, 2026-12-21): wallets other than the
+// dev that bought in the launch block (the first LAUNCH_BLOCK_S seconds of
+// trading). BUNDLE_MIN or more different wallets there = bundled launch:
+// those coins tend to be dumped on later buyers. If the coin's first trades
+// aren't in the trade history we can see, the answer is "unknown", not safe.
+export const LAUNCH_BLOCK_S = 3;
+export const BUNDLE_MIN = 4;
+export function launchBundle(
+  trades,
+  { devAddr = null, createdAt = null } = {},
+) {
+  const list = (trades || [])
+    .map((t) => ({ ...t, at: Date.parse(t.time) }))
+    .filter((t) => Number.isFinite(t.at))
+    .sort((a, b) => a.at - b.at);
+  if (!list.length) return { known: false, why: "no trades yet" };
+  const born = Date.parse(createdAt || "");
+  const first = list[0].at;
+  if (Number.isFinite(born) && first - born > 120_000)
+    return {
+      known: false,
+      why: "launch trades not in the history we can see",
+    };
+  const block = list.filter(
+    (t) =>
+      t.at - first <= LAUNCH_BLOCK_S * 1000 &&
+      t.kind === "buy" &&
+      t.wallet &&
+      !same(t.wallet, devAddr),
+  );
+  const wallets = new Set(block.map((t) => String(t.wallet).toLowerCase()));
+  const usd = block.reduce((s, t) => s + (Number(t.usd) || 0), 0);
+  const bundled = wallets.size >= BUNDLE_MIN;
+  return {
+    known: true,
+    bundled,
+    wallets: wallets.size,
+    usd,
+    why: bundled
+      ? `${wallets.size} wallets bought in the first ${LAUNCH_BLOCK_S} s (bundled or sniped launch)`
+      : `${wallets.size} wallet${wallets.size === 1 ? "" : "s"} in the launch block`,
+  };
+}

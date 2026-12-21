@@ -12,19 +12,19 @@ import {
   REFRESH_MS,
   RISK,
   TRADING,
-} from "./config.js?v=68c92a3";
-import * as api from "./api.js?v=68c92a3";
-import * as dexscreener from "./dexscreener.js?v=68c92a3";
-import * as paper from "./paper.js?v=68c92a3";
-import * as signals from "./signals.js?v=68c92a3";
-import { QuantumView } from "./quantum.js?v=68c92a3";
-import * as launch from "./launch.js?v=68c92a3";
-import * as sim from "./sim.js?v=68c92a3";
-import * as ct from "./charttypes.js?v=68c92a3";
-import * as strategy from "./strategy.js?v=68c92a3";
-import * as sophonics from "./sophonics.js?v=68c92a3";
-import { flipTest } from "./sophoflip.js?v=68c92a3";
-import { Bird, birdMomentum } from "./bird.js?v=68c92a3";
+} from "./config.js?v=a72b3c8";
+import * as api from "./api.js?v=a72b3c8";
+import * as dexscreener from "./dexscreener.js?v=a72b3c8";
+import * as paper from "./paper.js?v=a72b3c8";
+import * as signals from "./signals.js?v=a72b3c8";
+import { QuantumView } from "./quantum.js?v=a72b3c8";
+import * as launch from "./launch.js?v=a72b3c8";
+import * as sim from "./sim.js?v=a72b3c8";
+import * as ct from "./charttypes.js?v=a72b3c8";
+import * as strategy from "./strategy.js?v=a72b3c8";
+import * as sophonics from "./sophonics.js?v=a72b3c8";
+import { flipTest } from "./sophoflip.js?v=a72b3c8";
+import { Bird, birdMomentum } from "./bird.js?v=a72b3c8";
 import {
   shadeColors,
   momentumSeries,
@@ -36,30 +36,30 @@ import {
   SHADE_SELL_MIN,
   GREEN,
   RED,
-} from "./shades.js?v=68c92a3";
-import * as upnext from "./upnext.js?v=68c92a3";
-import * as draw from "./draw.js?v=68c92a3";
-import * as pat from "./patterns.js?v=68c92a3";
-import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=68c92a3";
-import * as hotkeys from "./hotkeys.js?v=68c92a3";
-import { initSplits } from "./splits.js?v=68c92a3";
-import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=68c92a3";
-import "./proscan.js?v=68c92a3";
-import "./tradecard.js?v=68c92a3";
-import * as agents from "./agents.js?v=68c92a3";
-import * as rug from "./rugguard.js?v=68c92a3";
-import * as erp from "./erp.js?v=68c92a3";
-import { Chart3D } from "./chart3d.js?v=68c92a3";
-import { buildReport, reportHtml } from "./report.js?v=68c92a3";
-import * as pak from "./pakwone.js?v=68c92a3";
-import { pickStrategy } from "./stratpick.js?v=68c92a3";
-import * as top from "./toppicks.js?v=68c92a3";
-import * as sky from "./skydive.js?v=68c92a3";
-import * as vcmd from "./voicecmd.js?v=68c92a3";
-import * as mood from "./mood.js?v=68c92a3";
-import * as research from "./research.js?v=68c92a3";
-import * as strategies from "./strategies.js?v=68c92a3";
-import { sounds, isMuted, setMuted } from "./sound.js?v=68c92a3";
+} from "./shades.js?v=a72b3c8";
+import * as upnext from "./upnext.js?v=a72b3c8";
+import * as draw from "./draw.js?v=a72b3c8";
+import * as pat from "./patterns.js?v=a72b3c8";
+import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=a72b3c8";
+import * as hotkeys from "./hotkeys.js?v=a72b3c8";
+import { initSplits } from "./splits.js?v=a72b3c8";
+import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=a72b3c8";
+import "./proscan.js?v=a72b3c8";
+import "./tradecard.js?v=a72b3c8";
+import * as agents from "./agents.js?v=a72b3c8";
+import * as rug from "./rugguard.js?v=a72b3c8";
+import * as erp from "./erp.js?v=a72b3c8";
+import { Chart3D } from "./chart3d.js?v=a72b3c8";
+import { buildReport, reportHtml } from "./report.js?v=a72b3c8";
+import * as pak from "./pakwone.js?v=a72b3c8";
+import { pickStrategy } from "./stratpick.js?v=a72b3c8";
+import * as top from "./toppicks.js?v=a72b3c8";
+import * as sky from "./skydive.js?v=a72b3c8";
+import * as vcmd from "./voicecmd.js?v=a72b3c8";
+import * as mood from "./mood.js?v=a72b3c8";
+import * as research from "./research.js?v=a72b3c8";
+import * as strategies from "./strategies.js?v=a72b3c8";
+import { sounds, isMuted, setMuted } from "./sound.js?v=a72b3c8";
 import {
   say,
   setVoice,
@@ -70,22 +70,22 @@ import {
   voiceScore,
   setVoiceName,
   sample as sampleVoice,
-} from "./voice.js?v=68c92a3";
-import * as fx from "./sessions.js?v=68c92a3";
-import * as sbox from "./sessionbox.js?v=68c92a3";
-import * as devw from "./devwatch.js?v=68c92a3";
-import * as fibm from "./fib.js?v=68c92a3";
-import * as scalpm from "./scalpi.js?v=68c92a3";
-import * as pp from "./pumpportal.js?v=68c92a3";
-import * as hype from "./hype.js?v=68c92a3";
-import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=68c92a3";
+} from "./voice.js?v=a72b3c8";
+import * as fx from "./sessions.js?v=a72b3c8";
+import * as sbox from "./sessionbox.js?v=a72b3c8";
+import * as devw from "./devwatch.js?v=a72b3c8";
+import * as fibm from "./fib.js?v=a72b3c8";
+import * as scalpm from "./scalpi.js?v=a72b3c8";
+import * as pp from "./pumpportal.js?v=a72b3c8";
+import * as hype from "./hype.js?v=a72b3c8";
+import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=a72b3c8";
 import {
   formatUnits,
   isAddress,
   minOut,
   parseUnits,
   percentOf,
-} from "./abi.js?v=68c92a3";
+} from "./abi.js?v=a72b3c8";
 import {
   esc,
   fmtAge,
@@ -96,7 +96,7 @@ import {
   pctClass,
   safeImageUrl,
   shortAddr,
-} from "./format.js?v=68c92a3";
+} from "./format.js?v=a72b3c8";
 import {
   connect,
   disconnect,
@@ -107,12 +107,12 @@ import {
   tokenBalance,
   tokenDecimals,
   wallet,
-} from "./wallet.js?v=68c92a3";
-import { executeSwap, quote } from "./swap.js?v=68c92a3";
-import * as lv from "./levels.js?v=68c92a3";
-import * as podcast from "./podcast.js?v=68c92a3";
-import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=68c92a3";
-import { spoken } from "./voice.js?v=68c92a3";
+} from "./wallet.js?v=a72b3c8";
+import { executeSwap, quote } from "./swap.js?v=a72b3c8";
+import * as lv from "./levels.js?v=a72b3c8";
+import * as podcast from "./podcast.js?v=a72b3c8";
+import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=a72b3c8";
+import { spoken } from "./voice.js?v=a72b3c8";
 import {
   connectSol,
   disconnectSol,
@@ -120,14 +120,14 @@ import {
   listSolWallets,
   onSolChange,
   solWallet,
-} from "./solwallet.js?v=68c92a3";
+} from "./solwallet.js?v=a72b3c8";
 import {
   executeSol,
   getJupKey,
   holdingsSol,
   quoteSol,
   setJupKey,
-} from "./solswap.js?v=68c92a3";
+} from "./solswap.js?v=a72b3c8";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -258,6 +258,9 @@ const state = {
   // renko active"): Auto buys only while the last Renko brick is up (trend
   // confirmed), the entry itself still timed on the 1s candles.
   renkoActive: store.get("pwe.renkoActive", true),
+  // 👨‍💻 Dev-sell exit and 📦 bundle check (Eugenius, 2026-12-21 "yes").
+  devSellExit: store.get("pwe.devSellExit", true),
+  bundleCheck: store.get("pwe.bundleCheck", true),
   // 💬 The hummingbird talks: what Auto is doing and why (his ask).
   birdTalk: store.get("pwe.birdTalk", true),
   // 📣 PWE CALL +3 buy (Eugenius, 2026-12-20: "another qualifier to buy is
@@ -1584,6 +1587,8 @@ function bindTfFloat() {
       `<button type="button" data-tflock class="${state.tfLock ? "active" : ""}" aria-pressed="${!!state.tfLock}" title="🔒 1s lock: the chart opens on 1s candles and stays there through the trading. Auto, the 0.786 entry and coin changes never switch it. Click to unlock">🔒 1s</button>` +
       `<button type="button" data-wave0 class="${state.wave0 ? "active" : ""}" aria-pressed="${state.wave0}" title="🌊 Wave-0 fast buy: in Elliott wave-1 mode with Auto on, buy as soon as point 0 is placed and a green candle comes with strong volume. Skips the scorecard and slow checks; the safety check, slots and PWE-coin rule stay. Practice only">🌊 W0</button>` +
       `<button type="button" data-renkoactive class="${state.renkoActive ? "active" : ""}" aria-pressed="${state.renkoActive}" title="🧱 Renko active: Auto buys only while the last Renko brick is up (trend confirmed on bricks); the entry is still timed on the 1s candles. Practice only">🧱 Renko</button>` +
+      `<button type="button" data-devsell class="${state.devSellExit ? "active" : ""}" aria-pressed="${state.devSellExit}" title="👨‍💻 Dev-sell exit: when the coin's dev wallet sells after Auto bought, the practice trade closes at once (counts as a rug exit, so 🚨 Rug-only lets it through) and Auto never re-buys that coin. Practice only">👨‍💻 Dev sell</button>` +
+      `<button type="button" data-bundle class="${state.bundleCheck ? "active" : ""}" aria-pressed="${state.bundleCheck}" title="📦 Bundle check: Auto skips a coin when 4 or more wallets (not the dev) bought in its first 3 seconds, a bundled or sniped launch. If the launch trades can't be seen, it doesn't block. Practice only">📦 Bundle</button>` +
       `<button type="button" data-callbuy class="${state.callBuy ? "active" : ""}" aria-pressed="${state.callBuy}" title="📣 PWE CALL +3 buy: Auto buys a GR coin when the PWE CALL card reads LONG +3 or higher (Renko check and safety check stay). −3 or lower never buys. Practice only">📣 +3</button>` +
       `<a class="tf-link" href="split.html${isSim() ? "?sim=1" : ""}" title="⧉ Split screen: Pakwone and Denise B auto-trading side by side (opens in this tab; each half trades only its own book)">⧉ 2 accounts</a>` +
       `<button type="button" data-ggok class="${state.ggOk ? "active" : ""}" aria-pressed="${state.ggOk}" title="🟢 GG too: a green coin side (GR or GG) counts as long for Auto. RG and RR never buy. Off = GR only">🟢 GR+GG</button>` +
@@ -1696,6 +1701,34 @@ function bindTfFloat() {
         state.fib786
           ? "📐 0.786 entry on: Auto buys a dip to the 0.786 Fibonacci that turns green (practice)"
           : "📐 0.786 entry off",
+        "soft",
+      );
+    }
+    if (e.target.closest("[data-devsell]")) {
+      state.devSellExit = !state.devSellExit;
+      store.set("pwe.devSellExit", state.devSellExit);
+      for (const b of document.querySelectorAll("[data-devsell]")) {
+        b.classList.toggle("active", state.devSellExit);
+        b.setAttribute("aria-pressed", String(state.devSellExit));
+      }
+      return toast(
+        state.devSellExit
+          ? "👨‍💻 Dev-sell exit on: a dev wallet sell after the buy closes the practice trade"
+          : "👨‍💻 Dev-sell exit off",
+        "soft",
+      );
+    }
+    if (e.target.closest("[data-bundle]")) {
+      state.bundleCheck = !state.bundleCheck;
+      store.set("pwe.bundleCheck", state.bundleCheck);
+      for (const b of document.querySelectorAll("[data-bundle]")) {
+        b.classList.toggle("active", state.bundleCheck);
+        b.setAttribute("aria-pressed", String(state.bundleCheck));
+      }
+      return toast(
+        state.bundleCheck
+          ? "📦 Bundle check on: Auto skips coins with 4+ wallets buying in the first 3 s"
+          : "📦 Bundle check off",
         "soft",
       );
     }
@@ -3070,6 +3103,8 @@ function rugWatchAdd(p) {
     liq: p.liquidity || 0,
     liqEntry: p.liquidity || 0,
     px: [],
+    since: Date.now(),
+    dev: p.devAddr || null,
   };
   mergeSave("pwe.rugwatch", state.rugWatch);
 }
@@ -3095,7 +3130,43 @@ function rugAlert(msg) {
   document.body.classList.add("rug-alarm");
   setTimeout(() => document.body.classList.remove("rug-alarm"), 5000);
 }
+// 👨‍💻 Dev-sell exit: the coin's dev wallet sold after Auto bought → close
+// it like a rug (passes 🚨 Rug-only). Trades of the coin on screen come from
+// its live trade list; other held coins are read every 45 s (simulator:
+// every tick), one per tick so the free data limit isn't spent.
+function devAddrOf(w) {
+  if (w.dev) return w.dev;
+  const a =
+    pumpDevs.get(w.token) ||
+    (w.sim ? sim.devOf?.(w.token) : rugCache.get(w.token)?.res?.devAddr) ||
+    null;
+  if (a) w.dev = a;
+  return a;
+}
+let devFetchTick = 0;
+async function devSellAlarm(w) {
+  if (!state.devSellExit) return null;
+  const dev = devAddrOf(w);
+  if (!dev) return null;
+  if (!w.since) w.since = Date.now();
+  let tr = null;
+  if (state.selected?.token.address === w.token)
+    tr = [...state.tradeBuf.values()];
+  else if (w.sim) tr = await sim.trades(w.pool).catch(() => null);
+  else if (Date.now() - (w.devAt || 0) > 45_000 && devFetchTick !== rugTickN) {
+    devFetchTick = rugTickN;
+    w.devAt = Date.now();
+    tr = await api.trades(w.pool, w.token).catch(() => null);
+  }
+  if (!tr) return null;
+  const ds = devw.devSoldSince(tr, dev, w.since);
+  return ds
+    ? `dev wallet sold${ds.usd > 0 ? ` $${Math.round(ds.usd).toLocaleString()}` : ""} after the buy`
+    : null;
+}
+let rugTickN = 0;
 async function rugWatchTick() {
+  rugTickN++;
   rugWatchAdopt();
   const list = Object.entries(state.rugWatch);
   if (!list.length || rugBusy) return;
@@ -3123,23 +3194,26 @@ async function rugWatchTick() {
       let pakCode = null;
       if (pool.change && lastPak)
         pakCode = pak.code(pool, lastPak.index, "tf", state.pakQuote);
-      const alarm = rug.rugAlarm(
-        {
-          liqEntry: w.liqEntry,
-          liqNow: w.liqNow,
-          pxHistory: w.px,
-          peak: w.peak,
-          pakCode,
-        },
-        Date.now(),
-        // 🚨 Rug-only exits: only a real rug sells (liquidity pulled, or a
-        // −30% dump inside a minute). The 35% retrace and the RG −15% exits
-        // were closing trades as "rug" alarms at small losses (his report:
-        // "auto is activating but losing few dollars at a time").
-        state.rugOnly
-          ? { ...state.rug, retracePct: Infinity, pakDropPct: Infinity }
-          : state.rug,
-      );
+      const devAlarm = await devSellAlarm(w);
+      const alarm =
+        devAlarm ||
+        rug.rugAlarm(
+          {
+            liqEntry: w.liqEntry,
+            liqNow: w.liqNow,
+            pxHistory: w.px,
+            peak: w.peak,
+            pakCode,
+          },
+          Date.now(),
+          // 🚨 Rug-only exits: only a real rug sells (liquidity pulled, or a
+          // −30% dump inside a minute). The 35% retrace and the RG −15% exits
+          // were closing trades as "rug" alarms at small losses (his report:
+          // "auto is activating but losing few dollars at a time").
+          state.rugOnly
+            ? { ...state.rug, retracePct: Infinity, pakDropPct: Infinity }
+            : state.rug,
+        );
       if (!alarm) continue;
       delete state.rugWatch[id];
       rugAlert(`RUG-WATCH ${w.symbol}: ${alarm}. Practice trade closed`);
@@ -4680,7 +4754,21 @@ const STRAT_FOLDER = [
         on: () => state.strictBuy,
         name: "✅ Confirmed buys",
         since: "Dec 20",
-        what: "Auto buys only when everything agrees: GR code, Renko trend green, PWE CALL LONG +3 or higher, one entry trigger (wave 0, 0.786 + EMA, EMA buy, Micro pullback or the strategy's BUY) and the safety check. The buy shows the checklist. Fewer, stricter buys.",
+        what: "Every Auto buy needs GR/GG and the safety check, plus 2 of these 3: Renko trend green, PWE CALL LONG +3 or higher, an entry trigger (wave 0, 0.786 + EMA, EMA buy, Micro pullback or the strategy's BUY). Right-click the ✅ button for all 3. The buy shows the checklist.",
+      },
+      {
+        btn: "devsell",
+        on: () => state.devSellExit,
+        name: "👨‍💻 Dev-sell exit",
+        since: "Dec 21",
+        what: "When the coin's dev wallet sells after Auto bought, the practice trade closes at once and the coin is never bought again. Counts as a rug exit, so it works with 🚨 Rug-only. Needs the dev wallet to be known (launch data, the safety check or the simulator).",
+      },
+      {
+        btn: "bundle",
+        on: () => state.bundleCheck,
+        name: "📦 Bundle check",
+        since: "Dec 21",
+        what: "Before any Auto buy: if 4 or more wallets other than the dev bought in the coin's first 3 seconds (a bundled or sniped launch), Auto skips it. When the launch trades are older than the trade history we can read, it can't tell and doesn't block.",
       },
       {
         btn: "rugonly",
@@ -8245,6 +8333,26 @@ const pakNoted = new Map();
 // candles in at least 8 cases. Agent snipes (brand-new launches) skip it.
 const PAK_MIN_CASES = 8;
 // The coin's dev wallet (from the rug facts) and what it did in recent trades.
+// 📦 Bundle / sniper check of a coin's launch block (cached once known).
+const bundleCache = new Map();
+async function bundleFor(p) {
+  const had = bundleCache.get(p.pool);
+  if (had?.known) return had;
+  let trades =
+    state.selected?.pool === p.pool ? [...state.tradeBuf.values()] : [];
+  let devAddr = p.devAddr || pumpDevs.get(p.token.address) || null;
+  if (p.sim) {
+    trades = [...(await sim.launchTrades(p.pool).catch(() => [])), ...trades];
+    devAddr = devAddr || sim.devOf?.(p.token.address) || null;
+  } else
+    devAddr = devAddr || rugCache.get(p.token.address)?.res?.devAddr || null;
+  const r = devw.launchBundle(trades, { devAddr, createdAt: p.createdAt });
+  bundleCache.set(p.pool, r);
+  return r;
+}
+window.pweBundle = async () =>
+  state.selected ? bundleFor(state.selected) : null;
+
 async function devFor(p) {
   let addr = p.devAddr || pumpDevs.get(p.token.address) || null;
   if (!addr && p.sim) addr = sim.devOf?.(p.token.address) || null;
@@ -12141,6 +12249,31 @@ async function practiceBuyOnce(
           `🧭 Pakwone: ${state.selected.token.symbol} not a proven GR (${pg.why}), buying half size`,
           "review",
         );
+    }
+    if (state.bundleCheck) {
+      const p = state.selected;
+      const b = await bundleFor(p);
+      if (state.selected?.pool !== p.pool) return;
+      if (b.known && b.bundled) {
+        autoWhy.push({ t: Date.now(), why: `📦 ${b.why}` });
+        const k = `bundle:${p.pool}`;
+        if (Date.now() - (pakNoted.get(k) || 0) > 120_000) {
+          pakNoted.set(k, Date.now());
+          notify(
+            `📦 Auto skipped ${p.token.symbol}: ${b.why}. Coins like this are often dumped on later buyers`,
+            "review",
+          );
+        }
+        if (state.scanMode === "agents")
+          agentsLog("block", `📦 ${p.token.symbol}: ${b.why}`);
+        // Like a rug: Auto leaves it now and never comes back to it.
+        rugged.add(p.token.address);
+        if (state.sig.auto) {
+          scan.next = Date.now();
+          setTimeout(scanTick, 0);
+        }
+        return;
+      }
     }
     if (state.rug.on) {
       const p = state.selected;
