@@ -7068,7 +7068,7 @@ function placeChartStatus() {
       { left: c.left - a.left + 10, top: bottom - 40 },
       { left: right, top: c.top - a.top + 52 },
     ],
-    ["pulley-box"],
+    // The ⚛ IN TRADE box counts too (2026-12-21: it sat on the AUTO card).
   );
 }
 
@@ -9326,6 +9326,9 @@ function renderErp() {
 }
 // ⛶ Full page: the chart area or the ERP panel fills the window; Esc exits.
 function setFullpage(id, on) {
+  // Remember Chart only, so the page opens with the chart and its ▥ side
+  // panel next time (his "right side ... to be on after it").
+  if (id === "chart-area" || !on) store.set("pwe.chartOnly", on);
   for (const el of document.querySelectorAll(".fullpage"))
     if (el.id !== id || !on) el.classList.remove("fullpage");
   if (on) $(id).classList.add("fullpage");
@@ -9377,6 +9380,14 @@ function bindFullpage() {
       b.style.left = `${c.left - a.left + c.width / 2 - b.offsetWidth / 2}px`;
       b.style.top = `${c.top - a.top + c.height / 2 - b.offsetHeight / 2}px`;
     }
+  });
+  // Open in Chart only (with the ▥ side panel) once the first coin is on
+  // screen, unless he left Chart only last time. Split halves pick their own.
+  let chartOnlyDone = !store.get("pwe.chartOnly", true) || !!SPLIT_BOOK;
+  every(1000, () => {
+    if (chartOnlyDone || !state.selected) return;
+    chartOnlyDone = true;
+    if (!document.querySelector(".fullpage")) setFullpage("chart-area", true);
   });
   $("top-chart-full").addEventListener("click", () =>
     setFullpage("chart-area", !$("chart-area").classList.contains("fullpage")),
@@ -14434,6 +14445,15 @@ async function start() {
     store.set("pwe.view", v);
     requestAnimationFrame(renderErp);
   };
+  // One-time (his "right side of build out ... to be on"): the ▥ side
+  // panel only shows in Chart view, so turn it on and open Chart view once.
+  if (!store.get("pwe.rail.v2", false)) {
+    store.set("pwe.rail.v2", true);
+    store.set("pwe.rail", true);
+    state.rail = true;
+    if (store.get("pwe.view", "split") === "split")
+      store.set("pwe.view", "candles");
+  }
   setView(store.get("pwe.view", "split"));
   const setCtype = (v) => {
     state.ctype = v;

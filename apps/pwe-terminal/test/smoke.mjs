@@ -414,6 +414,8 @@ async function main() {
     // The cloud test box can't reach PumpPortal's websocket.
     if (localStorage.getItem("pwe.pumpLive") == null)
       localStorage.setItem("pwe.pumpLive", "false");
+    localStorage.setItem("pwe.chartOnly", "false");
+    localStorage.setItem("pwe.rail.v2", "true");
     if (localStorage.getItem("pwe.hype.read") == null)
       localStorage.setItem("pwe.hype.read", "false");
     localStorage.setItem("pwe.popout", "false");
