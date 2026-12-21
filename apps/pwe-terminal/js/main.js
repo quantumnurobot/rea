@@ -148,7 +148,12 @@ const store = {
 {
   const m = (location.search + location.hash).match(/chain=(base|solana)\b/);
   if (m) store.set("pwe.chain", m[1]);
-  setChain(store.get("pwe.chain", "base"));
+  // One-time: Solana is his chain ("i want to work off solana ... not base").
+  else if (!store.get("pwe.chainSol.v1", false)) {
+    store.set("pwe.chainSol.v1", true);
+    store.set("pwe.chain", "solana");
+  }
+  setChain(store.get("pwe.chain", "solana"));
 }
 
 const AUTO_TFS = ["30s", "2m"];
@@ -2770,7 +2775,8 @@ function agentsLog(kind, text) {
   if (kind === "block") autoWhy.push({ t: Date.now(), why: text });
   renderAgents();
 }
-const agentsBase = () => isSim() || CHAIN.key === "base";
+const agentsBase = () =>
+  isSim() || CHAIN.key === "base" || CHAIN.key === "solana";
 
 // What the agents saw on their last pass, so a quiet market doesn't look broken.
 const agentStats = {
@@ -2811,50 +2817,54 @@ async function scoutPools() {
   return [...byPool.values()];
 }
 
-registerScanSource("agents", "🎯 PWE AI Agents snipe (Base)", async (ctx) => {
-  if (!agentsBase()) return [];
-  const t0 = performance.now();
-  const out = [];
-  if (!ctx.isSim)
-    for (const a of tracker.armed()) {
-      if (agentsSkip(a.token)) continue;
-      const pools = await dexscreener.tokenPools(a.token).catch(() => []);
-      if (pools[0])
-        out.push({ ...pools[0], agentSnipe: { why: a.why, armed: true } });
+registerScanSource(
+  "agents",
+  "🎯 PWE AI Agents snipe (Solana + Base)",
+  async (ctx) => {
+    if (!agentsBase()) return [];
+    const t0 = performance.now();
+    const out = [];
+    if (!ctx.isSim)
+      for (const a of tracker.armed()) {
+        if (agentsSkip(a.token)) continue;
+        const pools = await dexscreener.tokenPools(a.token).catch(() => []);
+        if (pools[0])
+          out.push({ ...pools[0], agentSnipe: { why: a.why, armed: true } });
+      }
+    agentStats.armedPools = out.length;
+    if (!out.length && state.agents.scout) {
+      const maxMs = state.agents.scoutMaxAgeMin * 60_000;
+      const all = await scoutPools();
+      agentStats.seen = all.length;
+      const fresh = all.filter(
+        (p) => p.createdAt && Date.now() - Date.parse(p.createdAt) <= maxMs,
+      );
+      agentStats.fresh = fresh.length;
+      const ok = fresh.filter(
+        (p) =>
+          (p.liquidity || 0) >= state.agents.scoutMinLiqUsd &&
+          !agentsSkip(p.token.address),
+      );
+      if (!fresh.length)
+        agentStats.lastReason = `no pool under ${state.agents.scoutMaxAgeMin} min old from the sources that answered`;
+      else if (!ok.length)
+        agentStats.lastReason = `all ${fresh.length} fresh pools already checked or under $${state.agents.scoutMinLiqUsd} liquidity`;
+      ok.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+      for (const p of ok)
+        out.push({
+          ...p,
+          agentSnipe: {
+            why: `Launch Scout: new pool ${fmtAge(p.createdAt)} old`,
+            scout: true,
+          },
+        });
     }
-  agentStats.armedPools = out.length;
-  if (!out.length && state.agents.scout) {
-    const maxMs = state.agents.scoutMaxAgeMin * 60_000;
-    const all = await scoutPools();
-    agentStats.seen = all.length;
-    const fresh = all.filter(
-      (p) => p.createdAt && Date.now() - Date.parse(p.createdAt) <= maxMs,
-    );
-    agentStats.fresh = fresh.length;
-    const ok = fresh.filter(
-      (p) =>
-        (p.liquidity || 0) >= state.agents.scoutMinLiqUsd &&
-        !agentsSkip(p.token.address),
-    );
-    if (!fresh.length)
-      agentStats.lastReason = `no pool under ${state.agents.scoutMaxAgeMin} min old from the sources that answered`;
-    else if (!ok.length)
-      agentStats.lastReason = `all ${fresh.length} fresh pools already checked or under $${state.agents.scoutMinLiqUsd} liquidity`;
-    ok.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
-    for (const p of ok)
-      out.push({
-        ...p,
-        agentSnipe: {
-          why: `Launch Scout: new pool ${fmtAge(p.createdAt)} old`,
-          scout: true,
-        },
-      });
-  }
-  agentStats.lastScan = Date.now();
-  agentStats.ms = Math.round(performance.now() - t0);
-  renderAgents();
-  return out;
-});
+    agentStats.lastScan = Date.now();
+    agentStats.ms = Math.round(performance.now() - t0);
+    renderAgents();
+    return out;
+  },
+);
 
 async function agentsPoll() {
   if (!state.sig.auto || state.scanMode !== "agents") return;
@@ -2874,9 +2884,17 @@ async function agentSnipe(p) {
   if (agentsSkip(token)) return;
   const cfg = { ...state.agents };
   agentsLog("guard", `🛡 Guard checking ${p.token.symbol}…`);
+  // The honeypot.is / GoPlus guard reads EVM (Base) contracts only. On
+  // Solana the buy still passes the terminal's bundle check and rug gate.
   const v = p.sim
     ? { pass: true, reasons: [], notes: ["simulated coin: guard simulated"] }
-    : await agents.runGuard(token, cfg, { excluded: agentsSkip(token) });
+    : CHAIN.key === "solana"
+      ? {
+          pass: true,
+          reasons: [],
+          notes: ["Solana: bundle check and rug gate run on the buy"],
+        }
+      : await agents.runGuard(token, cfg, { excluded: agentsSkip(token) });
   state.agentsDone = [...state.agentsDone, token].slice(-500);
   store.set("pwe.agents.done", state.agentsDone);
   emit("agents", { pool: p, guard: v, ...agentsDetail() });
@@ -9326,9 +9344,6 @@ function renderErp() {
 }
 // ⛶ Full page: the chart area or the ERP panel fills the window; Esc exits.
 function setFullpage(id, on) {
-  // Remember Chart only, so the page opens with the chart and its ▥ side
-  // panel next time (his "right side ... to be on after it").
-  if (id === "chart-area" || !on) store.set("pwe.chartOnly", on);
   for (const el of document.querySelectorAll(".fullpage"))
     if (el.id !== id || !on) el.classList.remove("fullpage");
   if (on) $(id).classList.add("fullpage");
@@ -9380,14 +9395,6 @@ function bindFullpage() {
       b.style.left = `${c.left - a.left + c.width / 2 - b.offsetWidth / 2}px`;
       b.style.top = `${c.top - a.top + c.height / 2 - b.offsetHeight / 2}px`;
     }
-  });
-  // Open in Chart only (with the ▥ side panel) once the first coin is on
-  // screen, unless he left Chart only last time. Split halves pick their own.
-  let chartOnlyDone = !store.get("pwe.chartOnly", true) || !!SPLIT_BOOK;
-  every(1000, () => {
-    if (chartOnlyDone || !state.selected) return;
-    chartOnlyDone = true;
-    if (!document.querySelector(".fullpage")) setFullpage("chart-area", true);
   });
   $("top-chart-full").addEventListener("click", () =>
     setFullpage("chart-area", !$("chart-area").classList.contains("fullpage")),
@@ -14445,14 +14452,13 @@ async function start() {
     store.set("pwe.view", v);
     requestAnimationFrame(renderErp);
   };
-  // One-time (his "right side of build out ... to be on"): the ▥ side
-  // panel only shows in Chart view, so turn it on and open Chart view once.
-  if (!store.get("pwe.rail.v2", false)) {
-    store.set("pwe.rail.v2", true);
-    store.set("pwe.rail", true);
-    state.rail = true;
-    if (store.get("pwe.view", "split") === "split")
-      store.set("pwe.view", "candles");
+  // One-time reset (2026-12-21, his "no chart"): undo the view settings a
+  // rolled-back build saved (Chart view + Chart only on open).
+  if (!store.get("pwe.viewReset.v1", false)) {
+    store.set("pwe.viewReset.v1", true);
+    if (store.get("pwe.rail.v2", false)) store.set("pwe.view", "split");
+    localStorage.removeItem("pwe.chartOnly");
+    localStorage.removeItem("pwe.rail.v2");
   }
   setView(store.get("pwe.view", "split"));
   const setCtype = (v) => {
