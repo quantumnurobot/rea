@@ -41,3 +41,44 @@ test("profit lock tightens as the peak climbs", () => {
   assert.ok(Math.abs(lockLevel(1, 2) - 1.92) < 1e-9); // 4% under 2
   assert.ok(lockLevel(1, 1.6) >= 1.52 - 1e-9); // 5% under 1.6
 });
+
+test("devSoldSince: only dev sells after our entry count", async () => {
+  const { devSoldSince } = await import("../js/devwatch.js");
+  const t = (s, kind, wallet, usd = 10) => ({
+    time: new Date(1_000_000 + s * 1000).toISOString(),
+    kind,
+    wallet,
+    usd,
+  });
+  const tr = [t(0, "sell", "DEV"), t(5, "buy", "DEV"), t(20, "sell", "x")];
+  assert.equal(devSoldSince(tr, "dev", 1_000_000 + 2000), null);
+  const r = devSoldSince([...tr, t(30, "sell", "Dev", 50)], "dev", 1_002_000);
+  assert.equal(r.n, 1);
+  assert.equal(r.usd, 50);
+  assert.equal(devSoldSince(tr, null, 0), null);
+});
+
+test("launchBundle: 4+ wallets in the launch block = bundled", async () => {
+  const { launchBundle } = await import("../js/devwatch.js");
+  const born = new Date(2_000_000).toISOString();
+  const t = (s, w, kind = "buy") => ({
+    time: new Date(2_000_000 + s * 1000).toISOString(),
+    kind,
+    wallet: w,
+    usd: 100,
+  });
+  const b = launchBundle(
+    [t(0, "dev"), t(0, "a"), t(1, "b"), t(1, "c"), t(2, "d"), t(9, "e")],
+    { devAddr: "dev", createdAt: born },
+  );
+  assert.equal(b.known, true);
+  assert.equal(b.bundled, true);
+  assert.equal(b.wallets, 4);
+  const ok = launchBundle([t(0, "a"), t(2, "b"), t(5, "c"), t(6, "d")], {
+    createdAt: born,
+  });
+  assert.equal(ok.bundled, false);
+  const late = launchBundle([t(400, "a")], { createdAt: born });
+  assert.equal(late.known, false);
+  assert.equal(launchBundle([]).known, false);
+});

@@ -789,6 +789,33 @@ export async function trades(pool) {
   return out;
 }
 
+// The launch block of a simulated coin (its first few seconds of buys), for
+// the 📦 bundle check: a sniper-bundle coin has 5-8 made-up wallets buying in
+// the first 2 seconds; other coins have one or two early buyers.
+export async function launchTrades(pool) {
+  const c = loadSession().byPool.get(pool);
+  if (!c) return [];
+  const d = build(c);
+  const rnd = mulberry32(c.seed ^ 0x1a0c4b);
+  const n =
+    c.type === "bundle" ? 5 + Math.floor(rnd() * 4) : 1 + Math.floor(rnd() * 2);
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const s = c.type === "bundle" ? Math.floor(rnd() * 2) : i * 2;
+    out.push({
+      time: new Date((c.launch + s) * 1000).toISOString(),
+      kind: "buy",
+      usd: 50 + rnd() * 400,
+      amount: "0",
+      wallet: hex(rnd),
+      tx: "",
+      id: `${c.pool}-launch-${i}`,
+      priceUsd: d.price[Math.min(s, d.price.length - 1)],
+    });
+  }
+  return out;
+}
+
 // The simulated coin's dev wallet (a stable made-up address per coin).
 export function devOf(token) {
   const c = loadSession().byToken.get(token);
