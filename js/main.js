@@ -12,19 +12,19 @@ import {
   REFRESH_MS,
   RISK,
   TRADING,
-} from "./config.js?v=e1fa4c7";
-import * as api from "./api.js?v=e1fa4c7";
-import * as dexscreener from "./dexscreener.js?v=e1fa4c7";
-import * as paper from "./paper.js?v=e1fa4c7";
-import * as signals from "./signals.js?v=e1fa4c7";
-import { QuantumView } from "./quantum.js?v=e1fa4c7";
-import * as launch from "./launch.js?v=e1fa4c7";
-import * as sim from "./sim.js?v=e1fa4c7";
-import * as ct from "./charttypes.js?v=e1fa4c7";
-import * as strategy from "./strategy.js?v=e1fa4c7";
-import * as sophonics from "./sophonics.js?v=e1fa4c7";
-import { flipTest } from "./sophoflip.js?v=e1fa4c7";
-import { Bird, birdMomentum } from "./bird.js?v=e1fa4c7";
+} from "./config.js?v=fee56ef";
+import * as api from "./api.js?v=fee56ef";
+import * as dexscreener from "./dexscreener.js?v=fee56ef";
+import * as paper from "./paper.js?v=fee56ef";
+import * as signals from "./signals.js?v=fee56ef";
+import { QuantumView } from "./quantum.js?v=fee56ef";
+import * as launch from "./launch.js?v=fee56ef";
+import * as sim from "./sim.js?v=fee56ef";
+import * as ct from "./charttypes.js?v=fee56ef";
+import * as strategy from "./strategy.js?v=fee56ef";
+import * as sophonics from "./sophonics.js?v=fee56ef";
+import { flipTest } from "./sophoflip.js?v=fee56ef";
+import { Bird, birdMomentum } from "./bird.js?v=fee56ef";
 import {
   shadeColors,
   momentumSeries,
@@ -36,30 +36,30 @@ import {
   SHADE_SELL_MIN,
   GREEN,
   RED,
-} from "./shades.js?v=e1fa4c7";
-import * as upnext from "./upnext.js?v=e1fa4c7";
-import * as draw from "./draw.js?v=e1fa4c7";
-import * as pat from "./patterns.js?v=e1fa4c7";
-import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=e1fa4c7";
-import * as hotkeys from "./hotkeys.js?v=e1fa4c7";
-import { initSplits } from "./splits.js?v=e1fa4c7";
-import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=e1fa4c7";
-import "./proscan.js?v=e1fa4c7";
-import "./tradecard.js?v=e1fa4c7";
-import * as agents from "./agents.js?v=e1fa4c7";
-import * as rug from "./rugguard.js?v=e1fa4c7";
-import * as erp from "./erp.js?v=e1fa4c7";
-import { Chart3D } from "./chart3d.js?v=e1fa4c7";
-import { buildReport, reportHtml } from "./report.js?v=e1fa4c7";
-import * as pak from "./pakwone.js?v=e1fa4c7";
-import { pickStrategy } from "./stratpick.js?v=e1fa4c7";
-import * as top from "./toppicks.js?v=e1fa4c7";
-import * as sky from "./skydive.js?v=e1fa4c7";
-import * as vcmd from "./voicecmd.js?v=e1fa4c7";
-import * as mood from "./mood.js?v=e1fa4c7";
-import * as research from "./research.js?v=e1fa4c7";
-import * as strategies from "./strategies.js?v=e1fa4c7";
-import { sounds, isMuted, setMuted } from "./sound.js?v=e1fa4c7";
+} from "./shades.js?v=fee56ef";
+import * as upnext from "./upnext.js?v=fee56ef";
+import * as draw from "./draw.js?v=fee56ef";
+import * as pat from "./patterns.js?v=fee56ef";
+import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=fee56ef";
+import * as hotkeys from "./hotkeys.js?v=fee56ef";
+import { initSplits } from "./splits.js?v=fee56ef";
+import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=fee56ef";
+import "./proscan.js?v=fee56ef";
+import "./tradecard.js?v=fee56ef";
+import * as agents from "./agents.js?v=fee56ef";
+import * as rug from "./rugguard.js?v=fee56ef";
+import * as erp from "./erp.js?v=fee56ef";
+import { Chart3D } from "./chart3d.js?v=fee56ef";
+import { buildReport, reportHtml } from "./report.js?v=fee56ef";
+import * as pak from "./pakwone.js?v=fee56ef";
+import { pickStrategy } from "./stratpick.js?v=fee56ef";
+import * as top from "./toppicks.js?v=fee56ef";
+import * as sky from "./skydive.js?v=fee56ef";
+import * as vcmd from "./voicecmd.js?v=fee56ef";
+import * as mood from "./mood.js?v=fee56ef";
+import * as research from "./research.js?v=fee56ef";
+import * as strategies from "./strategies.js?v=fee56ef";
+import { sounds, isMuted, setMuted } from "./sound.js?v=fee56ef";
 import {
   say,
   setVoice,
@@ -70,22 +70,22 @@ import {
   voiceScore,
   setVoiceName,
   sample as sampleVoice,
-} from "./voice.js?v=e1fa4c7";
-import * as fx from "./sessions.js?v=e1fa4c7";
-import * as sbox from "./sessionbox.js?v=e1fa4c7";
-import * as devw from "./devwatch.js?v=e1fa4c7";
-import * as fibm from "./fib.js?v=e1fa4c7";
-import * as scalpm from "./scalpi.js?v=e1fa4c7";
-import * as pp from "./pumpportal.js?v=e1fa4c7";
-import * as hype from "./hype.js?v=e1fa4c7";
-import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=e1fa4c7";
+} from "./voice.js?v=fee56ef";
+import * as fx from "./sessions.js?v=fee56ef";
+import * as sbox from "./sessionbox.js?v=fee56ef";
+import * as devw from "./devwatch.js?v=fee56ef";
+import * as fibm from "./fib.js?v=fee56ef";
+import * as scalpm from "./scalpi.js?v=fee56ef";
+import * as pp from "./pumpportal.js?v=fee56ef";
+import * as hype from "./hype.js?v=fee56ef";
+import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=fee56ef";
 import {
   formatUnits,
   isAddress,
   minOut,
   parseUnits,
   percentOf,
-} from "./abi.js?v=e1fa4c7";
+} from "./abi.js?v=fee56ef";
 import {
   esc,
   fmtAge,
@@ -96,7 +96,7 @@ import {
   pctClass,
   safeImageUrl,
   shortAddr,
-} from "./format.js?v=e1fa4c7";
+} from "./format.js?v=fee56ef";
 import {
   connect,
   disconnect,
@@ -107,12 +107,12 @@ import {
   tokenBalance,
   tokenDecimals,
   wallet,
-} from "./wallet.js?v=e1fa4c7";
-import { executeSwap, quote } from "./swap.js?v=e1fa4c7";
-import * as lv from "./levels.js?v=e1fa4c7";
-import * as podcast from "./podcast.js?v=e1fa4c7";
-import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=e1fa4c7";
-import { spoken } from "./voice.js?v=e1fa4c7";
+} from "./wallet.js?v=fee56ef";
+import { executeSwap, quote } from "./swap.js?v=fee56ef";
+import * as lv from "./levels.js?v=fee56ef";
+import * as podcast from "./podcast.js?v=fee56ef";
+import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=fee56ef";
+import { spoken } from "./voice.js?v=fee56ef";
 import {
   connectSol,
   disconnectSol,
@@ -120,14 +120,14 @@ import {
   listSolWallets,
   onSolChange,
   solWallet,
-} from "./solwallet.js?v=e1fa4c7";
+} from "./solwallet.js?v=fee56ef";
 import {
   executeSol,
   getJupKey,
   holdingsSol,
   quoteSol,
   setJupKey,
-} from "./solswap.js?v=e1fa4c7";
+} from "./solswap.js?v=fee56ef";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -274,6 +274,7 @@ const state = {
   // ✅ Confirmed buys (same day: "buy it when the buy signal is accurate"):
   // GR + Renko green + PWE CALL LONG +3 + an entry trigger + safety check.
   strictBuy: store.get("pwe.strictBuy", true),
+  begin: store.get("pwe.begin", false), // 🏁 Begin strategy preset
   // ✅ Confirmed needs all of Renko green, PWE CALL +3 and a trigger (true),
   // or 2 of those 3 (false, default since 2026-12-20 "not much firing").
   // GR/GG and the safety check are always required.
@@ -1602,6 +1603,7 @@ function bindTfFloat() {
       `<button type="button" data-longexit class="${state.longExit ? "active" : ""}" aria-pressed="${state.longExit}" title="📉 Long exit: close 100% when price falls under the ${state.longRetr}% retracement from the high since the buy, or on a pink (medium red) or dark red candle. Closes at once, no white→red wait. Right-click to change the retracement %. Practice only">📉 ${state.longRetr}%</button>` +
       `<button type="button" data-autotf class="active" title="⏱ Auto candles: Auto trades on ${state.autoTf} candles (the chart switches to them when Auto moves to a coin, and the 📈 EMA sweep reads them). Click to switch 30s ⇄ 2m. Practice only">⏱ Auto ${state.autoTf}</button>` +
       `<button type="button" data-emabuy class="${state.emaBuy ? "active" : ""}" aria-pressed="${state.emaBuy}" title="📈 EMA buy: with Auto on, the coin on screen gets a practice buy the moment price crosses over the EMA 34, without waiting for the strategy. Rug gate and slots stay. Practice only">📈 EMA buy</button>` +
+      `<button type="button" data-begin class="${state.begin ? "active" : ""}" aria-pressed="${state.begin}" title="🏁 Begin strategy: the setup from Dec 18-19 that made about 85 practice trades a day. 🎯 AI Agents + Launch Scout paper-snipes fresh launches with the agents exits; Rug-only, My rules, GR-only and Confirmed off; safety checks on. Click again to put your settings back. Practice only">🏁 Begin</button>` +
       `<button type="button" data-original class="${state.original ? "active" : ""}" aria-pressed="${state.original}" title="🕰 Original strategy: Auto buys the way it did over the last few days. Tonight's extra buy triggers (💉 dev entry, 🎯 consensus buy, 🔥 second firing, 🌊 wave-2 re-buy) stay off. Click to switch them on. Practice only">🕰 Original</button>` +
       `<button type="button" data-deventry class="${state.devEntry ? "active" : ""}" aria-pressed="${state.devEntry}" title="💉 Dev injection entry: on a new coin (under 24 h), Auto buys right after the dev wallet's own buy shows up, before the strategy confirms. Rug gate, slots and PWE-coin rule stay. Practice only">💉 Dev</button>` +
       `<button type="button" data-scalpi class="${state.scalpi ? "active" : ""}" aria-pressed="${state.scalpi}" title="⚡ Scalpi Pro: VWAP, EMA 34/89 and the opening range, LONG/SHORT arrows where 3 of 4 line up. A reading, not advice">⚡ Scalpi</button>` +
@@ -1704,6 +1706,7 @@ function bindTfFloat() {
         "soft",
       );
     }
+    if (e.target.closest("[data-begin]")) return setBegin(!state.begin);
     if (e.target.closest("[data-devsell]")) {
       state.devSellExit = !state.devSellExit;
       store.set("pwe.devSellExit", state.devSellExit);
@@ -4684,6 +4687,18 @@ async function sboxTick() {
 // buttons of the chart's tool strip, so one click here = one click there.
 const STRAT_FOLDER = [
   {
+    group: "🏁 Presets (one click)",
+    items: [
+      {
+        btn: "begin",
+        on: () => state.begin,
+        name: "🏁 Begin strategy",
+        since: "Dec 21",
+        what: "The Dec 18-19 setup behind about 85 practice trades a day: 🎯 AI Agents mode with the Launch Scout paper-sniping fresh launches, each trade closed by the agents playbook (take profit, drawdown from the top, stop-loss, max hold time), plus the 🕰 Original buy triggers. Turns off 🚨 Rug-only, 🐦 My rules, 🧭 GR-only and ✅ Confirmed. Keeps the guard, rug gate, rug-watch, 📦 bundle check and 👨‍💻 dev-sell exit. Runs in the simulator and on Base. Click again to put your settings back.",
+      },
+    ],
+  },
+  {
     group: "📂 Buy strategies (strategy menu, one at a time)",
     items: [
       {
@@ -5181,6 +5196,84 @@ async function emaSweep() {
   }
 }
 
+// 🏁 Begin strategy (Eugenius, 2026-12-21: "how we traded 85 times with
+// the strategies we used ... set the same setup and name it Begin
+// strategy"): the 2026-12-18/19 setup behind ~85 practice trades a day.
+// 🎯 AI Agents mode with the Launch Scout paper-sniping fresh launches, the
+// agents playbook exits (take profit, drawdown, stop-loss, max hold), and
+// the Original buy triggers. Later layers that hold or block those trades
+// are switched off: 🚨 Rug-only, 🐦 My rules, 🧭 GR-only and ✅ Confirmed.
+// Safety stays: the guard, 🛡 rug gate, 🚨 rug-watch, 📦 bundle check and
+// 👨‍💻 dev-sell exit. Clicking again puts back the settings from before.
+const BEGIN_FLAGS = [
+  ["original", "pwe.original.v1", "original", true],
+  ["rugOnly", "pwe.rugOnly", "rugonly", false],
+  ["myExits", "pwe.myExits", "myexits", false],
+  ["pakAlways", "pwe.pakAlways.v1", "pakalways", false],
+  ["strictBuy", "pwe.strictBuy", "strictbuy", false],
+];
+function paintFlag(attr, on) {
+  for (const b of document.querySelectorAll(`[data-${attr}]`)) {
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-pressed", String(on));
+  }
+}
+function setScanModeTo(mode) {
+  state.scanMode = mode;
+  store.set("pwe.scanMode", mode);
+  const sel = $("scan-mode");
+  if (sel) {
+    sel.value = mode;
+    sel.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+  scan.next = 0;
+  renderAgents();
+}
+function setBegin(on) {
+  if (on === state.begin) return;
+  if (on) {
+    store.set("pwe.begin.prev", {
+      flags: Object.fromEntries(BEGIN_FLAGS.map(([k]) => [k, state[k]])),
+      scanMode: state.scanMode,
+      scout: state.agents.scout,
+    });
+    for (const [k, key, attr, v] of BEGIN_FLAGS) {
+      state[k] = v;
+      store.set(key, v);
+      paintFlag(attr, v);
+    }
+    state.agents.scout = true;
+    store.set("pwe.agents", state.agents);
+    setScanModeTo("agents");
+    if (!state.sig.auto) $("auto-btn")?.click();
+  } else {
+    const prev = store.get("pwe.begin.prev", null);
+    if (prev) {
+      for (const [k, key, attr] of BEGIN_FLAGS) {
+        if (!(k in prev.flags)) continue;
+        state[k] = prev.flags[k];
+        store.set(key, state[k]);
+        paintFlag(attr, state[k]);
+      }
+      state.agents.scout = prev.scout;
+      store.set("pwe.agents", state.agents);
+      setScanModeTo(prev.scanMode || "strategy");
+    }
+  }
+  state.begin = on;
+  store.set("pwe.begin", on);
+  paintFlag("begin", on);
+  const where =
+    agentsBase() || !on
+      ? ""
+      : ` Note: the Launch Scout runs in the simulator and on Base; on ${CHAIN.key} live data it waits.`;
+  toast(
+    on
+      ? `🏁 Begin strategy on: 🎯 AI Agents + Launch Scout snipes fresh launches, agents exits (TP, drawdown, stop-loss, max hold), 🕰 Original triggers. Off: 🚨 Rug-only, 🐦 My rules, 🧭 GR-only, ✅ Confirmed. Safety checks stay. Practice only.${where}`
+      : "🏁 Begin strategy off: your settings from before are back",
+    "soft",
+  );
+}
 function setOriginal(on) {
   state.original = on;
   store.set("pwe.original.v1", on);
