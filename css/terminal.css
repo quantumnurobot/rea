@@ -4964,3 +4964,39 @@ body.rug-alarm::after {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
+/* ✅ Manual practice trade banner on the chart (his "put it on the screen"). */
+.trade-banner {
+  position: absolute;
+  top: 18%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  padding: 14px 26px;
+  border-radius: 12px;
+  font-size: 26px;
+  font-weight: 800;
+  text-align: center;
+  cursor: pointer;
+  box-shadow: 0 10px 40px #000a;
+  max-width: 90%;
+}
+.trade-banner.ok {
+  background: #06351f;
+  border: 2px solid #1fd17a;
+  color: #7dffb9;
+}
+.trade-banner.bad {
+  background: #3a0b12;
+  border: 2px solid #ff4d6a;
+  color: #ffb3c0;
+}
+.trade-banner div {
+  font-size: 15px;
+  font-weight: 600;
+  margin-top: 6px;
+  color: #e8f0f2;
+}
+.trade-banner[hidden] {
+  display: none;
+}
