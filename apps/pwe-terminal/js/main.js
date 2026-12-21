@@ -1090,10 +1090,15 @@ registerScanSource("strategy", "Strategy scan", async () => {
     for (const p of await feedPools(k)) byPool.set(p.pool, p);
   const all = [...byPool.values()];
   const pumpHot = await pumpPools().catch(() => []);
+  // 📣 High-buzz coins are looked at first.
+  const cands = scanCandidates(all.filter((p) => !p.pweWatch))
+    .map((p, i) => ({ p, i, b: buzzScore(p).score }))
+    .sort((a, b) => (b.b >= 5) - (a.b >= 5) || b.b - a.b || a.i - b.i)
+    .map((x) => x.p);
   // PWE coins are watched for alerts even without a 5-minute move.
   return [
     ...pumpHot.filter((p) => !byPool.has(p.pool)),
-    ...scanCandidates(all.filter((p) => !p.pweWatch)),
+    ...cands,
     ...all.filter((p) => p.pweWatch && !scan.seen.has(p.pool)),
   ];
 });
@@ -3532,7 +3537,7 @@ function feedRow(p) {
       <button class="star${watched ? " on" : ""}" data-star="${esc(p.pool)}" title="Watchlist" aria-label="Toggle watchlist">★</button>
     </span>
     <span class="rb-cell" data-rb="${esc(p.token.address)}">${researchBadge(p.token.address)}</span>
-    <span>${p.sim ? `<i class="chain-tag ${p.chain}">${p.chain === "solana" ? "SOL" : "BASE"}</i>` : ""}${fmtAge(p.createdAt)}</span>
+    <span>${p.sim ? `<i class="chain-tag ${p.chain}">${p.chain === "solana" ? "SOL" : "BASE"}</i>` : ""}${buzzTag(p)} ${fmtAge(p.createdAt)}</span>
     <span>${fmtUsd(p.liquidity)}</span>
     <span>${fmtUsd(p.marketCap)}</span>
     <span title="${tx1h} trades in the last hour">${fmtUsd(p.volume.h1)}</span>
@@ -3659,6 +3664,41 @@ function paintFeedAge() {
 // 30-90 s, so every 10 s the rows' price, % change, buys/sells, volume and
 // liquidity (and so their GR/RG code) are refreshed from DEX Screener, which
 // allows many more calls. New coins still join the list on its own refresh.
+// 📣 Buzz score 0–10 (Eugenius, 2026-12-21: "trade ones that has great
+// traffic with X, sentiment, social media"). X posts can't be read without
+// X's paid API, so it is built from what the data does show:
+//   X/Twitter link +2 · Telegram +1 · website +1   (DEX Screener profile)
+//   DEX Screener boosts +1 (+2 at 50+)             (paid promotion = attention)
+//   trades last hour: 300+ +2, 100+ +1             (crowd)
+//   buys ≥ 1.5× sells in 5 min +1 · 5m move > 0 +1 (sentiment of the flow)
+function buzzScore(p) {
+  if (!p) return { score: 0, parts: [] };
+  const parts = [];
+  const soc = p.links?.socials || [];
+  const has = (re) => soc.some((x) => re.test(`${x.type} ${x.url}`));
+  if (has(/twitter|x\.com/i)) parts.push(["X link", 2]);
+  if (has(/telegram|t\.me/i)) parts.push(["Telegram", 1]);
+  if ((p.links?.websites || []).length) parts.push(["website", 1]);
+  if (p.boosts >= 50) parts.push([`${p.boosts} boosts`, 2]);
+  else if (p.boosts > 0) parts.push([`${p.boosts} boosts`, 1]);
+  const h1 = (p.txns?.h1?.buys || 0) + (p.txns?.h1?.sells || 0);
+  if (h1 >= 300) parts.push([`${h1} trades/h`, 2]);
+  else if (h1 >= 100) parts.push([`${h1} trades/h`, 1]);
+  const b5 = p.txns?.m5?.buys || 0;
+  const s5 = p.txns?.m5?.sells || 0;
+  if (b5 >= 10 && b5 >= s5 * 1.5) parts.push([`${b5}/${s5} buys/sells 5m`, 1]);
+  if (Number(p.change?.m5) > 0) parts.push(["rising 5m", 1]);
+  const score = Math.min(
+    10,
+    parts.reduce((a, [, n]) => a + n, 0),
+  );
+  return { score, parts };
+}
+const buzzTag = (p) => {
+  const b = buzzScore(p);
+  return `<i class="buzz b${b.score >= 7 ? "hi" : b.score >= 4 ? "mid" : "lo"}" title="📣 Buzz ${b.score}/10: ${esc(b.parts.map(([w, n]) => `${w} +${n}`).join(", ") || "no social links or traffic seen")}. X posts themselves can't be read here">📣${b.score}</i>`;
+};
+
 const ROW_FIELDS = [
   "priceUsd",
   "change",
@@ -3667,6 +3707,8 @@ const ROW_FIELDS = [
   "liquidity",
   "marketCap",
   "fdv",
+  "links",
+  "boosts",
 ];
 let rowsBusy = false;
 async function refreshFeedRows() {
@@ -13654,6 +13696,10 @@ function rulesCheck(p) {
     (c.call === "long" && c.points >= CALL_BUY_MIN ? good : bad).push(
       `📣 CALL ${c.call.toUpperCase()} ${c.points >= 0 ? "+" : ""}${c.points}`,
     );
+  {
+    const bz = buzzScore(p);
+    (bz.score >= 5 ? good : bad).push(`📣 buzz ${bz.score}/10`);
+  }
   if (p.pumpFun || pumpStats.has(addr)) {
     const pb = pumpBurst(addr);
     (pb.buys >= 4 && pb.buyers >= 3 && pb.buys > pb.sells ? good : bad).push(

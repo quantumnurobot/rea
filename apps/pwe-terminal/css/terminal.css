@@ -5000,3 +5000,24 @@ body.rug-alarm::after {
 .trade-banner[hidden] {
   display: none;
 }
+
+/* 📣 Buzz score tag in the coin list. */
+.buzz {
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 0 3px;
+  border-radius: 4px;
+  margin-right: 2px;
+}
+.buzz.bhi {
+  background: #1fd17a33;
+  color: #7dffb9;
+}
+.buzz.bmid {
+  background: #f5c54233;
+  color: #ffd76a;
+}
+.buzz.blo {
+  color: #7a8a90;
+}

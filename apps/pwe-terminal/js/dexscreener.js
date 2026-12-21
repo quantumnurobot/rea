@@ -97,6 +97,7 @@ export function normalizePair(p) {
       h24: num(vol.h24),
     },
     txns: { m5: tx(t.m5), h1: tx(t.h1), h24: tx(t.h24) },
+    boosts: Number(p.boosts?.active) || 0, // paid DEX Screener boosts
     url:
       typeof p.url === "string" && p.url.startsWith("https://dexscreener.com/")
         ? p.url
