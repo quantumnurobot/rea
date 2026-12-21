@@ -1,0 +1,342 @@
+// More strategy choices beside PWE Hummingbird Hover. Each returns the same
+// shape as strategy.hummingbird(): { name, phase, title, note, steps, plan, buy }
+// so the Strategy panel, PWE Call, targets and Auto treat them the same way.
+// Pure functions, unit tested. For study and practice, not advice.
+//
+// 🌊 PWE Elliott Wave (Eugenius's plan): wave 1 is a strong push; wave 2 pulls
+//   back. Buy wave 3 at the 50% retrace once price turns up again.
+//   Stop 78.6%, TP1 halfway back to the roof, TP2 the roof, TP3 161.8%
+//   extension, trail 20% after TP1. If price falls below where wave 1 began,
+//   the count is wrong: skip.
+// 📏 PWE ATR Breakout: price breaks the highest high of the last 20 candles
+//   while ATR expands (swings getting bigger). Stop 2×ATR below entry,
+//   targets +2, +4 and +6 ATR.
+
+import { atr } from "./signals.js?v=begin1218";
+
+export const STRATEGIES = {
+  hummingbird: { label: "🐦 PWE Hummingbird Hover", buyLabel: "Dart" },
+  elliott: {
+    label: "🌊 PWE Elliott Wave",
+    buyLabel: "Wave 3",
+    stops: { on: true, stopPct: 25, trailPct: 20 },
+  },
+  breakout: {
+    label: "📏 PWE ATR Breakout",
+    buyLabel: "Breakout",
+    stops: { on: true, stopPct: 20, trailPct: 12 },
+  },
+};
+
+export const ELLIOTT = {
+  lookback: 80, // candles to look back for wave 1
+  minWave1Pct: 30, // wave 1 must rise at least this much
+  retraceMin: 50, // buy zone: 50% …
+  retraceMax: 78.6, // … to 78.6% of wave 1
+};
+
+export const BREAKOUT = {
+  channel: 20, // candles in the range
+  atrPeriod: 14,
+  atrRise: 1.2, // ATR now vs 14 candles ago
+  stopAtr: 2,
+};
+
+function commonChecks(step, { score, reviewScore, reviewed, mtf }) {
+  const scoreOk = score === null ? null : score >= reviewScore || reviewed;
+  step(
+    `Check: project scorecard ${reviewScore}+ or reviewed together`,
+    scoreOk === null ? "todo" : scoreOk ? "done" : "fail",
+    score === null ? "not scored yet" : `${score}/100`,
+  );
+  // Blocks only when the longer timeframes agree down (young coins and
+  // mixed timeframes may go ahead).
+  const mtfOk = mtf ? mtf.agree !== "down" : null;
+  if (mtf)
+    step(
+      "Multi-level: 5m ×1 · 15m ×2 · 30m ×3 · 1h ×4 not trending down",
+      mtfOk ? "done" : "fail",
+      mtf.total < 2 ? "young coin: 5m only" : `${mtf.up}/${mtf.total} up`,
+    );
+  return { scoreOk, mtfBlocks: mtf ? !mtfOk : false };
+}
+
+function finish({
+  name,
+  steps,
+  plan,
+  ready,
+  checks,
+  waitTitle,
+  waitNote,
+  base,
+}) {
+  let { phase, title, note } = base;
+  if (ready && checks.scoreOk === false) {
+    phase = "review";
+    title = "⏸ Wait – review together";
+    note = "The setup is ready but the project scorecard is weak.";
+  } else if (ready && checks.mtfBlocks) {
+    phase = "hover-zone";
+    title = "🪜 Waiting for the longer timeframes";
+    note = waitNote;
+  } else if (ready) {
+    phase = "dart";
+    title = waitTitle;
+  }
+  return { name, phase, title, note, steps, plan, buy: phase === "dart" };
+}
+
+export function elliottWave({
+  rows = [],
+  score = null,
+  reviewScore = 60,
+  reviewed = false,
+  mtf = null,
+  cfg = ELLIOTT,
+} = {}) {
+  const name = STRATEGIES.elliott.label;
+  const steps = [];
+  const step = (label, state, note = "") => steps.push({ label, state, note });
+  const win = rows.slice(-cfg.lookback);
+  if (win.length < 10) {
+    step("Wave 1: a strong first push", "wait", "not enough candles yet");
+    return {
+      name,
+      phase: "scout",
+      title: "🔭 Counting waves",
+      note: "Waiting for more candles.",
+      steps,
+      plan: null,
+      buy: false,
+    };
+  }
+  // Wave 1 top: highest high in the window; its start: the lowest low before it.
+  let hi = 0;
+  for (let i = 1; i < win.length; i++) if (win[i].high > win[hi].high) hi = i;
+  let lo = 0;
+  for (let i = 0; i < hi; i++) if (win[i].low < win[lo].low) lo = i;
+  const L = win[lo].low;
+  const H = win[hi].high;
+  const w1 = hi > lo && L > 0 ? (H / L - 1) * 100 : 0;
+  const range = H - L;
+  const hasW1 = w1 >= cfg.minWave1Pct;
+  step(
+    `Wave 1: push of ${cfg.minWave1Pct}%+`,
+    hasW1 ? "done" : "wait",
+    w1 > 0 ? `+${w1.toFixed(0)}%` : "",
+  );
+  const after = win.slice(hi + 1);
+  const last = win[win.length - 1];
+  const prev = win[win.length - 2];
+  const trough = after.length ? Math.min(...after.map((r) => r.low)) : H;
+  const retr = range > 0 ? ((H - trough) / range) * 100 : 0;
+  const broke = hasW1 && trough < L;
+  const inZone =
+    hasW1 && !broke && retr >= cfg.retraceMin && retr <= cfg.retraceMax + 5;
+  step(
+    `Wave 2: pullback into ${cfg.retraceMin}%-${cfg.retraceMax}% of wave 1`,
+    broke ? "fail" : inZone ? "done" : hasW1 ? "wait" : "todo",
+    broke
+      ? "fell below the start of wave 1: count is wrong, skip"
+      : hasW1 && after.length
+        ? `retraced ${retr.toFixed(0)}%`
+        : "",
+  );
+  const turned =
+    inZone &&
+    after.length >= 2 &&
+    last.close > prev.high &&
+    last.close > last.open;
+  step(
+    "Wave 3 starts: a green candle closes above the last candle's high",
+    turned ? "done" : inZone ? "wait" : "todo",
+  );
+  const checks = commonChecks(step, { score, reviewScore, reviewed, mtf });
+  let plan = null;
+  if (hasW1 && !broke) {
+    const entry = H - range * 0.5;
+    plan = {
+      entry,
+      entryTime: turned ? last.time : null,
+      stop: H - range * 0.786,
+      tp1: entry + (H - entry) / 2,
+      tp2: H,
+      tp3: H + range * 0.618,
+      low: L,
+      high: H,
+      trailPct: 20,
+    };
+    // Wave count points for the chart: 0 start, 1 top, 2 pullback low, 3 turn.
+    const waves = [
+      { n: "0", time: win[lo].time, price: L, low: true },
+      { n: "1", time: win[hi].time, price: H, low: false },
+    ];
+    if (after.length) {
+      const t = after.reduce((m, r) => (r.low < m.low ? r : m), after[0]);
+      waves.push({ n: "2", time: t.time, price: t.low, low: true });
+    }
+    if (turned)
+      waves.push({ n: "3", time: last.time, price: last.high, low: false });
+    plan.waves = waves;
+    step(
+      "Plan: entry 50%, stop 78.6%, TP1 halfway to the roof, TP2 the roof, TP3 161.8%; trail 20% after TP1",
+      turned ? "done" : "todo",
+    );
+  }
+  const base = broke
+    ? {
+        phase: "skip",
+        title: "⛔ Skip",
+        note: "Wave 2 broke below wave 1's start.",
+      }
+    : inZone
+      ? {
+          phase: "hover-zone",
+          title: "🌊 Wave 2 in the buy zone",
+          note: "Waiting for price to turn up (wave 3).",
+        }
+      : hasW1
+        ? {
+            phase: after.length ? "hover" : "push",
+            title: after.length
+              ? "🌊 Wave 2 pulling back"
+              : "⏫ Wave 1 still rising",
+            note: after.length
+              ? `Retraced ${retr.toFixed(0)}% so far; the buy zone starts at ${cfg.retraceMin}%.`
+              : "Wave 1 is still making new highs.",
+          }
+        : {
+            phase: "scout",
+            title: "🔭 Counting waves",
+            note: "Looking for a strong wave 1.",
+          };
+  return finish({
+    name,
+    steps,
+    plan,
+    ready: turned,
+    checks,
+    waitTitle: "🌊 Wave 3: BUY",
+    waitNote: "Wave 3 started on this chart, but 5m to 1h don't agree yet.",
+    base: turned
+      ? { ...base, note: "Wave 2 held and price turned up: wave 3." }
+      : base,
+  });
+}
+
+export function atrBreakout({
+  rows = [],
+  score = null,
+  reviewScore = 60,
+  reviewed = false,
+  mtf = null,
+  cfg = BREAKOUT,
+} = {}) {
+  const name = STRATEGIES.breakout.label;
+  const steps = [];
+  const step = (label, state, note = "") => steps.push({ label, state, note });
+  const need = Math.max(cfg.channel + 1, cfg.atrPeriod * 2 + 1);
+  if (rows.length < need) {
+    step(
+      `Range: ${cfg.channel} candles`,
+      "wait",
+      `${rows.length}/${need} candles`,
+    );
+    return {
+      name,
+      phase: "scout",
+      title: "🔭 Building the range",
+      note: "Waiting for more candles.",
+      steps,
+      plan: null,
+      buy: false,
+    };
+  }
+  const last = rows[rows.length - 1];
+  const box = rows.slice(-cfg.channel - 1, -1);
+  const roof = Math.max(...box.map((r) => r.high));
+  const floor = Math.min(...box.map((r) => r.low));
+  step(
+    `Range: last ${cfg.channel} candles`,
+    "done",
+    `${floor.toPrecision(4)} – ${roof.toPrecision(4)}`,
+  );
+  const a = atr(rows, cfg.atrPeriod);
+  const now = a[a.length - 1];
+  const before = a[a.length - 1 - cfg.atrPeriod];
+  const ratio = now && before ? now / before : null;
+  const expanding = ratio !== null && ratio >= cfg.atrRise;
+  step(
+    `ATR expanding: ${cfg.atrRise}× vs ${cfg.atrPeriod} candles ago`,
+    expanding ? "done" : "wait",
+    ratio === null ? "" : `${ratio.toFixed(2)}×`,
+  );
+  const broke = last.close > roof;
+  step(
+    "Breakout: a candle closes above the range's high",
+    broke ? "done" : "wait",
+    broke ? `closed ${((last.close / roof - 1) * 100).toFixed(1)}% above` : "",
+  );
+  const vols = box.map((r) => r.volume).filter((v) => Number.isFinite(v));
+  const avgVol = vols.length
+    ? vols.reduce((s, v) => s + v, 0) / vols.length
+    : null;
+  const volOk =
+    avgVol === null || !Number.isFinite(last.volume)
+      ? null
+      : last.volume > avgVol;
+  if (volOk !== null)
+    step(
+      "Volume above the range's average",
+      volOk ? "done" : broke ? "fail" : "todo",
+      `${(last.volume / (avgVol || 1)).toFixed(1)}× average`,
+    );
+  const checks = commonChecks(step, { score, reviewScore, reviewed, mtf });
+  const ready = broke && expanding && volOk !== false;
+  let plan = null;
+  if (now) {
+    const entry = broke ? last.close : roof;
+    plan = {
+      entry,
+      entryTime: ready ? last.time : null,
+      stop: entry - cfg.stopAtr * now,
+      tp1: entry + 2 * now,
+      tp2: entry + 4 * now,
+      tp3: entry + 6 * now,
+      low: floor,
+      high: roof,
+    };
+    step(
+      "Plan: stop 2×ATR below entry, targets +2, +4 and +6 ATR",
+      ready ? "done" : "todo",
+    );
+  }
+  const base = broke
+    ? {
+        phase: "hover-zone",
+        title: "📏 Broke out, not confirmed",
+        note: expanding
+          ? "Volume is light: waiting."
+          : "ATR isn't expanding yet: could be a fake-out.",
+      }
+    : {
+        phase: expanding ? "hover" : "scout",
+        title: expanding
+          ? "📏 Swings growing, watching the roof"
+          : "🔭 Quiet range",
+        note: `Waiting for a close above ${roof.toPrecision(4)}.`,
+      };
+  return finish({
+    name,
+    steps,
+    plan,
+    ready,
+    checks,
+    waitTitle: "📏 Breakout: BUY",
+    waitNote: "Breakout on this chart, but 5m to 1h don't agree yet.",
+    base: ready
+      ? { ...base, note: "Closed above the range with expanding ATR." }
+      : base,
+  });
+}
