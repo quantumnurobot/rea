@@ -2118,11 +2118,86 @@ async function quickOrder(side, pct, btn) {
   c.hidden = false;
   quick.timer = setTimeout(quickReset, 12_000);
 }
+// 🧾 Order ticket on the chart (Eugenius, 2026-12-21: "redesign the sell
+// and buy with a traditional panel on the chart"): big BUY / SELL, buy size
+// (½× 1× 2× the per-trade size), live price, the position with live P&L and
+// part sells. Practice trades place in one click; a real wallet still asks
+// to confirm.
+let otMult = store.get("pwe.ot.mult", 1);
+const otSize = () => String(+(Number(tradeSize()) * otMult).toPrecision(4));
+async function otPlace(side, pct = 100) {
+  if (!state.selected) return toast("Pick a coin first", "error");
+  if (side === "buy") {
+    quickReset();
+    if (state.side !== "buy") setSide("buy");
+    $("amount").value = otSize();
+    state.sellRaw = null;
+    renderBalanceLine();
+    scheduleQuote();
+  } else await quickOrder("sell", pct);
+  if (!state.paper) return; // real wallet: the ✓ Confirm button places it
+  quickReset();
+  for (let i = 0; i < 20 && !state.quote; i++)
+    await new Promise((r) => setTimeout(r, 150));
+  if (!state.quote)
+    return tradeBanner(
+      false,
+      `❌ ${side.toUpperCase()} NOT ACCEPTED<div>No price quote yet, try again</div>`,
+    );
+  return onTradeClick();
+}
+let otUsd = null;
+async function paintTicket() {
+  const p = state.selected;
+  if (!$("ot-sym")) return;
+  $("ot-sym").textContent = p ? p.token.symbol : "–";
+  const px = Number(p?.priceUsd) || 0;
+  $("ot-px").textContent = px ? fmtPrice(px) : "–";
+  otUsd = (await nativeUsdNow().catch(() => null)) || otUsd;
+  const sz = otSize();
+  const usd = otUsd ? Number(sz) * otUsd : null;
+  $("ot-size-txt").textContent =
+    `${sz} ${nativeSym()}${usd ? ` ≈ ${fmtUsd(usd)}` : ""}`;
+  $("ot-buy-sub").textContent = usd ? fmtUsd(usd) : `${sz} ${nativeSym()}`;
+  for (const b of document.querySelectorAll("[data-otsize]"))
+    b.classList.toggle("on", Number(b.dataset.otsize) === otMult);
+  const h = p
+    ? paper
+        .holdings()
+        .find((x) => x.address === p.token.address && x.amount > 0n)
+    : null;
+  const pos = $("ot-pos");
+  if (!h || !state.paper) {
+    pos.textContent = p ? `No ${p.token.symbol} position` : "No position";
+    pos.className = "ot-pos";
+    return;
+  }
+  const units = Number(h.amount) / 10 ** (h.decimals ?? 18);
+  const val = px ? units * px : null;
+  const pnl = val != null && h.costUsd > 0 ? val - h.costUsd : null;
+  const pct = pnl != null ? (pnl / h.costUsd) * 100 : null;
+  pos.innerHTML = `Position <b>${fmtAmount(units)}</b>${val != null ? ` · ${fmtUsd(val)}` : ""}${
+    pnl != null
+      ? ` · <b class="${pnl >= 0 ? "up" : "down"}">${pnl >= 0 ? "+" : "−"}${fmtUsd(Math.abs(pnl))} (${pct >= 0 ? "+" : ""}${pct.toFixed(1)}%)</b>`
+      : ""
+  }`;
+  pos.className = `ot-pos held ${pnl != null && pnl < 0 ? "loss" : "gain"}`;
+}
 function bindQuickOrder() {
   const box = $("quick-order");
+  every(1000, paintTicket);
   box.addEventListener("click", async (e) => {
     const b = e.target.closest("button");
     if (!b) return;
+    if (b.dataset.otsize) {
+      otMult = Number(b.dataset.otsize);
+      store.set("pwe.ot.mult", otMult);
+      return paintTicket();
+    }
+    if (b.id === "ot-buy") return otPlace("buy");
+    if (b.id === "ot-sell") return otPlace("sell", 100);
+    if (b.dataset.qo === "sell" && state.paper)
+      return otPlace("sell", Number(b.dataset.qpct));
     if (b.id === "qo-confirm") {
       // Wait briefly for the quote, then use the normal trade path.
       for (let i = 0; i < 20 && !state.quote; i++)

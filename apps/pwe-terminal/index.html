@@ -635,14 +635,32 @@
             role="group"
             aria-label="Quick order"
           >
-            <span class="qo-lbl buy">BUY</span
-            ><button type="button" data-qo="buy" data-qpct="25">25%</button
-            ><button type="button" data-qo="buy" data-qpct="50">50%</button
-            ><button type="button" data-qo="buy" data-qpct="100">100%</button>
-            <span class="qo-lbl sell">SELL</span
-            ><button type="button" data-qo="sell" data-qpct="25">25%</button
-            ><button type="button" data-qo="sell" data-qpct="50">50%</button
-            ><button type="button" data-qo="sell" data-qpct="100">100%</button>
+            <div class="ot-head">
+              <b>⚡ Order</b> <span id="ot-sym">–</span>
+              <span id="ot-px" class="ot-px">–</span>
+            </div>
+            <div class="ot-size" role="group" aria-label="Buy size">
+              <button type="button" data-otsize="0.5">½×</button
+              ><button type="button" data-otsize="1" class="on">1×</button
+              ><button type="button" data-otsize="2">2×</button>
+              <span id="ot-size-txt" class="ot-size-txt"></span>
+            </div>
+            <div class="ot-main">
+              <button type="button" id="ot-buy" class="ot-buy">
+                BUY<small id="ot-buy-sub"></small></button
+              ><button type="button" id="ot-sell" class="ot-sell">
+                SELL<small id="ot-sell-sub">100%</small>
+              </button>
+            </div>
+            <div class="ot-pos" id="ot-pos">No position</div>
+            <div class="ot-sellrow" role="group" aria-label="Sell part">
+              <span class="qo-lbl sell">Sell</span
+              ><button type="button" data-qo="sell" data-qpct="25">25%</button
+              ><button type="button" data-qo="sell" data-qpct="50">50%</button
+              ><button type="button" data-qo="sell" data-qpct="100">
+                Close 100%
+              </button>
+            </div>
             <label
               class="qo-trades"
               title="🔢 How many practice trades Auto may hold at once (different coins)"

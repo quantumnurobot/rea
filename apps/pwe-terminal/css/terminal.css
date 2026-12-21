@@ -5021,3 +5021,110 @@ body.rug-alarm::after {
 .buzz.blo {
   color: #7a8a90;
 }
+
+/* 🧾 Order ticket (his "traditional panel on the chart"). */
+.quick-order {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+  width: 230px;
+  padding: 8px;
+  border-radius: 12px;
+  background: #0b1414f2;
+  box-shadow: 0 8px 26px #0008;
+}
+.quick-order .ot-head {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 12px;
+}
+.quick-order .ot-head #ot-sym {
+  font-weight: 700;
+  color: #f5c04a;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 90px;
+}
+.quick-order .ot-px {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+.quick-order .ot-size {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.quick-order .ot-size button.on {
+  border-color: #f5c04a;
+  color: #f5c04a;
+  background: #f5c04a1a;
+}
+.quick-order .ot-size-txt {
+  margin-left: auto;
+  color: #8fa3a6;
+  font-size: 10px;
+}
+.quick-order .ot-main {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.quick-order .ot-main button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 9px 4px;
+  border: 0;
+  border-radius: 8px;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+.quick-order .ot-main small {
+  font-size: 10px;
+  font-weight: 600;
+  opacity: 0.85;
+  letter-spacing: 0;
+}
+.quick-order .ot-buy {
+  background: #16a36a;
+  color: #fff;
+}
+.quick-order .ot-buy:hover {
+  background: #1fd17a;
+}
+.quick-order .ot-sell {
+  background: #c9343c;
+  color: #fff;
+}
+.quick-order .ot-sell:hover {
+  background: #f2545b;
+}
+.quick-order .ot-pos {
+  font-size: 11px;
+  color: #8fa3a6;
+  padding: 3px 6px;
+  border-radius: 6px;
+  background: #ffffff08;
+}
+.quick-order .ot-pos.held.gain {
+  background: #1fd17a14;
+  color: #d8efe6;
+}
+.quick-order .ot-pos.held.loss {
+  background: #f2545b14;
+  color: #f3dada;
+}
+.quick-order .ot-sellrow {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+/* Auto-pick chip sits right of the order ticket, not on it. */
+.chart-area .strat-auto-ll {
+  left: 286px;
+  bottom: 34px;
+}
