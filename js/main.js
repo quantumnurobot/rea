@@ -12,19 +12,19 @@ import {
   REFRESH_MS,
   RISK,
   TRADING,
-} from "./config.js?v=712f1e3";
-import * as api from "./api.js?v=712f1e3";
-import * as dexscreener from "./dexscreener.js?v=712f1e3";
-import * as paper from "./paper.js?v=712f1e3";
-import * as signals from "./signals.js?v=712f1e3";
-import { QuantumView } from "./quantum.js?v=712f1e3";
-import * as launch from "./launch.js?v=712f1e3";
-import * as sim from "./sim.js?v=712f1e3";
-import * as ct from "./charttypes.js?v=712f1e3";
-import * as strategy from "./strategy.js?v=712f1e3";
-import * as sophonics from "./sophonics.js?v=712f1e3";
-import { flipTest } from "./sophoflip.js?v=712f1e3";
-import { Bird, birdMomentum } from "./bird.js?v=712f1e3";
+} from "./config.js?v=68c92a3";
+import * as api from "./api.js?v=68c92a3";
+import * as dexscreener from "./dexscreener.js?v=68c92a3";
+import * as paper from "./paper.js?v=68c92a3";
+import * as signals from "./signals.js?v=68c92a3";
+import { QuantumView } from "./quantum.js?v=68c92a3";
+import * as launch from "./launch.js?v=68c92a3";
+import * as sim from "./sim.js?v=68c92a3";
+import * as ct from "./charttypes.js?v=68c92a3";
+import * as strategy from "./strategy.js?v=68c92a3";
+import * as sophonics from "./sophonics.js?v=68c92a3";
+import { flipTest } from "./sophoflip.js?v=68c92a3";
+import { Bird, birdMomentum } from "./bird.js?v=68c92a3";
 import {
   shadeColors,
   momentumSeries,
@@ -36,30 +36,30 @@ import {
   SHADE_SELL_MIN,
   GREEN,
   RED,
-} from "./shades.js?v=712f1e3";
-import * as upnext from "./upnext.js?v=712f1e3";
-import * as draw from "./draw.js?v=712f1e3";
-import * as pat from "./patterns.js?v=712f1e3";
-import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=712f1e3";
-import * as hotkeys from "./hotkeys.js?v=712f1e3";
-import { initSplits } from "./splits.js?v=712f1e3";
-import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=712f1e3";
-import "./proscan.js?v=712f1e3";
-import "./tradecard.js?v=712f1e3";
-import * as agents from "./agents.js?v=712f1e3";
-import * as rug from "./rugguard.js?v=712f1e3";
-import * as erp from "./erp.js?v=712f1e3";
-import { Chart3D } from "./chart3d.js?v=712f1e3";
-import { buildReport, reportHtml } from "./report.js?v=712f1e3";
-import * as pak from "./pakwone.js?v=712f1e3";
-import { pickStrategy } from "./stratpick.js?v=712f1e3";
-import * as top from "./toppicks.js?v=712f1e3";
-import * as sky from "./skydive.js?v=712f1e3";
-import * as vcmd from "./voicecmd.js?v=712f1e3";
-import * as mood from "./mood.js?v=712f1e3";
-import * as research from "./research.js?v=712f1e3";
-import * as strategies from "./strategies.js?v=712f1e3";
-import { sounds, isMuted, setMuted } from "./sound.js?v=712f1e3";
+} from "./shades.js?v=68c92a3";
+import * as upnext from "./upnext.js?v=68c92a3";
+import * as draw from "./draw.js?v=68c92a3";
+import * as pat from "./patterns.js?v=68c92a3";
+import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=68c92a3";
+import * as hotkeys from "./hotkeys.js?v=68c92a3";
+import { initSplits } from "./splits.js?v=68c92a3";
+import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=68c92a3";
+import "./proscan.js?v=68c92a3";
+import "./tradecard.js?v=68c92a3";
+import * as agents from "./agents.js?v=68c92a3";
+import * as rug from "./rugguard.js?v=68c92a3";
+import * as erp from "./erp.js?v=68c92a3";
+import { Chart3D } from "./chart3d.js?v=68c92a3";
+import { buildReport, reportHtml } from "./report.js?v=68c92a3";
+import * as pak from "./pakwone.js?v=68c92a3";
+import { pickStrategy } from "./stratpick.js?v=68c92a3";
+import * as top from "./toppicks.js?v=68c92a3";
+import * as sky from "./skydive.js?v=68c92a3";
+import * as vcmd from "./voicecmd.js?v=68c92a3";
+import * as mood from "./mood.js?v=68c92a3";
+import * as research from "./research.js?v=68c92a3";
+import * as strategies from "./strategies.js?v=68c92a3";
+import { sounds, isMuted, setMuted } from "./sound.js?v=68c92a3";
 import {
   say,
   setVoice,
@@ -70,22 +70,22 @@ import {
   voiceScore,
   setVoiceName,
   sample as sampleVoice,
-} from "./voice.js?v=712f1e3";
-import * as fx from "./sessions.js?v=712f1e3";
-import * as sbox from "./sessionbox.js?v=712f1e3";
-import * as devw from "./devwatch.js?v=712f1e3";
-import * as fibm from "./fib.js?v=712f1e3";
-import * as scalpm from "./scalpi.js?v=712f1e3";
-import * as pp from "./pumpportal.js?v=712f1e3";
-import * as hype from "./hype.js?v=712f1e3";
-import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=712f1e3";
+} from "./voice.js?v=68c92a3";
+import * as fx from "./sessions.js?v=68c92a3";
+import * as sbox from "./sessionbox.js?v=68c92a3";
+import * as devw from "./devwatch.js?v=68c92a3";
+import * as fibm from "./fib.js?v=68c92a3";
+import * as scalpm from "./scalpi.js?v=68c92a3";
+import * as pp from "./pumpportal.js?v=68c92a3";
+import * as hype from "./hype.js?v=68c92a3";
+import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=68c92a3";
 import {
   formatUnits,
   isAddress,
   minOut,
   parseUnits,
   percentOf,
-} from "./abi.js?v=712f1e3";
+} from "./abi.js?v=68c92a3";
 import {
   esc,
   fmtAge,
@@ -96,7 +96,7 @@ import {
   pctClass,
   safeImageUrl,
   shortAddr,
-} from "./format.js?v=712f1e3";
+} from "./format.js?v=68c92a3";
 import {
   connect,
   disconnect,
@@ -107,12 +107,12 @@ import {
   tokenBalance,
   tokenDecimals,
   wallet,
-} from "./wallet.js?v=712f1e3";
-import { executeSwap, quote } from "./swap.js?v=712f1e3";
-import * as lv from "./levels.js?v=712f1e3";
-import * as podcast from "./podcast.js?v=712f1e3";
-import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=712f1e3";
-import { spoken } from "./voice.js?v=712f1e3";
+} from "./wallet.js?v=68c92a3";
+import { executeSwap, quote } from "./swap.js?v=68c92a3";
+import * as lv from "./levels.js?v=68c92a3";
+import * as podcast from "./podcast.js?v=68c92a3";
+import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=68c92a3";
+import { spoken } from "./voice.js?v=68c92a3";
 import {
   connectSol,
   disconnectSol,
@@ -120,14 +120,14 @@ import {
   listSolWallets,
   onSolChange,
   solWallet,
-} from "./solwallet.js?v=712f1e3";
+} from "./solwallet.js?v=68c92a3";
 import {
   executeSol,
   getJupKey,
   holdingsSol,
   quoteSol,
   setJupKey,
-} from "./solswap.js?v=712f1e3";
+} from "./solswap.js?v=68c92a3";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -476,30 +476,26 @@ if (!store.get("pwe.bookPak.v1", false)) {
   store.set("pwe.maxOpen.v5", true);
   store.set("pwe.bookPak.v1", true);
 }
-// One-time (Eugenius, 2026-12-20 "reset all please"): Pakwone and Denise B
-// start again at $5,000 with no trades; old books kept as a backup.
-if (!store.get("pwe.resetAll.v1", false)) {
-  store.set("pwe.resetAll.v1", true);
+// ♻ Reset every practice account (Eugenius, 2026-12-20 "reset all please",
+// 2026-12-21 "reset all accounts"): every paper book on every chain, live and
+// simulator (Pakwone, Denise B and the others) starts again at its own
+// amount with no trades. The old books are kept as a backup in this browser
+// (`pwe.resetAll.backup`). Runs once per version flag, or from the
+// ♻ Reset all accounts button (which then reloads every open window).
+function wipeAllBooks() {
   const backup = {};
   try {
     for (let i = localStorage.length - 1; i >= 0; i--) {
-      const k = localStorage.key(i);
-      if (!/^pwe\.paper.*\.(pakwone|deniseb)$/.test(k || "")) continue;
-      backup[k] = localStorage.getItem(k);
+      const k = localStorage.key(i) || "";
+      if (!/^pwe\.(paper(\.|$)|bookSince\.|bookStart\.)/.test(k)) continue;
+      if (/^pwe\.paper(\.|$)/.test(k)) backup[k] = localStorage.getItem(k);
       localStorage.removeItem(k);
     }
-    for (const b of ["pakwone", "deniseb"])
-      localStorage.removeItem(`pwe.bookSince.${b}`);
-    const keep = (o) =>
-      Object.fromEntries(
-        Object.entries(o || {}).filter(
-          ([, v]) => !/\.(pakwone|deniseb)$/.test(String(v?.book || "")),
-        ),
-      );
-    state.stops = keep(state.stops);
-    state.rugWatch = keep(state.rugWatch);
-    store.set("pwe.stops", state.stops);
-    store.set("pwe.rugwatch", state.rugWatch);
+    state.stops = {};
+    state.rugWatch = {};
+    store.set("pwe.stops", {});
+    store.set("pwe.rugwatch", {});
+    store.set("pwe.journal.backup", null);
   } catch {
     /* private mode */
   }
@@ -508,6 +504,12 @@ if (!store.get("pwe.resetAll.v1", false)) {
       at: new Date().toISOString(),
       books: backup,
     });
+}
+window.pweResetBackup = () => store.get("pwe.resetAll.backup", null);
+if (!store.get("pwe.resetAll.v2", false)) {
+  store.set("pwe.resetAll.v1", true);
+  store.set("pwe.resetAll.v2", true);
+  wipeAllBooks();
 }
 state.book = store.get("pwe.book", "");
 if (!(state.book in BOOKS)) state.book = "";
@@ -13868,6 +13870,26 @@ function bind() {
   });
   $("trade-btn").addEventListener("click", onTradeClick);
 
+  // ♻ Reset all accounts: click twice (the first click asks).
+  let resetAsk = 0;
+  $("reset-all")?.addEventListener("click", (e) => {
+    const b = e.currentTarget;
+    if (Date.now() - resetAsk > 4000) {
+      resetAsk = Date.now();
+      b.textContent = "Click again: reset ALL accounts";
+      setTimeout(() => {
+        if (Date.now() - resetAsk >= 3900)
+          b.textContent = "♻ Reset all accounts";
+      }, 4000);
+      return;
+    }
+    wipeAllBooks();
+    try {
+      (window.top || window).location.reload();
+    } catch {
+      location.reload();
+    }
+  });
   $("paper-reset").addEventListener("click", () => {
     paper.reset();
     toast(
