@@ -229,3 +229,132 @@ ${table(["Coin", "Strategy", "Opened", "Closed", "P&amp;L", "R"], r.worst.map(tr
 <footer>Practice trades only: paper money, nothing was sent to any chain. A trade = one position with all its partial sells (TP1–TP3) together. R = P&amp;L ÷ money at risk at the planned stop. Simulator results come from made-up launches and are not evidence for real markets. Live-data practice fills skip some real costs. A strategy shows an edge only after ${PROOF_TRADES}+ trades with average R above +0.1 after costs. Past results don't predict future ones. Not financial advice.</footer>
 </body></html>`;
 }
+
+// ⏱ What worked in the last N hours (Eugenius, 2026-12-21: "analyze last 3
+// hours of trading and improve the auto trading"): trades, win rate, average
+// win and loss, and the same split by how the trade opened and what closed
+// it. Past practice only; it predicts nothing.
+export function entryType(why) {
+  const w = String(why || "");
+  if (!w) return "not recorded";
+  if (/Flow/.test(w)) return "⚡ Flow";
+  if (/pump\.fun live/.test(w)) return "🔴 pump.fun burst";
+  if (/Agents snipe/.test(w)) return "🎯 Agents snipe";
+  if (/PWE CALL/.test(w)) return "📣 CALL +3";
+  if (/[Ww]ave[- ]?0|🌊/.test(w)) return "🌊 Wave 0";
+  if (/0\.786|📐/.test(w)) return "📐 0.786 Fib";
+  if (/EMA/.test(w)) return "📈 EMA";
+  if (/Micro|🔬/.test(w)) return "🔬 Micro";
+  if (/DEV|[Dd]ev injection|💉/.test(w)) return "💉 Dev";
+  if (/^Voice/.test(w)) return "🎙 Voice";
+  if (/^Manual|✋/.test(w)) return "✋ Manual";
+  return "🤖 Strategy signal";
+}
+export function exitType(why) {
+  const w = String(why || "");
+  if (!w) return "not recorded";
+  if (/^manual|SELL NOW|💰/i.test(w)) return "✋ Manual sell";
+  if (/RUG|rug|🚨/.test(w)) return "🚨 Rug alarm";
+  if (/[Tt]railing/.test(w)) return "🎯 Trailing stop";
+  if (/Stop-loss|🛑|SL/.test(w)) return "🛑 Stop-loss";
+  if (/TP|[Tt]arget|take/.test(w)) return "💰 Take profit";
+  if (/[Dd]rawdown/.test(w)) return "📉 Drawdown";
+  if (/max hold|[Tt]ime/.test(w)) return "⏱ Max hold";
+  return (
+    w
+      .replace(/[:(].*$/, "")
+      .trim()
+      .slice(0, 30) || "other"
+  );
+}
+function groupStats(list, keyOf) {
+  const m = new Map();
+  for (const g of list) {
+    const k = keyOf(g);
+    const x = m.get(k) || { key: k, trades: 0, wins: 0, pnlUsd: 0 };
+    x.trades += 1;
+    if (g.pnlUsd > 0) x.wins += 1;
+    x.pnlUsd += g.pnlUsd;
+    m.set(k, x);
+  }
+  return [...m.values()]
+    .map((x) => ({ ...x, winRate: x.trades ? x.wins / x.trades : null }))
+    .sort((a, b) => a.pnlUsd - b.pnlUsd);
+}
+export function analyzeHours(rows, { now = Date.now(), hours = 3 } = {}) {
+  const from = now - hours * 3600000;
+  const inRange = rows.filter((t) => {
+    const ms = Date.parse(t.closedAt || "");
+    return Number.isFinite(ms) && ms >= from && ms <= now;
+  });
+  const done = positions(inRange).filter((g) => !g.open);
+  const wins = done.filter((g) => g.pnlUsd > 0);
+  const losses = done.filter((g) => g.pnlUsd <= 0);
+  const avg = (l) =>
+    l.length ? l.reduce((a, g) => a + g.pnlUsd, 0) / l.length : null;
+  const holdMin = (g) =>
+    g.openedAt
+      ? (Date.parse(g.closedAt) - Date.parse(g.openedAt)) / 60000
+      : null;
+  const holds = (l) => {
+    const h = l.map(holdMin).filter((x) => x != null);
+    return h.length ? h.reduce((a, b) => a + b, 0) / h.length : null;
+  };
+  return {
+    hours,
+    trades: done.length,
+    wins: wins.length,
+    winRate: done.length ? wins.length / done.length : null,
+    pnlUsd: done.reduce((a, g) => a + g.pnlUsd, 0),
+    avgWin: avg(wins),
+    avgLoss: avg(losses),
+    holdWinMin: holds(wins),
+    holdLossMin: holds(losses),
+    byEntry: groupStats(done, (g) => entryType(g.entryWhy)),
+    byExit: groupStats(done, (g) => exitType(g.exitWhy)),
+    byCoin: groupStats(done, (g) => g.symbol || "?").slice(0, 8),
+    list: done
+      .sort((a, b) => Date.parse(b.closedAt) - Date.parse(a.closedAt))
+      .map((g) => ({
+        symbol: g.symbol,
+        pnlUsd: g.pnlUsd,
+        pct: g.costUsd > 0 ? (g.pnlUsd / g.costUsd) * 100 : null,
+        entry: entryType(g.entryWhy),
+        exit: exitType(g.exitWhy),
+        holdMin: holdMin(g),
+        closedAt: g.closedAt,
+      })),
+  };
+}
+export function analysisText(a) {
+  const $ = (v) =>
+    v == null ? "–" : `${v < 0 ? "−" : "+"}$${Math.abs(v).toFixed(2)}`;
+  const pct = (v) => (v == null ? "–" : `${Math.round(v * 100)}%`);
+  const min = (v) => (v == null ? "–" : `${v.toFixed(1)} min`);
+  const grp = (l) =>
+    l
+      .map(
+        (x) =>
+          `  ${x.key}: ${x.trades} trades, ${x.wins} wins (${pct(x.winRate)}), ${$(x.pnlUsd)}`,
+      )
+      .join("\n") || "  –";
+  return [
+    `PWE practice · last ${a.hours} h · ${a.trades} closed trades`,
+    `Wins ${a.wins} (${pct(a.winRate)} vs a 50% coin flip) · total ${$(a.pnlUsd)}`,
+    `Average win ${$(a.avgWin)} held ${min(a.holdWinMin)} · average loss ${$(a.avgLoss)} held ${min(a.holdLossMin)}`,
+    `By how it opened:`,
+    grp(a.byEntry),
+    `By what closed it:`,
+    grp(a.byExit),
+    `Worst coins:`,
+    grp(a.byCoin),
+    `Trades (newest first):`,
+    ...a.list
+      .slice(0, 40)
+      .map(
+        (t) =>
+          `  ${t.symbol} ${$(t.pnlUsd)} (${t.pct == null ? "–" : t.pct.toFixed(1) + "%"}) · ${t.entry} → ${t.exit} · ${min(t.holdMin)}`,
+      ),
+    `Past practice only, not a forecast.`,
+  ].join("\n");
+}

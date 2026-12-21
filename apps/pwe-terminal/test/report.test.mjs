@@ -60,3 +60,44 @@ test("empty period reads plainly", () => {
   assert.match(verdict(r), /No finished practice trades/);
   assert.match(reportHtml(r), /No finished trades in this period/);
 });
+
+test("analyzeHours splits the last 3 h by entry and exit", async () => {
+  const { analyzeHours, analysisText, entryType, exitType } =
+    await import("../js/report.js");
+  const row = (sym, h, pnl, entryWhy, exitWhy) => ({
+    token: sym,
+    symbol: sym,
+    openedAt: iso(h + 0.1),
+    closedAt: iso(h),
+    costUsd: 100,
+    pnlUsd: pnl,
+    partial: false,
+    entryWhy,
+    exitWhy,
+  });
+  const rows = [
+    row("A", 0.5, 30, "Auto practice buy on ⚡ Flow: A", "🎯 Trailing stop"),
+    row("B", 1, -20, "Auto practice buy on ⚡ Flow: B", "🛑 Stop-loss"),
+    row(
+      "C",
+      2,
+      -10,
+      "Auto · 🎯 Agents snipe C",
+      "🚨 RUG-WATCH (dev wallet sold)",
+    ),
+    row("D", 5, 99, "Auto practice buy on ⚡ Flow: D", "manual"),
+  ];
+  const a = analyzeHours(rows, { now, hours: 3 });
+  assert.equal(a.trades, 3);
+  assert.equal(a.wins, 1);
+  assert.equal(a.avgWin, 30);
+  assert.equal(a.avgLoss, -15);
+  const flow = a.byEntry.find((x) => x.key === "⚡ Flow");
+  assert.equal(flow.trades, 2);
+  assert.equal(exitType("manual"), "✋ Manual sell");
+  assert.equal(
+    entryType("Auto · 🎯 Agents snipe X: pump.fun live: 5 buys"),
+    "🔴 pump.fun burst",
+  );
+  assert.match(analysisText(a), /coin flip/);
+});

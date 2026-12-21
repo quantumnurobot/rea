@@ -160,6 +160,9 @@ export function positions(list = closed()) {
     g.presetLabel = g.presetLabel || t.presetLabel || null;
     g.riskPct = g.riskPct ?? (t.riskPct > 0 ? t.riskPct : null);
     g.pattern = g.pattern || t.pattern || null;
+    g.entryWhy = g.entryWhy || t.entryWhy || null;
+    // Rows are newest first: the first exit seen is the last one.
+    g.exitWhy = g.exitWhy || t.exitWhy || null;
     byKey.set(key, g);
   });
   // The newest row of a position says whether it is still partly open.
@@ -261,6 +264,7 @@ export function applyTrade({
   amountOut,
   usdIn,
   usdOut,
+  why = null, // what closed it (sells): stop label, "manual", rug…
 }) {
   const b = load();
   let result = { pnlUsd: null, pnlPct: null };
@@ -307,6 +311,8 @@ export function applyTrade({
       presetLabel: h.tag?.label || null,
       riskPct: h.tag?.riskPct ?? null,
       pattern: h.tag?.pattern || null,
+      entryWhy: h.tag?.why || null,
+      exitWhy: why || null,
     });
     b.closed = b.closed.slice(0, 300);
     if (BigInt(h.amount) === 0n) {
