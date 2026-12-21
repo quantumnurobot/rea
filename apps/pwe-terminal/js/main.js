@@ -6428,6 +6428,30 @@ function bookTotalPnl() {
   return { total: realizedSubtotal() + open + shortsOpenPnl(), open };
 }
 
+// 📒 Paper trading thumbnail at the right end of the coin list's tabs
+// (Eugenius, 2026-12-21): account name, P&L in $ and %, open trades, Auto.
+function paintPaperThumb() {
+  const el = $("paper-thumb");
+  if (!el) return;
+  el.hidden = !state.paper;
+  if (!state.paper) return;
+  const cls = (v) => (v > 0 ? "up" : v < 0 ? "down" : "");
+  const { total } = bookTotalPnl();
+  const startUsd = BOOKS[state.book]?.usd || null;
+  const name = state.book
+    ? BOOKS[state.book].label.split(" · ")[0]
+    : "📒 Practice";
+  const open = paper.holdingsFrom(journalBooks()).filter((x) => x.amount > 0n);
+  const pct = startUsd ? (total / startUsd) * 100 : null;
+  // Bar: account value vs its start, centred at 0% (full width = ±50%).
+  const w = pct === null ? 0 : Math.min(50, Math.abs(pct));
+  el.innerHTML =
+    `<span class="pt-top"><b class="pt-name">${esc(name)}</b><i class="pt-auto ${state.sig.auto ? "on" : ""}">${state.sig.auto ? "● Auto" : "○ Auto"}</i></span>` +
+    `<span class="pt-mid"><b class="${cls(total)}">${signedUsd(total)}</b>${pct === null ? "" : ` <small class="${cls(total)}">${pct >= 0 ? "+" : ""}${pct.toFixed(1)}%</small>`}</span>` +
+    `<span class="pt-bar"><i class="${cls(total)}" style="width:${w}%;${total < 0 ? "right:50%" : "left:50%"}"></i></span>` +
+    `<small class="pt-foot">${startUsd ? `$${(startUsd + total).toLocaleString(undefined, { maximumFractionDigits: 0 })} · ` : ""}${open.length ? `${open.length} open` : "stand-by"}</small>`;
+}
+
 // "+$X added" pops on the P&L box when a trade closes.
 function flashChartPnl(usd) {
   const el = $("chart-pnl");
@@ -14073,6 +14097,16 @@ async function start() {
       loadFeed({ quiet: true }),
   );
   every(1000, paintFeedAge);
+  paintPaperThumb();
+  every(2000, paintPaperThumb);
+  $("paper-thumb")?.addEventListener("click", () => {
+    const pf = document.querySelector(".panel.portfolio");
+    if (!pf) return;
+    pf.scrollIntoView({ behavior: "smooth", block: "center" });
+    pf.classList.remove("pt-flash");
+    void pf.offsetWidth;
+    pf.classList.add("pt-flash");
+  });
   every(10_000, refreshFeedRows);
   every(REFRESH_MS.pool, () => !lineLong() && refreshPool());
   every(REFRESH_MS.trades, () => !isTradeTf() && !lineLong() && loadTrades());
