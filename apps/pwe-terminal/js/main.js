@@ -263,7 +263,7 @@ const state = {
   devSellExit: store.get("pwe.devSellExit", true),
   bundleCheck: store.get("pwe.bundleCheck", true),
   // 🟩 New coins: buy only on mid green getting darker (his rule, 2026-12-21).
-  shadeRise: store.get("pwe.shadeRise", true),
+  shadeRise: store.get("pwe.shadeRise.v2", false), // held: he asked to go back first
   // 💬 The hummingbird talks: what Auto is doing and why (his ask).
   birdTalk: store.get("pwe.birdTalk", true),
   // 📣 PWE CALL +3 buy (Eugenius, 2026-12-20: "another qualifier to buy is
@@ -1713,7 +1713,7 @@ function bindTfFloat() {
     if (e.target.closest("[data-begin]")) return setBegin(!state.begin);
     if (e.target.closest("[data-shaderise]")) {
       state.shadeRise = !state.shadeRise;
-      store.set("pwe.shadeRise", state.shadeRise);
+      store.set("pwe.shadeRise.v2", state.shadeRise);
       paintFlag("shaderise", state.shadeRise);
       return toast(
         state.shadeRise
@@ -8566,8 +8566,34 @@ const pakLetters = (L) =>
     (k) =>
       `<span class="pk ${L[k] === "G" ? "g" : L[k] === "R" ? "r" : ""}" title="${pak.TF_LABEL[k]}">${L[k]}</span>`,
   ).join("");
+// 5-minute move of the coin on screen from its own live candles. The coin
+// list's m5 can lag a fresh launch by a minute or more (RATTLE read RG while
+// running +245%, 2026-12-21), so the coin on screen uses its chart.
+function liveM5(p) {
+  if (!p || state.selected?.pool !== p.pool) return null;
+  const rows = lastRows.filter((r) => r.close > 0 && Number.isFinite(r.time));
+  if (rows.length < 3) return null;
+  const last = rows[rows.length - 1];
+  if (Date.now() / 1000 - last.time > 300) return null; // stale chart
+  const from = last.time - 300;
+  const ref = rows.find((r) => r.time >= from) || rows[0];
+  const base = ref.time <= from + 60 ? ref.close : ref.open || ref.close;
+  return base > 0 ? (last.close / base - 1) * 100 : null;
+}
 function pakFor(p) {
   if (!p || !lastPak) return null;
+  const m5 = liveM5(p);
+  if (m5 !== null && p.change) {
+    const q = { ...p, change: { ...p.change, m5 } };
+    const L = pak.letters(q, lastPak.index, state.pakQuote);
+    return {
+      p,
+      letters: L,
+      trend: pak.trend(L),
+      code: pak.code(q, lastPak.index, state.pakMode, state.pakQuote),
+      live: true,
+    };
+  }
   const row = lastPak.rows.find((r) => r.p.pool === p.pool);
   if (row) return row;
   if (!p.change) return null;
@@ -9738,9 +9764,22 @@ function microRun(p, common) {
       .catch(() => {});
   }
   const created = Date.parse(p.createdAt);
+  const trades = [...state.tradeBuf.values()];
+  // Live trade lists arrive 20-60 s late: read the burst on the newest
+  // trades we have (up to 4 min behind), not on an empty last 30 s
+  // (ADA, 2026-12-21: "0 buyers" during a +238% run).
+  let newest = 0;
+  for (const t of trades) {
+    const ms = Date.parse(t.time);
+    if (ms > newest) newest = ms;
+  }
+  const now =
+    newest && Date.now() - newest <= 240_000
+      ? Math.min(Date.now(), newest + 1000)
+      : Date.now();
   return strategies.microStrategy({
-    trades: [...state.tradeBuf.values()],
-    now: Date.now(),
+    trades,
+    now,
     ageMin: Number.isFinite(created) ? (Date.now() - created) / 60_000 : null,
     dev: microDev(p),
     safety: hit?.res || null,

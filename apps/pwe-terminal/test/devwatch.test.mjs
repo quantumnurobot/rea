@@ -68,12 +68,21 @@ test("launchBundle: 4+ wallets in the launch block = bundled", async () => {
     usd: 100,
   });
   const b = launchBundle(
-    [t(0, "dev"), t(0, "a"), t(1, "b"), t(1, "c"), t(2, "d"), t(9, "e")],
+    [
+      t(0, "dev"),
+      t(0, "a"),
+      t(0, "b"),
+      t(0, "c"),
+      t(1, "d"),
+      t(1, "e"),
+      t(1, "f"),
+      t(9, "g"),
+    ],
     { devAddr: "dev", createdAt: born },
   );
   assert.equal(b.known, true);
   assert.equal(b.bundled, true);
-  assert.equal(b.wallets, 4);
+  assert.equal(b.wallets, 6);
   const ok = launchBundle([t(0, "a"), t(2, "b"), t(5, "c"), t(6, "d")], {
     createdAt: born,
   });
