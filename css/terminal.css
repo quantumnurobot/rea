@@ -3071,7 +3071,7 @@ body.rug-alarm::after {
   width: 200px;
   height: 170px;
   border-radius: 10px;
-  background: #0b1414cc;
+  background: #0b1414; /* opaque: never shows a card under it */
   border: 1px solid var(--line);
 }
 .pulley-box[hidden] {
