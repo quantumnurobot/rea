@@ -12,19 +12,19 @@ import {
   REFRESH_MS,
   RISK,
   TRADING,
-} from "./config.js?v=cb216a2";
-import * as api from "./api.js?v=cb216a2";
-import * as dexscreener from "./dexscreener.js?v=cb216a2";
-import * as paper from "./paper.js?v=cb216a2";
-import * as signals from "./signals.js?v=cb216a2";
-import { QuantumView } from "./quantum.js?v=cb216a2";
-import * as launch from "./launch.js?v=cb216a2";
-import * as sim from "./sim.js?v=cb216a2";
-import * as ct from "./charttypes.js?v=cb216a2";
-import * as strategy from "./strategy.js?v=cb216a2";
-import * as sophonics from "./sophonics.js?v=cb216a2";
-import { flipTest } from "./sophoflip.js?v=cb216a2";
-import { Bird, birdMomentum } from "./bird.js?v=cb216a2";
+} from "./config.js?v=04661e8";
+import * as api from "./api.js?v=04661e8";
+import * as dexscreener from "./dexscreener.js?v=04661e8";
+import * as paper from "./paper.js?v=04661e8";
+import * as signals from "./signals.js?v=04661e8";
+import { QuantumView } from "./quantum.js?v=04661e8";
+import * as launch from "./launch.js?v=04661e8";
+import * as sim from "./sim.js?v=04661e8";
+import * as ct from "./charttypes.js?v=04661e8";
+import * as strategy from "./strategy.js?v=04661e8";
+import * as sophonics from "./sophonics.js?v=04661e8";
+import { flipTest } from "./sophoflip.js?v=04661e8";
+import { Bird, birdMomentum } from "./bird.js?v=04661e8";
 import {
   shadeColors,
   momentumSeries,
@@ -37,30 +37,30 @@ import {
   SHADE_SELL_MIN,
   GREEN,
   RED,
-} from "./shades.js?v=cb216a2";
-import * as upnext from "./upnext.js?v=cb216a2";
-import * as draw from "./draw.js?v=cb216a2";
-import * as pat from "./patterns.js?v=cb216a2";
-import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=cb216a2";
-import * as hotkeys from "./hotkeys.js?v=cb216a2";
-import { initSplits } from "./splits.js?v=cb216a2";
-import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=cb216a2";
-import "./proscan.js?v=cb216a2";
-import "./tradecard.js?v=cb216a2";
-import * as agents from "./agents.js?v=cb216a2";
-import * as rug from "./rugguard.js?v=cb216a2";
-import * as erp from "./erp.js?v=cb216a2";
-import { Chart3D } from "./chart3d.js?v=cb216a2";
-import { buildReport, reportHtml } from "./report.js?v=cb216a2";
-import * as pak from "./pakwone.js?v=cb216a2";
-import { pickStrategy } from "./stratpick.js?v=cb216a2";
-import * as top from "./toppicks.js?v=cb216a2";
-import * as sky from "./skydive.js?v=cb216a2";
-import * as vcmd from "./voicecmd.js?v=cb216a2";
-import * as mood from "./mood.js?v=cb216a2";
-import * as research from "./research.js?v=cb216a2";
-import * as strategies from "./strategies.js?v=cb216a2";
-import { sounds, isMuted, setMuted } from "./sound.js?v=cb216a2";
+} from "./shades.js?v=04661e8";
+import * as upnext from "./upnext.js?v=04661e8";
+import * as draw from "./draw.js?v=04661e8";
+import * as pat from "./patterns.js?v=04661e8";
+import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=04661e8";
+import * as hotkeys from "./hotkeys.js?v=04661e8";
+import { initSplits } from "./splits.js?v=04661e8";
+import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=04661e8";
+import "./proscan.js?v=04661e8";
+import "./tradecard.js?v=04661e8";
+import * as agents from "./agents.js?v=04661e8";
+import * as rug from "./rugguard.js?v=04661e8";
+import * as erp from "./erp.js?v=04661e8";
+import { Chart3D } from "./chart3d.js?v=04661e8";
+import { buildReport, reportHtml } from "./report.js?v=04661e8";
+import * as pak from "./pakwone.js?v=04661e8";
+import { pickStrategy } from "./stratpick.js?v=04661e8";
+import * as top from "./toppicks.js?v=04661e8";
+import * as sky from "./skydive.js?v=04661e8";
+import * as vcmd from "./voicecmd.js?v=04661e8";
+import * as mood from "./mood.js?v=04661e8";
+import * as research from "./research.js?v=04661e8";
+import * as strategies from "./strategies.js?v=04661e8";
+import { sounds, isMuted, setMuted } from "./sound.js?v=04661e8";
 import {
   say,
   setVoice,
@@ -71,22 +71,22 @@ import {
   voiceScore,
   setVoiceName,
   sample as sampleVoice,
-} from "./voice.js?v=cb216a2";
-import * as fx from "./sessions.js?v=cb216a2";
-import * as sbox from "./sessionbox.js?v=cb216a2";
-import * as devw from "./devwatch.js?v=cb216a2";
-import * as fibm from "./fib.js?v=cb216a2";
-import * as scalpm from "./scalpi.js?v=cb216a2";
-import * as pp from "./pumpportal.js?v=cb216a2";
-import * as hype from "./hype.js?v=cb216a2";
-import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=cb216a2";
+} from "./voice.js?v=04661e8";
+import * as fx from "./sessions.js?v=04661e8";
+import * as sbox from "./sessionbox.js?v=04661e8";
+import * as devw from "./devwatch.js?v=04661e8";
+import * as fibm from "./fib.js?v=04661e8";
+import * as scalpm from "./scalpi.js?v=04661e8";
+import * as pp from "./pumpportal.js?v=04661e8";
+import * as hype from "./hype.js?v=04661e8";
+import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=04661e8";
 import {
   formatUnits,
   isAddress,
   minOut,
   parseUnits,
   percentOf,
-} from "./abi.js?v=cb216a2";
+} from "./abi.js?v=04661e8";
 import {
   esc,
   fmtAge,
@@ -97,7 +97,7 @@ import {
   pctClass,
   safeImageUrl,
   shortAddr,
-} from "./format.js?v=cb216a2";
+} from "./format.js?v=04661e8";
 import {
   connect,
   disconnect,
@@ -108,12 +108,12 @@ import {
   tokenBalance,
   tokenDecimals,
   wallet,
-} from "./wallet.js?v=cb216a2";
-import { executeSwap, quote } from "./swap.js?v=cb216a2";
-import * as lv from "./levels.js?v=cb216a2";
-import * as podcast from "./podcast.js?v=cb216a2";
-import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=cb216a2";
-import { spoken } from "./voice.js?v=cb216a2";
+} from "./wallet.js?v=04661e8";
+import { executeSwap, quote } from "./swap.js?v=04661e8";
+import * as lv from "./levels.js?v=04661e8";
+import * as podcast from "./podcast.js?v=04661e8";
+import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=04661e8";
+import { spoken } from "./voice.js?v=04661e8";
 import {
   connectSol,
   disconnectSol,
@@ -121,14 +121,14 @@ import {
   listSolWallets,
   onSolChange,
   solWallet,
-} from "./solwallet.js?v=cb216a2";
+} from "./solwallet.js?v=04661e8";
 import {
   executeSol,
   getJupKey,
   holdingsSol,
   quoteSol,
   setJupKey,
-} from "./solswap.js?v=cb216a2";
+} from "./solswap.js?v=04661e8";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -148,7 +148,12 @@ const store = {
 {
   const m = (location.search + location.hash).match(/chain=(base|solana)\b/);
   if (m) store.set("pwe.chain", m[1]);
-  setChain(store.get("pwe.chain", "base"));
+  // One-time: Solana is his chain ("i want to work off solana ... not base").
+  else if (!store.get("pwe.chainSol.v1", false)) {
+    store.set("pwe.chainSol.v1", true);
+    store.set("pwe.chain", "solana");
+  }
+  setChain(store.get("pwe.chain", "solana"));
 }
 
 const AUTO_TFS = ["30s", "2m"];
@@ -2770,7 +2775,8 @@ function agentsLog(kind, text) {
   if (kind === "block") autoWhy.push({ t: Date.now(), why: text });
   renderAgents();
 }
-const agentsBase = () => isSim() || CHAIN.key === "base";
+const agentsBase = () =>
+  isSim() || CHAIN.key === "base" || CHAIN.key === "solana";
 
 // What the agents saw on their last pass, so a quiet market doesn't look broken.
 const agentStats = {
@@ -2811,50 +2817,54 @@ async function scoutPools() {
   return [...byPool.values()];
 }
 
-registerScanSource("agents", "🎯 PWE AI Agents snipe (Base)", async (ctx) => {
-  if (!agentsBase()) return [];
-  const t0 = performance.now();
-  const out = [];
-  if (!ctx.isSim)
-    for (const a of tracker.armed()) {
-      if (agentsSkip(a.token)) continue;
-      const pools = await dexscreener.tokenPools(a.token).catch(() => []);
-      if (pools[0])
-        out.push({ ...pools[0], agentSnipe: { why: a.why, armed: true } });
+registerScanSource(
+  "agents",
+  "🎯 PWE AI Agents snipe (Solana + Base)",
+  async (ctx) => {
+    if (!agentsBase()) return [];
+    const t0 = performance.now();
+    const out = [];
+    if (!ctx.isSim)
+      for (const a of tracker.armed()) {
+        if (agentsSkip(a.token)) continue;
+        const pools = await dexscreener.tokenPools(a.token).catch(() => []);
+        if (pools[0])
+          out.push({ ...pools[0], agentSnipe: { why: a.why, armed: true } });
+      }
+    agentStats.armedPools = out.length;
+    if (!out.length && state.agents.scout) {
+      const maxMs = state.agents.scoutMaxAgeMin * 60_000;
+      const all = await scoutPools();
+      agentStats.seen = all.length;
+      const fresh = all.filter(
+        (p) => p.createdAt && Date.now() - Date.parse(p.createdAt) <= maxMs,
+      );
+      agentStats.fresh = fresh.length;
+      const ok = fresh.filter(
+        (p) =>
+          (p.liquidity || 0) >= state.agents.scoutMinLiqUsd &&
+          !agentsSkip(p.token.address),
+      );
+      if (!fresh.length)
+        agentStats.lastReason = `no pool under ${state.agents.scoutMaxAgeMin} min old from the sources that answered`;
+      else if (!ok.length)
+        agentStats.lastReason = `all ${fresh.length} fresh pools already checked or under $${state.agents.scoutMinLiqUsd} liquidity`;
+      ok.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+      for (const p of ok)
+        out.push({
+          ...p,
+          agentSnipe: {
+            why: `Launch Scout: new pool ${fmtAge(p.createdAt)} old`,
+            scout: true,
+          },
+        });
     }
-  agentStats.armedPools = out.length;
-  if (!out.length && state.agents.scout) {
-    const maxMs = state.agents.scoutMaxAgeMin * 60_000;
-    const all = await scoutPools();
-    agentStats.seen = all.length;
-    const fresh = all.filter(
-      (p) => p.createdAt && Date.now() - Date.parse(p.createdAt) <= maxMs,
-    );
-    agentStats.fresh = fresh.length;
-    const ok = fresh.filter(
-      (p) =>
-        (p.liquidity || 0) >= state.agents.scoutMinLiqUsd &&
-        !agentsSkip(p.token.address),
-    );
-    if (!fresh.length)
-      agentStats.lastReason = `no pool under ${state.agents.scoutMaxAgeMin} min old from the sources that answered`;
-    else if (!ok.length)
-      agentStats.lastReason = `all ${fresh.length} fresh pools already checked or under $${state.agents.scoutMinLiqUsd} liquidity`;
-    ok.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
-    for (const p of ok)
-      out.push({
-        ...p,
-        agentSnipe: {
-          why: `Launch Scout: new pool ${fmtAge(p.createdAt)} old`,
-          scout: true,
-        },
-      });
-  }
-  agentStats.lastScan = Date.now();
-  agentStats.ms = Math.round(performance.now() - t0);
-  renderAgents();
-  return out;
-});
+    agentStats.lastScan = Date.now();
+    agentStats.ms = Math.round(performance.now() - t0);
+    renderAgents();
+    return out;
+  },
+);
 
 async function agentsPoll() {
   if (!state.sig.auto || state.scanMode !== "agents") return;
@@ -2874,9 +2884,17 @@ async function agentSnipe(p) {
   if (agentsSkip(token)) return;
   const cfg = { ...state.agents };
   agentsLog("guard", `🛡 Guard checking ${p.token.symbol}…`);
+  // The honeypot.is / GoPlus guard reads EVM (Base) contracts only. On
+  // Solana the buy still passes the terminal's bundle check and rug gate.
   const v = p.sim
     ? { pass: true, reasons: [], notes: ["simulated coin: guard simulated"] }
-    : await agents.runGuard(token, cfg, { excluded: agentsSkip(token) });
+    : CHAIN.key === "solana"
+      ? {
+          pass: true,
+          reasons: [],
+          notes: ["Solana: bundle check and rug gate run on the buy"],
+        }
+      : await agents.runGuard(token, cfg, { excluded: agentsSkip(token) });
   state.agentsDone = [...state.agentsDone, token].slice(-500);
   store.set("pwe.agents.done", state.agentsDone);
   emit("agents", { pool: p, guard: v, ...agentsDetail() });
@@ -7068,7 +7086,7 @@ function placeChartStatus() {
       { left: c.left - a.left + 10, top: bottom - 40 },
       { left: right, top: c.top - a.top + 52 },
     ],
-    ["pulley-box"],
+    // The ⚛ IN TRADE box counts too (2026-12-21: it sat on the AUTO card).
   );
 }
 
@@ -14434,6 +14452,14 @@ async function start() {
     store.set("pwe.view", v);
     requestAnimationFrame(renderErp);
   };
+  // One-time reset (2026-12-21, his "no chart"): undo the view settings a
+  // rolled-back build saved (Chart view + Chart only on open).
+  if (!store.get("pwe.viewReset.v1", false)) {
+    store.set("pwe.viewReset.v1", true);
+    if (store.get("pwe.rail.v2", false)) store.set("pwe.view", "split");
+    localStorage.removeItem("pwe.chartOnly");
+    localStorage.removeItem("pwe.rail.v2");
+  }
   setView(store.get("pwe.view", "split"));
   const setCtype = (v) => {
     state.ctype = v;
