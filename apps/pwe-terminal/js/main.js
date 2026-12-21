@@ -772,8 +772,10 @@ function scanFastSkip(now) {
   const sel = state.selected;
   if (!sel || scan.fireNext || scan.readyHold === sel.pool) return false;
   if (now - (scan.seen.get(sel.pool) || 0) < SCAN_FAST()) return false;
-  if (paper.tokenBalance(sel.token.address) > 0n || lastRows.length < 3)
-    return false;
+  // His "scan for another winner instead of watch the sale" (2026-12-21).
+  if (paper.tokenBalance(sel.token.address) > 0n)
+    return `${sel.token.symbol} bought: stops run in the background`;
+  if (lastRows.length < 3) return false;
   const code = pakFor(sel)?.code || "";
   if (state.pakAlways && code && !code.includes("–") && !longOk(code))
     return `${sel.token.symbol} is ${code}`;
@@ -1279,14 +1281,19 @@ async function scanStep() {
   const queue = await scanQueue();
   scan.lastQueue = queue;
   let list = queue.filter(
-    (p) => p.pool !== state.selected?.pool && !rugged.has(p.token?.address),
+    (p) =>
+      p.pool !== state.selected?.pool &&
+      !rugged.has(p.token?.address) &&
+      !(p.token?.address && paper.tokenBalance(p.token.address) > 0n),
   );
   // Quiet market: nothing rising, so look at the other listed coins anyway
   // (least recently checked first) instead of sitting on one coin.
   // When this list is all junk (new Base pairs often are), Trending is read too.
-  if (!list.length && state.scanMode === "strategy") {
+  if (!list.length && ["strategy", "agents"].includes(state.scanMode)) {
     const ok = (p) =>
       !p.placeholder &&
+      !(p.token?.address && paper.tokenBalance(p.token.address) > 0n) &&
+      !rugged.has(p.token?.address) &&
       !p.pweWatch &&
       !autoJunk(p) &&
       p.pool !== state.selected?.pool &&
