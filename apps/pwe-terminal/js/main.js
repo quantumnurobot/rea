@@ -6578,9 +6578,36 @@ function cpTradeName() {
       usd === null
         ? `<small class="muted">P&amp;L –</small>`
         : `<small class="${cls}">${signedUsd(usd)} (${pct >= 0 ? "+" : ""}${pct.toFixed(1)}%)</small>`;
-    return `<span class="cp-symrow"><span style="font-size:${size}px">${esc(h.symbol)}</span>${pnl}</span>`;
+    return `<span class="cp-symrow" data-opencoin="${esc(h.address)}" role="link" tabindex="0" title="Open ${esc(h.symbol)} on the chart"><span class="cp-link" style="font-size:${size}px">${esc(h.symbol)}</span>${pnl}</span>`;
   });
   return `<b class="cp-sym live" title="Active practice trade${open.length > 1 ? "s" : ""}">${rows.join("")}</b>`;
+}
+// Opens a held practice coin on the chart: its pool from rug-watch, the coin
+// list or a pool lookup, then the usual coin selection.
+async function openHeldCoin(token) {
+  if (!token) return;
+  if (state.selected?.token.address === token) return;
+  const w = Object.values(state.rugWatch).find((x) => x.token === token);
+  let p =
+    state.feedPools.find((x) => x.token?.address === token && x.pool) || null;
+  if (!p && w?.pool)
+    p = await (w.sim ? sim.getPool(w.pool) : market().getPool(w.pool)).catch(
+      () => null,
+    );
+  if (!p && !isSim())
+    p =
+      (
+        await market()
+          .tokenPools(token)
+          .catch(() => [])
+      )[0] || null;
+  if (!p) {
+    $("search").value = token;
+    return runSearch(token);
+  }
+  // Auto would otherwise move straight on: give the coin a normal dwell.
+  if (state.sig.auto) scan.next = Date.now() + 20_000;
+  return selectPool(p);
 }
 function renderChartPnl() {
   const el = $("chart-pnl");
@@ -14152,7 +14179,20 @@ async function start() {
     store.set("pwe.chartStrat.folded", chartStratFolded);
     renderChartStrat();
   });
-  $("chart-pnl").addEventListener("click", () => $("pnl-pill").click());
+  $("chart-pnl").addEventListener("click", (e) => {
+    // A coin name in the P&L box opens that coin on the chart (Eugenius,
+    // 2026-12-21: "give links to those ... to get that coin on the chart").
+    const c = e.target.closest("[data-opencoin]");
+    if (c) return openHeldCoin(c.dataset.opencoin);
+    $("pnl-pill").click();
+  });
+  $("chart-pnl").addEventListener("keydown", (e) => {
+    const c = e.target.closest("[data-opencoin]");
+    if (c && (e.key === "Enter" || e.key === " ")) {
+      e.preventDefault();
+      openHeldCoin(c.dataset.opencoin);
+    }
+  });
   $("chart-levels").addEventListener("change", (e) => {
     if (!e.target.closest("[data-lvlines]")) return;
     state.levelLines = e.target.checked;
