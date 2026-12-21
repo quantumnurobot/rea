@@ -476,30 +476,26 @@ if (!store.get("pwe.bookPak.v1", false)) {
   store.set("pwe.maxOpen.v5", true);
   store.set("pwe.bookPak.v1", true);
 }
-// One-time (Eugenius, 2026-12-20 "reset all please"): Pakwone and Denise B
-// start again at $5,000 with no trades; old books kept as a backup.
-if (!store.get("pwe.resetAll.v1", false)) {
-  store.set("pwe.resetAll.v1", true);
+// ♻ Reset every practice account (Eugenius, 2026-12-20 "reset all please",
+// 2026-12-21 "reset all accounts"): every paper book on every chain, live and
+// simulator (Pakwone, Denise B and the others) starts again at its own
+// amount with no trades. The old books are kept as a backup in this browser
+// (`pwe.resetAll.backup`). Runs once per version flag, or from the
+// ♻ Reset all accounts button (which then reloads every open window).
+function wipeAllBooks() {
   const backup = {};
   try {
     for (let i = localStorage.length - 1; i >= 0; i--) {
-      const k = localStorage.key(i);
-      if (!/^pwe\.paper.*\.(pakwone|deniseb)$/.test(k || "")) continue;
-      backup[k] = localStorage.getItem(k);
+      const k = localStorage.key(i) || "";
+      if (!/^pwe\.(paper(\.|$)|bookSince\.|bookStart\.)/.test(k)) continue;
+      if (/^pwe\.paper(\.|$)/.test(k)) backup[k] = localStorage.getItem(k);
       localStorage.removeItem(k);
     }
-    for (const b of ["pakwone", "deniseb"])
-      localStorage.removeItem(`pwe.bookSince.${b}`);
-    const keep = (o) =>
-      Object.fromEntries(
-        Object.entries(o || {}).filter(
-          ([, v]) => !/\.(pakwone|deniseb)$/.test(String(v?.book || "")),
-        ),
-      );
-    state.stops = keep(state.stops);
-    state.rugWatch = keep(state.rugWatch);
-    store.set("pwe.stops", state.stops);
-    store.set("pwe.rugwatch", state.rugWatch);
+    state.stops = {};
+    state.rugWatch = {};
+    store.set("pwe.stops", {});
+    store.set("pwe.rugwatch", {});
+    store.set("pwe.journal.backup", null);
   } catch {
     /* private mode */
   }
@@ -508,6 +504,12 @@ if (!store.get("pwe.resetAll.v1", false)) {
       at: new Date().toISOString(),
       books: backup,
     });
+}
+window.pweResetBackup = () => store.get("pwe.resetAll.backup", null);
+if (!store.get("pwe.resetAll.v2", false)) {
+  store.set("pwe.resetAll.v1", true);
+  store.set("pwe.resetAll.v2", true);
+  wipeAllBooks();
 }
 state.book = store.get("pwe.book", "");
 if (!(state.book in BOOKS)) state.book = "";
@@ -13868,6 +13870,26 @@ function bind() {
   });
   $("trade-btn").addEventListener("click", onTradeClick);
 
+  // ♻ Reset all accounts: click twice (the first click asks).
+  let resetAsk = 0;
+  $("reset-all")?.addEventListener("click", (e) => {
+    const b = e.currentTarget;
+    if (Date.now() - resetAsk > 4000) {
+      resetAsk = Date.now();
+      b.textContent = "Click again: reset ALL accounts";
+      setTimeout(() => {
+        if (Date.now() - resetAsk >= 3900)
+          b.textContent = "♻ Reset all accounts";
+      }, 4000);
+      return;
+    }
+    wipeAllBooks();
+    try {
+      (window.top || window).location.reload();
+    } catch {
+      location.reload();
+    }
+  });
   $("paper-reset").addEventListener("click", () => {
     paper.reset();
     toast(
