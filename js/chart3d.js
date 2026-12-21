@@ -136,7 +136,7 @@ export class Chart3D {
 
   async load() {
     if (this.T) return true;
-    this.loading ||= import("../vendor/three.module.min.js?v=48ded9c")
+    this.loading ||= import("../vendor/three.module.min.js?v=e778665")
       .then((T) => {
         this.T = T;
         this.init();

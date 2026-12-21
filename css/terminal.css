@@ -5128,3 +5128,39 @@ body.rug-alarm::after {
   left: 286px;
   bottom: 34px;
 }
+
+/* ⏱ Last 3 h analysis box. */
+.hours-box {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 300;
+  width: min(560px, 94vw);
+  max-height: 70vh;
+  display: flex;
+  flex-direction: column;
+  background: #0b1414f7;
+  border: 1px solid #f5c04a;
+  border-radius: 12px;
+  box-shadow: 0 12px 40px #000a;
+}
+.hours-box[hidden] {
+  display: none;
+}
+.hours-box .hb-head {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 10px;
+  border-bottom: 1px solid #1d3331;
+}
+.hours-box .hb-head b {
+  margin-right: auto;
+}
+.hours-box pre {
+  margin: 0;
+  padding: 10px;
+  overflow: auto;
+  font-size: 12px;
+  white-space: pre-wrap;
+}

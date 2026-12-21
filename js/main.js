@@ -12,19 +12,19 @@ import {
   REFRESH_MS,
   RISK,
   TRADING,
-} from "./config.js?v=48ded9c";
-import * as api from "./api.js?v=48ded9c";
-import * as dexscreener from "./dexscreener.js?v=48ded9c";
-import * as paper from "./paper.js?v=48ded9c";
-import * as signals from "./signals.js?v=48ded9c";
-import { QuantumView } from "./quantum.js?v=48ded9c";
-import * as launch from "./launch.js?v=48ded9c";
-import * as sim from "./sim.js?v=48ded9c";
-import * as ct from "./charttypes.js?v=48ded9c";
-import * as strategy from "./strategy.js?v=48ded9c";
-import * as sophonics from "./sophonics.js?v=48ded9c";
-import { flipTest } from "./sophoflip.js?v=48ded9c";
-import { Bird, birdMomentum } from "./bird.js?v=48ded9c";
+} from "./config.js?v=e778665";
+import * as api from "./api.js?v=e778665";
+import * as dexscreener from "./dexscreener.js?v=e778665";
+import * as paper from "./paper.js?v=e778665";
+import * as signals from "./signals.js?v=e778665";
+import { QuantumView } from "./quantum.js?v=e778665";
+import * as launch from "./launch.js?v=e778665";
+import * as sim from "./sim.js?v=e778665";
+import * as ct from "./charttypes.js?v=e778665";
+import * as strategy from "./strategy.js?v=e778665";
+import * as sophonics from "./sophonics.js?v=e778665";
+import { flipTest } from "./sophoflip.js?v=e778665";
+import { Bird, birdMomentum } from "./bird.js?v=e778665";
 import {
   shadeColors,
   momentumSeries,
@@ -37,30 +37,36 @@ import {
   SHADE_SELL_MIN,
   GREEN,
   RED,
-} from "./shades.js?v=48ded9c";
-import * as upnext from "./upnext.js?v=48ded9c";
-import * as draw from "./draw.js?v=48ded9c";
-import * as pat from "./patterns.js?v=48ded9c";
-import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=48ded9c";
-import * as hotkeys from "./hotkeys.js?v=48ded9c";
-import { initSplits } from "./splits.js?v=48ded9c";
-import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=48ded9c";
-import "./proscan.js?v=48ded9c";
-import "./tradecard.js?v=48ded9c";
-import * as agents from "./agents.js?v=48ded9c";
-import * as rug from "./rugguard.js?v=48ded9c";
-import * as erp from "./erp.js?v=48ded9c";
-import { Chart3D } from "./chart3d.js?v=48ded9c";
-import { buildReport, reportHtml } from "./report.js?v=48ded9c";
-import * as pak from "./pakwone.js?v=48ded9c";
-import { pickStrategy } from "./stratpick.js?v=48ded9c";
-import * as top from "./toppicks.js?v=48ded9c";
-import * as sky from "./skydive.js?v=48ded9c";
-import * as vcmd from "./voicecmd.js?v=48ded9c";
-import * as mood from "./mood.js?v=48ded9c";
-import * as research from "./research.js?v=48ded9c";
-import * as strategies from "./strategies.js?v=48ded9c";
-import { sounds, isMuted, setMuted } from "./sound.js?v=48ded9c";
+} from "./shades.js?v=e778665";
+import * as upnext from "./upnext.js?v=e778665";
+import * as draw from "./draw.js?v=e778665";
+import * as pat from "./patterns.js?v=e778665";
+import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=e778665";
+import * as hotkeys from "./hotkeys.js?v=e778665";
+import { initSplits } from "./splits.js?v=e778665";
+import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=e778665";
+import "./proscan.js?v=e778665";
+import "./tradecard.js?v=e778665";
+import * as agents from "./agents.js?v=e778665";
+import * as rug from "./rugguard.js?v=e778665";
+import * as erp from "./erp.js?v=e778665";
+import { Chart3D } from "./chart3d.js?v=e778665";
+import {
+  buildReport,
+  reportHtml,
+  analyzeHours,
+  analysisText,
+  entryType,
+} from "./report.js?v=e778665";
+import * as pak from "./pakwone.js?v=e778665";
+import { pickStrategy } from "./stratpick.js?v=e778665";
+import * as top from "./toppicks.js?v=e778665";
+import * as sky from "./skydive.js?v=e778665";
+import * as vcmd from "./voicecmd.js?v=e778665";
+import * as mood from "./mood.js?v=e778665";
+import * as research from "./research.js?v=e778665";
+import * as strategies from "./strategies.js?v=e778665";
+import { sounds, isMuted, setMuted } from "./sound.js?v=e778665";
 import {
   say,
   setVoice,
@@ -71,22 +77,22 @@ import {
   voiceScore,
   setVoiceName,
   sample as sampleVoice,
-} from "./voice.js?v=48ded9c";
-import * as fx from "./sessions.js?v=48ded9c";
-import * as sbox from "./sessionbox.js?v=48ded9c";
-import * as devw from "./devwatch.js?v=48ded9c";
-import * as fibm from "./fib.js?v=48ded9c";
-import * as scalpm from "./scalpi.js?v=48ded9c";
-import * as pp from "./pumpportal.js?v=48ded9c";
-import * as hype from "./hype.js?v=48ded9c";
-import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=48ded9c";
+} from "./voice.js?v=e778665";
+import * as fx from "./sessions.js?v=e778665";
+import * as sbox from "./sessionbox.js?v=e778665";
+import * as devw from "./devwatch.js?v=e778665";
+import * as fibm from "./fib.js?v=e778665";
+import * as scalpm from "./scalpi.js?v=e778665";
+import * as pp from "./pumpportal.js?v=e778665";
+import * as hype from "./hype.js?v=e778665";
+import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=e778665";
 import {
   formatUnits,
   isAddress,
   minOut,
   parseUnits,
   percentOf,
-} from "./abi.js?v=48ded9c";
+} from "./abi.js?v=e778665";
 import {
   esc,
   fmtAge,
@@ -97,7 +103,7 @@ import {
   pctClass,
   safeImageUrl,
   shortAddr,
-} from "./format.js?v=48ded9c";
+} from "./format.js?v=e778665";
 import {
   connect,
   disconnect,
@@ -108,12 +114,12 @@ import {
   tokenBalance,
   tokenDecimals,
   wallet,
-} from "./wallet.js?v=48ded9c";
-import { executeSwap, quote } from "./swap.js?v=48ded9c";
-import * as lv from "./levels.js?v=48ded9c";
-import * as podcast from "./podcast.js?v=48ded9c";
-import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=48ded9c";
-import { spoken } from "./voice.js?v=48ded9c";
+} from "./wallet.js?v=e778665";
+import { executeSwap, quote } from "./swap.js?v=e778665";
+import * as lv from "./levels.js?v=e778665";
+import * as podcast from "./podcast.js?v=e778665";
+import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=e778665";
+import { spoken } from "./voice.js?v=e778665";
 import {
   connectSol,
   disconnectSol,
@@ -121,14 +127,14 @@ import {
   listSolWallets,
   onSolChange,
   solWallet,
-} from "./solwallet.js?v=48ded9c";
+} from "./solwallet.js?v=e778665";
 import {
   executeSol,
   getJupKey,
   holdingsSol,
   quoteSol,
   setJupKey,
-} from "./solswap.js?v=48ded9c";
+} from "./solswap.js?v=e778665";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -273,6 +279,9 @@ const state = {
   gatesOff: store.get("pwe.gatesOff", true),
   rulesCheck: store.get("pwe.rulesCheck", true), // 🧭 pre-buy rules check
   flowBuy: store.get("pwe.flowBuy", true), // ⚡ buy on live order flow
+  selfTune: store.get("pwe.selfTune", true), // 🧠 pause losing entry types
+  maxLoss: store.get("pwe.maxLoss", true), // 🛑 stop-loss fires under rug-only
+  sizeDown: store.get("pwe.sizeDown", true), // 📉 half size while losing
   // 🟩 New coins: buy only on mid green getting darker (his rule, 2026-12-21).
   shadeRise: store.get("pwe.shadeRise.v2", false), // held: he asked to go back first
   // 💬 The hummingbird talks: what Auto is doing and why (his ask).
@@ -1687,6 +1696,9 @@ function bindTfFloat() {
       `<button type="button" data-renkoactive class="${state.renkoActive ? "active" : ""}" aria-pressed="${state.renkoActive}" title="🧱 Renko active: Auto buys only while the last Renko brick is up (trend confirmed on bricks); the entry is still timed on the 1s candles. Practice only">🧱 Renko</button>` +
       `<button type="button" data-shaderise class="${state.shadeRise ? "active" : ""}" aria-pressed="${state.shadeRise}" title="🟩 New coins (under 24 h): Auto buys only when the 1s candle is mid green (4 of 7 shades) or deeper and the green is getting darker. Practice only">🟩 Mid green</button>` +
       `<button type="button" data-devsell class="${state.devSellExit ? "active" : ""}" aria-pressed="${state.devSellExit}" title="👨‍💻 Dev-sell exit: when the coin's dev wallet sells after Auto bought, the practice trade closes at once (counts as a rug exit, so 🚨 Rug-only lets it through) and Auto never re-buys that coin. Practice only">👨‍💻 Dev sell</button>` +
+      `<button type="button" data-maxloss class="${state.maxLoss ? "active" : ""}" aria-pressed="${state.maxLoss}" title="🛑 Max loss: the planned stop-loss on each practice trade fires even with 🚨 Rug-only on, so a slow bleed can't run far past the plan. Off = rug-only holds through it. Practice only">🛑 Max loss</button>` +
+      `<button type="button" data-sizedown class="${state.sizeDown ? "active" : ""}" aria-pressed="${state.sizeDown}" title="📉 Size down: while fewer than 35% of the last 3 hours' practice trades (5+) won, Auto buys half size. Practice only">📉 Size</button>` +
+      `<button type="button" data-selftune class="${state.selfTune ? "active" : ""}" aria-pressed="${state.selfTune}" title="🧠 Self-tune: an Auto entry type (⚡ Flow, 🎯 snipe, 📣 CALL, 🌊 wave 0…) with 4+ trades, under 40% wins and a loss in the last 3 h is paused until it recovers. Click ⏱ 3 h in the Practice journal to see the numbers. Practice only">🧠 Tune</button>` +
       `<button type="button" data-flowbuy class="${state.flowBuy ? "active" : ""}" aria-pressed="${state.flowBuy}" title="⚡ Flow buy: with Auto on, buys the coin on screen as soon as the live order flow is strong (15+ buys and 1.5× more buys than sells in 5 min with a +3% to +150% move, or on pump.fun 4+ buys from 3+ wallets in 60 s), without waiting for candles. Sell mode, slots and the safety check still apply. Practice only">⚡ Flow</button>` +
       `<button type="button" data-rulescheck class="${state.rulesCheck ? "active" : ""}" aria-pressed="${state.rulesCheck}" title="🧭 Rules check: when a coin opens, a notification reads your rules on it (👍 passes / ⏳ wait / ⛔ skip) with the reasons, before you buy. A reading of your rules, not advice">🧭 Check</button>` +
       `<button type="button" data-gatesoff class="${state.gatesOff ? "active" : ""}" aria-pressed="${state.gatesOff}" title="🔓 Gates released: Renko, Mid green, patterns, Fib, candle color, BUY-only, GR-only, ✅ Confirmed, bundle, research, dev-buying and the scorecard review no longer stop an Auto buy; they show as advice. The safety check (rug gate), PWE-coin rule, slots and rugged coins still block. Practice only">🔓 Gates off</button>` +
@@ -1830,6 +1842,43 @@ function bindTfFloat() {
         state.devSellExit
           ? "👨‍💻 Dev-sell exit on: a dev wallet sell after the buy closes the practice trade"
           : "👨‍💻 Dev-sell exit off",
+        "soft",
+      );
+    }
+    for (const [attr, key, on, off] of [
+      [
+        "maxloss",
+        "maxLoss",
+        "🛑 Max loss on: the stop-loss fires even under rug-only",
+        "🛑 Max loss off: rug-only holds through the stop",
+      ],
+      [
+        "sizedown",
+        "sizeDown",
+        "📉 Size down on: half size while the last 3 h record is poor",
+        "📉 Size down off",
+      ],
+    ])
+      if (e.target.closest(`[data-${attr}]`)) {
+        state[key] = !state[key];
+        store.set(`pwe.${key}`, state[key]);
+        for (const b of document.querySelectorAll(`[data-${attr}]`)) {
+          b.classList.toggle("active", state[key]);
+          b.setAttribute("aria-pressed", String(state[key]));
+        }
+        return toast(state[key] ? on : off, "soft");
+      }
+    if (e.target.closest("[data-selftune]")) {
+      state.selfTune = !state.selfTune;
+      store.set("pwe.selfTune", state.selfTune);
+      for (const b of document.querySelectorAll("[data-selftune]")) {
+        b.classList.toggle("active", state.selfTune);
+        b.setAttribute("aria-pressed", String(state.selfTune));
+      }
+      return toast(
+        state.selfTune
+          ? "🧠 Self-tune on: entry types losing in the last 3 h pause"
+          : "🧠 Self-tune off",
         "soft",
       );
     }
@@ -12220,6 +12269,9 @@ function exitHeld(s, trailing, take) {
   const label = take?.label || "";
   if (state.rugOnly) {
     if (label.startsWith("🚨") || /\brug\b/i.test(label)) return false;
+    // 🛑 Max loss (2026-12-21, from his 3-day report): the planned stop-loss
+    // still fires under rug-only, so a slow bleed can't run to −45%.
+    if (state.maxLoss && !take && !trailing) return false;
     const k = `${s.token}:rugonly`;
     if (Date.now() - (heldNoted.get(k) || 0) > 60_000) {
       heldNoted.set(k, Date.now());
@@ -12368,6 +12420,9 @@ async function fireStop(s, trailing, px, take = null) {
         amountOut: q.amountOut,
         usdIn: q.amountInUsd,
         usdOut: q.amountOutUsd,
+        why: take?.manual
+          ? "manual"
+          : take?.label || (trailing ? "🎯 Trailing stop" : "🛑 Stop-loss"),
       });
       const pnl = res?.pnlUsd;
       notify(
@@ -12683,6 +12738,17 @@ async function practiceBuyOnce(
         return;
       }
     }
+    if (state.selfTune) {
+      const t = entryType(why);
+      const bad = tuneBad().get(t);
+      if (bad) {
+        autoWhy.push({
+          t: Date.now(),
+          why: `🧠 self-tune: ${t} paused (${bad.wins}/${bad.trades} wins, ${bad.pnlUsd < 0 ? "−" : "+"}$${Math.abs(bad.pnlUsd).toFixed(0)} in 3 h)`,
+        });
+        return;
+      }
+    }
     // 🟩 New coins (under 24 h): Auto buys only when the 1s candle shows mid
     // green (4/7) or deeper and the green is getting darker. Applies to every
     // Auto buy, 🎯 agents snipes too (they come back for another look).
@@ -12743,6 +12809,20 @@ async function practiceBuyOnce(
     }
     if (adv.factor < 1)
       sizeEth = String(+(Number(sizeEth) * adv.factor).toPrecision(3));
+    if (state.sizeDown) {
+      const a3 = recent3h();
+      if (a3.trades >= 5 && a3.winRate < 0.35) {
+        sizeEth = String(+(Number(sizeEth) * 0.5).toPrecision(3));
+        const k = "sizedown";
+        if (Date.now() - (pakNoted.get(k) || 0) > 300_000) {
+          pakNoted.set(k, Date.now());
+          notify(
+            `📉 Half size: ${a3.wins} of ${a3.trades} practice trades won in the last 3 h, so Auto buys half size until that recovers`,
+            "review",
+          );
+        }
+      }
+    }
     // Pakwone: only GR follows the trend (GG/RR are skipped); strict also
     // skips a GR without past proof, otherwise that one buys half size.
     // 📐 Fibonacci on: buy only inside the 0.5-0.786 retracement zone.
@@ -12980,8 +13060,10 @@ async function practiceBuyOnce(
   toast(why, "info");
   const pool = state.selected;
   await practiceTrade();
-  if (!why.startsWith("Voice"))
-    paper.tagPosition(pool.token.address, { via: "auto" });
+  paper.tagPosition(pool.token.address, {
+    ...(why.startsWith("Voice") ? {} : { via: "auto" }),
+    why: why.slice(0, 120),
+  });
   emit("buy", { pool, reason: why });
   if (why.startsWith("Auto") && paper.tokenBalance(pool.token.address))
     secondFiring(pool);
@@ -13840,7 +13922,11 @@ async function practiceTrade() {
       amountOut: f.amountOut,
       usdIn: f.amountInUsd,
       usdOut: f.amountOutUsd,
+      why: state.side === "sell" ? "manual" : null,
     });
+    // Your own buy (the Auto path tags its reason right after this).
+    if (state.side === "buy")
+      paper.tagPosition(p.token.address, { why: "✋ Manual buy" });
     if (state.side === "buy") {
       addStop(p);
       rugWatchAdd(p);
@@ -13948,6 +14034,76 @@ const journalBooks = () =>
     ? ["pwe.paper.sim.solana", "pwe.paper.sim.base"]
     : ["pwe.paper", "pwe.paper.solana"]
   ).map(bookKeyFor);
+// Every practice book in this browser (Pakwone, Denise B, PWE300, sim…).
+function allBookKeys() {
+  const keys = new Set();
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (/^pwe\.paper/.test(k) && !/backup|resetKey/i.test(k)) keys.add(k);
+  }
+  keys.add(paper.bookKey());
+  return [...keys];
+}
+const lastHoursRows = () =>
+  paper.closedFrom(allBookKeys()).filter((t) => t.closedAt);
+// ⏱ Last 3 h: plain-text analysis with Copy, so he can paste it here.
+function openHours(hours = 3) {
+  const a = analyzeHours(lastHoursRows(), { hours });
+  const text = analysisText(a);
+  let box = $("hours-box");
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "hours-box";
+    box.className = "hours-box";
+    document.body.append(box);
+  }
+  box.innerHTML =
+    `<div class="hb-head"><b>⏱ Last ${hours} h of practice</b>` +
+    `<button type="button" data-hcopy>📋 Copy</button>` +
+    `<button type="button" data-hclose>✕</button></div>` +
+    `<pre>${esc(text)}</pre>`;
+  box.hidden = false;
+  box.querySelector("[data-hclose]").onclick = () => (box.hidden = true);
+  box.querySelector("[data-hcopy]").onclick = () =>
+    navigator.clipboard
+      ?.writeText(text)
+      .then(() => toast("📋 Copied: paste it to Claude", "soft"))
+      .catch(() => toast("Copy blocked: select the text and copy it", "error"));
+}
+window.pweHours = (h = 3) =>
+  analysisText(analyzeHours(lastHoursRows(), { hours: h }));
+
+// 🧠 Self-tune (same day): an Auto entry type that lost money in the last
+// 3 h with 4+ trades and under 40% wins is paused until it recovers; every
+// pause is shown in the "last skip" line. Switchable, practice only.
+let tuneCache = { at: 0, bad: new Map() };
+function tuneBad() {
+  if (Date.now() - tuneCache.at < 60_000) return tuneCache.bad;
+  const a = analyzeHours(lastHoursRows(), { hours: 3 });
+  const bad = new Map();
+  for (const x of a.byEntry)
+    if (
+      x.key !== "not recorded" &&
+      x.key !== "✋ Manual" &&
+      x.trades >= 4 &&
+      x.winRate < 0.4 &&
+      x.pnlUsd < 0
+    )
+      bad.set(x.key, x);
+  tuneCache = { at: Date.now(), bad };
+  return bad;
+}
+window.pweTune = () => Object.fromEntries(tuneBad());
+let recentCache = { at: 0, a: { trades: 0, wins: 0, winRate: null } };
+function recent3h() {
+  if (Date.now() - recentCache.at > 60_000)
+    recentCache = {
+      at: Date.now(),
+      a: analyzeHours(lastHoursRows(), { hours: 3 }),
+    };
+  return recentCache.a;
+}
+
 // 🖨 Printable report of the last 3 days across every practice book.
 function openReport(days = 3) {
   const rows = paper.closedFrom(
@@ -14141,6 +14297,7 @@ function bindJournal() {
   // Two clicks to reset, so a stray click doesn't wipe the journal.
   let armed = null;
   $("journal-report")?.addEventListener("click", () => openReport(3));
+  $("journal-hours")?.addEventListener("click", () => openHours(3));
   const btn = $("journal-reset");
   btn.addEventListener("click", () => {
     if (!armed) {
