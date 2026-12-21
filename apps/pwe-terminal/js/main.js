@@ -13342,6 +13342,26 @@ async function onTradeClick() {
   }
 }
 
+// ✅ Big banner on the chart for his own (manual) practice trades
+// (Eugenius, 2026-12-21: "show me if accepted ... put it on the screen").
+let tradeBannerTimer = 0;
+function tradeBanner(ok, html) {
+  let el = $("trade-banner");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "trade-banner";
+    el.setAttribute("role", "status");
+    el.addEventListener("click", () => (el.hidden = true));
+  }
+  const host = $("chart-area") || document.body;
+  if (el.parentElement !== host) host.append(el);
+  el.className = `trade-banner ${ok ? "ok" : "bad"}`;
+  el.innerHTML = html;
+  el.hidden = false;
+  clearTimeout(tradeBannerTimer);
+  tradeBannerTimer = setTimeout(() => (el.hidden = true), ok ? 8000 : 10000);
+}
+
 // Fills a practice trade at the live quote. Nothing is signed or sent.
 async function practiceTrade() {
   const q = state.quote;
@@ -13404,6 +13424,15 @@ async function practiceTrade() {
           900,
         );
     }
+    {
+      const px = Number(p.priceUsd) || 0;
+      const usd = state.side === "buy" ? f.amountInUsd : f.amountOutUsd;
+      tradeBanner(
+        true,
+        `✅ ${state.side === "buy" ? "BUY" : "SELL"} ACCEPTED: <b>${esc(p.token.symbol)}</b>` +
+          `<div>${Number.isFinite(usd) ? fmtUsd(usd) : ""}${px ? ` at ${fmtPrice(px)}` : ""} · ${esc(BOOKS[state.book]?.label?.split(" · ")[0] || "Practice")} wallet · see the P&amp;L box</div>`,
+      );
+    }
     resetTradeInputs();
     $("trade-status").textContent =
       `Practice trade filled${f.feesUsd != null ? ` after ${f.delaySec}s · fees ${fmtUsd(f.feesUsd)} · impact ${f.impactPct.toFixed(1)}%${f.sandwichPct ? ` · 🥪 sandwiched −${f.sandwichPct.toFixed(1)}%` : ""}` : ""}. Nothing was sent to ${isSim() ? "any chain" : CHAIN.name}.`;
@@ -13417,6 +13446,10 @@ async function practiceTrade() {
   } catch (err) {
     $("trade-status").textContent = err.message;
     toast(err.message, "error");
+    tradeBanner(
+      false,
+      `❌ ${state.side === "buy" ? "BUY" : "SELL"} NOT ACCEPTED: <b>${esc(p.token.symbol)}</b><div>${esc(err.message)}</div>`,
+    );
   } finally {
     state.busy = false;
     updateTradeButton();
