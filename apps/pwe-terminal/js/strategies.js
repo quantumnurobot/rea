@@ -759,7 +759,9 @@ export function microStrategy({
   step(
     "Dev: bought, no dev sell",
     dev === "sold" ? "fail" : dev === "bought" ? "done" : "todo",
-    dev === "unknown" ? "dev wallet not seen yet" : `dev ${dev}`,
+    dev === "unknown"
+      ? "dev wallet not named by the data yet (no dev trades seen)"
+      : `dev ${dev}`,
   );
   const burstOk =
     r.buyers >= cfg.minBuyers &&
@@ -783,7 +785,7 @@ export function microStrategy({
     "Micro breakout: price over the 3-minute high",
     broke ? "done" : "wait",
     r.rangeHigh === null
-      ? "range still forming"
+      ? `range forming: needs ${Math.round(cfg.rangeSec / 60)} min of trades (${r.trades} trades so far)`
       : `${broke ? `+${chasePct.toFixed(1)}% over` : "under"} ${r.rangeHigh.toPrecision(4)}`,
   );
   if (broke)
@@ -795,7 +797,7 @@ export function microStrategy({
   step(
     `Check: project scorecard ${reviewScore}+ or reviewed together`,
     scoreOk === null ? "todo" : scoreOk ? "done" : "fail",
-    score === null ? "not scored yet" : `${score}/100`,
+    score === null ? "scorecard loading (launch check)" : `${score}/100`,
   );
   const ready =
     fresh && safe === true && dev !== "sold" && burstOk && broke && !chased;
@@ -817,9 +819,13 @@ export function microStrategy({
           high: r.rangeHigh,
         }
       : null;
+  const px = (v) => (v > 0 ? `$${Number(v.toPrecision(4))}` : "–");
   step(
     `Plan: stop ${cfg.stopPct}% (or the range low), TPs +${cfg.tps.join("/+")}% at 25/25/50, trail 8%`,
     ready ? "done" : "todo",
+    plan
+      ? `${ready ? "" : "if bought now: "}entry ${px(plan.entry)} · stop ${px(plan.stop)} · TP1 ${px(plan.tp1)} · TP2 ${px(plan.tp2)} · TP3 ${px(plan.tp3)}`
+      : "waits for the first trade price",
   );
   let base;
   if (!fresh)

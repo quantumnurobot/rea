@@ -9755,7 +9755,13 @@ function microDev(p) {
   if (mine.some((t) => t.kind === "sell")) return "sold";
   return mine.some((t) => t.kind === "buy") ? "bought" : "unknown";
 }
+let microLaunchAt = 0;
 function microRun(p, common) {
+  // The Check row needs the launch scorecard: start it if it hasn't run.
+  if (common.score === null && Date.now() - microLaunchAt > 15_000) {
+    microLaunchAt = Date.now();
+    runLaunch().catch(() => {});
+  }
   const hit = rugCache.get(p.token.address);
   if (!hit && Date.now() - microGateAt > 10_000) {
     microGateAt = Date.now();
