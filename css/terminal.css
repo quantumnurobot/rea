@@ -4871,3 +4871,86 @@ body.rug-alarm::after {
 .feed-live.sim {
   color: #c792ea;
 }
+
+/* 📒 Paper trading thumbnail, right end of the coin list tabs */
+.tabs {
+  align-items: center;
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+.paper-thumb {
+  margin-left: auto;
+  display: grid;
+  gap: 1px;
+  min-width: 132px;
+  padding: 4px 9px;
+  border: 1px solid var(--gold);
+  border-radius: 9px;
+  background: var(--panel-2);
+  color: inherit;
+  text-align: left;
+  line-height: 1.15;
+  cursor: pointer;
+}
+.paper-thumb .pt-top {
+  display: flex;
+  gap: 6px;
+  justify-content: space-between;
+  font-size: 11px;
+}
+.paper-thumb .pt-name {
+  color: var(--gold);
+  white-space: nowrap;
+}
+.paper-thumb .pt-auto {
+  font-style: normal;
+  color: var(--muted);
+}
+.paper-thumb .pt-auto.on {
+  color: #3ddc84;
+}
+.paper-thumb .pt-mid {
+  font-size: 14px;
+  white-space: nowrap;
+}
+.paper-thumb .pt-bar {
+  position: relative;
+  height: 3px;
+  background: var(--line);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.paper-thumb .pt-bar i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--muted);
+}
+.paper-thumb .pt-bar i.up {
+  background: #3ddc84;
+}
+.paper-thumb .pt-bar i.down {
+  background: #ff5c7a;
+}
+.paper-thumb .pt-foot {
+  color: var(--muted);
+  font-size: 10px;
+  white-space: nowrap;
+}
+.paper-thumb .up {
+  color: #3ddc84;
+}
+.paper-thumb .down {
+  color: #ff5c7a;
+}
+.pt-flash {
+  animation: ptFlash 1.4s ease-out;
+}
+@keyframes ptFlash {
+  0% {
+    box-shadow: 0 0 0 3px var(--gold);
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}

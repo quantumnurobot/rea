@@ -12,19 +12,19 @@ import {
   REFRESH_MS,
   RISK,
   TRADING,
-} from "./config.js?v=0552764";
-import * as api from "./api.js?v=0552764";
-import * as dexscreener from "./dexscreener.js?v=0552764";
-import * as paper from "./paper.js?v=0552764";
-import * as signals from "./signals.js?v=0552764";
-import { QuantumView } from "./quantum.js?v=0552764";
-import * as launch from "./launch.js?v=0552764";
-import * as sim from "./sim.js?v=0552764";
-import * as ct from "./charttypes.js?v=0552764";
-import * as strategy from "./strategy.js?v=0552764";
-import * as sophonics from "./sophonics.js?v=0552764";
-import { flipTest } from "./sophoflip.js?v=0552764";
-import { Bird, birdMomentum } from "./bird.js?v=0552764";
+} from "./config.js?v=712f1e3";
+import * as api from "./api.js?v=712f1e3";
+import * as dexscreener from "./dexscreener.js?v=712f1e3";
+import * as paper from "./paper.js?v=712f1e3";
+import * as signals from "./signals.js?v=712f1e3";
+import { QuantumView } from "./quantum.js?v=712f1e3";
+import * as launch from "./launch.js?v=712f1e3";
+import * as sim from "./sim.js?v=712f1e3";
+import * as ct from "./charttypes.js?v=712f1e3";
+import * as strategy from "./strategy.js?v=712f1e3";
+import * as sophonics from "./sophonics.js?v=712f1e3";
+import { flipTest } from "./sophoflip.js?v=712f1e3";
+import { Bird, birdMomentum } from "./bird.js?v=712f1e3";
 import {
   shadeColors,
   momentumSeries,
@@ -36,30 +36,30 @@ import {
   SHADE_SELL_MIN,
   GREEN,
   RED,
-} from "./shades.js?v=0552764";
-import * as upnext from "./upnext.js?v=0552764";
-import * as draw from "./draw.js?v=0552764";
-import * as pat from "./patterns.js?v=0552764";
-import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=0552764";
-import * as hotkeys from "./hotkeys.js?v=0552764";
-import { initSplits } from "./splits.js?v=0552764";
-import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=0552764";
-import "./proscan.js?v=0552764";
-import "./tradecard.js?v=0552764";
-import * as agents from "./agents.js?v=0552764";
-import * as rug from "./rugguard.js?v=0552764";
-import * as erp from "./erp.js?v=0552764";
-import { Chart3D } from "./chart3d.js?v=0552764";
-import { buildReport, reportHtml } from "./report.js?v=0552764";
-import * as pak from "./pakwone.js?v=0552764";
-import { pickStrategy } from "./stratpick.js?v=0552764";
-import * as top from "./toppicks.js?v=0552764";
-import * as sky from "./skydive.js?v=0552764";
-import * as vcmd from "./voicecmd.js?v=0552764";
-import * as mood from "./mood.js?v=0552764";
-import * as research from "./research.js?v=0552764";
-import * as strategies from "./strategies.js?v=0552764";
-import { sounds, isMuted, setMuted } from "./sound.js?v=0552764";
+} from "./shades.js?v=712f1e3";
+import * as upnext from "./upnext.js?v=712f1e3";
+import * as draw from "./draw.js?v=712f1e3";
+import * as pat from "./patterns.js?v=712f1e3";
+import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=712f1e3";
+import * as hotkeys from "./hotkeys.js?v=712f1e3";
+import { initSplits } from "./splits.js?v=712f1e3";
+import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=712f1e3";
+import "./proscan.js?v=712f1e3";
+import "./tradecard.js?v=712f1e3";
+import * as agents from "./agents.js?v=712f1e3";
+import * as rug from "./rugguard.js?v=712f1e3";
+import * as erp from "./erp.js?v=712f1e3";
+import { Chart3D } from "./chart3d.js?v=712f1e3";
+import { buildReport, reportHtml } from "./report.js?v=712f1e3";
+import * as pak from "./pakwone.js?v=712f1e3";
+import { pickStrategy } from "./stratpick.js?v=712f1e3";
+import * as top from "./toppicks.js?v=712f1e3";
+import * as sky from "./skydive.js?v=712f1e3";
+import * as vcmd from "./voicecmd.js?v=712f1e3";
+import * as mood from "./mood.js?v=712f1e3";
+import * as research from "./research.js?v=712f1e3";
+import * as strategies from "./strategies.js?v=712f1e3";
+import { sounds, isMuted, setMuted } from "./sound.js?v=712f1e3";
 import {
   say,
   setVoice,
@@ -70,22 +70,22 @@ import {
   voiceScore,
   setVoiceName,
   sample as sampleVoice,
-} from "./voice.js?v=0552764";
-import * as fx from "./sessions.js?v=0552764";
-import * as sbox from "./sessionbox.js?v=0552764";
-import * as devw from "./devwatch.js?v=0552764";
-import * as fibm from "./fib.js?v=0552764";
-import * as scalpm from "./scalpi.js?v=0552764";
-import * as pp from "./pumpportal.js?v=0552764";
-import * as hype from "./hype.js?v=0552764";
-import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=0552764";
+} from "./voice.js?v=712f1e3";
+import * as fx from "./sessions.js?v=712f1e3";
+import * as sbox from "./sessionbox.js?v=712f1e3";
+import * as devw from "./devwatch.js?v=712f1e3";
+import * as fibm from "./fib.js?v=712f1e3";
+import * as scalpm from "./scalpi.js?v=712f1e3";
+import * as pp from "./pumpportal.js?v=712f1e3";
+import * as hype from "./hype.js?v=712f1e3";
+import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=712f1e3";
 import {
   formatUnits,
   isAddress,
   minOut,
   parseUnits,
   percentOf,
-} from "./abi.js?v=0552764";
+} from "./abi.js?v=712f1e3";
 import {
   esc,
   fmtAge,
@@ -96,7 +96,7 @@ import {
   pctClass,
   safeImageUrl,
   shortAddr,
-} from "./format.js?v=0552764";
+} from "./format.js?v=712f1e3";
 import {
   connect,
   disconnect,
@@ -107,12 +107,12 @@ import {
   tokenBalance,
   tokenDecimals,
   wallet,
-} from "./wallet.js?v=0552764";
-import { executeSwap, quote } from "./swap.js?v=0552764";
-import * as lv from "./levels.js?v=0552764";
-import * as podcast from "./podcast.js?v=0552764";
-import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=0552764";
-import { spoken } from "./voice.js?v=0552764";
+} from "./wallet.js?v=712f1e3";
+import { executeSwap, quote } from "./swap.js?v=712f1e3";
+import * as lv from "./levels.js?v=712f1e3";
+import * as podcast from "./podcast.js?v=712f1e3";
+import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=712f1e3";
+import { spoken } from "./voice.js?v=712f1e3";
 import {
   connectSol,
   disconnectSol,
@@ -120,14 +120,14 @@ import {
   listSolWallets,
   onSolChange,
   solWallet,
-} from "./solwallet.js?v=0552764";
+} from "./solwallet.js?v=712f1e3";
 import {
   executeSol,
   getJupKey,
   holdingsSol,
   quoteSol,
   setJupKey,
-} from "./solswap.js?v=0552764";
+} from "./solswap.js?v=712f1e3";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -6426,6 +6426,30 @@ function bookTotalPnl() {
   }
   for (const k of openPnlMemo.keys()) if (!live.has(k)) openPnlMemo.delete(k);
   return { total: realizedSubtotal() + open + shortsOpenPnl(), open };
+}
+
+// 📒 Paper trading thumbnail at the right end of the coin list's tabs
+// (Eugenius, 2026-12-21): account name, P&L in $ and %, open trades, Auto.
+function paintPaperThumb() {
+  const el = $("paper-thumb");
+  if (!el) return;
+  el.hidden = !state.paper;
+  if (!state.paper) return;
+  const cls = (v) => (v > 0 ? "up" : v < 0 ? "down" : "");
+  const { total } = bookTotalPnl();
+  const startUsd = BOOKS[state.book]?.usd || null;
+  const name = state.book
+    ? BOOKS[state.book].label.split(" · ")[0]
+    : "📒 Practice";
+  const open = paper.holdingsFrom(journalBooks()).filter((x) => x.amount > 0n);
+  const pct = startUsd ? (total / startUsd) * 100 : null;
+  // Bar: account value vs its start, centred at 0% (full width = ±50%).
+  const w = pct === null ? 0 : Math.min(50, Math.abs(pct));
+  el.innerHTML =
+    `<span class="pt-top"><b class="pt-name">${esc(name)}</b><i class="pt-auto ${state.sig.auto ? "on" : ""}">${state.sig.auto ? "● Auto" : "○ Auto"}</i></span>` +
+    `<span class="pt-mid"><b class="${cls(total)}">${signedUsd(total)}</b>${pct === null ? "" : ` <small class="${cls(total)}">${pct >= 0 ? "+" : ""}${pct.toFixed(1)}%</small>`}</span>` +
+    `<span class="pt-bar"><i class="${cls(total)}" style="width:${w}%;${total < 0 ? "right:50%" : "left:50%"}"></i></span>` +
+    `<small class="pt-foot">${startUsd ? `$${(startUsd + total).toLocaleString(undefined, { maximumFractionDigits: 0 })} · ` : ""}${open.length ? `${open.length} open` : "stand-by"}</small>`;
 }
 
 // "+$X added" pops on the P&L box when a trade closes.
@@ -14073,6 +14097,16 @@ async function start() {
       loadFeed({ quiet: true }),
   );
   every(1000, paintFeedAge);
+  paintPaperThumb();
+  every(2000, paintPaperThumb);
+  $("paper-thumb")?.addEventListener("click", () => {
+    const pf = document.querySelector(".panel.portfolio");
+    if (!pf) return;
+    pf.scrollIntoView({ behavior: "smooth", block: "center" });
+    pf.classList.remove("pt-flash");
+    void pf.offsetWidth;
+    pf.classList.add("pt-flash");
+  });
   every(10_000, refreshFeedRows);
   every(REFRESH_MS.pool, () => !lineLong() && refreshPool());
   every(REFRESH_MS.trades, () => !isTradeTf() && !lineLong() && loadTrades());
