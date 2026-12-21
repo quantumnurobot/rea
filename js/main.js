@@ -12,19 +12,19 @@ import {
   REFRESH_MS,
   RISK,
   TRADING,
-} from "./config.js?v=2efff12";
-import * as api from "./api.js?v=2efff12";
-import * as dexscreener from "./dexscreener.js?v=2efff12";
-import * as paper from "./paper.js?v=2efff12";
-import * as signals from "./signals.js?v=2efff12";
-import { QuantumView } from "./quantum.js?v=2efff12";
-import * as launch from "./launch.js?v=2efff12";
-import * as sim from "./sim.js?v=2efff12";
-import * as ct from "./charttypes.js?v=2efff12";
-import * as strategy from "./strategy.js?v=2efff12";
-import * as sophonics from "./sophonics.js?v=2efff12";
-import { flipTest } from "./sophoflip.js?v=2efff12";
-import { Bird, birdMomentum } from "./bird.js?v=2efff12";
+} from "./config.js?v=48ded9c";
+import * as api from "./api.js?v=48ded9c";
+import * as dexscreener from "./dexscreener.js?v=48ded9c";
+import * as paper from "./paper.js?v=48ded9c";
+import * as signals from "./signals.js?v=48ded9c";
+import { QuantumView } from "./quantum.js?v=48ded9c";
+import * as launch from "./launch.js?v=48ded9c";
+import * as sim from "./sim.js?v=48ded9c";
+import * as ct from "./charttypes.js?v=48ded9c";
+import * as strategy from "./strategy.js?v=48ded9c";
+import * as sophonics from "./sophonics.js?v=48ded9c";
+import { flipTest } from "./sophoflip.js?v=48ded9c";
+import { Bird, birdMomentum } from "./bird.js?v=48ded9c";
 import {
   shadeColors,
   momentumSeries,
@@ -37,30 +37,30 @@ import {
   SHADE_SELL_MIN,
   GREEN,
   RED,
-} from "./shades.js?v=2efff12";
-import * as upnext from "./upnext.js?v=2efff12";
-import * as draw from "./draw.js?v=2efff12";
-import * as pat from "./patterns.js?v=2efff12";
-import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=2efff12";
-import * as hotkeys from "./hotkeys.js?v=2efff12";
-import { initSplits } from "./splits.js?v=2efff12";
-import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=2efff12";
-import "./proscan.js?v=2efff12";
-import "./tradecard.js?v=2efff12";
-import * as agents from "./agents.js?v=2efff12";
-import * as rug from "./rugguard.js?v=2efff12";
-import * as erp from "./erp.js?v=2efff12";
-import { Chart3D } from "./chart3d.js?v=2efff12";
-import { buildReport, reportHtml } from "./report.js?v=2efff12";
-import * as pak from "./pakwone.js?v=2efff12";
-import { pickStrategy } from "./stratpick.js?v=2efff12";
-import * as top from "./toppicks.js?v=2efff12";
-import * as sky from "./skydive.js?v=2efff12";
-import * as vcmd from "./voicecmd.js?v=2efff12";
-import * as mood from "./mood.js?v=2efff12";
-import * as research from "./research.js?v=2efff12";
-import * as strategies from "./strategies.js?v=2efff12";
-import { sounds, isMuted, setMuted } from "./sound.js?v=2efff12";
+} from "./shades.js?v=48ded9c";
+import * as upnext from "./upnext.js?v=48ded9c";
+import * as draw from "./draw.js?v=48ded9c";
+import * as pat from "./patterns.js?v=48ded9c";
+import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=48ded9c";
+import * as hotkeys from "./hotkeys.js?v=48ded9c";
+import { initSplits } from "./splits.js?v=48ded9c";
+import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=48ded9c";
+import "./proscan.js?v=48ded9c";
+import "./tradecard.js?v=48ded9c";
+import * as agents from "./agents.js?v=48ded9c";
+import * as rug from "./rugguard.js?v=48ded9c";
+import * as erp from "./erp.js?v=48ded9c";
+import { Chart3D } from "./chart3d.js?v=48ded9c";
+import { buildReport, reportHtml } from "./report.js?v=48ded9c";
+import * as pak from "./pakwone.js?v=48ded9c";
+import { pickStrategy } from "./stratpick.js?v=48ded9c";
+import * as top from "./toppicks.js?v=48ded9c";
+import * as sky from "./skydive.js?v=48ded9c";
+import * as vcmd from "./voicecmd.js?v=48ded9c";
+import * as mood from "./mood.js?v=48ded9c";
+import * as research from "./research.js?v=48ded9c";
+import * as strategies from "./strategies.js?v=48ded9c";
+import { sounds, isMuted, setMuted } from "./sound.js?v=48ded9c";
 import {
   say,
   setVoice,
@@ -71,22 +71,22 @@ import {
   voiceScore,
   setVoiceName,
   sample as sampleVoice,
-} from "./voice.js?v=2efff12";
-import * as fx from "./sessions.js?v=2efff12";
-import * as sbox from "./sessionbox.js?v=2efff12";
-import * as devw from "./devwatch.js?v=2efff12";
-import * as fibm from "./fib.js?v=2efff12";
-import * as scalpm from "./scalpi.js?v=2efff12";
-import * as pp from "./pumpportal.js?v=2efff12";
-import * as hype from "./hype.js?v=2efff12";
-import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=2efff12";
+} from "./voice.js?v=48ded9c";
+import * as fx from "./sessions.js?v=48ded9c";
+import * as sbox from "./sessionbox.js?v=48ded9c";
+import * as devw from "./devwatch.js?v=48ded9c";
+import * as fibm from "./fib.js?v=48ded9c";
+import * as scalpm from "./scalpi.js?v=48ded9c";
+import * as pp from "./pumpportal.js?v=48ded9c";
+import * as hype from "./hype.js?v=48ded9c";
+import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=48ded9c";
 import {
   formatUnits,
   isAddress,
   minOut,
   parseUnits,
   percentOf,
-} from "./abi.js?v=2efff12";
+} from "./abi.js?v=48ded9c";
 import {
   esc,
   fmtAge,
@@ -97,7 +97,7 @@ import {
   pctClass,
   safeImageUrl,
   shortAddr,
-} from "./format.js?v=2efff12";
+} from "./format.js?v=48ded9c";
 import {
   connect,
   disconnect,
@@ -108,12 +108,12 @@ import {
   tokenBalance,
   tokenDecimals,
   wallet,
-} from "./wallet.js?v=2efff12";
-import { executeSwap, quote } from "./swap.js?v=2efff12";
-import * as lv from "./levels.js?v=2efff12";
-import * as podcast from "./podcast.js?v=2efff12";
-import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=2efff12";
-import { spoken } from "./voice.js?v=2efff12";
+} from "./wallet.js?v=48ded9c";
+import { executeSwap, quote } from "./swap.js?v=48ded9c";
+import * as lv from "./levels.js?v=48ded9c";
+import * as podcast from "./podcast.js?v=48ded9c";
+import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=48ded9c";
+import { spoken } from "./voice.js?v=48ded9c";
 import {
   connectSol,
   disconnectSol,
@@ -121,14 +121,14 @@ import {
   listSolWallets,
   onSolChange,
   solWallet,
-} from "./solwallet.js?v=2efff12";
+} from "./solwallet.js?v=48ded9c";
 import {
   executeSol,
   getJupKey,
   holdingsSol,
   quoteSol,
   setJupKey,
-} from "./solswap.js?v=2efff12";
+} from "./solswap.js?v=48ded9c";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -2118,11 +2118,86 @@ async function quickOrder(side, pct, btn) {
   c.hidden = false;
   quick.timer = setTimeout(quickReset, 12_000);
 }
+// 🧾 Order ticket on the chart (Eugenius, 2026-12-21: "redesign the sell
+// and buy with a traditional panel on the chart"): big BUY / SELL, buy size
+// (½× 1× 2× the per-trade size), live price, the position with live P&L and
+// part sells. Practice trades place in one click; a real wallet still asks
+// to confirm.
+let otMult = store.get("pwe.ot.mult", 1);
+const otSize = () => String(+(Number(tradeSize()) * otMult).toPrecision(4));
+async function otPlace(side, pct = 100) {
+  if (!state.selected) return toast("Pick a coin first", "error");
+  if (side === "buy") {
+    quickReset();
+    if (state.side !== "buy") setSide("buy");
+    $("amount").value = otSize();
+    state.sellRaw = null;
+    renderBalanceLine();
+    scheduleQuote();
+  } else await quickOrder("sell", pct);
+  if (!state.paper) return; // real wallet: the ✓ Confirm button places it
+  quickReset();
+  for (let i = 0; i < 20 && !state.quote; i++)
+    await new Promise((r) => setTimeout(r, 150));
+  if (!state.quote)
+    return tradeBanner(
+      false,
+      `❌ ${side.toUpperCase()} NOT ACCEPTED<div>No price quote yet, try again</div>`,
+    );
+  return onTradeClick();
+}
+let otUsd = null;
+async function paintTicket() {
+  const p = state.selected;
+  if (!$("ot-sym")) return;
+  $("ot-sym").textContent = p ? p.token.symbol : "–";
+  const px = Number(p?.priceUsd) || 0;
+  $("ot-px").textContent = px ? fmtPrice(px) : "–";
+  otUsd = (await nativeUsdNow().catch(() => null)) || otUsd;
+  const sz = otSize();
+  const usd = otUsd ? Number(sz) * otUsd : null;
+  $("ot-size-txt").textContent =
+    `${sz} ${nativeSym()}${usd ? ` ≈ ${fmtUsd(usd)}` : ""}`;
+  $("ot-buy-sub").textContent = usd ? fmtUsd(usd) : `${sz} ${nativeSym()}`;
+  for (const b of document.querySelectorAll("[data-otsize]"))
+    b.classList.toggle("on", Number(b.dataset.otsize) === otMult);
+  const h = p
+    ? paper
+        .holdings()
+        .find((x) => x.address === p.token.address && x.amount > 0n)
+    : null;
+  const pos = $("ot-pos");
+  if (!h || !state.paper) {
+    pos.textContent = p ? `No ${p.token.symbol} position` : "No position";
+    pos.className = "ot-pos";
+    return;
+  }
+  const units = Number(h.amount) / 10 ** (h.decimals ?? 18);
+  const val = px ? units * px : null;
+  const pnl = val != null && h.costUsd > 0 ? val - h.costUsd : null;
+  const pct = pnl != null ? (pnl / h.costUsd) * 100 : null;
+  pos.innerHTML = `Position <b>${fmtAmount(units)}</b>${val != null ? ` · ${fmtUsd(val)}` : ""}${
+    pnl != null
+      ? ` · <b class="${pnl >= 0 ? "up" : "down"}">${pnl >= 0 ? "+" : "−"}${fmtUsd(Math.abs(pnl))} (${pct >= 0 ? "+" : ""}${pct.toFixed(1)}%)</b>`
+      : ""
+  }`;
+  pos.className = `ot-pos held ${pnl != null && pnl < 0 ? "loss" : "gain"}`;
+}
 function bindQuickOrder() {
   const box = $("quick-order");
+  every(1000, paintTicket);
   box.addEventListener("click", async (e) => {
     const b = e.target.closest("button");
     if (!b) return;
+    if (b.dataset.otsize) {
+      otMult = Number(b.dataset.otsize);
+      store.set("pwe.ot.mult", otMult);
+      return paintTicket();
+    }
+    if (b.id === "ot-buy") return otPlace("buy");
+    if (b.id === "ot-sell") return otPlace("sell", 100);
+    if (b.dataset.qo === "sell" && state.paper)
+      return otPlace("sell", Number(b.dataset.qpct));
     if (b.id === "qo-confirm") {
       // Wait briefly for the quote, then use the normal trade path.
       for (let i = 0; i < 20 && !state.quote; i++)
