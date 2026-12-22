@@ -1702,7 +1702,7 @@ function bindTfFloat() {
       `<button type="button" data-secexits class="${state.secExits ? "active" : ""}" aria-pressed="${state.secExits}" title="⏱ Seconds exits (every strategy): a SELL signal after the buy closes; from +150% a give-back of 8% from the top closes and +300% closes (rug zone); wave 1 ends when price falls 23.6% of the wave's vertical height (top − point 0) from the top, which works as the trailing stop; a red candle alone never closes. 🛑 Max loss still works. Practice only">⏱ Sec exits</button>` +
       `<button type="button" data-maxloss class="${state.maxLoss ? "active" : ""}" aria-pressed="${state.maxLoss}" title="🛑 Max loss: the planned stop-loss on each practice trade fires even with 🚨 Rug-only on, so a slow bleed can't run far past the plan. Off = rug-only holds through it. Practice only">🛑 Max loss</button>` +
       `<button type="button" data-sizedown class="${state.sizeDown ? "active" : ""}" aria-pressed="${state.sizeDown}" title="📉 Size down: while fewer than 35% of the last 3 hours' practice trades (5+) won, Auto buys half size. Practice only">📉 Size</button>` +
-      `<button type="button" data-capsize class="${state.capSize ? "active" : ""}" aria-pressed="${state.capSize}" title="🎒 Size by market cap: Auto buys a quarter of the normal size under $50K market cap (half when the coin's story is strong), half from $50K to $100K, and full size from $100K. The 🏁 Begin preset keeps its own size. Practice only">🎒 Cap size</button>` +
+      `<button type="button" data-capsize class="${state.capSize ? "active" : ""}" aria-pressed="${state.capSize}" title="🎒 PWE Small Fry sizing by market cap: Auto buys a quarter of the normal size under $50K market cap (half when the coin's story is strong), half from $50K to $100K, and full size from $100K. The 🏁 Begin preset keeps its own size. Practice only">🎒 Small Fry size</button>` +
       `<button type="button" data-selftune class="${state.selfTune ? "active" : ""}" aria-pressed="${state.selfTune}" title="🧠 Self-tune: an Auto entry type (⚡ Flow, 🎯 snipe, 📣 CALL, 🌊 wave 0…) with 4+ trades, under 40% wins and a loss in the last 3 h is paused until it recovers. Click ⏱ 3 h in the Practice journal to see the numbers. Practice only">🧠 Tune</button>` +
       `<button type="button" data-flowbuy class="${state.flowBuy ? "active" : ""}" aria-pressed="${state.flowBuy}" title="⚡ Flow buy: with Auto on, buys the coin on screen as soon as the live order flow is strong (15+ buys and 1.5× more buys than sells in 5 min with a +3% to +150% move, or on pump.fun 4+ buys from 3+ wallets in 60 s), without waiting for candles. Sell mode, slots and the safety check still apply. Practice only">⚡ Flow</button>` +
       `<button type="button" data-rulescheck class="${state.rulesCheck ? "active" : ""}" aria-pressed="${state.rulesCheck}" title="🧭 Rules check: when a coin opens, a notification reads your rules on it (👍 passes / ⏳ wait / ⛔ skip) with the reasons, before you buy. A reading of your rules, not advice">🧭 Check</button>` +
@@ -1872,8 +1872,8 @@ function bindTfFloat() {
       [
         "capsize",
         "capSize",
-        "🎒 Cap size on: ¼ size under $50K market cap, ½ to $100K, full above",
-        "🎒 Cap size off: same size on every coin",
+        "🎒 PWE Small Fry sizing on: ¼ size under $50K market cap, ½ to $100K, full above",
+        "🎒 PWE Small Fry sizing off: same size on every coin",
       ],
     ])
       if (e.target.closest(`[data-${attr}]`)) {
@@ -5107,7 +5107,7 @@ const STRAT_FOLDER = [
       },
       {
         pick: "smallport",
-        name: "🎒 Small Port",
+        name: "🎒 PWE Small Fry",
         since: "Dec 22",
         what: "For a small account. Waits for a coin of $20K+ market cap to spike out of a quiet stretch, then buys the dip on a green candle, never the top. Skips a coin when one wallet holds 10%+ (where the data shows it). Sells 15% at each of +20/+40/+70/+110/+150% and lets the last 25% ride; your seconds exits, max loss and rug alarm still close the rest. While it's picked, Auto makes no other kind of buy.",
       },
@@ -5160,7 +5160,7 @@ const STRAT_FOLDER = [
       {
         btn: "capsize",
         on: () => state.capSize,
-        name: "🎒 Size by market cap",
+        name: "🎒 PWE Small Fry sizing (by market cap)",
         since: "Dec 22",
         what: "Smaller coins get smaller Auto buys, because they fall to zero more easily: a quarter of the normal size under $50K market cap (half when the coin's story is strong), half from $50K to $100K, full size from $100K.",
       },
@@ -5534,7 +5534,7 @@ async function autoRows(p) {
 }
 let emaSweepBusy = false;
 async function emaSweep() {
-  // 🎒 Small Port picked: the same sweep looks for its dips instead.
+  // 🎒 PWE Small Fry picked: the same sweep looks for its dips instead.
   const small = smallOnly();
   if (!(state.emaBuy || small) || !state.sig.auto || emaSweepBusy) return;
   if (small && scan.fireNext) return;
@@ -5587,7 +5587,7 @@ async function emaSweep() {
         scan.pausedUntil = 0;
         scan.next = Date.now() + 500;
         toast(
-          `🎒 Small Port: ${p.token.symbol} spiked and is in its dip, Auto moves to it`,
+          `🎒 PWE Small Fry: ${p.token.symbol} spiked and is in its dip, Auto moves to it`,
           "info",
         );
         return;
@@ -9249,7 +9249,15 @@ async function jupToken(token) {
 async function runResearch(p, { force = false } = {}) {
   const token = p.token.address;
   const hit = researchCache.get(token);
-  if (!force && hit && Date.now() - hit.at < 120_000) return hit.res;
+  if (!force && hit && Date.now() - hit.at < 120_000) {
+    // Coming back to a coin: show its saved score, or the card stays on
+    // "Researching…".
+    if (state.selected?.pool === p.pool && researchLast !== hit.res) {
+      researchLast = hit.res;
+      renderResearch();
+    }
+    return hit.res;
+  }
   const t0 = Date.now();
   if (state.selected?.pool === p.pool) {
     $("research-verdict").textContent = "Researching…";
@@ -10217,7 +10225,7 @@ function microRun(p, common) {
   });
 }
 
-// 🎒 Small Port: the pure rules plus this coin's market cap and safety check.
+// 🎒 PWE Small Fry: the pure rules plus this coin's market cap and safety check.
 const capOf = (p) => p.marketCap || p.fdv || null;
 function smallPortRun(p, rows) {
   const hit = rugCache.get(p.token.address);
@@ -10236,12 +10244,12 @@ function smallPortRun(p, rows) {
     safety: hit?.res || null,
   });
 }
-// Small Port picked: Auto's other buy triggers stay quiet.
+// PWE Small Fry picked: Auto's other buy triggers stay quiet.
 const smallOnly = () =>
   state.strategy === "smallport" && state.scanMode !== "agents";
 const smallAsked = new Map(); // pool -> last safety request
 // A spike and its dip take minutes, longer than a 1s chart shows, so on the
-// 1s-2s charts Small Port reads 5s candles: from the coin's live trades, or in
+// 1s-2s charts PWE Small Fry reads 5s candles: from the coin's live trades, or in
 // the simulator from its price path.
 const small5s = new Map(); // simulated pool -> { at, rows }
 function smallRows(p, rows) {
@@ -10674,7 +10682,7 @@ function runStrategy() {
       const y = candles?.priceToCoordinate(P.entry);
       if (Number.isFinite(y) && state.strategy === "hummingbird")
         bird?.dart(y - 20);
-      // 🔓 Gates released: the scorecard is advice for 🎒 Small Port too.
+      // 🔓 Gates released: the scorecard is advice for 🎒 PWE Small Fry too.
       const advice = state.strategy === "smallport" && state.gatesOff;
       if (state.sig.auto && needsReview() && !advice)
         autoWhy.push({
@@ -11858,7 +11866,7 @@ function addStop(p, extra = null) {
             };
           })()
         : {}),
-    // 🎒 Small Port: small sells on the way up in place of TP1-TP3.
+    // 🎒 PWE Small Fry: small sells on the way up in place of TP1-TP3.
     ...(!extra && state.strategy === "smallport"
       ? {
           tps: smallport.ladderPrices(entry),
@@ -12448,7 +12456,7 @@ const BIRD_EXIT_MIN_PCT = 3; // wave 1 has to have climbed 3%+ first
 function exitHeld(s, trailing, take) {
   if (take?.manual) return false;
   const label = take?.label || "";
-  // 🪜 Small Port sells a slice on the way up, never the whole trade.
+  // 🪜 PWE Small Fry sells a slice on the way up, never the whole trade.
   if (label.startsWith("🪜")) return false;
   if (state.secExits) {
     // ⏱ His seconds rules (2026-12-21): SELL signal, rug zone and the
@@ -12884,12 +12892,12 @@ const autoBuying = new Set();
 async function practiceBuyNow(sizeEth, why = "Practice buy on signal", opts) {
   const pool = state.selected?.pool;
   const auto = String(why).startsWith("Auto");
-  // 🎒 Small Port picked: only its own dip buys, no chasing. Checked before
+  // 🎒 PWE Small Fry picked: only its own dip buys, no chasing. Checked before
   // autoBuying, so a refused trigger can't block the dip buy next to it.
-  if (auto && smallOnly() && !why.includes("Small Port")) {
+  if (auto && smallOnly() && !why.includes("PWE Small Fry")) {
     autoWhy.push({
       t: Date.now(),
-      why: `🎒 Small Port waits for its dip on ${state.selected?.token.symbol ?? "–"}`,
+      why: `🎒 PWE Small Fry waits for its dip on ${state.selected?.token.symbol ?? "–"}`,
     });
     return;
   }

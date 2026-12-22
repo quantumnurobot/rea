@@ -1,4 +1,4 @@
-// 🎒 Small Port (Eugenius, 2026-12-22: "learn from this url and apply it to
+// 🎒 PWE Small Fry (Eugenius, 2026-12-22: "learn from this url and apply it to
 // right areas", a memecoin video on trading a small account). Its rules, as
 // adapted here:
 //   1. Size by market cap: small coins get small buys.
@@ -99,7 +99,7 @@ export function smallPortStrategy({
   rows = [],
   mc = null,
   safety = null, // rug gate result, or null while checking
-  name = "🎒 Small Port",
+  name = "🎒 PWE Small Fry",
   cfg = SMALL_PORT,
 } = {}) {
   const steps = [];

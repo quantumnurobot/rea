@@ -245,7 +245,7 @@ export function entryType(why) {
   if (/0\.786|📐/.test(w)) return "📐 0.786 Fib";
   if (/EMA/.test(w)) return "📈 EMA";
   if (/Micro|🔬/.test(w)) return "🔬 Micro";
-  if (/Small Port|🎒/.test(w)) return "🎒 Small Port";
+  if (/PWE Small Fry|🎒/.test(w)) return "🎒 PWE Small Fry";
   if (/DEV|[Dd]ev injection|💉/.test(w)) return "💉 Dev";
   if (/^Voice/.test(w)) return "🎙 Voice";
   if (/^Manual|✋/.test(w)) return "✋ Manual";
