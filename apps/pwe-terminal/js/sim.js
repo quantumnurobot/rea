@@ -294,7 +294,7 @@ function buildCoins() {
   const rnd = mulberry32(s.seed);
   const coins = [];
   const used = new Set();
-  for (let t = s.start - PRELOAD; t < s.start + SESSION;) {
+  for (let t = s.start - PRELOAD; t < s.start + SESSION; ) {
     const chain = rnd() < 0.55 ? "solana" : "base";
     let first, second, symbol;
     do {
@@ -833,6 +833,55 @@ export function devOf(token) {
   const c = loadSession().byToken.get(token);
   if (!c) return null;
   return hex(mulberry32(c.seed ^ 0x5eed_de5));
+}
+
+// The simulated coin's biggest wallets (made up, stable per coin): the same
+// wallets that show up in its trades, so buys and sells can be matched.
+export function topHolders(token) {
+  const c = loadSession().byToken.get(token);
+  if (!c) return null;
+  const rnd = mulberry32(c.seed ^ 0x2c1b3c6d); // as in trades()
+  const wallets = Array.from({ length: 40 }, () => hex(rnd));
+  const share = mulberry32(c.seed ^ 0x70_1de5);
+  let pct = c.type === "bundle" ? 9 + share() * 4 : 2.5 + share() * 3;
+  const holders = [devOf(token), ...wallets.slice(0, 9)].map((wallet, i) => {
+    const h = {
+      wallet,
+      pct,
+      amount: pct * 1e7, // of a 1B supply
+      label: null,
+      creator: i === 0,
+      insider: false,
+    };
+    pct *= 0.72 + share() * 0.22;
+    return h;
+  });
+  return { holders, left: { n: 1, pct: 20 }, total: null };
+}
+// What a simulated wallet holds: this coin plus a few other simulated ones.
+export function walletHoldings(wallet, token) {
+  const c = loadSession().byToken.get(token);
+  if (!c) return null;
+  const now = nowSec();
+  const rnd = mulberry32(parseInt(wallet.slice(2, 10), 16) >>> 0);
+  const size = 10 ** (1.5 + rnd() * 3.2); // $30 to $50K per coin
+  const others = live(now).filter((x) => x.chain === c.chain && x !== c);
+  const coins = [];
+  const pairs = [toPool(c, now)];
+  coins.push({
+    address: token,
+    amount: topHolders(token).holders.find((h) => h.wallet === wallet)?.amount,
+  });
+  for (let n = Math.floor(rnd() * 5); n > 0 && others.length; n--) {
+    const [o] = others.splice(Math.floor(rnd() * others.length), 1);
+    const p = toPool(o, now);
+    pairs.push(p);
+    coins.push({
+      address: o.token,
+      amount: (size * (0.3 + rnd())) / p.priceUsd,
+    });
+  }
+  return { coins, pairs, cashUsd: size * rnd() };
 }
 
 export async function tokenInfo(token) {

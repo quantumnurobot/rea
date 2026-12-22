@@ -372,6 +372,9 @@ async function main() {
   await page.route("https://base.blockscout.com/**", (r) =>
     r.fulfill({ json: { items: [] } }),
   );
+  await page.route("https://api.rugcheck.xyz/**", (r) =>
+    r.fulfill({ json: { topHolders: [], totalHolders: 0 } }),
+  );
   await page.route("https://api.jup.ag/**", async (r) => {
     const u = new URL(r.request().url());
     jupCalls.push(u.pathname);
@@ -1269,6 +1272,46 @@ async function main() {
     { timeout: 10000 },
   );
   console.log("early:", await page.locator("#who-early").innerText());
+  // 👑 Top holders: ten thumbnails in two sides, a profile card, and the
+  // saved on/off switch.
+  await page.waitForFunction(
+    () =>
+      document.querySelectorAll("#holders-strip .hold-pic").length === 10 &&
+      window.pweHolders().ranking[0]?.loaded === 5,
+    null,
+    { timeout: 20000 },
+  );
+  await page.evaluate(() => document.getElementById("holders-open").click());
+  assert.equal(await page.locator("#holders-list .hold-card dl").count(), 5);
+  await page.evaluate(() => document.getElementById("holders-off").click());
+  assert.ok(await page.locator("#holders-strip").isHidden());
+  assert.ok(await page.locator("#holders-pop").isHidden());
+  assert.equal(
+    await page.evaluate(() => localStorage.getItem("pwe.holderPics")),
+    "false",
+  );
+  await page.evaluate(() =>
+    document.querySelector("#tf-float [data-holderpics]").click(),
+  );
+  assert.equal(await page.locator("#holders-strip .hold-pic").count(), 10);
+  // Each size/hold button switches its own setting.
+  const both = () =>
+    page.evaluate(() =>
+      ["capsize", "highhold"].map((k) =>
+        document
+          .querySelector(`#tf-float [data-${k}]`)
+          .getAttribute("aria-pressed"),
+      ),
+    );
+  const [cap, high] = await both();
+  await page.evaluate(() =>
+    document.querySelector("#tf-float [data-capsize]").click(),
+  );
+  assert.deepEqual(await both(), [cap === "true" ? "false" : "true", high]);
+  await page.evaluate(() =>
+    document.querySelector("#tf-float [data-capsize]").click(),
+  );
+  console.log("holders: 10 thumbnails, 5 profiles, switch off/on ok");
   // ↕ Sort the coin list by a header.
   await page.click(".feed-head [data-sort='liq']");
   const liqs = await page.$$eval("#feed-list .row:not(.placeholder)", (rs) =>
