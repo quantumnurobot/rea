@@ -53,6 +53,16 @@ export function factsFromGoPlus(r) {
         .slice(0, 10)
         .reduce((s, h) => s + (num(h.percent) ?? 0) * 100, 0)
     : null;
+  // Biggest single wallet: burns, locks and contracts (pools) don't count.
+  const wallets = holders.filter(
+    (h) =>
+      !BURN.has(String(h.address).toLowerCase()) &&
+      Number(h.is_contract) !== 1 &&
+      Number(h.is_locked) !== 1,
+  );
+  const topHolder = wallets.length
+    ? Math.max(...wallets.map((h) => (num(h.percent) ?? 0) * 100))
+    : null;
   return {
     honeypot: yes("is_honeypot"),
     cannotSell: yes("cannot_sell_all") || yes("cannot_buy"),
@@ -69,6 +79,7 @@ export function factsFromGoPlus(r) {
     buyTax: num(r.buy_tax) == null ? null : num(r.buy_tax) * 100,
     sellTax: num(r.sell_tax) == null ? null : num(r.sell_tax) * 100,
     top10,
+    topHolder,
     dev: num(r.creator_percent) == null ? null : num(r.creator_percent) * 100,
     devAddr: r.creator_address || null,
     lpSafe,
