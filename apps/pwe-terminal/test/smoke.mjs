@@ -1259,6 +1259,16 @@ async function main() {
     await page.locator("#who-list li").count(),
     "buyers",
   );
+  // 🐾 Early-wallet watch: the simulator knows every launch block.
+  await page.waitForFunction(
+    () =>
+      /\d+ · (no sells|\d+ sold)|besides/.test(
+        document.getElementById("who-early").textContent,
+      ),
+    null,
+    { timeout: 10000 },
+  );
+  console.log("early:", await page.locator("#who-early").innerText());
   // ↕ Sort the coin list by a header.
   await page.click(".feed-head [data-sort='liq']");
   const liqs = await page.$$eval("#feed-list .row:not(.placeholder)", (rs) =>

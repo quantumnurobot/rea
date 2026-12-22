@@ -753,6 +753,11 @@ export async function trades(pool) {
   const wallets = Array.from({ length: 40 }, () => hex(rnd));
   const dev = devOf(c.token);
   const nowI = idxNow(c);
+  // A sniper bundle's dump is sold by the wallets that bought at launch.
+  const early =
+    c.type === "bundle" ? (await launchTrades(pool)).map((t) => t.wallet) : [];
+  const dumpAt = d.k[1][0];
+  const dumped = (i) => early.length && i >= dumpAt && i <= dumpAt + 6;
   for (let i = nowI; i >= 0 && out.length < 60; i--) {
     if (!d.kind[i]) continue;
     const priceUsd = d.price[i];
@@ -762,7 +767,10 @@ export async function trades(pool) {
     // fakeout dev buys early and sells later.
     const roll = (salt) =>
       mulberry32((c.seed ^ Math.imul(salt, 2654435761)) >>> 0)();
-    const isDev = roll(Math.floor(i / 40) + 7) < 0.35 && roll(i * 3 + 1) < 0.28;
+    const isDev =
+      !dumped(i) &&
+      roll(Math.floor(i / 40) + 7) < 0.35 &&
+      roll(i * 3 + 1) < 0.28;
     const devKind =
       c.type === "rug" || c.type === "slowrug"
         ? i > 120
@@ -780,7 +788,11 @@ export async function trades(pool) {
       amount: String(
         (isDev ? d.vol[i] * (1.5 + roll(i + 99) * 2.5) : d.vol[i]) / priceUsd,
       ),
-      wallet: isDev ? dev : wallets[(i * 7) % wallets.length],
+      wallet: dumped(i)
+        ? early[(i - dumpAt) % early.length]
+        : isDev
+          ? dev
+          : wallets[(i * 7) % wallets.length],
       tx: "",
       id: `${c.pool}-${i}`,
       priceUsd,

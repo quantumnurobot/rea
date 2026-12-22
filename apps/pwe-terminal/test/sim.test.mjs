@@ -46,3 +46,35 @@ test("realistic fill pays fees and can fail; classic does not", async () => {
   assert.equal(c.feesUsd, undefined);
   assert.equal(sim.info().realistic, false);
 });
+
+test("a sniper bundle's dump is sold by its launch wallets", async () => {
+  // Find a session whose newest bundle coin launched in the last 2 minutes.
+  let hit = null;
+  for (let seed = 1; seed < 200 && !hit; seed++) {
+    mem.set(
+      "pwe.sim",
+      JSON.stringify({
+        start: Math.floor(Date.now() / 1000) - 600,
+        seed,
+        realistic: true,
+      }),
+    );
+    // A session is read once per module, so each seed needs a fresh copy.
+    const fresh = await import(`../js/sim.js?seed=${seed}`);
+    for (const p of await fresh.newPools()) {
+      const early = await fresh.launchTrades(p.pool);
+      const age = Date.now() - Date.parse(p.createdAt);
+      if (early.length < 5 || age < 30_000 || age > 120_000) continue;
+      const wallets = new Set(early.map((t) => t.wallet));
+      const sells = (await fresh.trades(p.pool)).filter((t) =>
+        wallets.has(t.wallet),
+      );
+      if (sells.length) hit = { wallets, sells };
+      if (hit) break;
+    }
+  }
+  assert.ok(hit, "a bundle coin with its dump in the recent trades");
+  assert.ok(hit.sells.every((t) => t.kind === "sell"));
+  assert.ok(new Set(hit.sells.map((t) => t.wallet)).size > 1);
+  sim.restart();
+});
