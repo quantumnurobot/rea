@@ -9,7 +9,7 @@
       content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' wss://pumpportal.fun https://api.geckoterminal.com https://api.dexscreener.com https://aggregator-api.kyberswap.com https://api.jup.ag https://api-v3.raydium.io https://base.blockscout.com https://api.honeypot.is https://api.gopluslabs.io https://mainnet.base.org"
     />
     <link rel="icon" href="assets/favicon-bird.png" type="image/png" />
-    <link rel="stylesheet" href="css/terminal.css?v=fe524d0" />
+    <link rel="stylesheet" href="css/terminal.css?v=2face50" />
   </head>
   <body>
     <header class="topbar">
@@ -377,6 +377,7 @@
               <option value="breakout">📏 PWE ATR Breakout</option>
               <option value="pattern">🔷 Pattern</option>
               <option value="micro">🔬 Micro Strategy</option>
+              <option value="smallport">🎒 PWE Small Fry</option>
               <option value="custom">Custom settings</option>
             </select></label
           >
@@ -656,7 +657,8 @@
             <div class="ot-pos" id="ot-pos">No position</div>
             <div class="ot-sellrow" role="group" aria-label="Sell part">
               <span class="qo-lbl sell">Sell</span
-              ><button type="button" data-qo="sell" data-qpct="25">25%</button
+              ><button type="button" data-qo="sell" data-qpct="10">10%</button
+              ><button type="button" data-qo="sell" data-qpct="20">20%</button
               ><button type="button" data-qo="sell" data-qpct="50">50%</button
               ><button type="button" data-qo="sell" data-qpct="100">
                 Close 100%
@@ -1882,6 +1884,6 @@
     <div id="toasts" class="toasts" aria-live="polite"></div>
 
     <script src="vendor/lightweight-charts.standalone.production.js"></script>
-    <script type="module" src="js/main.js?v=fe524d0"></script>
+    <script type="module" src="js/main.js?v=2face50"></script>
   </body>
 </html>

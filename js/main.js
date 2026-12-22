@@ -12,19 +12,19 @@ import {
   REFRESH_MS,
   RISK,
   TRADING,
-} from "./config.js?v=fe524d0";
-import * as api from "./api.js?v=fe524d0";
-import * as dexscreener from "./dexscreener.js?v=fe524d0";
-import * as paper from "./paper.js?v=fe524d0";
-import * as signals from "./signals.js?v=fe524d0";
-import { QuantumView } from "./quantum.js?v=fe524d0";
-import * as launch from "./launch.js?v=fe524d0";
-import * as sim from "./sim.js?v=fe524d0";
-import * as ct from "./charttypes.js?v=fe524d0";
-import * as strategy from "./strategy.js?v=fe524d0";
-import * as sophonics from "./sophonics.js?v=fe524d0";
-import { flipTest } from "./sophoflip.js?v=fe524d0";
-import { Bird, birdMomentum } from "./bird.js?v=fe524d0";
+} from "./config.js?v=2face50";
+import * as api from "./api.js?v=2face50";
+import * as dexscreener from "./dexscreener.js?v=2face50";
+import * as paper from "./paper.js?v=2face50";
+import * as signals from "./signals.js?v=2face50";
+import { QuantumView } from "./quantum.js?v=2face50";
+import * as launch from "./launch.js?v=2face50";
+import * as sim from "./sim.js?v=2face50";
+import * as ct from "./charttypes.js?v=2face50";
+import * as strategy from "./strategy.js?v=2face50";
+import * as sophonics from "./sophonics.js?v=2face50";
+import { flipTest } from "./sophoflip.js?v=2face50";
+import { Bird, birdMomentum } from "./bird.js?v=2face50";
 import {
   shadeColors,
   momentumSeries,
@@ -37,36 +37,37 @@ import {
   SHADE_SELL_MIN,
   GREEN,
   RED,
-} from "./shades.js?v=fe524d0";
-import * as upnext from "./upnext.js?v=fe524d0";
-import * as draw from "./draw.js?v=fe524d0";
-import * as pat from "./patterns.js?v=fe524d0";
-import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=fe524d0";
-import * as hotkeys from "./hotkeys.js?v=fe524d0";
-import { initSplits } from "./splits.js?v=fe524d0";
-import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=fe524d0";
-import "./proscan.js?v=fe524d0";
-import "./tradecard.js?v=fe524d0";
-import * as agents from "./agents.js?v=fe524d0";
-import * as rug from "./rugguard.js?v=fe524d0";
-import * as erp from "./erp.js?v=fe524d0";
-import { Chart3D } from "./chart3d.js?v=fe524d0";
+} from "./shades.js?v=2face50";
+import * as upnext from "./upnext.js?v=2face50";
+import * as draw from "./draw.js?v=2face50";
+import * as pat from "./patterns.js?v=2face50";
+import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=2face50";
+import * as hotkeys from "./hotkeys.js?v=2face50";
+import { initSplits } from "./splits.js?v=2face50";
+import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=2face50";
+import "./proscan.js?v=2face50";
+import "./tradecard.js?v=2face50";
+import * as agents from "./agents.js?v=2face50";
+import * as rug from "./rugguard.js?v=2face50";
+import * as erp from "./erp.js?v=2face50";
+import { Chart3D } from "./chart3d.js?v=2face50";
 import {
   buildReport,
   reportHtml,
   analyzeHours,
   analysisText,
   entryType,
-} from "./report.js?v=fe524d0";
-import * as pak from "./pakwone.js?v=fe524d0";
-import { pickStrategy } from "./stratpick.js?v=fe524d0";
-import * as top from "./toppicks.js?v=fe524d0";
-import * as sky from "./skydive.js?v=fe524d0";
-import * as vcmd from "./voicecmd.js?v=fe524d0";
-import * as mood from "./mood.js?v=fe524d0";
-import * as research from "./research.js?v=fe524d0";
-import * as strategies from "./strategies.js?v=fe524d0";
-import { sounds, isMuted, setMuted, onMuteChange } from "./sound.js?v=fe524d0";
+} from "./report.js?v=2face50";
+import * as pak from "./pakwone.js?v=2face50";
+import { pickStrategy } from "./stratpick.js?v=2face50";
+import * as smallport from "./smallport.js?v=2face50";
+import * as top from "./toppicks.js?v=2face50";
+import * as sky from "./skydive.js?v=2face50";
+import * as vcmd from "./voicecmd.js?v=2face50";
+import * as mood from "./mood.js?v=2face50";
+import * as research from "./research.js?v=2face50";
+import * as strategies from "./strategies.js?v=2face50";
+import { sounds, isMuted, setMuted, onMuteChange } from "./sound.js?v=2face50";
 import {
   say,
   setVoice,
@@ -77,22 +78,22 @@ import {
   voiceScore,
   setVoiceName,
   sample as sampleVoice,
-} from "./voice.js?v=fe524d0";
-import * as fx from "./sessions.js?v=fe524d0";
-import * as sbox from "./sessionbox.js?v=fe524d0";
-import * as devw from "./devwatch.js?v=fe524d0";
-import * as fibm from "./fib.js?v=fe524d0";
-import * as scalpm from "./scalpi.js?v=fe524d0";
-import * as pp from "./pumpportal.js?v=fe524d0";
-import * as hype from "./hype.js?v=fe524d0";
-import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=fe524d0";
+} from "./voice.js?v=2face50";
+import * as fx from "./sessions.js?v=2face50";
+import * as sbox from "./sessionbox.js?v=2face50";
+import * as devw from "./devwatch.js?v=2face50";
+import * as fibm from "./fib.js?v=2face50";
+import * as scalpm from "./scalpi.js?v=2face50";
+import * as pp from "./pumpportal.js?v=2face50";
+import * as hype from "./hype.js?v=2face50";
+import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=2face50";
 import {
   formatUnits,
   isAddress,
   minOut,
   parseUnits,
   percentOf,
-} from "./abi.js?v=fe524d0";
+} from "./abi.js?v=2face50";
 import {
   esc,
   fmtAge,
@@ -103,7 +104,7 @@ import {
   pctClass,
   safeImageUrl,
   shortAddr,
-} from "./format.js?v=fe524d0";
+} from "./format.js?v=2face50";
 import {
   connect,
   disconnect,
@@ -114,12 +115,12 @@ import {
   tokenBalance,
   tokenDecimals,
   wallet,
-} from "./wallet.js?v=fe524d0";
-import { executeSwap, quote } from "./swap.js?v=fe524d0";
-import * as lv from "./levels.js?v=fe524d0";
-import * as podcast from "./podcast.js?v=fe524d0";
-import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=fe524d0";
-import { spoken } from "./voice.js?v=fe524d0";
+} from "./wallet.js?v=2face50";
+import { executeSwap, quote } from "./swap.js?v=2face50";
+import * as lv from "./levels.js?v=2face50";
+import * as podcast from "./podcast.js?v=2face50";
+import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=2face50";
+import { spoken } from "./voice.js?v=2face50";
 import {
   connectSol,
   disconnectSol,
@@ -127,14 +128,14 @@ import {
   listSolWallets,
   onSolChange,
   solWallet,
-} from "./solwallet.js?v=fe524d0";
+} from "./solwallet.js?v=2face50";
 import {
   executeSol,
   getJupKey,
   holdingsSol,
   quoteSol,
   setJupKey,
-} from "./solswap.js?v=fe524d0";
+} from "./solswap.js?v=2face50";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -283,6 +284,7 @@ const state = {
   maxLoss: store.get("pwe.maxLoss", true), // 🛑 stop-loss fires under rug-only
   secExits: store.get("pwe.secExits", true), // ⏱ his seconds exit rules
   sizeDown: store.get("pwe.sizeDown", true), // 📉 half size while losing
+  capSize: store.get("pwe.capSize", true), // 🎒 smaller buys on small coins
   // 🟩 New coins: buy only on mid green getting darker (his rule, 2026-12-21).
   shadeRise: store.get("pwe.shadeRise.v2", false), // held: he asked to go back first
   // 💬 The hummingbird talks: what Auto is doing and why (his ask).
@@ -1700,6 +1702,7 @@ function bindTfFloat() {
       `<button type="button" data-secexits class="${state.secExits ? "active" : ""}" aria-pressed="${state.secExits}" title="⏱ Seconds exits (every strategy): a SELL signal after the buy closes; from +150% a give-back of 8% from the top closes and +300% closes (rug zone); wave 1 ends when price falls 23.6% of the wave's vertical height (top − point 0) from the top, which works as the trailing stop; a red candle alone never closes. 🛑 Max loss still works. Practice only">⏱ Sec exits</button>` +
       `<button type="button" data-maxloss class="${state.maxLoss ? "active" : ""}" aria-pressed="${state.maxLoss}" title="🛑 Max loss: the planned stop-loss on each practice trade fires even with 🚨 Rug-only on, so a slow bleed can't run far past the plan. Off = rug-only holds through it. Practice only">🛑 Max loss</button>` +
       `<button type="button" data-sizedown class="${state.sizeDown ? "active" : ""}" aria-pressed="${state.sizeDown}" title="📉 Size down: while fewer than 35% of the last 3 hours' practice trades (5+) won, Auto buys half size. Practice only">📉 Size</button>` +
+      `<button type="button" data-capsize class="${state.capSize ? "active" : ""}" aria-pressed="${state.capSize}" title="🎒 PWE Small Fry sizing by market cap: Auto buys a quarter of the normal size under $50K market cap (half when the coin's story is strong), half from $50K to $100K, and full size from $100K. The 🏁 Begin preset keeps its own size. Practice only">🎒 Small Fry size</button>` +
       `<button type="button" data-selftune class="${state.selfTune ? "active" : ""}" aria-pressed="${state.selfTune}" title="🧠 Self-tune: an Auto entry type (⚡ Flow, 🎯 snipe, 📣 CALL, 🌊 wave 0…) with 4+ trades, under 40% wins and a loss in the last 3 h is paused until it recovers. Click ⏱ 3 h in the Practice journal to see the numbers. Practice only">🧠 Tune</button>` +
       `<button type="button" data-flowbuy class="${state.flowBuy ? "active" : ""}" aria-pressed="${state.flowBuy}" title="⚡ Flow buy: with Auto on, buys the coin on screen as soon as the live order flow is strong (15+ buys and 1.5× more buys than sells in 5 min with a +3% to +150% move, or on pump.fun 4+ buys from 3+ wallets in 60 s), without waiting for candles. Sell mode, slots and the safety check still apply. Practice only">⚡ Flow</button>` +
       `<button type="button" data-rulescheck class="${state.rulesCheck ? "active" : ""}" aria-pressed="${state.rulesCheck}" title="🧭 Rules check: when a coin opens, a notification reads your rules on it (👍 passes / ⏳ wait / ⛔ skip) with the reasons, before you buy. A reading of your rules, not advice">🧭 Check</button>` +
@@ -1865,6 +1868,12 @@ function bindTfFloat() {
         "sizeDown",
         "📉 Size down on: half size while the last 3 h record is poor",
         "📉 Size down off",
+      ],
+      [
+        "capsize",
+        "capSize",
+        "🎒 PWE Small Fry sizing on: ¼ size under $50K market cap, ½ to $100K, full above",
+        "🎒 PWE Small Fry sizing off: same size on every coin",
       ],
     ])
       if (e.target.closest(`[data-${attr}]`)) {
@@ -3389,6 +3398,7 @@ async function rugGate(p) {
       ms,
       sources,
       devAddr: facts?.devAddr || null,
+      topHolder: facts?.topHolder ?? null,
       holders: Number.isFinite(facts?.holders) ? facts.holders : null,
     };
   }
@@ -5104,6 +5114,12 @@ const STRAT_FOLDER = [
         what: "First 30 min of a launch: safety (rug gate) first, dev bought and didn't sell, a burst of 5+ buyers in 30 s with buys 2× sells, and a break over the 3-minute high. Stop 12%, trail 8%, TPs +15/+30/+60% at 25/25/50.",
       },
       {
+        pick: "smallport",
+        name: "🎒 PWE Small Fry",
+        since: "Dec 22",
+        what: "For a small account. Waits for a coin of $20K+ market cap to spike out of a quiet stretch, then buys the dip on a green candle, never the top. Skips a coin when one wallet holds 10%+ (where the data shows it). Sells 15% at each of +20/+40/+70/+110/+150% and lets the last 25% ride; your seconds exits, max loss and rug alarm still close the rest. While it's picked, Auto makes no other kind of buy.",
+      },
+      {
         pick: "custom",
         name: "⚙️ Custom settings",
         since: "earlier",
@@ -5148,6 +5164,13 @@ const STRAT_FOLDER = [
         name: "👨‍💻 Dev-sell exit",
         since: "Dec 21",
         what: "When the coin's dev wallet sells after Auto bought, the practice trade closes at once and the coin is never bought again. Counts as a rug exit, so it works with 🚨 Rug-only. Needs the dev wallet to be known (launch data, the safety check or the simulator).",
+      },
+      {
+        btn: "capsize",
+        on: () => state.capSize,
+        name: "🎒 PWE Small Fry sizing (by market cap)",
+        since: "Dec 22",
+        what: "Smaller coins get smaller Auto buys, because they fall to zero more easily: a quarter of the normal size under $50K market cap (half when the coin's story is strong), half from $50K to $100K, full size from $100K.",
       },
       {
         btn: "gatesoff",
@@ -5519,7 +5542,10 @@ async function autoRows(p) {
 }
 let emaSweepBusy = false;
 async function emaSweep() {
-  if (!state.emaBuy || !state.sig.auto || emaSweepBusy) return;
+  // 🎒 PWE Small Fry picked: the same sweep looks for its dips instead.
+  const small = smallOnly();
+  if (!(state.emaBuy || small) || !state.sig.auto || emaSweepBusy) return;
+  if (small && scan.fireNext) return;
   if (scan.emaPending && Date.now() - scan.emaPending.at < 90_000) return;
   const open = paper.holdings().filter((h) => h.amount > 0n);
   if (open.length >= autoMaxOpen()) return;
@@ -5544,12 +5570,36 @@ async function emaSweep() {
           !autoJunk(p) &&
           p.pool !== state.selected?.pool &&
           liqOk(p) &&
-          now - (emaSwept.get(p.pool) || 0) > 120_000,
+          (!small || capOf(p) >= smallport.SMALL_PORT.minMc) &&
+          now - (emaSwept.get(p.pool) || 0) >
+            (small && isSim() ? 10_000 : 120_000),
       )
       .sort((a, b) => (emaSwept.get(a.pool) || 0) - (emaSwept.get(b.pool) || 0))
       .slice(0, isSim() ? 8 : 2);
     for (const p of pick) {
       emaSwept.set(p.pool, Date.now());
+      if (small) {
+        const rows = isSim()
+          ? await sim.ohlcv(p.pool, "5s").catch(() => null)
+          : await data()
+              .trades(p.pool, p.token.address)
+              .then((t) => signals.candlesFromTrades(t, 5))
+              .catch(() => null);
+        const x = smallport.smallPortStrategy({
+          rows: rows || [],
+          mc: capOf(p),
+          safety: rugCache.get(p.token.address)?.res || null,
+        });
+        if (x.phase !== "hover-zone" && x.phase !== "dart") continue;
+        scan.fireNext = p;
+        scan.pausedUntil = 0;
+        scan.next = Date.now() + 500;
+        toast(
+          `🎒 PWE Small Fry: ${p.token.symbol} spiked and is in its dip, Auto moves to it`,
+          "info",
+        );
+        return;
+      }
       let rows = await autoRows(p);
       if ((rows?.length ?? 0) < 12 && state.autoTf === "2m")
         rows = await data()
@@ -9207,7 +9257,15 @@ async function jupToken(token) {
 async function runResearch(p, { force = false } = {}) {
   const token = p.token.address;
   const hit = researchCache.get(token);
-  if (!force && hit && Date.now() - hit.at < 120_000) return hit.res;
+  if (!force && hit && Date.now() - hit.at < 120_000) {
+    // Coming back to a coin: show its saved score, or the card stays on
+    // "Researching…".
+    if (state.selected?.pool === p.pool && researchLast !== hit.res) {
+      researchLast = hit.res;
+      renderResearch();
+    }
+    return hit.res;
+  }
   const t0 = Date.now();
   if (state.selected?.pool === p.pool) {
     $("research-verdict").textContent = "Researching…";
@@ -10175,6 +10233,50 @@ function microRun(p, common) {
   });
 }
 
+// 🎒 PWE Small Fry: the pure rules plus this coin's market cap and safety check.
+const capOf = (p) => p.marketCap || p.fdv || null;
+function smallPortRun(p, rows) {
+  const hit = rugCache.get(p.token.address);
+  if (!hit || Date.now() - hit.at > 120_000) {
+    // One request at a time per coin; a failed one is retried after 10 s.
+    if (Date.now() - (smallAsked.get(p.pool) || 0) > 10_000) {
+      smallAsked.set(p.pool, Date.now());
+      rugGate(p)
+        .then(() => queueMicrotask(runStrategy))
+        .catch(() => {});
+    }
+  }
+  return smallport.smallPortStrategy({
+    rows: smallRows(p, rows),
+    mc: capOf(p),
+    safety: hit?.res || null,
+  });
+}
+// PWE Small Fry picked: Auto's other buy triggers stay quiet.
+const smallOnly = () =>
+  state.strategy === "smallport" && state.scanMode !== "agents";
+const smallAsked = new Map(); // pool -> last safety request
+// A spike and its dip take minutes, longer than a 1s chart shows, so on the
+// 1s-2s charts PWE Small Fry reads 5s candles: from the coin's live trades, or in
+// the simulator from its price path.
+const small5s = new Map(); // simulated pool -> { at, rows }
+function smallRows(p, rows) {
+  if (["5s", "15s", "30s", "1m", "2m", "5m"].includes(state.tf)) return rows;
+  if (!p.sim) return signals.candlesFromTrades([...state.tradeBuf.values()], 5);
+  const hit = small5s.get(p.pool);
+  if (!hit || Date.now() - hit.at > 2000) {
+    small5s.set(p.pool, { at: Date.now(), rows: hit?.rows || [] });
+    sim
+      .ohlcv(p.pool, "5s")
+      .then((rs) => {
+        small5s.set(p.pool, { at: Date.now(), rows: rs });
+        if (state.selected?.pool === p.pool) queueMicrotask(runStrategy);
+      })
+      .catch(() => {});
+  }
+  return hit?.rows || [];
+}
+
 // 📐 0.786 entry (Eugenius, 2026-12-20: "on the auto trading can you enter
 // the trade upon a fibonacci of .785"): with Auto on, the coin on screen
 // gets a practice buy when price dips to the 0.786 retracement of the last
@@ -10182,6 +10284,7 @@ function microRun(p, common) {
 const fib786Seen = new Set();
 let fib786Busy = false;
 async function fib786Tick() {
+  if (smallOnly()) return; // 🎒 no buy announcements it would refuse
   const p = state.selected;
   if (!state.fib786 || !state.sig.auto || !p || fib786Busy) return;
   if (paper.tokenBalance(p.token.address) > 0n)
@@ -10376,6 +10479,7 @@ async function microPullTick(p, rows) {
 }
 
 async function wave0Tick(p, r, rows) {
+  if (smallOnly()) return; // 🎒 no buy announcements it would refuse
   if (!state.wave0 || !state.sig.auto || wave0Busy) return;
   if (
     !state.myExits &&
@@ -10496,18 +10600,20 @@ function runStrategy() {
                   ? patLens.hist
                   : {},
               })
-            : strategy.hummingbird({
-                rows,
-                setups: eng.setups,
-                launch: L?.ev || null,
-                flashes: eng.flashes,
-                ha: rows.length ? ct.heikinAshi(rows.slice(-3)) : [],
-                score: L ? L.score : null,
-                reviewScore: state.launch.reviewScore,
-                reviewed: state.reviewed.includes(p.token.address),
-                sopho,
-                mtf: mtfArg,
-              });
+            : state.strategy === "smallport"
+              ? smallPortRun(p, rows)
+              : strategy.hummingbird({
+                  rows,
+                  setups: eng.setups,
+                  launch: L?.ev || null,
+                  flashes: eng.flashes,
+                  ha: rows.length ? ct.heikinAshi(rows.slice(-3)) : [],
+                  score: L ? L.score : null,
+                  reviewScore: state.launch.reviewScore,
+                  reviewed: state.reviewed.includes(p.token.address),
+                  sopho,
+                  mtf: mtfArg,
+                });
   emit("strategy", { pool: p, result: r, fixed: !!eng.fixed });
   wave0Tick(p, r, rows);
   microPullTick(p, rows);
@@ -10584,7 +10690,9 @@ function runStrategy() {
       const y = candles?.priceToCoordinate(P.entry);
       if (Number.isFinite(y) && state.strategy === "hummingbird")
         bird?.dart(y - 20);
-      if (state.sig.auto && needsReview())
+      // 🔓 Gates released: the scorecard is advice for 🎒 PWE Small Fry too.
+      const advice = state.strategy === "smallport" && state.gatesOff;
+      if (state.sig.auto && needsReview() && !advice)
         autoWhy.push({
           t: Date.now(),
           why: `⏸ ${p.token.symbol} scorecard ${state.gate?.total ?? "?"}/100: review before a strategy buy`,
@@ -10699,6 +10807,7 @@ let lastCallPts = null; // { pool, call, points } of the PWE CALL on screen
 const callBuySeen = new Set();
 let callBuyBusy = false;
 async function callBuyTick(p, r) {
+  if (smallOnly()) return; // 🎒 no buy announcements it would refuse
   fireNote.call =
     r.call === "long" && r.points >= CALL_BUY_MIN
       ? `LONG +${r.points}`
@@ -10770,6 +10879,7 @@ function flowRead(p) {
   };
 }
 async function flowBuyTick() {
+  if (smallOnly()) return; // 🎒 no buy announcements it would refuse
   const p = state.selected;
   if (!p || !state.flowBuy || !state.sig.auto || flowBusy) return;
   if (paper.tokenBalance(p.token.address) > 0n) return;
@@ -11764,6 +11874,15 @@ function addStop(p, extra = null) {
             };
           })()
         : {}),
+    // 🎒 PWE Small Fry: small sells on the way up in place of TP1-TP3.
+    ...(!extra && state.strategy === "smallport"
+      ? {
+          tps: smallport.ladderPrices(entry),
+          tpHit: state.stops[id]?.tpHit || 0,
+          ladder: true,
+          fib: false,
+        }
+      : {}),
     ...(extra || {}),
   };
   saveStops();
@@ -11965,9 +12084,9 @@ async function checkStops({ simOnly = false } = {}) {
       } else if (px <= level) await fireStop(s, trailing, px);
       else if (
         s.tps &&
-        s.tpHit < 3 &&
+        s.tpHit < (s.ladder ? s.tps.length : 3) &&
         px >= s.tps[s.tpHit] &&
-        sellColorOk(s.token)
+        (s.ladder || sellColorOk(s.token)) // 🪜 sells into the push
       )
         await fireTarget(s, px);
     }
@@ -12316,14 +12435,24 @@ const TP_SHARE = [4n, 3n, 2n];
 const TP_TEXT = ["25%", "25%", "50% of the rest · 25% rides on the trail"];
 async function fireTarget(s, px) {
   const n = s.tpHit;
-  const share = TP_SHARE[n];
   s.tpHit = n + 1;
-  const done = await fireStop(s, false, px, {
-    share,
-    label: `🌺 TP${n + 1} hit (sold ${TP_TEXT[n]})`,
-  });
+  const done = await fireStop(
+    s,
+    false,
+    px,
+    s.ladder
+      ? {
+          bps: smallport.ladderBps(n),
+          label: `🪜 Step ${n + 1} of ${s.tps.length} (+${smallport.SMALL_PORT.rungs[n]}%): took ${smallport.SMALL_PORT.rungPct}% off`,
+        }
+      : {
+          share: TP_SHARE[n],
+          label: `🌺 TP${n + 1} hit (sold ${TP_TEXT[n]})`,
+        },
+  );
   if (done === false) s.tpHit = n; // 🎮 held for his command
-  if (s.tpHit < 3 && state.stops[stopId(s.book, s.token)]) saveStops();
+  if ((s.ladder || s.tpHit < 3) && state.stops[stopId(s.book, s.token)])
+    saveStops();
 }
 
 // 🎮 My exits (Eugenius, 2026-12-20: "i just care about buy signal only until
@@ -12335,6 +12464,8 @@ const BIRD_EXIT_MIN_PCT = 3; // wave 1 has to have climbed 3%+ first
 function exitHeld(s, trailing, take) {
   if (take?.manual) return false;
   const label = take?.label || "";
+  // 🪜 PWE Small Fry sells a slice on the way up, never the whole trade.
+  if (label.startsWith("🪜")) return false;
   if (state.secExits) {
     // ⏱ His seconds rules (2026-12-21): SELL signal, rug zone and the
     // trailing stop close; a red candle alone never does.
@@ -12465,7 +12596,11 @@ async function fireStop(s, trailing, px, take = null) {
   paper.useBook(s.book, s.start);
   try {
     const held = paper.tokenBalance(s.token);
-    const amountIn = take ? held / take.share : held;
+    const amountIn = take?.bps
+      ? (held * take.bps) / 10_000n
+      : take
+        ? held / take.share
+        : held;
     if (amountIn > 0n) {
       let q;
       let decimals = 18;
@@ -12765,6 +12900,15 @@ const autoBuying = new Set();
 async function practiceBuyNow(sizeEth, why = "Practice buy on signal", opts) {
   const pool = state.selected?.pool;
   const auto = String(why).startsWith("Auto");
+  // 🎒 PWE Small Fry picked: only its own dip buys, no chasing. Checked before
+  // autoBuying, so a refused trigger can't block the dip buy next to it.
+  if (auto && smallOnly() && !why.includes("PWE Small Fry")) {
+    autoWhy.push({
+      t: Date.now(),
+      why: `🎒 PWE Small Fry waits for its dip on ${state.selected?.token.symbol ?? "–"}`,
+    });
+    return;
+  }
   if (auto && pool && autoBuying.has(pool)) return;
   if (auto && pool) autoBuying.add(pool);
   try {
@@ -12893,6 +13037,19 @@ async function practiceBuyOnce(
     }
     if (adv.factor < 1)
       sizeEth = String(+(Number(sizeEth) * adv.factor).toPrecision(3));
+    // 🎒 Smaller coins get smaller buys (the Begin preset keeps its sizes).
+    if (state.capSize && !state.begin) {
+      const c = smallport.sizeByCap(capOf(state.selected), {
+        hot: (hypeNow()?.narr.level ?? 0) >= 4,
+      });
+      if (c.mult < 1) {
+        sizeEth = String(+(Number(sizeEth) * c.mult).toPrecision(3));
+        autoWhy.push({
+          t: Date.now(),
+          why: `🎒 ${c.mult}× size on ${state.selected.token.symbol}: ${c.why}`,
+        });
+      }
+    }
     if (state.sizeDown) {
       const a3 = recent3h();
       if (a3.trades >= 5 && a3.winRate < 0.35) {

@@ -12,8 +12,8 @@
 //   while ATR expands (swings getting bigger). Stop 2×ATR below entry,
 //   targets +2, +4 and +6 ATR.
 
-import { atr } from "./signals.js?v=fe524d0";
-import { detect as detectPatterns } from "./patterns.js?v=fe524d0";
+import { atr } from "./signals.js?v=2face50";
+import { detect as detectPatterns } from "./patterns.js?v=2face50";
 
 export const STRATEGIES = {
   hummingbird: { label: "🐦 PWE Hummingbird Hover", buyLabel: "Dart" },
@@ -36,6 +36,12 @@ export const STRATEGIES = {
     label: "🔬 Micro Strategy",
     buyLabel: "Micro",
     stops: { on: true, stopPct: 12, trailPct: 8 },
+  },
+  // 🎒 Rules in smallport.js.
+  smallport: {
+    label: "🎒 PWE Small Fry",
+    buyLabel: "Dip",
+    stops: { on: true, stopPct: 20, trailPct: 20 },
   },
 };
 
