@@ -37,6 +37,12 @@ export const STRATEGIES = {
     buyLabel: "Micro",
     stops: { on: true, stopPct: 12, trailPct: 8 },
   },
+  // 🎒 Rules in smallport.js.
+  smallport: {
+    label: "🎒 Small Port",
+    buyLabel: "Dip",
+    stops: { on: true, stopPct: 20, trailPct: 20 },
+  },
 };
 
 // 🔷 Pattern (Eugenius, 2026-12-19: "add a pattern recognition to the

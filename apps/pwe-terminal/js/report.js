@@ -245,6 +245,7 @@ export function entryType(why) {
   if (/0\.786|📐/.test(w)) return "📐 0.786 Fib";
   if (/EMA/.test(w)) return "📈 EMA";
   if (/Micro|🔬/.test(w)) return "🔬 Micro";
+  if (/Small Port|🎒/.test(w)) return "🎒 Small Port";
   if (/DEV|[Dd]ev injection|💉/.test(w)) return "💉 Dev";
   if (/^Voice/.test(w)) return "🎙 Voice";
   if (/^Manual|✋/.test(w)) return "✋ Manual";
@@ -257,7 +258,7 @@ export function exitType(why) {
   if (/RUG|rug|🚨/.test(w)) return "🚨 Rug alarm";
   if (/[Tt]railing/.test(w)) return "🎯 Trailing stop";
   if (/Stop-loss|🛑|SL/.test(w)) return "🛑 Stop-loss";
-  if (/TP|[Tt]arget|take/.test(w)) return "💰 Take profit";
+  if (/TP|[Tt]arget|take|🪜/.test(w)) return "💰 Take profit";
   if (/[Dd]rawdown/.test(w)) return "📉 Drawdown";
   if (/max hold|[Tt]ime/.test(w)) return "⏱ Max hold";
   return (
