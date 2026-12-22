@@ -12,8 +12,8 @@
 //   while ATR expands (swings getting bigger). Stop 2×ATR below entry,
 //   targets +2, +4 and +6 ATR.
 
-import { atr } from "./signals.js?v=f29f728";
-import { detect as detectPatterns } from "./patterns.js?v=f29f728";
+import { atr } from "./signals.js?v=f04d493";
+import { detect as detectPatterns } from "./patterns.js?v=f04d493";
 
 export const STRATEGIES = {
   hummingbird: { label: "🐦 PWE Hummingbird Hover", buyLabel: "Dart" },
@@ -43,6 +43,9 @@ export const STRATEGIES = {
     buyLabel: "Dip",
     stops: { on: true, stopPct: 20, trailPct: 20 },
   },
+  // 🏔 Rules in highcap.js. Its trades carry their own stop, so picking it
+  // leaves the stop settings alone.
+  highcap: { label: "🏔 High-Cap Dip", buyLabel: "Floor" },
 };
 
 // 🔷 Pattern (Eugenius, 2026-12-19: "add a pattern recognition to the
