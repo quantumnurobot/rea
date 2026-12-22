@@ -65,6 +65,11 @@ test("price, usd, pct and age formatting", () => {
   assert.equal(fmt.fmtPrice(2.5), "$2.5");
   assert.equal(fmt.fmtUsd(1_234_567), "$1.23M");
   assert.equal(fmt.fmtUsd(null), "–");
+  assert.equal(fmt.fmtSignedUsd(8612.4), "+$8,612.40");
+  assert.equal(fmt.fmtSignedUsd(-1234567.891), "-$1,234,567.89");
+  assert.equal(fmt.fmtSignedUsd(-0.001), "+$0.00");
+  assert.equal(fmt.fmtSignedUsd(null), "–");
+  assert.equal(fmt.fmtSignedUsd(NaN), "–");
   assert.equal(fmt.fmtPct(12.345), "+12.3%");
   assert.equal(fmt.fmtPct(-250), "-250%");
   const now = Date.parse("2026-12-04T12:00:00Z");
