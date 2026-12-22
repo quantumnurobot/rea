@@ -12,19 +12,19 @@ import {
   REFRESH_MS,
   RISK,
   TRADING,
-} from "./config.js?v=f04d493";
-import * as api from "./api.js?v=f04d493";
-import * as dexscreener from "./dexscreener.js?v=f04d493";
-import * as paper from "./paper.js?v=f04d493";
-import * as signals from "./signals.js?v=f04d493";
-import { QuantumView } from "./quantum.js?v=f04d493";
-import * as launch from "./launch.js?v=f04d493";
-import * as sim from "./sim.js?v=f04d493";
-import * as ct from "./charttypes.js?v=f04d493";
-import * as strategy from "./strategy.js?v=f04d493";
-import * as sophonics from "./sophonics.js?v=f04d493";
-import { flipTest } from "./sophoflip.js?v=f04d493";
-import { Bird, birdMomentum } from "./bird.js?v=f04d493";
+} from "./config.js?v=3096077";
+import * as api from "./api.js?v=3096077";
+import * as dexscreener from "./dexscreener.js?v=3096077";
+import * as paper from "./paper.js?v=3096077";
+import * as signals from "./signals.js?v=3096077";
+import { QuantumView } from "./quantum.js?v=3096077";
+import * as launch from "./launch.js?v=3096077";
+import * as sim from "./sim.js?v=3096077";
+import * as ct from "./charttypes.js?v=3096077";
+import * as strategy from "./strategy.js?v=3096077";
+import * as sophonics from "./sophonics.js?v=3096077";
+import { flipTest } from "./sophoflip.js?v=3096077";
+import { Bird, birdMomentum } from "./bird.js?v=3096077";
 import {
   shadeColors,
   momentumSeries,
@@ -37,38 +37,41 @@ import {
   SHADE_SELL_MIN,
   GREEN,
   RED,
-} from "./shades.js?v=f04d493";
-import * as upnext from "./upnext.js?v=f04d493";
-import * as draw from "./draw.js?v=f04d493";
-import * as pat from "./patterns.js?v=f04d493";
-import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=f04d493";
-import * as hotkeys from "./hotkeys.js?v=f04d493";
-import { initSplits } from "./splits.js?v=f04d493";
-import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=f04d493";
-import "./proscan.js?v=f04d493";
-import "./tradecard.js?v=f04d493";
-import * as agents from "./agents.js?v=f04d493";
-import * as rug from "./rugguard.js?v=f04d493";
-import * as erp from "./erp.js?v=f04d493";
-import { Chart3D } from "./chart3d.js?v=f04d493";
+} from "./shades.js?v=3096077";
+import * as upnext from "./upnext.js?v=3096077";
+import * as draw from "./draw.js?v=3096077";
+import * as pat from "./patterns.js?v=3096077";
+import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=3096077";
+import * as hotkeys from "./hotkeys.js?v=3096077";
+import { initSplits } from "./splits.js?v=3096077";
+import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=3096077";
+import "./proscan.js?v=3096077";
+import "./tradecard.js?v=3096077";
+import * as agents from "./agents.js?v=3096077";
+import * as rug from "./rugguard.js?v=3096077";
+import * as erp from "./erp.js?v=3096077";
+import { Chart3D } from "./chart3d.js?v=3096077";
 import {
   buildReport,
   reportHtml,
   analyzeHours,
   analysisText,
   entryType,
-} from "./report.js?v=f04d493";
-import * as pak from "./pakwone.js?v=f04d493";
-import { pickStrategy } from "./stratpick.js?v=f04d493";
-import * as smallport from "./smallport.js?v=f04d493";
-import * as highcap from "./highcap.js?v=f04d493";
-import * as top from "./toppicks.js?v=f04d493";
-import * as sky from "./skydive.js?v=f04d493";
-import * as vcmd from "./voicecmd.js?v=f04d493";
-import * as mood from "./mood.js?v=f04d493";
-import * as research from "./research.js?v=f04d493";
-import * as strategies from "./strategies.js?v=f04d493";
-import { sounds, isMuted, setMuted, onMuteChange } from "./sound.js?v=f04d493";
+} from "./report.js?v=3096077";
+import * as pak from "./pakwone.js?v=3096077";
+import { pickStrategy } from "./stratpick.js?v=3096077";
+import * as smallport from "./smallport.js?v=3096077";
+import * as highcap from "./highcap.js?v=3096077";
+import * as top from "./toppicks.js?v=3096077";
+import * as sky from "./skydive.js?v=3096077";
+import * as vcmd from "./voicecmd.js?v=3096077";
+import * as mood from "./mood.js?v=3096077";
+import * as research from "./research.js?v=3096077";
+import * as hold from "./holders.js?v=3096077";
+import { allPros } from "./propicks.js?v=3096077";
+import { fomoPros, loadFomo } from "./fomo.js?v=3096077";
+import * as strategies from "./strategies.js?v=3096077";
+import { sounds, isMuted, setMuted, onMuteChange } from "./sound.js?v=3096077";
 import {
   say,
   setVoice,
@@ -79,22 +82,22 @@ import {
   voiceScore,
   setVoiceName,
   sample as sampleVoice,
-} from "./voice.js?v=f04d493";
-import * as fx from "./sessions.js?v=f04d493";
-import * as sbox from "./sessionbox.js?v=f04d493";
-import * as devw from "./devwatch.js?v=f04d493";
-import * as fibm from "./fib.js?v=f04d493";
-import * as scalpm from "./scalpi.js?v=f04d493";
-import * as pp from "./pumpportal.js?v=f04d493";
-import * as hype from "./hype.js?v=f04d493";
-import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=f04d493";
+} from "./voice.js?v=3096077";
+import * as fx from "./sessions.js?v=3096077";
+import * as sbox from "./sessionbox.js?v=3096077";
+import * as devw from "./devwatch.js?v=3096077";
+import * as fibm from "./fib.js?v=3096077";
+import * as scalpm from "./scalpi.js?v=3096077";
+import * as pp from "./pumpportal.js?v=3096077";
+import * as hype from "./hype.js?v=3096077";
+import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=3096077";
 import {
   formatUnits,
   isAddress,
   minOut,
   parseUnits,
   percentOf,
-} from "./abi.js?v=f04d493";
+} from "./abi.js?v=3096077";
 import {
   esc,
   fmtAge,
@@ -105,7 +108,7 @@ import {
   pctClass,
   safeImageUrl,
   shortAddr,
-} from "./format.js?v=f04d493";
+} from "./format.js?v=3096077";
 import {
   connect,
   disconnect,
@@ -116,12 +119,12 @@ import {
   tokenBalance,
   tokenDecimals,
   wallet,
-} from "./wallet.js?v=f04d493";
-import { executeSwap, quote } from "./swap.js?v=f04d493";
-import * as lv from "./levels.js?v=f04d493";
-import * as podcast from "./podcast.js?v=f04d493";
-import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=f04d493";
-import { spoken } from "./voice.js?v=f04d493";
+} from "./wallet.js?v=3096077";
+import { executeSwap, quote } from "./swap.js?v=3096077";
+import * as lv from "./levels.js?v=3096077";
+import * as podcast from "./podcast.js?v=3096077";
+import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=3096077";
+import { spoken } from "./voice.js?v=3096077";
 import {
   connectSol,
   disconnectSol,
@@ -129,14 +132,14 @@ import {
   listSolWallets,
   onSolChange,
   solWallet,
-} from "./solwallet.js?v=f04d493";
+} from "./solwallet.js?v=3096077";
 import {
   executeSol,
   getJupKey,
   holdingsSol,
   quoteSol,
   setJupKey,
-} from "./solswap.js?v=f04d493";
+} from "./solswap.js?v=3096077";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -277,6 +280,8 @@ const state = {
   bundleCheck: store.get("pwe.bundleCheck", true),
   // 🐾 Early-wallet watch (Eugenius, 2026-12-22 "yes"): alert only.
   earlyWatch: store.get("pwe.earlyWatch", true),
+  // 👑 Top holders and their thumbnails on the chart (Eugenius, 2026-12-22).
+  holderPics: store.get("pwe.holderPics", true),
   // 🔓 Gates released (Eugenius, 2026-12-21: "hardgate release ... yes hard
   // block fix it"): the buy checks become advice; Auto still buys. The PWE
   // coin rule, slots, rugged coins and the rug gate (safety check) stay.
@@ -1724,6 +1729,7 @@ function bindTfFloat() {
       `<button type="button" data-gatesoff class="${state.gatesOff ? "active" : ""}" aria-pressed="${state.gatesOff}" title="🔓 Gates released: Renko, Mid green, patterns, Fib, candle color, BUY-only, GR-only, ✅ Confirmed, bundle, research, dev-buying and the scorecard review no longer stop an Auto buy; they show as advice. The safety check (rug gate), PWE-coin rule, slots and rugged coins still block. Practice only">🔓 Gates off</button>` +
       `<button type="button" data-bundle class="${state.bundleCheck ? "active" : ""}" aria-pressed="${state.bundleCheck}" title="📦 Bundle check: Auto skips a coin when 4 or more wallets (not the dev) bought in its first 3 seconds, a bundled or sniped launch. If the launch trades can't be seen, it doesn't block. Practice only">📦 Bundle</button>` +
       `<button type="button" data-earlywatch class="${state.earlyWatch ? "active" : ""}" aria-pressed="${state.earlyWatch}" title="🐾 Early-wallet watch: tells you when wallets that bought in the coin's launch second (often the dev team's side wallets or snipers) start selling. Watches the coin on screen and your open practice trades. Alert only: it never sells">🐾 Early</button>` +
+      `<button type="button" data-holderpics class="${state.holderPics ? "active" : ""}" aria-pressed="${state.holderPics}" title="👑 Top holders: thumbnails of the coin's biggest wallets on the chart, on the buy side while they hold or buy and on the sell side once they sell. Click a thumbnail for the wallet's profile: what it holds, the market caps and the themes. Shows wallets, never trades">👑 Holders</button>` +
       `<button type="button" data-callbuy class="${state.callBuy ? "active" : ""}" aria-pressed="${state.callBuy}" title="📣 PWE CALL +3 buy: Auto buys a GR coin when the PWE CALL card reads LONG +3 or higher (Renko check and safety check stay). −3 or lower never buys. Practice only">📣 +3</button>` +
       `<a class="tf-link" href="split.html${isSim() ? "?sim=1" : ""}" title="⧉ Split screen: Pakwone and Denise B auto-trading side by side (opens in this tab; each half trades only its own book)">⧉ 2 accounts</a>` +
       `<button type="button" data-ggok class="${state.ggOk ? "active" : ""}" aria-pressed="${state.ggOk}" title="🟢 GG too: a green coin side (GR or GG) counts as long for Auto. RG and RR never buy. Off = GR only">🟢 GR+GG</button>` +
@@ -1886,8 +1892,13 @@ function bindTfFloat() {
         "📉 Size down off",
       ],
       [
-        "capsize",
+        "highhold",
         "highHold",
+        "🏔 High-Cap hold on: new High-Cap Dip trades are held the channel's way",
+        "🏔 High-Cap hold off: your ⏱ seconds exits close them like every other trade",
+      ],
+      [
+        "capsize",
         "capSize",
         "🎒 PWE Small Fry sizing on: ¼ size under $50K market cap, ½ to $100K, full above",
         "🎒 PWE Small Fry sizing off: same size on every coin",
@@ -1898,6 +1909,12 @@ function bindTfFloat() {
         "🐾 Early-wallet watch on: an alert when launch-second wallets sell. It never sells for you",
         "🐾 Early-wallet watch off",
       ],
+      [
+        "holderpics",
+        "holderPics",
+        "👑 Top holders on: thumbnails on the chart, click one for the wallet's profile",
+        "👑 Top holders off",
+      ],
     ])
       if (e.target.closest(`[data-${attr}]`)) {
         state[key] = !state[key];
@@ -1906,6 +1923,7 @@ function bindTfFloat() {
           b.classList.toggle("active", state[key]);
           b.setAttribute("aria-pressed", String(state[key]));
         }
+        if (key === "holderPics") renderHolders();
         return toast(state[key] ? on : off, "soft");
       }
     if (e.target.closest("[data-selftune]")) {
@@ -5224,6 +5242,13 @@ const STRAT_FOLDER = [
         what: "Tells you when wallets that bought in the coin's launch second start selling: at the first sell, when half have sold, and when all have. These are often the dev team's side wallets or snipers, but the trades can't prove who owns them. It watches the coin on screen and your open practice trades, and never sells for you. When the launch trades can't be read, 👥 Who's buying says so.",
       },
       {
+        btn: "holderpics",
+        on: () => state.holderPics,
+        name: "👑 Top holders (information only)",
+        since: "Dec 22",
+        what: "Shows who holds the most of the coin on screen. Thumbnails sit on the buy side while a wallet holds or buys, and move to the sell side when its newest trade we can read is a sell. Click one for the wallet's profile: the coins it holds, their market caps, their themes and its total value. Pools and lockers are left out. It never changes what Auto buys or sells.",
+      },
+      {
         btn: "rugonly",
         on: () => state.rugOnly,
         name: "🚨 Rug-only exits",
@@ -7577,6 +7602,7 @@ const CARD_SEL = [
   "#pulley-box",
   "#pwe-call",
   "#plan-panel",
+  "#holders-strip",
   ".strat-auto-ll",
 ];
 function placeFree(el, cands, ignore = []) {
@@ -7847,7 +7873,10 @@ function bindChartMouse() {
   let drag = null;
   $("chart-live").addEventListener("click", goLive);
   if (window.ResizeObserver) new ResizeObserver(placeLiveBtn).observe(el);
-  chart.timeScale().subscribeVisibleLogicalRangeChange(placeLiveBtn);
+  chart.timeScale().subscribeVisibleLogicalRangeChange(() => {
+    placeLiveBtn();
+    paintHolderMarks();
+  });
   // Auto-scale comes back on its own 10 s after you stop dragging the price.
   setInterval(() => {
     if (priceView && Date.now() - lastDragAt > 10_000 && state.autoScale) {
@@ -9104,6 +9133,381 @@ window.pweEarly = () => {
     ? devw.earlyStatus(e.seen, e.wallets.size, e.since, e.alerted)
     : null;
 };
+
+// ---------- 👑 Top holders ----------
+// Who holds the most of the coin on screen, what else those wallets hold, and
+// their thumbnails on the buy and sell side of the chart. Information only:
+// nothing here buys, sells or blocks.
+const HOLD_LIST_MS = 5 * 60_000;
+const HOLD_WALLET_MS = 10 * 60_000;
+// Jupiter's keyless limit is small and shared with the safety check, so
+// wallets are read one by one, and only for a coin you stay on: Auto flips
+// through coins faster than this.
+const HOLD_WAIT = { list: 3_000, wallets: 6_000, gap: 4_000, busy: 30_000 };
+const holdLists = new Map(); // token -> { at, symbol, list } | { at, error }
+const holdWallets = new Map(); // chain:wallet -> { at, ...profile } | { at, error }
+let holdSince = { token: "", at: 0 };
+let holdNextAt = 0;
+let holdBusy = false;
+let holdOpen = false;
+let holdPick = ""; // wallet opened from its thumbnail
+let holdNames = new Map(); // wallet -> { name, record } of tracked traders
+let holdHtml = "";
+const holdKey = (w) => `${CHAIN.key}:${w}`;
+const holdTrim = (m, n) => {
+  while (m.size > n) m.delete(m.keys().next().value);
+};
+async function holdPairs(addresses) {
+  const pairs = await dexscreener.bestPairs(addresses);
+  return { pairs, nativeUsd: await nativeUsdNow().catch(() => null) };
+}
+// The next thing to read for this coin: its holder list, then one wallet.
+async function holdersFetch(p) {
+  const token = p.token.address;
+  const chain = CHAIN.key;
+  const now = Date.now();
+  const had = holdLists.get(token);
+  const on = p.sim ? Infinity : now - holdSince.at;
+  if (!had || now - had.at > HOLD_LIST_MS) {
+    if (on < HOLD_WAIT.list) return;
+    let next;
+    try {
+      const list = p.sim
+        ? sim.topHolders(token)
+        : await hold.fetchHolderList(token, chain);
+      next = list
+        ? { at: now, symbol: p.token.symbol, sim: !!p.sim, list }
+        : { at: now, error: "no holder list for this coin" };
+    } catch (e) {
+      const busy = e instanceof hold.BusyError;
+      if (busy) holdNextAt = now + HOLD_WAIT.busy;
+      next = had?.list
+        ? { ...had, at: now }
+        : {
+            at: now - HOLD_LIST_MS + 60_000, // try again in a minute
+            error: busy
+              ? "the source is busy"
+              : `it could not be read (${e.message})`,
+          };
+    }
+    holdLists.delete(token);
+    holdLists.set(token, next);
+    holdTrim(holdLists, 60);
+    return;
+  }
+  if (!had.list || on < HOLD_WAIT.wallets) return;
+  const h = had.list.holders.slice(0, hold.TOP_N).find((x) => {
+    const w = holdWallets.get(holdKey(x.wallet));
+    return !w || now - w.at > HOLD_WALLET_MS;
+  });
+  if (!h) return;
+  const id = `${chain}:${h.wallet}`;
+  if (p.sim) {
+    const w = sim.walletHoldings(h.wallet, token);
+    holdWallets.set(id, { at: now, nativeKnown: true, ...hold.profile(w) });
+  } else {
+    holdNextAt = now + HOLD_WAIT.gap;
+    try {
+      const pr = await hold.fetchProfile(h.wallet, {
+        chain,
+        token,
+        lookup: holdPairs,
+      });
+      // The coin list is read for the chain on screen: drop it if that changed.
+      if (CHAIN.key === chain) holdWallets.set(id, { at: now, ...pr });
+    } catch (e) {
+      const busy = e instanceof hold.BusyError || /rate limit/i.test(e.message);
+      if (busy) holdNextAt = Date.now() + HOLD_WAIT.busy;
+      else
+        holdWallets.set(id, {
+          at: now - HOLD_WALLET_MS + 60_000,
+          error: e.message,
+        });
+    }
+  }
+  holdTrim(holdWallets, 300);
+}
+async function holdersTick() {
+  const p = state.selected;
+  if (p && p.token.address !== holdSince.token)
+    holdSince = { token: p.token.address, at: Date.now() };
+  if (state.holderPics && p && !holdBusy && Date.now() >= holdNextAt) {
+    holdBusy = true;
+    try {
+      await holdersFetch(p);
+    } finally {
+      holdBusy = false;
+    }
+  }
+  renderHolders();
+}
+// The holders of the coin on screen with their side, or null.
+function holdersNow() {
+  const p = state.selected;
+  const list = p && holdLists.get(p.token.address)?.list;
+  if (!list) return null;
+  const stream = pumpStats.get(p.token.address)?.trades || [];
+  return hold.sides(list.holders, [
+    ...state.tradeBuf.values(),
+    ...stream.map((t) => ({
+      time: t.at,
+      kind: t.side,
+      usd: t.usd,
+      wallet: t.who,
+      tx: t.tx,
+    })),
+  ]);
+}
+const holderName = (h) =>
+  holdNames.get(h.wallet)?.name || h.label || hold.shortWallet(h.wallet);
+const pctText = (v) => `${v >= 10 ? v.toFixed(1) : v.toFixed(2)}%`;
+function holderTip(h) {
+  const pr = holdWallets.get(holdKey(h.wallet));
+  const did =
+    h.state === "holding"
+      ? "no trade seen, still holding"
+      : `${h.state} (${[h.buyUsd > 0 && `bought ${fmtUsd(h.buyUsd)}`, h.sellUsd > 0 && `sold ${fmtUsd(h.sellUsd)}`].filter(Boolean).join(", ") || "recent trade"})`;
+  return `#${h.rank} ${holderName(h)} · holds ${pctText(h.pct)} · ${did}${pr?.held ? ` · ${pr.tier.icon} wallet ${fmtUsd(pr.valueUsd)}` : ""}. Click for the profile`;
+}
+function holderPic(h, extra = "") {
+  const pr = holdWallets.get(holdKey(h.wallet));
+  return `<button type="button" class="hold-pic ${h.side} ${h.state}" data-holder="${esc(h.wallet)}" title="${esc(holderTip(h))}" aria-label="${esc(holderTip(h))}"${extra}><img src="${hold.thumb(h.wallet)}" alt="" />${h.rank === 1 ? "<i>👑</i>" : pr?.held ? `<i>${pr.tier.icon}</i>` : ""}</button>`;
+}
+function renderHolders() {
+  const p = state.selected;
+  const strip = $("holders-strip");
+  const pop = $("holders-pop");
+  const marks = $("holder-marks");
+  const on = state.holderPics && !!p;
+  const rows = on ? holdersNow() : null;
+  strip.hidden = !on;
+  pop.hidden = !on || !holdOpen;
+  if (!on) {
+    marks.innerHTML = "";
+    return;
+  }
+  const got = holdLists.get(p.token.address);
+  let html;
+  if (rows?.length) {
+    const side = (k, label) => {
+      const l = rows.filter((h) => h.side === k);
+      return `<div class="hold-side ${k}"><b>${label}</b>${l.map((h) => holderPic(h)).join("") || "<span>none</span>"}</div>`;
+    };
+    html =
+      `<button type="button" class="hold-lead" data-holdopen title="Open the holder profiles">👑 ${esc(holderName(rows[0]))} holds the most: ${pctText(rows[0].pct)}${got.sim ? " · simulated" : ""}</button>` +
+      side("sell", "SELL side") +
+      side("buy", "BUY side");
+  } else
+    html = `<span class="hold-lead">👑 ${got?.error ? `Holders: ${esc(got.error)}` : rows ? "No wallets in the top holders, only pools" : "Reading the top holders…"}</span>`;
+  // Repaint only on a change, so a hover title or a click isn't cut off.
+  if (html !== holdHtml) strip.innerHTML = holdHtml = html;
+  paintHolderMarks(rows);
+  if (holdOpen) renderHoldersPop(rows, got);
+}
+// Thumbnails on the candles where those wallets traded: buys under the
+// candle, sells over it.
+function paintHolderMarks(rows = holdersNow()) {
+  const el = $("holder-marks");
+  const chartEl = $("chart");
+  const bars = shownRenko || lastRows;
+  if (
+    !state.holderPics ||
+    !rows ||
+    !candles ||
+    !bars.length ||
+    chartEl.offsetParent === null
+  ) {
+    el.innerHTML = "";
+    return;
+  }
+  const a = $("chart-area").getBoundingClientRect();
+  const c = chartEl.getBoundingClientRect();
+  const w = chart.timeScale().width();
+  const height = c.height - chart.timeScale().height();
+  const at = (b) => b.src ?? b.time;
+  const byBar = new Map(); // one thumbnail per wallet, side and candle
+  for (const h of rows)
+    for (const t of h.trades) {
+      const sec = t.at / 1000;
+      if (sec < at(bars[0])) continue;
+      let bar = null;
+      for (const b of bars)
+        if (at(b) <= sec) bar = b;
+        else break;
+      byBar.set(`${h.wallet}:${t.kind}:${bar.time}`, { h, t, bar });
+    }
+  const stack = new Map();
+  let html = "";
+  for (const { h, t, bar } of [...byBar.values()]
+    .sort((x, y) => y.t.at - x.t.at)
+    .slice(0, 16)) {
+    const buy = t.kind === "buy";
+    const x = chart.timeScale().timeToCoordinate(bar.time);
+    const y = candles.priceToCoordinate(buy ? bar.low : bar.high);
+    if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || x > w) continue;
+    const slot = `${buy}:${Math.round(x / 18)}`;
+    const n = stack.get(slot) || 0;
+    stack.set(slot, n + 1);
+    const top = buy ? y + 8 + n * 20 : y - 28 - n * 20;
+    if (top < 0 || top > height - 20) continue;
+    html += holderPic(
+      { ...h, side: buy ? "buy" : "sell" },
+      ` style="left:${(c.left - a.left + x - 10).toFixed(0)}px;top:${(c.top - a.top + top).toFixed(0)}px"`,
+    );
+  }
+  if (el.dataset.html !== html) {
+    el.dataset.html = html;
+    el.innerHTML = html;
+  }
+}
+function holderCard(h, token) {
+  const pr = holdWallets.get(holdKey(h.wallet));
+  const who = holdNames.get(h.wallet);
+  const link = state.selected.sim
+    ? `<b>${esc(holderName(h))}</b>`
+    : `<a href="${CHAIN.explorer}/${CHAIN.key === "solana" ? "account" : "address"}/${encodeURIComponent(h.wallet)}" target="_blank" rel="noopener">${esc(holderName(h))}</a>`;
+  const px = Number(state.selected.priceUsd);
+  const native = isSim()
+    ? CHAINS[simChain()]?.nativeSymbol || "native coin"
+    : CHAIN.nativeSymbol;
+  const tags = [
+    h.creator && "👨‍💻 creator",
+    h.insider && "⚠️ insider (RugCheck)",
+    who && "⭐ tracked trader",
+  ].filter(Boolean);
+  let body;
+  if (h.rank > hold.TOP_N)
+    body = `<p class="muted">Profiles are read for the top ${hold.TOP_N} wallets only.</p>`;
+  else if (!pr) body = `<p class="muted">Reading this wallet…</p>`;
+  else if (pr.error)
+    body = `<p class="muted">This wallet's holdings can't be read right now (${esc(pr.error)}).</p>`;
+  else
+    body =
+      `<dl><dt>Wallet value</dt><dd>${pr.tier.icon} <b>${fmtUsd(pr.valueUsd)}</b> ${pr.tier.name} · ${pr.nativeKnown ? `${fmtUsd(pr.cashUsd)} of it in ${esc(native)} and dollars` : `${esc(native)} not counted, its price is missing`}</dd>` +
+      `<dt>Narrative</dt><dd>${esc(hold.narrativeLine(pr, token))}</dd>` +
+      `<dt>Usual size</dt><dd>${pr.medianMc ? `middle market cap of its coins ${fmtUsd(pr.medianMc)}` : "market caps not known"}</dd></dl>` +
+      `<ul>${pr.held
+        .slice(0, 5)
+        .map(
+          (c) =>
+            `<li>${/^https:/.test(c.image) ? `<img src="${esc(c.image)}" alt="" loading="lazy" />` : "<i></i>"}<b>${esc(c.symbol)}</b><span>${fmtUsd(c.usd)}</span><span>MC ${c.marketCap ? fmtUsd(c.marketCap) : "–"}</span><em>${esc(c.catLabel)}</em></li>`,
+        )
+        .join("")}</ul>` +
+      `<p class="muted">${pr.held.length} of ${pr.coinCount} coin${pr.coinCount === 1 ? "" : "s"} priced${pr.asked < pr.coinCount ? ` (looked up ${pr.asked})` : ""}.${pr.held.length < pr.coinCount ? ` The rest have no live pool or under ${fmtUsd(hold.MIN_LIQ_USD)} liquidity.` : ""}</p>`;
+  return (
+    `<li class="hold-card ${h.side}${h.wallet === holdPick ? " picked" : ""}" data-card="${esc(h.wallet)}">` +
+    `<div class="hold-top"><img src="${hold.thumb(h.wallet)}" alt="" /><div>#${h.rank} ${link}${tags.length ? ` <small>${esc(tags.join(" · "))}</small>` : ""}<br /><b>${pctText(h.pct)}</b>${px > 0 && h.amount > 0 ? ` · ${fmtUsd(h.amount * px)}` : ""} of ${esc(state.selected.token.symbol)}</div>` +
+    `<span class="hold-state ${h.side}">${h.state === "sold" ? `SOLD ${fmtUsd(h.sellUsd)}` : h.state === "bought" ? `BOUGHT ${fmtUsd(h.buyUsd)}` : "HOLDING"}</span></div>` +
+    (who?.record ? `<p class="muted">${esc(who.record)}</p>` : "") +
+    body +
+    "</li>"
+  );
+}
+// Coins opened so far, by what their top holders own besides that coin.
+function holdRanking() {
+  const out = [];
+  for (const [token, g] of holdLists) {
+    if (!g.list || g.sim !== !!state.selected?.sim) continue;
+    const profiles = new Map();
+    for (const h of g.list.holders) {
+      const w = holdWallets.get(holdKey(h.wallet));
+      if (w?.held) profiles.set(h.wallet, w);
+    }
+    const c = hold.crowd(g.list, profiles, token);
+    if (c.loaded) out.push({ token, symbol: g.symbol, ...c });
+  }
+  return out.sort((a, b) => b.outsideUsd - a.outsideUsd);
+}
+function renderHoldersPop(rows, got) {
+  const token = state.selected.token.address;
+  $("holders-title").textContent =
+    `👑 Top holders · ${state.selected.token.symbol}${got?.sim ? " · simulated" : ""}`;
+  const rank = holdRanking();
+  const c = rank.find((r) => r.token === token);
+  const left = got?.list?.left;
+  const sum = !rows
+    ? got?.error
+      ? `The holders can't be shown: ${got.error}.`
+      : "Reading the top holders…"
+    : [
+        c
+          ? `${c.loaded} of the top ${c.of} wallets read: ${fmtUsd(c.valueUsd)} together, ${fmtUsd(c.outsideUsd)} of it outside this coin. ${c.big} of ${c.loaded} hold $10K or more.${c.theme ? ` Favorite theme: ${c.theme}.` : ""}`
+          : "Reading the wallets, one every few seconds…",
+        `The ${rows.length} wallets listed hold ${pctText(rows.reduce((s, h) => s + h.pct, 0))} of the coin.`,
+        left?.n
+          ? `Left out: ${left.n} pool, locker or program account${left.n === 1 ? "" : "s"} (${pctText(left.pct)}).`
+          : "",
+      ].join(" ");
+  $("holders-sum").textContent = sum;
+  const show = (rows || []).filter(
+    (h) => h.rank <= hold.TOP_N || h.wallet === holdPick,
+  );
+  const html = show.map((h) => holderCard(h, token)).join("");
+  const list = $("holders-list");
+  if (list.dataset.html !== html) {
+    list.dataset.html = html;
+    list.innerHTML = html;
+  }
+  $("holders-rank").innerHTML =
+    rank.length > 1
+      ? `<h4>💎 Coins you opened, by what their top holders own elsewhere</h4><ol>${rank
+          .slice(0, 8)
+          .map(
+            (r) =>
+              `<li${r.token === token ? ' class="sel"' : ""}><b>${esc(r.symbol)}</b><span>${fmtUsd(r.outsideUsd)}</span><span>${r.loaded}/${r.of} wallets</span><em>${esc(r.theme || "no clear theme")}</em></li>`,
+          )
+          .join("")}</ol>`
+      : "";
+}
+function openHolders(wallet = "") {
+  holdOpen = true;
+  holdPick = wallet;
+  renderHolders();
+  if (wallet)
+    document
+      .querySelector(`#holders-list [data-card="${CSS.escape(wallet)}"]`)
+      ?.scrollIntoView({ block: "nearest" });
+}
+function initHolders() {
+  const names = (list) => {
+    for (const x of list)
+      for (const w of x.wallets)
+        holdNames.set(w, { name: x.name, record: x.record || null });
+  };
+  loadFomo()
+    .then((f) => names(fomoPros(f)))
+    .catch(() => {})
+    .finally(() => names(allPros()));
+  for (const id of ["holders-strip", "holder-marks"])
+    $(id).addEventListener("click", (e) => {
+      const b = e.target.closest("[data-holder]");
+      if (b) openHolders(b.dataset.holder);
+      else if (e.target.closest("[data-holdopen]")) openHolders();
+    });
+  const setOn = (on) => {
+    state.holderPics = on;
+    store.set("pwe.holderPics", on);
+    for (const b of document.querySelectorAll("#tf-float [data-holderpics]")) {
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", String(on));
+    }
+  };
+  $("holders-open").addEventListener("click", () => {
+    setOn(true);
+    openHolders();
+  });
+  $("holders-off").addEventListener("click", () => {
+    setOn(false);
+    holdOpen = false;
+    renderHolders();
+  });
+  $("holders-x").addEventListener("click", () => {
+    holdOpen = false;
+    renderHolders();
+  });
+  every(1_000, holdersTick);
+}
+window.pweHolders = () => ({ rows: holdersNow(), ranking: holdRanking() });
 
 async function devFor(p) {
   let addr = p.devAddr || pumpDevs.get(p.token.address) || null;
@@ -15664,6 +16068,7 @@ async function start() {
   initPumpLive();
   every(5000, pumpTick);
   initHype();
+  initHolders();
   every(3000, hypeTick);
   every(2000, targetExitTick);
   setInterval(buyFlashTick, 450);

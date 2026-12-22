@@ -5176,3 +5176,245 @@ body.rug-alarm::after {
   font-size: 12px;
   white-space: pre-wrap;
 }
+
+/* 👑 Top holders: thumbnails on the chart and the profile card */
+.holders-strip {
+  position: absolute;
+  left: 8px;
+  bottom: 34px;
+  z-index: 7;
+  max-width: calc(100% - 90px);
+  padding: 3px 6px;
+  border-radius: 9px;
+  background: #0b1414d9;
+  border: 1px solid var(--line);
+  font-size: 11px;
+}
+.holders-strip[hidden],
+.holders-pop[hidden] {
+  display: none;
+}
+/* Small chart: one slim row, so the candles stay in view. */
+.chart-area:not(.fullpage) .hold-lead {
+  display: none;
+}
+.chart-area:not(.fullpage) .holders-strip:has(.hold-side) {
+  display: flex;
+  gap: 8px;
+}
+.chart-area:not(.fullpage) .holders-strip[hidden],
+.chart-area:not(.fullpage) .holders-strip:not(:has(.hold-side)) {
+  display: none;
+}
+.chart-area:not(.fullpage) .hold-side {
+  margin: 0;
+}
+.chart-area:not(.fullpage) .hold-side b {
+  width: auto;
+}
+.chart-area:not(.fullpage) .hold-pic {
+  width: 16px;
+  height: 16px;
+  border-width: 1px;
+}
+.fullpage .holders-strip {
+  left: 396px;
+  bottom: 32px;
+  padding: 5px 8px;
+}
+.chart-area.view-quantum .holders-strip,
+.chart-area.view-erp .holders-strip,
+.chart-area.view-3d .holders-strip {
+  display: none;
+}
+.hold-lead {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #f5c451;
+  font: inherit;
+  font-weight: 700;
+}
+button.hold-lead {
+  cursor: pointer;
+}
+.hold-side {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin-top: 3px;
+}
+.hold-side b {
+  width: 58px;
+  font-size: 10px;
+}
+.hold-side.buy b {
+  color: #2dd4a0;
+}
+.hold-side.sell b {
+  color: #ff6b7d;
+}
+.hold-side span {
+  color: var(--muted);
+}
+.hold-pic {
+  position: relative;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid #2dd4a0;
+  background: #0b1414;
+  cursor: pointer;
+}
+.hold-pic.sell {
+  border-color: #ff4d64;
+}
+.hold-pic.holding {
+  border-style: dotted;
+}
+.hold-pic img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+.hold-pic i {
+  position: absolute;
+  top: -7px;
+  right: -6px;
+  font-size: 10px;
+  font-style: normal;
+}
+.hold-pic:hover {
+  z-index: 2;
+  transform: scale(1.35);
+}
+.holder-marks {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  overflow: hidden;
+  pointer-events: none;
+}
+.holder-marks .hold-pic {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  pointer-events: auto;
+}
+.holders-pop {
+  position: fixed;
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 46;
+  width: min(460px, calc(100vw - 32px));
+  max-height: calc(100vh - 90px);
+  overflow: auto;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #0b1414fa;
+  border: 1px solid #f5c451;
+  box-shadow: 0 10px 30px #000c;
+  font-size: 12px;
+}
+.holders-list,
+.holders-list ul,
+.holders-rank ol {
+  list-style: none;
+  margin: 6px 0;
+  padding: 0;
+}
+.hold-card {
+  margin-bottom: 8px;
+  padding: 8px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  border-left: 3px solid #2dd4a0;
+}
+.hold-card.sell {
+  border-left-color: #ff4d64;
+}
+.hold-card.picked {
+  background: #f5c45114;
+  border-color: #f5c451;
+}
+.hold-card p {
+  margin: 4px 0 0;
+}
+.hold-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.hold-top > img {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+}
+.hold-top > div {
+  flex: 1;
+}
+.hold-state {
+  padding: 2px 7px;
+  border-radius: 8px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #2dd4a0;
+  border: 1px solid currentcolor;
+}
+.hold-state.sell {
+  color: #ff6b7d;
+}
+.hold-card dl {
+  display: grid;
+  grid-template-columns: 84px 1fr;
+  gap: 2px 6px;
+  margin: 6px 0 0;
+}
+.hold-card dt {
+  color: var(--muted);
+}
+.hold-card dd {
+  margin: 0;
+}
+.hold-card li,
+.holders-rank li {
+  display: grid;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 0;
+}
+.hold-card li {
+  grid-template-columns: 18px 1fr 64px 84px 104px;
+}
+.holders-rank li {
+  grid-template-columns: 1fr 64px 84px 104px;
+}
+.hold-card li img,
+.hold-card li i {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #1c2a2a;
+}
+.hold-card li b,
+.holders-rank li b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hold-card em,
+.holders-rank em {
+  color: var(--muted);
+  font-style: normal;
+}
+.holders-rank h4 {
+  margin: 8px 0 2px;
+}
+.holders-rank .sel {
+  color: #f5c451;
+}

@@ -2,8 +2,8 @@
 // DEX Screener has no public candle or trade history, so charts and the
 // trades list always come from GeckoTerminal.
 
-import { API, CHAIN, QUOTE_TOKENS, normAddr } from "./config.js?v=f04d493";
-import { num } from "./format.js?v=f04d493";
+import { API, CHAIN, QUOTE_TOKENS, normAddr } from "./config.js?v=3096077";
+import { num } from "./format.js?v=3096077";
 
 const MIN_GAP_MS = 400;
 let lastCall = 0;
@@ -127,6 +127,14 @@ async function pairsForTokens(addresses) {
     `/tokens/v1/${chain()}/${addresses.slice(0, 30).join(",")}`,
   );
   return bestPerToken(onChain(json).map(normalizePair));
+}
+
+// The deepest pool of each token, for any number of tokens (30 per call).
+export async function bestPairs(addresses) {
+  const out = [];
+  for (let i = 0; i < addresses.length; i += 30)
+    out.push(...(await pairsForTokens(addresses.slice(i, i + 30))));
+  return out;
 }
 
 async function listedTokens(path) {

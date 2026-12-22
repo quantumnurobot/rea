@@ -6,10 +6,10 @@
     <title>PWE Terminal</title>
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' wss://pumpportal.fun https://api.geckoterminal.com https://api.dexscreener.com https://aggregator-api.kyberswap.com https://api.jup.ag https://api-v3.raydium.io https://base.blockscout.com https://api.honeypot.is https://api.gopluslabs.io https://mainnet.base.org"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' wss://pumpportal.fun https://api.geckoterminal.com https://api.dexscreener.com https://aggregator-api.kyberswap.com https://api.jup.ag https://api-v3.raydium.io https://base.blockscout.com https://api.rugcheck.xyz https://api.honeypot.is https://api.gopluslabs.io https://mainnet.base.org"
     />
     <link rel="icon" href="assets/favicon-bird.png" type="image/png" />
-    <link rel="stylesheet" href="css/terminal.css?v=f04d493" />
+    <link rel="stylesheet" href="css/terminal.css?v=3096077" />
   </head>
   <body>
     <header class="topbar">
@@ -941,6 +941,50 @@
               advice.</small
             >
           </aside>
+          <div id="holder-marks" class="holder-marks"></div>
+          <div
+            id="holders-strip"
+            class="holders-strip"
+            role="group"
+            aria-label="Top holders, buy side and sell side"
+            hidden
+          ></div>
+          <aside
+            id="holders-pop"
+            class="holders-pop"
+            aria-label="Top holder profiles"
+            hidden
+          >
+            <div class="hype-head">
+              <b id="holders-title">👑 Top holders</b>
+              <button
+                class="btn small-btn"
+                type="button"
+                id="holders-off"
+                title="Turn the holder thumbnails off (👑 Holders on the chart toolbar turns them back on)"
+              >
+                Turn off
+              </button>
+              <button
+                id="holders-x"
+                class="btn small-btn"
+                type="button"
+                title="Close"
+              >
+                ✕
+              </button>
+            </div>
+            <p id="holders-sum" class="small"></p>
+            <ol id="holders-list" class="holders-list"></ol>
+            <div id="holders-rank" class="holders-rank small"></div>
+            <small class="muted"
+              >Public on-chain data: RugCheck, Jupiter, Blockscout, DEX
+              Screener. Thumbnails are drawn from the wallet address, not photos
+              of people. The narrative is read from coin names. One person can
+              own many wallets, and a big wallet can still sell. Not
+              advice.</small
+            >
+          </aside>
           <aside id="hype-pop" class="hype-pop" aria-live="polite" hidden>
             <div class="hype-head">
               <b id="hype-title">🔥 Hype</b>
@@ -1649,6 +1693,9 @@
             <ol id="who-list" class="who-list small"></ol>
             <p id="who-note" class="small muted"></p>
             <p id="who-early" class="small muted"></p>
+            <button id="holders-open" class="btn small" type="button">
+              👑 Top holder profiles
+            </button>
           </div>
           <ol id="research-parts" class="launch-parts"></ol>
           <p id="research-links" class="small research-links"></p>
@@ -1886,6 +1933,6 @@
     <div id="toasts" class="toasts" aria-live="polite"></div>
 
     <script src="vendor/lightweight-charts.standalone.production.js"></script>
-    <script type="module" src="js/main.js?v=f04d493"></script>
+    <script type="module" src="js/main.js?v=3096077"></script>
   </body>
 </html>
