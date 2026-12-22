@@ -5535,7 +5535,7 @@ async function autoRows(p) {
 let emaSweepBusy = false;
 async function emaSweep() {
   // 🎒 Small Port picked: the same sweep looks for its dips instead.
-  const small = state.strategy === "smallport" && state.scanMode !== "agents";
+  const small = smallOnly();
   if (!(state.emaBuy || small) || !state.sig.auto || emaSweepBusy) return;
   if (small && scan.fireNext) return;
   if (scan.emaPending && Date.now() - scan.emaPending.at < 90_000) return;
@@ -10236,6 +10236,9 @@ function smallPortRun(p, rows) {
     safety: hit?.res || null,
   });
 }
+// Small Port picked: Auto's other buy triggers stay quiet.
+const smallOnly = () =>
+  state.strategy === "smallport" && state.scanMode !== "agents";
 const smallAsked = new Map(); // pool -> last safety request
 // A spike and its dip take minutes, longer than a 1s chart shows, so on the
 // 1s-2s charts Small Port reads 5s candles: from the coin's live trades, or in
@@ -10265,6 +10268,7 @@ function smallRows(p, rows) {
 const fib786Seen = new Set();
 let fib786Busy = false;
 async function fib786Tick() {
+  if (smallOnly()) return; // 🎒 no buy announcements it would refuse
   const p = state.selected;
   if (!state.fib786 || !state.sig.auto || !p || fib786Busy) return;
   if (paper.tokenBalance(p.token.address) > 0n)
@@ -10459,6 +10463,7 @@ async function microPullTick(p, rows) {
 }
 
 async function wave0Tick(p, r, rows) {
+  if (smallOnly()) return; // 🎒 no buy announcements it would refuse
   if (!state.wave0 || !state.sig.auto || wave0Busy) return;
   if (
     !state.myExits &&
@@ -10786,6 +10791,7 @@ let lastCallPts = null; // { pool, call, points } of the PWE CALL on screen
 const callBuySeen = new Set();
 let callBuyBusy = false;
 async function callBuyTick(p, r) {
+  if (smallOnly()) return; // 🎒 no buy announcements it would refuse
   fireNote.call =
     r.call === "long" && r.points >= CALL_BUY_MIN
       ? `LONG +${r.points}`
@@ -10857,6 +10863,7 @@ function flowRead(p) {
   };
 }
 async function flowBuyTick() {
+  if (smallOnly()) return; // 🎒 no buy announcements it would refuse
   const p = state.selected;
   if (!p || !state.flowBuy || !state.sig.auto || flowBusy) return;
   if (paper.tokenBalance(p.token.address) > 0n) return;
@@ -12879,12 +12886,7 @@ async function practiceBuyNow(sizeEth, why = "Practice buy on signal", opts) {
   const auto = String(why).startsWith("Auto");
   // 🎒 Small Port picked: only its own dip buys, no chasing. Checked before
   // autoBuying, so a refused trigger can't block the dip buy next to it.
-  if (
-    auto &&
-    state.strategy === "smallport" &&
-    state.scanMode !== "agents" &&
-    !why.includes("Small Port")
-  ) {
+  if (auto && smallOnly() && !why.includes("Small Port")) {
     autoWhy.push({
       t: Date.now(),
       why: `🎒 Small Port waits for its dip on ${state.selected?.token.symbol ?? "–"}`,
