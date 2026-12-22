@@ -101,7 +101,9 @@ import {
   fmtAmount,
   fmtPct,
   fmtPrice,
+  fmtSignedUsd,
   fmtUsd,
+  fmtUsdFull,
   pctClass,
   safeImageUrl,
   shortAddr,
@@ -728,7 +730,7 @@ function quantumPop(symbol, token, reason) {
       .join("") +
     `<div class="qpop-core"><span class="qpop-emoji">${emoji}</span></div></div>` +
     `<div class="qpop-text"><small>🤖 AUTO CLOSED · practice</small><b>${esc(symbol)}</b>` +
-    `<span class="qpop-pnl">${Number.isFinite(pnl) ? `${pnl >= 0 ? "+" : "−"}${fmtUsd(Math.abs(pnl))}${pct != null ? ` (${pct >= 0 ? "+" : ""}${pct.toFixed(1)}%)` : ""}` : ""}</span>` +
+    `<span class="qpop-pnl">${Number.isFinite(pnl) ? `${pnl >= 0 ? "+" : "−"}${fmtUsdFull(Math.abs(pnl))}${pct != null ? ` (${pct >= 0 ? "+" : ""}${pct.toFixed(1)}%)` : ""}` : ""}</span>` +
     `<small>${esc(reason || "")}</small></div>`;
   (host || document.body).append(box);
   box.addEventListener("click", () => box.remove());
@@ -2267,7 +2269,7 @@ async function paintTicket() {
   const pct = pnl != null ? (pnl / h.costUsd) * 100 : null;
   pos.innerHTML = `Position <b>${fmtAmount(units)}</b>${val != null ? ` · ${fmtUsd(val)}` : ""}${
     pnl != null
-      ? ` · <b class="${pnl >= 0 ? "up" : "down"}">${pnl >= 0 ? "+" : "−"}${fmtUsd(Math.abs(pnl))} (${pct >= 0 ? "+" : ""}${pct.toFixed(1)}%)</b>`
+      ? ` · <b class="${pnl >= 0 ? "up" : "down"}">${pnl >= 0 ? "+" : "−"}${fmtUsdFull(Math.abs(pnl))} (${pct >= 0 ? "+" : ""}${pct.toFixed(1)}%)</b>`
       : ""
   }`;
   pos.className = `ot-pos held ${pnl != null && pnl < 0 ? "loss" : "gain"}`;
@@ -6062,7 +6064,7 @@ function birdPnl() {
   if (!h || !(px > 0) || !(h.costUsd > 0)) return bird.setPnl(null);
   const usd = (Number(h.amount) / 10 ** h.decimals) * px - h.costUsd;
   bird.setPnl({ usd, pct: (usd / h.costUsd) * 100 }, (v) =>
-    fmtUsd(v).replace(/^\+/, ""),
+    fmtUsdFull(v),
   );
 }
 function tradeLampTick() {
@@ -13005,7 +13007,7 @@ async function fireStop(s, trailing, px, take = null) {
       notify(
         `${take ? take.label + ":" : trailing ? "🎯 Trailing stop" : "🛑 Stop-loss"} sold ${take && take.share > 1n ? `1/${take.share} of ` : ""}${s.symbol}${
           Number.isFinite(pnl)
-            ? ` ${pnl >= 0 ? "+" : "−"}${fmtUsd(Math.abs(pnl))}`
+            ? ` ${pnl >= 0 ? "+" : "−"}${fmtUsdFull(Math.abs(pnl))}`
             : ""
         }`,
         pnl > 0 ? "profit" : "loss",
@@ -14557,12 +14559,12 @@ async function practiceTrade() {
       );
     else if (res?.pnlUsd > 0)
       notify(
-        `💰 Sold ${p.token.symbol} +${fmtUsd(res.pnlUsd)}${res.pnlPct !== null ? ` (${fmtPct(res.pnlPct)})` : ""} profit 🎉 added${subtotalNote()}`,
+        `💰 Sold ${p.token.symbol} +${fmtUsdFull(res.pnlUsd)}${res.pnlPct !== null ? ` (${fmtPct(res.pnlPct)})` : ""} profit 🎉 added${subtotalNote()}`,
         "profit",
       );
     else if (res?.pnlUsd < 0)
       notify(
-        `🔴 Sold ${p.token.symbol} −${fmtUsd(-res.pnlUsd)}${res.pnlPct !== null ? ` (${fmtPct(res.pnlPct)})` : ""} taken off${subtotalNote()}`,
+        `🔴 Sold ${p.token.symbol} −${fmtUsdFull(-res.pnlUsd)}${res.pnlPct !== null ? ` (${fmtPct(res.pnlPct)})` : ""} taken off${subtotalNote()}`,
         "loss",
       );
     else notify(`🟠 Practice sell: ${p.token.symbol}`, "sell");
@@ -14630,10 +14632,7 @@ function setPractice(on) {
 // ---------- practice journal: open and closed trades with P&L ----------
 let journalTab = "open";
 let lastJournal = null; // { prices, totalPnl } from the last portfolio load
-const signedUsd = (v) =>
-  v === null || !Number.isFinite(v)
-    ? "–"
-    : (v >= 0 ? "+" : "") + fmtUsd(v).replace("$-", "-$");
+const signedUsd = fmtSignedUsd;
 const stamp = (t) =>
   t
     ? new Date(t).toLocaleString([], {
@@ -14990,7 +14989,7 @@ async function loadPaperPortfolio() {
       `<li data-token="${esc(h.address)}" tabindex="0"><b>${esc(h.symbol)}${h.openedAt ? ` <small class="muted" title="Entry time">in ${clock(h.openedAt)}</small>` : ""}</b><span>${fmtAmount(amt)}</span><span>${fmtUsd(value)} <small class="${pctClass(unreal)}">${
         unreal === null
           ? ""
-          : (unreal >= 0 ? "+" : "") + fmtUsd(unreal).replace("$-", "-$")
+          : signedUsd(unreal)
       }</small></span></li>`,
     );
   }
@@ -15008,7 +15007,7 @@ async function loadPaperPortfolio() {
   rememberOpenPnl(prices);
   renderJournal(prices, pnl);
   $("portfolio-total").innerHTML =
-    `${fmtUsd(total)} <small class="${pctClass(pnl)}">P&amp;L ${(pnl >= 0 ? "+" : "") + fmtUsd(pnl).replace("$-", "-$")}</small>`;
+    `${fmtUsd(total)} <small class="${pctClass(pnl)}">P&amp;L ${signedUsd(pnl)}</small>`;
 }
 
 // ---------- wallet & portfolio ----------

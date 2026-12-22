@@ -29,6 +29,22 @@ export function fmtUsd(value) {
   return `$${n.toFixed(2)}`;
 }
 
+// Profit and loss is shown in full, to the cent: 8612.4 -> $8,612.40.
+export function fmtUsdFull(value) {
+  const n = num(value);
+  if (n === null) return "–";
+  const text = Math.abs(n).toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  return `${n < 0 && text !== "0.00" ? "-" : ""}$${text}`;
+}
+
+export function fmtSignedUsd(value) {
+  const text = fmtUsdFull(value);
+  return text === "–" || text.startsWith("-") ? text : `+${text}`;
+}
+
 // Prices of meme coins can be tiny: 0.00000123 is shown as $0.0₅123.
 export function fmtPrice(value) {
   const n = num(value);
