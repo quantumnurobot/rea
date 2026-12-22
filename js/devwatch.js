@@ -121,3 +121,76 @@ export function launchBundle(
       : `${wallets.size} wallet${wallets.size === 1 ? "" : "s"} in the launch block`,
   };
 }
+
+// 🐾 Early-wallet watch (Eugenius, 2026-12-22: "yes", alert only): the wallets
+// other than the dev that bought in the launch second, and whether they sell.
+// They are often the dev team's side wallets or snipers; the trades alone
+// can't tell which. A wallet that moves its coins elsewhere first isn't seen.
+// complete: the list is known to reach back to the pool's first trade.
+export const EARLY_MAX_GAP_S = 5;
+export function launchWallets(
+  trades,
+  { devAddr = null, createdAt = null, complete = false } = {},
+) {
+  const list = (trades || [])
+    .map((t) => ({ ...t, at: Date.parse(t.time) }))
+    .filter((t) => Number.isFinite(t.at))
+    .sort((a, b) => a.at - b.at);
+  if (!list.length) return { known: false, wallets: new Set() };
+  const first = list[0].at;
+  const gap = Math.abs(first - Date.parse(createdAt || ""));
+  // Without the real first trades, later buyers would be named by mistake.
+  if (!complete && !(gap <= EARLY_MAX_GAP_S * 1000))
+    return { known: false, wallets: new Set() };
+  const wallets = new Set(
+    list
+      .filter(
+        (t) =>
+          t.at - first <= LAUNCH_BLOCK_S * 1000 &&
+          t.kind === "buy" &&
+          t.wallet &&
+          !same(t.wallet, devAddr),
+      )
+      .map((t) => String(t.wallet).toLowerCase()),
+  );
+  return { known: true, wallets };
+}
+
+// Adds the sells of these wallets to `seen` (key -> { wallet, at, usd }). The
+// same trade can come from two live feeds, so the transaction is the key.
+export function noteEarlySells(trades, wallets, seen) {
+  for (const t of trades || []) {
+    const wallet = String(t.wallet || "").toLowerCase();
+    const at = Date.parse(t.time);
+    if (t.kind !== "sell" || !wallets.has(wallet) || !Number.isFinite(at))
+      continue;
+    const key = t.tx ? `${t.tx}|${wallet}` : t.id || `${t.time}|${wallet}`;
+    if (!seen.has(key)) seen.set(key, { wallet, at, usd: Number(t.usd) || 0 });
+  }
+  return seen;
+}
+
+// How far the selling has gone: 0 nobody, 1 some, 2 half or more, 3 all.
+export function earlyStage(sold, size) {
+  if (!sold || !size) return 0;
+  if (sold >= size) return 3;
+  return sold * 2 >= size ? 2 : 1;
+}
+
+// One alert for the first sell since you opened or bought the coin, then one
+// more when half and when all of them have sold.
+export function earlyStatus(seen, size, sinceMs, alerted = 0) {
+  const all = [...seen.values()];
+  const count = (l) => new Set(l.map((x) => x.wallet)).size;
+  const sold = count(all);
+  const fresh = all.filter((x) => x.at >= sinceMs);
+  const before = earlyStage(count(all.filter((x) => x.at < sinceMs)), size);
+  const stage = earlyStage(sold, size);
+  return {
+    size,
+    sold,
+    usd: all.reduce((s, x) => s + x.usd, 0),
+    stage,
+    alert: fresh.length > 0 && (!alerted || stage > Math.max(alerted, before)),
+  };
+}

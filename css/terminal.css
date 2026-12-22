@@ -2188,6 +2188,9 @@ body.rug-alarm::after {
 .who-tag.sold {
   color: #f2545b;
 }
+#who-early.sold {
+  color: #f2545b;
+}
 .who h4 {
   margin: 6px 0 2px;
 }

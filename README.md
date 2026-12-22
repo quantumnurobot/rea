@@ -57,6 +57,10 @@ The PWE AI Agents playbook (`apps/pwe-ai-agents/STRATEGY.md`) in the browser. Pi
 
 It can't race bots: Base has no public mempool and the page sees new pools seconds to minutes late. Real snipes need the local agents, dry-run first.
 
+### 🐾 Early-wallet watch (alert only)
+
+Tells you when wallets that bought in a coin's launch second, other than the dev, start selling: at the first sell, when half have sold, and when all have. It watches the coin on screen and your open practice trades, and it never sells. The wallets are often the dev team's side wallets or snipers, but the trades can't prove who owns them, and coins moved to another wallet before selling aren't seen. The launch buyers come from GeckoTerminal's last 300 trades, so on a busy or older coin 👥 Who's buying says the launch trades can't be read. A practice trade Auto never showed on screen isn't watched on live coins.
+
 ### Pro picks (Auto scan mode)
 
 The Auto scan bar has a mode menu. **Strategy scan** works through the screener list. **Pro picks** (Solana) ranks coins two ways and sends the best to the chart, where the full Hummingbird Hover check still decides any practice buy:
