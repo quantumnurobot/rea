@@ -129,6 +129,14 @@ async function pairsForTokens(addresses) {
   return bestPerToken(onChain(json).map(normalizePair));
 }
 
+// The deepest pool of each token, for any number of tokens (30 per call).
+export async function bestPairs(addresses) {
+  const out = [];
+  for (let i = 0; i < addresses.length; i += 30)
+    out.push(...(await pairsForTokens(addresses.slice(i, i + 30))));
+  return out;
+}
+
 async function listedTokens(path) {
   const json = await ds(path);
   const items = (Array.isArray(json) ? json : []).filter(
