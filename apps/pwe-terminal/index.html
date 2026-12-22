@@ -1246,6 +1246,33 @@
           </div>
           <div id="balance-line" class="muted small"></div>
           <dl id="quote" class="quote"></dl>
+          <details id="mev-box" class="small jup-box">
+            <summary>🛡 MEV guard <b id="mev-state"></b></summary>
+            <label class="check"
+              ><input id="mev-on" type="checkbox" /> Protect my trades from
+              sandwich bots</label
+            >
+            <label
+              >Priority fee and tip
+              <select id="mev-level">
+                <option value="auto">Auto (network picks, capped)</option>
+                <option value="fast">Fast</option>
+                <option value="turbo">Turbo</option>
+                <option value="custom">Custom (Solana)</option>
+              </select></label
+            >
+            <div id="mev-custom" hidden>
+              <label
+                >Priority (SOL)
+                <input id="mev-prio" type="number" min="0" max="0.05" step="0.0001"
+              /></label>
+              <label
+                >Tip (SOL)
+                <input id="mev-tip" type="number" min="0" max="0.05" step="0.0001"
+              /></label>
+            </div>
+            <p id="mev-note" class="muted"></p>
+          </details>
           <button
             id="trade-btn"
             class="btn btn-buy wide"

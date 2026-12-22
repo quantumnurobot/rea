@@ -8,6 +8,7 @@
 // that fails and breaks the floor), rugs (liquidity pulled in seconds) and
 // duds (no push). Quality of the published profile varies, and some rugs
 // look polished, so the scorecard is not a guarantee.
+import { sandwichRisk } from "./mev.js";
 
 const KEY = "pwe.sim";
 // 🎯 Realistic mode (default on): a launch mix closer to real memecoin
@@ -294,7 +295,7 @@ function buildCoins() {
   const rnd = mulberry32(s.seed);
   const coins = [];
   const used = new Set();
-  for (let t = s.start - PRELOAD; t < s.start + SESSION; ) {
+  for (let t = s.start - PRELOAD; t < s.start + SESSION;) {
     const chain = rnd() < 0.55 ? "solana" : "base";
     let first, second, symbol;
     do {
@@ -946,12 +947,13 @@ export function quote({ side, pool, amountIn }, rand = Math.random) {
 
 // The practice fill itself: in realistic mode this is where the delay,
 // sandwich bots and failed transactions happen.
-export function fill({ side, pool, amountIn }, rand = Math.random) {
+// mev (optional, buys): { slippageBps, maxBps, feeUsd } from the 🛡 MEV guard.
+export function fill({ side, pool, amountIn, mev = null }, rand = Math.random) {
   const s = loadSession();
   const c = s.byPool.get(pool);
   if (!c) throw new Error("This simulated coin has ended");
   if (!s.realistic) return quote({ side, pool, amountIn }, rand);
-  return realisticFill(c, idxNow(c), side, amountIn, rand, false);
+  return realisticFill(c, idxNow(c), side, amountIn, rand, false, mev);
 }
 
 // Realistic costs on one practice fill. The price you get is the price
@@ -964,7 +966,7 @@ export const COSTS = {
   failChance: 0.03,
   delaySec: [1, 3],
 };
-function realisticFill(c, i, side, amountIn, rand, preview) {
+function realisticFill(c, i, side, amountIn, rand, preview, mev = null) {
   if (!preview && rand() < COSTS.failChance)
     throw new Error(
       "Transaction failed (simulated): price moved past your slippage. Nothing was spent; try again.",
@@ -979,9 +981,27 @@ function realisticFill(c, i, side, amountIn, rand, preview) {
     nativeUsd: NATIVE[c.chain].usd,
     amountIn,
   });
+  // 🛡 With the guard on, the slippage is enforced: a price that ran past the
+  // tight setting is tried once more at the full one, then not bought at all.
+  let slip = null;
+  let retried = false;
+  if (mev && side === "buy") {
+    const ran = (build(c).price[j] / build(c).price[i] - 1) * 10_000;
+    if (ran > mev.maxBps)
+      throw new Error(
+        `Not bought: the price ran ${(ran / 100).toFixed(1)}% in ${delay} s, more than your ${(mev.maxBps / 100).toFixed(1)}% slippage (simulated). Nothing was spent.`,
+      );
+    retried = ran > mev.slippageBps;
+    slip = retried ? mev.maxBps : mev.slippageBps;
+  }
   const [n0, n1] = COSTS.netFeeUsd[c.chain] || [0, 0];
-  const netFee = preview ? (n0 + n1) / 2 : n0 + rand() * (n1 - n0);
-  const sandwich =
+  const netFee =
+    mev?.feeUsd > 0
+      ? mev.feeUsd
+      : preview
+        ? (n0 + n1) / 2
+        : n0 + rand() * (n1 - n0);
+  let sandwich =
     !preview &&
     side === "buy" &&
     c.chain === "solana" &&
@@ -989,6 +1009,15 @@ function realisticFill(c, i, side, amountIn, rand, preview) {
       ? COSTS.sandwichPct[0] +
         rand() * (COSTS.sandwichPct[1] - COSTS.sandwichPct[0])
       : 0;
+  if (sandwich && slip !== null)
+    sandwich = Math.min(
+      sandwich,
+      sandwichRisk({
+        usd: q.amountInUsd,
+        liquidity: liquidityAt(c, j),
+        slippageBps: slip,
+      })?.lossPct ?? 0,
+    );
   const botFee = q.amountInUsd * (COSTS.botFeePct / 100);
   const usdOut = Math.max(
     0,
@@ -1004,6 +1033,7 @@ function realisticFill(c, i, side, amountIn, rand, preview) {
     gasUsd: netFee,
     feesUsd: botFee + netFee,
     sandwichPct: sandwich,
+    retried,
     delaySec: delay,
   };
 }
