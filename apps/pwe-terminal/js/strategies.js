@@ -43,6 +43,9 @@ export const STRATEGIES = {
     buyLabel: "Dip",
     stops: { on: true, stopPct: 20, trailPct: 20 },
   },
+  // 🏔 Rules in highcap.js. Its trades carry their own stop, so picking it
+  // leaves the stop settings alone.
+  highcap: { label: "🏔 High-Cap Dip", buyLabel: "Floor" },
 };
 
 // 🔷 Pattern (Eugenius, 2026-12-19: "add a pattern recognition to the
