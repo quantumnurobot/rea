@@ -274,6 +274,8 @@ const state = {
   // 👨‍💻 Dev-sell exit and 📦 bundle check (Eugenius, 2026-12-21 "yes").
   devSellExit: store.get("pwe.devSellExit", true),
   bundleCheck: store.get("pwe.bundleCheck", true),
+  // 🐾 Early-wallet watch (Eugenius, 2026-12-22 "yes"): alert only.
+  earlyWatch: store.get("pwe.earlyWatch", true),
   // 🔓 Gates released (Eugenius, 2026-12-21: "hardgate release ... yes hard
   // block fix it"): the buy checks become advice; Auto still buys. The PWE
   // coin rule, slots, rugged coins and the rug gate (safety check) stay.
@@ -1708,6 +1710,7 @@ function bindTfFloat() {
       `<button type="button" data-rulescheck class="${state.rulesCheck ? "active" : ""}" aria-pressed="${state.rulesCheck}" title="🧭 Rules check: when a coin opens, a notification reads your rules on it (👍 passes / ⏳ wait / ⛔ skip) with the reasons, before you buy. A reading of your rules, not advice">🧭 Check</button>` +
       `<button type="button" data-gatesoff class="${state.gatesOff ? "active" : ""}" aria-pressed="${state.gatesOff}" title="🔓 Gates released: Renko, Mid green, patterns, Fib, candle color, BUY-only, GR-only, ✅ Confirmed, bundle, research, dev-buying and the scorecard review no longer stop an Auto buy; they show as advice. The safety check (rug gate), PWE-coin rule, slots and rugged coins still block. Practice only">🔓 Gates off</button>` +
       `<button type="button" data-bundle class="${state.bundleCheck ? "active" : ""}" aria-pressed="${state.bundleCheck}" title="📦 Bundle check: Auto skips a coin when 4 or more wallets (not the dev) bought in its first 3 seconds, a bundled or sniped launch. If the launch trades can't be seen, it doesn't block. Practice only">📦 Bundle</button>` +
+      `<button type="button" data-earlywatch class="${state.earlyWatch ? "active" : ""}" aria-pressed="${state.earlyWatch}" title="🐾 Early-wallet watch: tells you when wallets that bought in the coin's launch second (often the dev team's side wallets or snipers) start selling. Watches the coin on screen and your open practice trades. Alert only: it never sells">🐾 Early</button>` +
       `<button type="button" data-callbuy class="${state.callBuy ? "active" : ""}" aria-pressed="${state.callBuy}" title="📣 PWE CALL +3 buy: Auto buys a GR coin when the PWE CALL card reads LONG +3 or higher (Renko check and safety check stay). −3 or lower never buys. Practice only">📣 +3</button>` +
       `<a class="tf-link" href="split.html${isSim() ? "?sim=1" : ""}" title="⧉ Split screen: Pakwone and Denise B auto-trading side by side (opens in this tab; each half trades only its own book)">⧉ 2 accounts</a>` +
       `<button type="button" data-ggok class="${state.ggOk ? "active" : ""}" aria-pressed="${state.ggOk}" title="🟢 GG too: a green coin side (GR or GG) counts as long for Auto. RG and RR never buy. Off = GR only">🟢 GR+GG</button>` +
@@ -1874,6 +1877,12 @@ function bindTfFloat() {
         "capSize",
         "🎒 PWE Small Fry sizing on: ¼ size under $50K market cap, ½ to $100K, full above",
         "🎒 PWE Small Fry sizing off: same size on every coin",
+      ],
+      [
+        "earlywatch",
+        "earlyWatch",
+        "🐾 Early-wallet watch on: an alert when launch-second wallets sell. It never sells for you",
+        "🐾 Early-wallet watch off",
       ],
     ])
       if (e.target.closest(`[data-${attr}]`)) {
@@ -3482,6 +3491,7 @@ async function devSellAlarm(w) {
     tr = await api.trades(w.pool, w.token).catch(() => null);
   }
   if (!tr) return null;
+  earlyFeed(w.token, tr);
   const ds = devw.devSoldSince(tr, dev, w.since);
   return ds
     ? `dev wallet sold${ds.usd > 0 ? ` $${Math.round(ds.usd).toLocaleString()}` : ""} after the buy`
@@ -5179,6 +5189,13 @@ const STRAT_FOLDER = [
         what: "Before any Auto buy: if 4 or more wallets other than the dev bought in the coin's first 3 seconds (a bundled or sniped launch), Auto skips it. When the launch trades are older than the trade history we can read, it can't tell and doesn't block.",
       },
       {
+        btn: "earlywatch",
+        on: () => state.earlyWatch,
+        name: "🐾 Early-wallet watch (alert only)",
+        since: "Dec 22",
+        what: "Tells you when wallets that bought in the coin's launch second start selling: at the first sell, when half have sold, and when all have. These are often the dev team's side wallets or snipers, but the trades can't prove who owns them. It watches the coin on screen and your open practice trades, and never sells for you. When the launch trades can't be read, 👥 Who's buying says so.",
+      },
+      {
         btn: "rugonly",
         on: () => state.rugOnly,
         name: "🚨 Rug-only exits",
@@ -6520,7 +6537,13 @@ function pumpTradeIn(t) {
   if (t.priceUsd > 0) lastPxMemo.set(t.mint, t.priceUsd);
   {
     const st = pumpStats.get(t.mint) || { trades: [], mcUsd: null };
-    st.trades.push({ at: t.at, side: t.side, usd: t.usd, who: t.trader });
+    st.trades.push({
+      at: t.at,
+      side: t.side,
+      usd: t.usd,
+      who: t.trader,
+      tx: t.tx,
+    });
     if (st.trades.length > 400) st.trades.splice(0, st.trades.length - 400);
     if (t.mcUsd) st.mcUsd = t.mcUsd;
     pumpStats.set(t.mint, st);
@@ -7911,6 +7934,7 @@ async function loadTrades() {
     const all = await data().trades(p.pool, p.token.address);
     if (state.selected?.pool !== p.pool) return;
     for (const t of all) state.tradeBuf.set(t.id, t);
+    if (!p.sim) earlyLearn(p, all);
     if (state.tradeBuf.size > 3000) {
       const keep = [...state.tradeBuf.values()]
         .sort((a, b) => Date.parse(b.time) - Date.parse(a.time))
@@ -8922,6 +8946,115 @@ async function bundleFor(p) {
 }
 window.pweBundle = async () =>
   state.selected ? bundleFor(state.selected) : null;
+
+// 🐾 Early-wallet watch: token -> { symbol, wallets, seen, since, alerted }.
+// Alert only: nothing here buys or sells.
+const earlyWallets = new Map();
+const TRADES_PAGE = 300; // GeckoTerminal: the last 300 trades of the last 24 h
+function earlySet(p, launch) {
+  earlyWallets.set(p.token.address, {
+    symbol: p.token.symbol,
+    wallets: launch.wallets,
+    seen: new Map(),
+    since: Date.now(),
+    alerted: 0,
+  });
+  if (earlyWallets.size > 200)
+    earlyWallets.delete(earlyWallets.keys().next().value);
+}
+// Live coins: who bought in the launch second, from the full trade list. The
+// streamed trades start after the launch, so they can't answer this. A pump.fun
+// coin on another pool launched earlier, on its bonding curve.
+function earlyLearn(p, all) {
+  const token = p.token.address;
+  const curve = /^pump-?fun$/i.test(p.dex || "");
+  if (earlyWallets.has(token) || /pump-?swap/i.test(p.dex || "")) return;
+  if (/pump$/.test(token) && !curve) return;
+  const age = Date.now() - Date.parse(p.createdAt || "");
+  const launch = devw.launchWallets(all, {
+    devAddr:
+      p.devAddr ||
+      pumpDevs.get(token) ||
+      rugCache.get(token)?.res?.devAddr ||
+      null,
+    createdAt: p.createdAt,
+    complete: all.length < TRADES_PAGE && age < 23 * 3_600_000,
+  });
+  if (launch.known) earlySet(p, launch);
+}
+function earlyFeed(token, trades) {
+  const e = earlyWallets.get(token);
+  if (!e) return;
+  // The dev wallet can become known after the launch was read; it has its own
+  // 👨‍💻 watch, so it doesn't count here.
+  const dev = pumpDevs.get(token) || rugCache.get(token)?.res?.devAddr;
+  if (dev && e.wallets.delete(String(dev).toLowerCase()))
+    for (const [k, x] of e.seen)
+      if (x.wallet === String(dev).toLowerCase()) e.seen.delete(k);
+  devw.noteEarlySells(trades, e.wallets, e.seen);
+}
+async function earlyTick() {
+  const p = state.selected;
+  if (p?.sim && !earlyWallets.has(p.token.address)) {
+    const launch = devw.launchWallets(
+      await sim.launchTrades(p.pool).catch(() => []),
+      { devAddr: sim.devOf?.(p.token.address), complete: true },
+    );
+    if (launch.known) earlySet(p, launch);
+  }
+  const held = new Map(Object.values(state.rugWatch).map((w) => [w.token, w]));
+  for (const [token, e] of earlyWallets) {
+    const w = held.get(token);
+    const shown = state.selected?.token.address === token;
+    if (!shown && !w) continue;
+    if (shown) earlyFeed(token, [...state.tradeBuf.values()]);
+    else if (w.sim) earlyFeed(token, await sim.trades(w.pool).catch(() => []));
+    const st = pumpStats.get(token);
+    if (st)
+      earlyFeed(
+        token,
+        st.trades.map((t) => ({
+          time: new Date(t.at).toISOString(),
+          kind: t.side,
+          usd: t.usd,
+          wallet: t.who,
+          tx: t.tx,
+        })),
+      );
+    const since = w?.since ? Math.min(w.since, e.since) : e.since;
+    const s = devw.earlyStatus(e.seen, e.wallets.size, since, e.alerted);
+    if (!s.alert) continue;
+    e.alerted = s.stage;
+    if (!state.earlyWatch) continue;
+    const who =
+      s.size === 1
+        ? "the 1 launch-second wallet has"
+        : `${s.sold} of ${s.size} launch-second wallets ${s.sold === 1 ? "has" : "have"}`;
+    notify(
+      `🐾 EARLY WALLETS ${e.symbol}: ${who} sold${s.usd > 0 ? ` (${fmtUsd(s.usd)})` : ""}.${w ? " You have an open practice trade on it." : ""} Alert only, nothing was sold for you.`,
+      "review",
+    );
+  }
+  renderEarly();
+}
+function renderEarly() {
+  const el = $("who-early");
+  if (!el || !state.selected) return;
+  const e = earlyWallets.get(state.selected.token.address);
+  const s = e && devw.earlyStatus(e.seen, e.wallets.size, e.since, e.alerted);
+  el.classList.toggle("sold", !!s?.sold);
+  el.textContent = !e
+    ? "🐾 Launch-second wallets: the launch trades can't be read for this coin."
+    : !s.size
+      ? "🐾 Launch-second wallets: none besides the dev."
+      : `🐾 Launch-second wallets: ${s.size} · ${s.sold ? `${s.sold} sold (${fmtUsd(s.usd)})` : "no sells seen"}`;
+}
+window.pweEarly = () => {
+  const e = earlyWallets.get(state.selected?.token.address);
+  return e
+    ? devw.earlyStatus(e.seen, e.wallets.size, e.since, e.alerted)
+    : null;
+};
 
 async function devFor(p) {
   let addr = p.devAddr || pumpDevs.get(p.token.address) || null;
@@ -15455,6 +15588,13 @@ async function start() {
   });
   every(20_000, agentsPoll);
   every(4_000, rugWatchTick);
+  let earlyBusy = false;
+  every(2_000, async () => {
+    if (earlyBusy) return;
+    earlyBusy = true;
+    await earlyTick().catch(() => {});
+    earlyBusy = false;
+  });
   every(REFRESH_MS.portfolio, () => checkStops());
   every(10_000, () => isSim() && state.paper && loadPortfolio());
   every(REFRESH_MS.portfolio, loadPortfolio);
