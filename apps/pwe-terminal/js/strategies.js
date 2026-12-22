@@ -39,7 +39,7 @@ export const STRATEGIES = {
   },
   // 🎒 Rules in smallport.js.
   smallport: {
-    label: "🎒 Small Port",
+    label: "🎒 PWE Small Fry",
     buyLabel: "Dip",
     stops: { on: true, stopPct: 20, trailPct: 20 },
   },
