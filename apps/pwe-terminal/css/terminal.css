@@ -5167,3 +5167,18 @@ body.rug-alarm::after {
   font-size: 12px;
   white-space: pre-wrap;
 }
+
+/* 🔥 FOMO tab: who holds the coin, on its own line */
+.tab[hidden] {
+  display: none;
+}
+.row > .fomo-line:not(:first-child) {
+  grid-column: 1 / -1;
+  padding-left: 36px;
+  color: var(--gold);
+  font-size: 12px;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

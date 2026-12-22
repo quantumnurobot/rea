@@ -15,6 +15,7 @@ import {
 } from "./config.js";
 import * as api from "./api.js";
 import * as dexscreener from "./dexscreener.js";
+import { fomoFeed, fomoLine, stopFomo } from "./fomofeed.js";
 import * as paper from "./paper.js";
 import * as signals from "./signals.js";
 import { QuantumView } from "./quantum.js";
@@ -3709,6 +3710,7 @@ function feedRow(p) {
     <span title="${tx1h} trades in the last hour">${fmtUsd(p.volume.h1)}</span>
     <span class="${pctClass(p.change.m5)}">${fmtPct(p.change.m5)}</span>
     <span class="${pctClass(p.change.h1)}">${fmtPct(p.change.h1)}</span>
+    ${p.fomo ? `<span class="fomo-line" title="${esc(`Held by ${p.fomo.names.join(", ")}`)}">${esc(fomoLine(p.fomo))}</span>` : ""}
   </li>`;
 }
 
@@ -3909,6 +3911,7 @@ async function loadFeed({ quiet = false } = {}) {
   if (!quiet) $("feed-status").textContent = "Loading…";
   try {
     let pools;
+    let status = "";
     const t0 = Date.now();
     if (state.feed === "new")
       pools = await sharedFeed("new", () => market().newPools());
@@ -3918,18 +3921,57 @@ async function loadFeed({ quiet = false } = {}) {
       pools = await market().getPools(state.watch.map((w) => w.pool));
     else if (state.feed === "pwe") pools = await loadPweCoins();
     else if (state.feed === "launch") pools = await launchFeed();
+    else if (state.feed === "fomo") ({ pools, status } = await loadFomoFeed());
     else return; // search results stay until the user picks another tab
     if (mine !== feedToken) return;
     state.feedPools = pools;
     renderFeed();
     if (feedAt < t0) feedAt = Date.now();
-    if (state.feed === "launch")
+    if (status) $("feed-status").textContent = status;
+    else if (state.feed === "launch")
       $("feed-status").textContent =
         `${pools.length} launches under ${state.launch.maxAgeHours}h, biggest first push first. Open a coin for the full launch check.`;
     else paintFeedAge();
   } catch (err) {
     if (mine === feedToken) $("feed-status").textContent = err.message;
   }
+}
+
+// 🔥 FOMO tab: coins the top FOMO traders hold (Eugenius, 2026-12-22 "add
+// fomo in the pwe"). The switch hides the tab and stops its wallet reads.
+state.fomoOn = store.get("pwe.fomo.on", true);
+async function loadFomoFeed() {
+  if (isSim())
+    return {
+      pools: [],
+      status:
+        "FOMO traders hold real coins. Switch Data to GeckoTerminal to see them.",
+    };
+  if (CHAIN.key !== "solana")
+    return {
+      pools: [],
+      status:
+        "FOMO traders are followed on Solana. Switch the chain to Solana.",
+    };
+  return fomoFeed(() => {
+    if (state.feed === "fomo") loadFeed({ quiet: true });
+  });
+}
+function applyFomo() {
+  const tab = document.querySelector('.tab[data-feed="fomo"]');
+  tab.hidden = !state.fomoOn;
+  $("fomo-on").checked = state.fomoOn;
+  if (!state.fomoOn) stopFomo();
+  if (!state.fomoOn && state.feed === "fomo")
+    document.querySelector('.tab[data-feed="new"]').click();
+}
+function bindFomo() {
+  $("fomo-on").addEventListener("change", (e) => {
+    state.fomoOn = e.target.checked;
+    store.set("pwe.fomo.on", state.fomoOn);
+    applyFomo();
+  });
+  applyFomo();
 }
 
 // New launches inside the launch window, strongest first push (1h change) first.
@@ -15326,11 +15368,13 @@ function bind() {
       showStratFolder(!!tab.dataset.folder);
       if (tab.dataset.folder) return;
       state.feed = tab.dataset.feed;
+      if (state.feed !== "fomo") stopFomo();
       state.feedPools = [];
       renderFeed();
       loadFeed();
     }),
   );
+  bindFomo();
   $("f-minliq").addEventListener("input", renderFeed);
   $("source").value = state.source in SOURCES ? state.source : "gecko";
   $("source").addEventListener("change", () => {
