@@ -1274,15 +1274,16 @@ async function main() {
   console.log("early:", await page.locator("#who-early").innerText());
   // 👑 Top holders: ten thumbnails in two sides, a profile card, and the
   // saved on/off switch.
+  // Read the coin on screen, not the ranking: coins Auto passed through sit in
+  // the ranking with only some wallets read.
+  await page.evaluate(() => document.getElementById("holders-open").click());
   await page.waitForFunction(
     () =>
       document.querySelectorAll("#holders-strip .hold-pic").length === 10 &&
-      window.pweHolders().ranking[0]?.loaded === 5,
+      document.querySelectorAll("#holders-list .hold-card dl").length === 5,
     null,
     { timeout: 20000 },
   );
-  await page.evaluate(() => document.getElementById("holders-open").click());
-  assert.equal(await page.locator("#holders-list .hold-card dl").count(), 5);
   await page.evaluate(() => document.getElementById("holders-off").click());
   assert.ok(await page.locator("#holders-strip").isHidden());
   assert.ok(await page.locator("#holders-pop").isHidden());

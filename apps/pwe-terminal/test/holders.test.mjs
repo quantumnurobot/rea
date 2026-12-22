@@ -198,3 +198,20 @@ test("thumbnail: same wallet same picture, different wallets differ", () => {
   assert.notEqual(h.thumb(W1), h.thumb(W2));
   assert.match(h.thumb(W1), /^data:image\/svg\+xml,/);
 });
+
+test("native coin price: deepest pool where it is the priced side", async () => {
+  const { setChain } = await import("../js/config.js");
+  const { deepestPrice } = await import("../js/dexscreener.js");
+  setChain("solana");
+  const p = (base, priceUsd, usd) => ({
+    chainId: "solana",
+    pairAddress: "x",
+    baseToken: { address: base },
+    priceUsd,
+    liquidity: { usd },
+  });
+  const list = [p("SOL", "59", 10), p("MEME", "1", 999), p("SOL", "60.65", 50)];
+  assert.equal(deepestPrice(list, "SOL"), 60.65);
+  assert.equal(deepestPrice([], "SOL"), null);
+  setChain("base");
+});
