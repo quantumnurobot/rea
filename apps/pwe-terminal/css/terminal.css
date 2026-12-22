@@ -378,6 +378,16 @@ input:focus {
   margin-top: 3px;
   flex-wrap: wrap;
 }
+.axiom-link {
+  padding: 1px 8px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.trades-table .axiom-link {
+  padding: 0;
+  border: 0;
+}
 .link {
   background: none;
   border: 0;

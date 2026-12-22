@@ -1047,6 +1047,8 @@ async function main() {
   await page.locator("#feed-list .row").first().click();
   await page.waitForSelector(".th-main h2");
   assert.match(await page.locator("#token-head").innerText(), /Solscan/);
+  // These fake coins have Base-style addresses, so there is no Axiom page.
+  assert.equal(await page.locator("#token-head .axiom-link").count(), 0);
   if (
     !(await page.evaluate(() => document.body.classList.contains("practice")))
   ) {

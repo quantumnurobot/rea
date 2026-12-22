@@ -119,6 +119,7 @@ import {
 } from "./wallet.js";
 import { executeSwap, quote } from "./swap.js";
 import * as lv from "./levels.js";
+import { axiomUrl } from "./axiom.js";
 import * as podcast from "./podcast.js";
 import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js";
 import { spoken } from "./voice.js";
@@ -282,6 +283,7 @@ const state = {
   // coin rule, slots, rugged coins and the rug gate (safety check) stay.
   gatesOff: store.get("pwe.gatesOff", true),
   rulesCheck: store.get("pwe.rulesCheck", true), // 🧭 pre-buy rules check
+  axiom: store.get("pwe.axiom", true), // 🔺 Axiom links (Solana, link only)
   flowBuy: store.get("pwe.flowBuy", true), // ⚡ buy on live order flow
   selfTune: store.get("pwe.selfTune", true), // 🧠 pause losing entry types
   maxLoss: store.get("pwe.maxLoss", true), // 🛑 stop-loss fires under rug-only
@@ -1719,6 +1721,7 @@ function bindTfFloat() {
       `<button type="button" data-highhold class="${state.highHold ? "active" : ""}" aria-pressed="${state.highHold}" title="🏔 High-Cap hold: new High-Cap Dip trades are held the channel's way: half sold at +150%, the rest out at the entry price, stop at −35%, and the 🚨 rug alarm. Off = your ⏱ seconds exits close them like every other trade. Practice only">🏔 High-Cap hold</button>` +
       `<button type="button" data-capsize class="${state.capSize ? "active" : ""}" aria-pressed="${state.capSize}" title="🎒 PWE Small Fry sizing by market cap: Auto buys a quarter of the normal size under $50K market cap (half when the coin's story is strong), half from $50K to $100K, and full size from $100K. The 🏁 Begin preset keeps its own size. Practice only">🎒 Small Fry size</button>` +
       `<button type="button" data-selftune class="${state.selfTune ? "active" : ""}" aria-pressed="${state.selfTune}" title="🧠 Self-tune: an Auto entry type (⚡ Flow, 🎯 snipe, 📣 CALL, 🌊 wave 0…) with 4+ trades, under 40% wins and a loss in the last 3 h is paused until it recovers. Click ⏱ 3 h in the Practice journal to see the numbers. Practice only">🧠 Tune</button>` +
+      `<button type="button" data-axiom class="${state.axiom ? "active" : ""}" aria-pressed="${state.axiom}" title="🔺 Axiom links: shows a button that opens the Solana coin on axiom.trade in a new tab, by the coin's name and in the 📊 Trades table. A link only: no wallet is connected and Auto never trades there">🔺 Axiom</button>` +
       `<button type="button" data-flowbuy class="${state.flowBuy ? "active" : ""}" aria-pressed="${state.flowBuy}" title="⚡ Flow buy: with Auto on, buys the coin on screen as soon as the live order flow is strong (15+ buys and 1.5× more buys than sells in 5 min with a +3% to +150% move, or on pump.fun 4+ buys from 3+ wallets in 60 s), without waiting for candles. Sell mode, slots and the safety check still apply. Practice only">⚡ Flow</button>` +
       `<button type="button" data-rulescheck class="${state.rulesCheck ? "active" : ""}" aria-pressed="${state.rulesCheck}" title="🧭 Rules check: when a coin opens, a notification reads your rules on it (👍 passes / ⏳ wait / ⛔ skip) with the reasons, before you buy. A reading of your rules, not advice">🧭 Check</button>` +
       `<button type="button" data-gatesoff class="${state.gatesOff ? "active" : ""}" aria-pressed="${state.gatesOff}" title="🔓 Gates released: Renko, Mid green, patterns, Fib, candle color, BUY-only, GR-only, ✅ Confirmed, bundle, research, dev-buying and the scorecard review no longer stop an Auto buy; they show as advice. The safety check (rug gate), PWE-coin rule, slots and rugged coins still block. Practice only">🔓 Gates off</button>` +
@@ -1919,6 +1922,22 @@ function bindTfFloat() {
         state.selfTune
           ? "🧠 Self-tune on: entry types losing in the last 3 h pause"
           : "🧠 Self-tune off",
+        "soft",
+      );
+    }
+    if (e.target.closest("[data-axiom]")) {
+      state.axiom = !state.axiom;
+      store.set("pwe.axiom", state.axiom);
+      for (const b of document.querySelectorAll("[data-axiom]")) {
+        b.classList.toggle("active", state.axiom);
+        b.setAttribute("aria-pressed", String(state.axiom));
+      }
+      renderHead();
+      renderTrades();
+      return toast(
+        state.axiom
+          ? "🔺 Axiom links on: Solana coins open on Axiom in a new tab"
+          : "🔺 Axiom links off",
         "soft",
       );
     }
@@ -4049,6 +4068,13 @@ function toggleWatch(poolAddr) {
 }
 
 // ---------- selected token ----------
+// 🔺 Opens the coin on Axiom in a new tab; empty when off or not on Solana.
+function axiomLink(coin, symbol, label) {
+  const url = state.axiom ? axiomUrl(coin) : null;
+  return url
+    ? `<a class="axiom-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer" title="Open ${esc(symbol)} on Axiom in a new tab" aria-label="Open ${esc(symbol)} on Axiom">${label}</a>`
+    : "";
+}
 function renderHead() {
   const p = state.selected;
   if (!p) return;
@@ -4067,7 +4093,8 @@ function renderHead() {
               ? `<span class="sim-tag">${p.pweFeatured ? "⭐ MAIN ATTRACTION · " : ""}${p.pweSim ? "🚀 PWE LAUNCH PRACTICE · " : ""}SIMULATED · ${p.chain === "solana" ? "Solana" : "Base"}</span>`
               : `<a href="${CHAIN.explorer}/token/${esc(p.token.address)}" target="_blank" rel="noopener">${CHAIN.key === "solana" ? "Solscan" : "Basescan"}</a>
           <a href="https://www.geckoterminal.com/${CHAIN.geckoNetwork}/pools/${esc(p.pool)}" target="_blank" rel="noopener">GeckoTerminal</a>
-          <a href="https://dexscreener.com/${CHAIN.dexscreenerChain}/${esc(p.pool)}" target="_blank" rel="noopener">DEX Screener</a>`
+          <a href="https://dexscreener.com/${CHAIN.dexscreenerChain}/${esc(p.pool)}" target="_blank" rel="noopener">DEX Screener</a>
+          ${axiomLink({ chain: CHAIN.key, pool: p.pool, token: p.token.address, sim: p.sim }, p.token.symbol, "🔺 Axiom")}`
           }
           <span class="muted">${esc(p.dex)} · ${esc(p.token.symbol)}/${esc(p.pair.symbol)}</span>
         </div>
@@ -6783,6 +6810,7 @@ let tradesOpen = store.get("pwe.trades.open", false);
 let tradesFilter = store.get("pwe.trades.filter", "all");
 let tradesFade = store.get("pwe.trades.fade", true);
 let tradesIdleAt = Date.now();
+let tradesPressAt = 0; // a link is being clicked: hold the redraw
 function setTradesOpen(on) {
   tradesOpen = on;
   store.set("pwe.trades.open", on);
@@ -6817,6 +6845,16 @@ function openTradeRows() {
       tps: s?.tps || [],
       tpHit: s?.tpHit || 0,
       fib: !!s?.fib,
+      axiom: axiomLink(
+        {
+          chain: h.book.includes(".solana") ? "solana" : "base",
+          pool: s?.pool,
+          token: h.address,
+          sim: h.book.includes(".sim."),
+        },
+        h.symbol || s?.symbol || "?",
+        "🔺 Axiom",
+      ),
       holders: holdersOf(h.address),
       sel: sel?.token?.address === h.address,
     });
@@ -6861,6 +6899,7 @@ function renderTrades() {
   if (!tradesOpen) return;
   $("trades-panel").classList.toggle("frozen", !tradesFollow);
   if (!tradesFollow && $("trades-body").children.length) return;
+  if (Date.now() - tradesPressAt < 700) return;
   const shown = rows.filter((r) =>
     tradesFilter === "auto"
       ? r.via === "auto"
@@ -6887,7 +6926,7 @@ function renderTrades() {
           };
           return (
             `<tr class="${r.sel ? "sel" : ""}">` +
-            `<td><b>${esc(r.symbol)}</b><small>${r.via === "auto" ? "🤖 Auto" : "✋ Manual"}${r.fib ? " · 📐" : ""}</small></td>` +
+            `<td><b>${esc(r.symbol)}</b><small>${r.via === "auto" ? "🤖 Auto" : "✋ Manual"}${r.fib ? " · 📐" : ""}${r.axiom ? ` · ${r.axiom}` : ""}</small></td>` +
             `<td>${r.holders == null ? (holdersMemo.has(r.h.address) ? "–" : "…") : `👥 ${r.holders.toLocaleString()}`}</td>` +
             `<td class="${pctClass(r.pnl ?? 0)}"><b>${r.pnl == null ? "…" : signedUsd(r.pnl)}</b>${pc(r.pct)}</td>` +
             `<td>${esc(fmtPrice(r.entry))}</td>` +
@@ -7106,6 +7145,9 @@ function initTrades() {
   grip.addEventListener("dblclick", () => {
     store.set("pwe.trades.pos", null);
     place(null);
+  });
+  $("trades-body").addEventListener("pointerdown", (e) => {
+    if (e.target.closest("a")) tradesPressAt = Date.now();
   });
   $("trades-panel").addEventListener("mousemove", wake);
   $("trades-panel").addEventListener("focusin", wake);
