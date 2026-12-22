@@ -137,6 +137,28 @@ export async function bestPairs(addresses) {
   return out;
 }
 
+// USD price of the chain's native coin (SOL, or ETH as WETH) from its deepest
+// pool, reused for 5 minutes. null when it can't be read.
+let nativeMemo = { key: "", at: 0, usd: null };
+export function deepestPrice(pairs, address) {
+  const own = onChain(pairs)
+    .filter((p) => lower(p.baseToken?.address) === lower(address))
+    .sort((a, b) => (b.liquidity?.usd ?? 0) - (a.liquidity?.usd ?? 0));
+  return num(own[0]?.priceUsd);
+}
+export async function nativeUsd() {
+  const key = CHAIN.key;
+  if (nativeMemo.key === key && Date.now() - nativeMemo.at < 300_000)
+    return nativeMemo.usd;
+  const address = CHAIN.nativePriceToken;
+  const usd = deepestPrice(
+    await ds(`/tokens/v1/${chain()}/${address}`),
+    address,
+  );
+  if (usd > 0) nativeMemo = { key, at: Date.now(), usd };
+  return usd;
+}
+
 async function listedTokens(path) {
   const json = await ds(path);
   const items = (Array.isArray(json) ? json : []).filter(

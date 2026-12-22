@@ -9135,7 +9135,8 @@ const HOLD_WALLET_MS = 10 * 60_000;
 // Jupiter's keyless limit is small and shared with the safety check, so
 // wallets are read one by one, and only for a coin you stay on: Auto flips
 // through coins faster than this.
-const HOLD_WAIT = { list: 3_000, wallets: 6_000, gap: 4_000, busy: 30_000 };
+const HOLD_WAIT = { list: 3_000, wallets: 6_000, gap: 4_000, busy: 15_000 };
+const HOLD_TIMEOUT = 25_000;
 const holdLists = new Map(); // token -> { at, symbol, list } | { at, error }
 const holdWallets = new Map(); // chain:wallet -> { at, ...profile } | { at, error }
 let holdSince = { token: "", at: 0 };
@@ -9151,7 +9152,7 @@ const holdTrim = (m, n) => {
 };
 async function holdPairs(addresses) {
   const pairs = await dexscreener.bestPairs(addresses);
-  return { pairs, nativeUsd: await nativeUsdNow().catch(() => null) };
+  return { pairs, nativeUsd: await dexscreener.nativeUsd().catch(() => null) };
 }
 // The next thing to read for this coin: its holder list, then one wallet.
 async function holdersFetch(p) {
@@ -9200,11 +9201,12 @@ async function holdersFetch(p) {
   } else {
     holdNextAt = now + HOLD_WAIT.gap;
     try {
-      const pr = await hold.fetchProfile(h.wallet, {
-        chain,
-        token,
-        lookup: holdPairs,
-      });
+      const pr = await Promise.race([
+        hold.fetchProfile(h.wallet, { chain, token, lookup: holdPairs }),
+        new Promise((_, no) =>
+          setTimeout(() => no(new Error("no answer in time")), HOLD_TIMEOUT),
+        ),
+      ]);
       // The coin list is read for the chain on screen: drop it if that changed.
       if (CHAIN.key === chain) holdWallets.set(id, { at: now, ...pr });
     } catch (e) {
@@ -9370,7 +9372,8 @@ function holderCard(h, token) {
   let body;
   if (h.rank > hold.TOP_N)
     body = `<p class="muted">Profiles are read for the top ${hold.TOP_N} wallets only.</p>`;
-  else if (!pr) body = `<p class="muted">Reading this wallet…</p>`;
+  else if (!pr)
+    body = `<p class="muted">${holdNextAt - Date.now() > HOLD_WAIT.gap ? "The wallet source is busy, trying again shortly…" : "Reading this wallet…"}</p>`;
   else if (pr.error)
     body = `<p class="muted">This wallet's holdings can't be read right now (${esc(pr.error)}).</p>`;
   else
