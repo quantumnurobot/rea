@@ -66,7 +66,7 @@ import * as vcmd from "./voicecmd.js";
 import * as mood from "./mood.js";
 import * as research from "./research.js";
 import * as strategies from "./strategies.js";
-import { sounds, isMuted, setMuted } from "./sound.js";
+import { sounds, isMuted, setMuted, onMuteChange } from "./sound.js";
 import {
   say,
   setVoice,
@@ -4479,6 +4479,12 @@ function podcastTick() {
 window.pwePod = () => podcastSnap();
 // 🎵 Music ------------------------------------------------------------------
 const music = new Music();
+// A sound feature was switched on while the main switch is off: say why it is
+// quiet instead of looking broken.
+function soundOffHint() {
+  if (isMuted())
+    toast("🔇 Sound is off. Click “🔇 OFF” in the top bar to hear it", "soft");
+}
 function paintMusicBtn() {
   for (const b of document.querySelectorAll("[data-music]")) {
     b.classList.toggle("active", state.music);
@@ -4497,6 +4503,7 @@ function setMusic(on) {
       "🎵 Trading music on: original music made in your browser, it follows the trade. Right-click 🎵 for volume",
       "soft",
     );
+    soundOffHint();
   } else music.stop();
 }
 function setMusicVol(i) {
@@ -4566,6 +4573,7 @@ function setPodcast(on) {
       "🎙 PWE Podcast on: Nova and Ace talk you through it every 30 seconds. Practice trades, not advice",
       "soft",
     );
+    soundOffHint();
     setTimeout(podcastTick, 800);
   }
 }
@@ -13521,14 +13529,20 @@ function bindLaunch() {
 
   const mute = $("mute");
   const showMute = () => {
-    mute.textContent = isMuted() ? "🔇" : "🔊";
-    mute.title = isMuted() ? "Sounds off" : "Sounds on";
+    mute.textContent = isMuted() ? "🔇 OFF" : "🔊 ON";
+    mute.title = isMuted()
+      ? "All sound is off: chimes, call-outs, podcast and music. Click to turn it on"
+      : "Sound is on. Click to silence everything: chimes, call-outs, podcast and music";
+
     mute.setAttribute("aria-pressed", String(!isMuted()));
   };
   showMute();
+  onMuteChange(() => {
+    showMute();
+    musicTick();
+  });
   mute.addEventListener("click", () => {
     setMuted(!isMuted());
-    showMute();
     if (!isMuted()) sounds.buy();
   });
   const chime = $("chimes");
@@ -13544,7 +13558,10 @@ function bindLaunch() {
     state.chimes = !state.chimes;
     store.set("pwe.chimes", state.chimes);
     showChime();
-    if (state.chimes) sounds.fire();
+    if (state.chimes) {
+      sounds.fire();
+      soundOffHint();
+    }
   });
 }
 
@@ -14337,6 +14354,7 @@ function bindVoicePick() {
   $("voice-test").addEventListener("click", () => {
     if (!voiceOn()) setVoice(true);
     sampleVoice();
+    soundOffHint();
   });
 }
 
@@ -14354,7 +14372,10 @@ function bindVoice() {
   b.addEventListener("click", () => {
     setVoice(!voiceOn());
     show();
-    if (voiceOn()) say("Call-outs on");
+    if (voiceOn()) {
+      say("Call-outs on");
+      soundOffHint();
+    }
   });
 }
 
