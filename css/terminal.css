@@ -12,7 +12,12 @@
   --red: #f2545b;
   --radius: 10px;
   font-family:
-    Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    Inter,
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
   color-scheme: dark;
 }
 * {
@@ -242,10 +247,9 @@ input:focus {
 .feed-head,
 .row {
   display: grid;
-  grid-template-columns: minmax(
-      150px,
-      2.4fr
-    ) 0.75fr 0.6fr 0.9fr 0.9fr 0.9fr 0.7fr 0.7fr;
+  grid-template-columns:
+    minmax(150px, 2.4fr)
+    0.75fr 0.6fr 0.9fr 0.9fr 0.9fr 0.7fr 0.7fr;
   gap: 6px;
   align-items: center;
 }
@@ -869,6 +873,11 @@ body.practice #connect {
   padding: 6px 10px;
   font-size: 15px;
   line-height: 1;
+}
+#mute {
+  padding: 6px;
+  font-size: 12px;
+  white-space: nowrap;
 }
 
 /* Soft emoji notifications */

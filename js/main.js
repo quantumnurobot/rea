@@ -12,19 +12,19 @@ import {
   REFRESH_MS,
   RISK,
   TRADING,
-} from "./config.js?v=face2e1";
-import * as api from "./api.js?v=face2e1";
-import * as dexscreener from "./dexscreener.js?v=face2e1";
-import * as paper from "./paper.js?v=face2e1";
-import * as signals from "./signals.js?v=face2e1";
-import { QuantumView } from "./quantum.js?v=face2e1";
-import * as launch from "./launch.js?v=face2e1";
-import * as sim from "./sim.js?v=face2e1";
-import * as ct from "./charttypes.js?v=face2e1";
-import * as strategy from "./strategy.js?v=face2e1";
-import * as sophonics from "./sophonics.js?v=face2e1";
-import { flipTest } from "./sophoflip.js?v=face2e1";
-import { Bird, birdMomentum } from "./bird.js?v=face2e1";
+} from "./config.js?v=fe524d0";
+import * as api from "./api.js?v=fe524d0";
+import * as dexscreener from "./dexscreener.js?v=fe524d0";
+import * as paper from "./paper.js?v=fe524d0";
+import * as signals from "./signals.js?v=fe524d0";
+import { QuantumView } from "./quantum.js?v=fe524d0";
+import * as launch from "./launch.js?v=fe524d0";
+import * as sim from "./sim.js?v=fe524d0";
+import * as ct from "./charttypes.js?v=fe524d0";
+import * as strategy from "./strategy.js?v=fe524d0";
+import * as sophonics from "./sophonics.js?v=fe524d0";
+import { flipTest } from "./sophoflip.js?v=fe524d0";
+import { Bird, birdMomentum } from "./bird.js?v=fe524d0";
 import {
   shadeColors,
   momentumSeries,
@@ -37,36 +37,36 @@ import {
   SHADE_SELL_MIN,
   GREEN,
   RED,
-} from "./shades.js?v=face2e1";
-import * as upnext from "./upnext.js?v=face2e1";
-import * as draw from "./draw.js?v=face2e1";
-import * as pat from "./patterns.js?v=face2e1";
-import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=face2e1";
-import * as hotkeys from "./hotkeys.js?v=face2e1";
-import { initSplits } from "./splits.js?v=face2e1";
-import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=face2e1";
-import "./proscan.js?v=face2e1";
-import "./tradecard.js?v=face2e1";
-import * as agents from "./agents.js?v=face2e1";
-import * as rug from "./rugguard.js?v=face2e1";
-import * as erp from "./erp.js?v=face2e1";
-import { Chart3D } from "./chart3d.js?v=face2e1";
+} from "./shades.js?v=fe524d0";
+import * as upnext from "./upnext.js?v=fe524d0";
+import * as draw from "./draw.js?v=fe524d0";
+import * as pat from "./patterns.js?v=fe524d0";
+import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=fe524d0";
+import * as hotkeys from "./hotkeys.js?v=fe524d0";
+import { initSplits } from "./splits.js?v=fe524d0";
+import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=fe524d0";
+import "./proscan.js?v=fe524d0";
+import "./tradecard.js?v=fe524d0";
+import * as agents from "./agents.js?v=fe524d0";
+import * as rug from "./rugguard.js?v=fe524d0";
+import * as erp from "./erp.js?v=fe524d0";
+import { Chart3D } from "./chart3d.js?v=fe524d0";
 import {
   buildReport,
   reportHtml,
   analyzeHours,
   analysisText,
   entryType,
-} from "./report.js?v=face2e1";
-import * as pak from "./pakwone.js?v=face2e1";
-import { pickStrategy } from "./stratpick.js?v=face2e1";
-import * as top from "./toppicks.js?v=face2e1";
-import * as sky from "./skydive.js?v=face2e1";
-import * as vcmd from "./voicecmd.js?v=face2e1";
-import * as mood from "./mood.js?v=face2e1";
-import * as research from "./research.js?v=face2e1";
-import * as strategies from "./strategies.js?v=face2e1";
-import { sounds, isMuted, setMuted } from "./sound.js?v=face2e1";
+} from "./report.js?v=fe524d0";
+import * as pak from "./pakwone.js?v=fe524d0";
+import { pickStrategy } from "./stratpick.js?v=fe524d0";
+import * as top from "./toppicks.js?v=fe524d0";
+import * as sky from "./skydive.js?v=fe524d0";
+import * as vcmd from "./voicecmd.js?v=fe524d0";
+import * as mood from "./mood.js?v=fe524d0";
+import * as research from "./research.js?v=fe524d0";
+import * as strategies from "./strategies.js?v=fe524d0";
+import { sounds, isMuted, setMuted, onMuteChange } from "./sound.js?v=fe524d0";
 import {
   say,
   setVoice,
@@ -77,22 +77,22 @@ import {
   voiceScore,
   setVoiceName,
   sample as sampleVoice,
-} from "./voice.js?v=face2e1";
-import * as fx from "./sessions.js?v=face2e1";
-import * as sbox from "./sessionbox.js?v=face2e1";
-import * as devw from "./devwatch.js?v=face2e1";
-import * as fibm from "./fib.js?v=face2e1";
-import * as scalpm from "./scalpi.js?v=face2e1";
-import * as pp from "./pumpportal.js?v=face2e1";
-import * as hype from "./hype.js?v=face2e1";
-import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=face2e1";
+} from "./voice.js?v=fe524d0";
+import * as fx from "./sessions.js?v=fe524d0";
+import * as sbox from "./sessionbox.js?v=fe524d0";
+import * as devw from "./devwatch.js?v=fe524d0";
+import * as fibm from "./fib.js?v=fe524d0";
+import * as scalpm from "./scalpi.js?v=fe524d0";
+import * as pp from "./pumpportal.js?v=fe524d0";
+import * as hype from "./hype.js?v=fe524d0";
+import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=fe524d0";
 import {
   formatUnits,
   isAddress,
   minOut,
   parseUnits,
   percentOf,
-} from "./abi.js?v=face2e1";
+} from "./abi.js?v=fe524d0";
 import {
   esc,
   fmtAge,
@@ -103,7 +103,7 @@ import {
   pctClass,
   safeImageUrl,
   shortAddr,
-} from "./format.js?v=face2e1";
+} from "./format.js?v=fe524d0";
 import {
   connect,
   disconnect,
@@ -114,12 +114,12 @@ import {
   tokenBalance,
   tokenDecimals,
   wallet,
-} from "./wallet.js?v=face2e1";
-import { executeSwap, quote } from "./swap.js?v=face2e1";
-import * as lv from "./levels.js?v=face2e1";
-import * as podcast from "./podcast.js?v=face2e1";
-import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=face2e1";
-import { spoken } from "./voice.js?v=face2e1";
+} from "./wallet.js?v=fe524d0";
+import { executeSwap, quote } from "./swap.js?v=fe524d0";
+import * as lv from "./levels.js?v=fe524d0";
+import * as podcast from "./podcast.js?v=fe524d0";
+import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=fe524d0";
+import { spoken } from "./voice.js?v=fe524d0";
 import {
   connectSol,
   disconnectSol,
@@ -127,14 +127,14 @@ import {
   listSolWallets,
   onSolChange,
   solWallet,
-} from "./solwallet.js?v=face2e1";
+} from "./solwallet.js?v=fe524d0";
 import {
   executeSol,
   getJupKey,
   holdingsSol,
   quoteSol,
   setJupKey,
-} from "./solswap.js?v=face2e1";
+} from "./solswap.js?v=fe524d0";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -4479,6 +4479,12 @@ function podcastTick() {
 window.pwePod = () => podcastSnap();
 // 🎵 Music ------------------------------------------------------------------
 const music = new Music();
+// A sound feature was switched on while the main switch is off: say why it is
+// quiet instead of looking broken.
+function soundOffHint() {
+  if (isMuted())
+    toast("🔇 Sound is off. Click “🔇 OFF” in the top bar to hear it", "soft");
+}
 function paintMusicBtn() {
   for (const b of document.querySelectorAll("[data-music]")) {
     b.classList.toggle("active", state.music);
@@ -4497,6 +4503,7 @@ function setMusic(on) {
       "🎵 Trading music on: original music made in your browser, it follows the trade. Right-click 🎵 for volume",
       "soft",
     );
+    soundOffHint();
   } else music.stop();
 }
 function setMusicVol(i) {
@@ -4566,6 +4573,7 @@ function setPodcast(on) {
       "🎙 PWE Podcast on: Nova and Ace talk you through it every 30 seconds. Practice trades, not advice",
       "soft",
     );
+    soundOffHint();
     setTimeout(podcastTick, 800);
   }
 }
@@ -13521,14 +13529,20 @@ function bindLaunch() {
 
   const mute = $("mute");
   const showMute = () => {
-    mute.textContent = isMuted() ? "🔇" : "🔊";
-    mute.title = isMuted() ? "Sounds off" : "Sounds on";
+    mute.textContent = isMuted() ? "🔇 OFF" : "🔊 ON";
+    mute.title = isMuted()
+      ? "All sound is off: chimes, call-outs, podcast and music. Click to turn it on"
+      : "Sound is on. Click to silence everything: chimes, call-outs, podcast and music";
+
     mute.setAttribute("aria-pressed", String(!isMuted()));
   };
   showMute();
+  onMuteChange(() => {
+    showMute();
+    musicTick();
+  });
   mute.addEventListener("click", () => {
     setMuted(!isMuted());
-    showMute();
     if (!isMuted()) sounds.buy();
   });
   const chime = $("chimes");
@@ -13544,7 +13558,10 @@ function bindLaunch() {
     state.chimes = !state.chimes;
     store.set("pwe.chimes", state.chimes);
     showChime();
-    if (state.chimes) sounds.fire();
+    if (state.chimes) {
+      sounds.fire();
+      soundOffHint();
+    }
   });
 }
 
@@ -14337,6 +14354,7 @@ function bindVoicePick() {
   $("voice-test").addEventListener("click", () => {
     if (!voiceOn()) setVoice(true);
     sampleVoice();
+    soundOffHint();
   });
 }
 
@@ -14354,7 +14372,10 @@ function bindVoice() {
   b.addEventListener("click", () => {
     setVoice(!voiceOn());
     show();
-    if (voiceOn()) say("Call-outs on");
+    if (voiceOn()) {
+      say("Call-outs on");
+      soundOffHint();
+    }
   });
 }
 

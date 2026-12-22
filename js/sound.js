@@ -1,24 +1,51 @@
 // Short synthesized sound cues (no audio files). Buys rise, sells fall,
-// profits chime, losses thud softly, signals ping. Muted state is remembered.
+// profits chime, losses thud softly, signals ping. The on/off switch is remembered.
 
 let ctx = null;
-let muted = (() => {
+
+// The one switch for all sound: tones, chimes, spoken call-outs, the podcast
+// and the music. Off unless the person turned it on (Eugenius, 2026-12-22);
+// "pwe.sound" replaces the old "pwe.muted", which defaulted to on.
+const KEY = "pwe.sound";
+const readMuted = () => {
   try {
-    return localStorage.getItem("pwe.muted") === "1";
+    return localStorage.getItem(KEY) !== "on";
   } catch {
-    return false;
+    return true;
   }
-})();
+};
+let muted = readMuted();
+const listeners = new Set();
 
 export const isMuted = () => muted;
-export function setMuted(m) {
+// Calls fn(muted) whenever the switch changes, here or in another tab.
+export function onMuteChange(fn) {
+  listeners.add(fn);
+}
+// Cuts whatever is playing right now, not just the next sound.
+function silence() {
+  globalThis.speechSynthesis?.cancel();
+  ctx?.close().catch(() => {});
+  ctx = null;
+}
+function apply(m) {
   muted = m;
+  if (m) silence();
+  for (const fn of listeners) fn(m);
+}
+export function setMuted(m) {
   try {
-    localStorage.setItem("pwe.muted", m ? "1" : "0");
+    localStorage.setItem(KEY, m ? "off" : "on");
   } catch {
     /* ignore */
   }
+  apply(m);
 }
+// Other open tabs (and the split view's two panes) follow the switch.
+globalThis.addEventListener?.("storage", (e) => {
+  if ((e.key === KEY || e.key === null) && readMuted() !== muted)
+    apply(readMuted());
+});
 
 function audio() {
   if (!ctx) {

@@ -4,8 +4,8 @@
 // Every pick still runs the full Hummingbird Hover check before any
 // practice buy. Practice wallet only.
 
-import { registerScanSource } from "./scansources.js?v=begin1218";
-import { proPicks } from "./propicks.js?v=begin1218";
+import { registerScanSource } from "./scansources.js?v=begin1222";
+import { proPicks } from "./propicks.js?v=begin1222";
 
 const TTL_MS = 60_000;
 let cache = { at: 0, key: "", picks: [] };

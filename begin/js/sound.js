@@ -1,24 +1,51 @@
 // Short synthesized sound cues (no audio files). Buys rise, sells fall,
-// profits chime, losses thud softly, signals ping. Muted state is remembered.
+// profits chime, losses thud softly, signals ping. The on/off switch is remembered.
 
 let ctx = null;
-let muted = (() => {
+
+// The one switch for all sound: tones, chimes, spoken call-outs, the podcast
+// and the music. Off unless the person turned it on (Eugenius, 2026-12-22);
+// "pwe.sound" replaces the old "pwe.muted", which defaulted to on.
+const KEY = "pwe.sound";
+const readMuted = () => {
   try {
-    return localStorage.getItem("pwe.muted") === "1";
+    return localStorage.getItem(KEY) !== "on";
   } catch {
-    return false;
+    return true;
   }
-})();
+};
+let muted = readMuted();
+const listeners = new Set();
 
 export const isMuted = () => muted;
-export function setMuted(m) {
+// Calls fn(muted) whenever the switch changes, here or in another tab.
+export function onMuteChange(fn) {
+  listeners.add(fn);
+}
+// Cuts whatever is playing right now, not just the next sound.
+function silence() {
+  globalThis.speechSynthesis?.cancel();
+  ctx?.close().catch(() => {});
+  ctx = null;
+}
+function apply(m) {
   muted = m;
+  if (m) silence();
+  for (const fn of listeners) fn(m);
+}
+export function setMuted(m) {
   try {
-    localStorage.setItem("pwe.muted", m ? "1" : "0");
+    localStorage.setItem(KEY, m ? "off" : "on");
   } catch {
     /* ignore */
   }
+  apply(m);
 }
+// Other open tabs (and the split view's two panes) follow the switch.
+globalThis.addEventListener?.("storage", (e) => {
+  if ((e.key === KEY || e.key === null) && readMuted() !== muted)
+    apply(readMuted());
+});
 
 function audio() {
   if (!ctx) {
@@ -50,7 +77,46 @@ function play(notes, { type = "sine", gain = 0.12 } = {}) {
   }
 }
 
+// A bell: each note rings with a few overtones and a long fade.
+function bell(notes, gain = 0.09) {
+  const parts = [];
+  for (const [f, start, len] of notes) {
+    parts.push([f, start, len], [f * 2.76, start, len * 0.5]);
+    parts.push([f * 5.4, start, len * 0.25]);
+  }
+  play(parts, { type: "sine", gain });
+}
+
 export const sounds = {
+  // 🔔 Firing chime: a trade just opened (bright, rising bells).
+  fire: () =>
+    bell(
+      [
+        [783.99, 0, 0.9],
+        [1046.5, 0.12, 0.9],
+        [1318.5, 0.24, 1.2],
+      ],
+      0.08,
+    ),
+  // 🔕 Closing chime: a trade just closed (two falling bells).
+  close: () =>
+    bell(
+      [
+        [1174.66, 0, 0.8],
+        [880, 0.18, 1.1],
+      ],
+      0.07,
+    ),
+  // 🎯 Several coins qualify at once: a quick triple ping.
+  queue: () =>
+    play(
+      [
+        [1318.5, 0, 0.1],
+        [1318.5, 0.13, 0.1],
+        [1760, 0.26, 0.25],
+      ],
+      { type: "sine", gain: 0.07 },
+    ),
   buy: () =>
     play(
       [

@@ -12,19 +12,19 @@ import {
   REFRESH_MS,
   RISK,
   TRADING,
-} from "./config.js?v=begin1218";
-import * as api from "./api.js?v=begin1218";
-import * as dexscreener from "./dexscreener.js?v=begin1218";
-import * as paper from "./paper.js?v=begin1218";
-import * as signals from "./signals.js?v=begin1218";
-import { QuantumView } from "./quantum.js?v=begin1218";
-import * as launch from "./launch.js?v=begin1218";
-import * as sim from "./sim.js?v=begin1218";
-import * as ct from "./charttypes.js?v=begin1218";
-import * as strategy from "./strategy.js?v=begin1218";
-import * as sophonics from "./sophonics.js?v=begin1218";
-import { flipTest } from "./sophoflip.js?v=begin1218";
-import { Bird, birdMomentum } from "./bird.js?v=begin1218";
+} from "./config.js?v=begin1222";
+import * as api from "./api.js?v=begin1222";
+import * as dexscreener from "./dexscreener.js?v=begin1222";
+import * as paper from "./paper.js?v=begin1222";
+import * as signals from "./signals.js?v=begin1222";
+import { QuantumView } from "./quantum.js?v=begin1222";
+import * as launch from "./launch.js?v=begin1222";
+import * as sim from "./sim.js?v=begin1222";
+import * as ct from "./charttypes.js?v=begin1222";
+import * as strategy from "./strategy.js?v=begin1222";
+import * as sophonics from "./sophonics.js?v=begin1222";
+import { flipTest } from "./sophoflip.js?v=begin1222";
+import { Bird, birdMomentum } from "./bird.js?v=begin1222";
 import {
   shadeColors,
   momentumSeries,
@@ -34,30 +34,30 @@ import {
   SHADE_SELL_MIN,
   GREEN,
   RED,
-} from "./shades.js?v=begin1218";
-import * as upnext from "./upnext.js?v=begin1218";
-import * as draw from "./draw.js?v=begin1218";
-import * as pat from "./patterns.js?v=begin1218";
-import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=begin1218";
-import * as hotkeys from "./hotkeys.js?v=begin1218";
-import { initSplits } from "./splits.js?v=begin1218";
-import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=begin1218";
-import "./proscan.js?v=begin1218";
-import "./tradecard.js?v=begin1218";
-import * as agents from "./agents.js?v=begin1218";
-import * as rug from "./rugguard.js?v=begin1218";
-import * as erp from "./erp.js?v=begin1218";
-import { Chart3D } from "./chart3d.js?v=begin1218";
-import { buildReport, reportHtml } from "./report.js?v=begin1218";
-import * as pak from "./pakwone.js?v=begin1218";
-import { pickStrategy } from "./stratpick.js?v=begin1218";
-import * as top from "./toppicks.js?v=begin1218";
-import * as sky from "./skydive.js?v=begin1218";
-import * as vcmd from "./voicecmd.js?v=begin1218";
-import * as mood from "./mood.js?v=begin1218";
-import * as research from "./research.js?v=begin1218";
-import * as strategies from "./strategies.js?v=begin1218";
-import { sounds, isMuted, setMuted } from "./sound.js?v=begin1218";
+} from "./shades.js?v=begin1222";
+import * as upnext from "./upnext.js?v=begin1222";
+import * as draw from "./draw.js?v=begin1222";
+import * as pat from "./patterns.js?v=begin1222";
+import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=begin1222";
+import * as hotkeys from "./hotkeys.js?v=begin1222";
+import { initSplits } from "./splits.js?v=begin1222";
+import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=begin1222";
+import "./proscan.js?v=begin1222";
+import "./tradecard.js?v=begin1222";
+import * as agents from "./agents.js?v=begin1222";
+import * as rug from "./rugguard.js?v=begin1222";
+import * as erp from "./erp.js?v=begin1222";
+import { Chart3D } from "./chart3d.js?v=begin1222";
+import { buildReport, reportHtml } from "./report.js?v=begin1222";
+import * as pak from "./pakwone.js?v=begin1222";
+import { pickStrategy } from "./stratpick.js?v=begin1222";
+import * as top from "./toppicks.js?v=begin1222";
+import * as sky from "./skydive.js?v=begin1222";
+import * as vcmd from "./voicecmd.js?v=begin1222";
+import * as mood from "./mood.js?v=begin1222";
+import * as research from "./research.js?v=begin1222";
+import * as strategies from "./strategies.js?v=begin1222";
+import { sounds, isMuted, setMuted } from "./sound.js?v=begin1222";
 import {
   say,
   setVoice,
@@ -68,20 +68,20 @@ import {
   voiceScore,
   setVoiceName,
   sample as sampleVoice,
-} from "./voice.js?v=begin1218";
-import * as fx from "./sessions.js?v=begin1218";
-import * as devw from "./devwatch.js?v=begin1218";
-import * as fibm from "./fib.js?v=begin1218";
-import * as pp from "./pumpportal.js?v=begin1218";
-import * as hype from "./hype.js?v=begin1218";
-import { lockLevel } from "./trail.js?v=begin1218";
+} from "./voice.js?v=begin1222";
+import * as fx from "./sessions.js?v=begin1222";
+import * as devw from "./devwatch.js?v=begin1222";
+import * as fibm from "./fib.js?v=begin1222";
+import * as pp from "./pumpportal.js?v=begin1222";
+import * as hype from "./hype.js?v=begin1222";
+import { lockLevel } from "./trail.js?v=begin1222";
 import {
   formatUnits,
   isAddress,
   minOut,
   parseUnits,
   percentOf,
-} from "./abi.js?v=begin1218";
+} from "./abi.js?v=begin1222";
 import {
   esc,
   fmtAge,
@@ -92,7 +92,7 @@ import {
   pctClass,
   safeImageUrl,
   shortAddr,
-} from "./format.js?v=begin1218";
+} from "./format.js?v=begin1222";
 import {
   connect,
   disconnect,
@@ -103,8 +103,8 @@ import {
   tokenBalance,
   tokenDecimals,
   wallet,
-} from "./wallet.js?v=begin1218";
-import { executeSwap, quote } from "./swap.js?v=begin1218";
+} from "./wallet.js?v=begin1222";
+import { executeSwap, quote } from "./swap.js?v=begin1222";
 import {
   connectSol,
   disconnectSol,
@@ -112,14 +112,14 @@ import {
   listSolWallets,
   onSolChange,
   solWallet,
-} from "./solwallet.js?v=begin1218";
+} from "./solwallet.js?v=begin1222";
 import {
   executeSol,
   getJupKey,
   holdingsSol,
   quoteSol,
   setJupKey,
-} from "./solswap.js?v=begin1218";
+} from "./solswap.js?v=begin1222";
 
 const $ = (id) => document.getElementById(id);
 const store = {

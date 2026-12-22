@@ -5,7 +5,7 @@
 // upside break, below the bottom a downside break. A reading of past candles,
 // not a forecast.
 
-import { SESSIONS, localTime } from "./sessions.js?v=face2e1";
+import { SESSIONS, localTime } from "./sessions.js?v=fe524d0";
 
 export const BOX_LENS = [30, 60]; // minutes
 export const BOX_SESSIONS = SESSIONS.filter((s) =>
