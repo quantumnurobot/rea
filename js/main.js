@@ -12,19 +12,19 @@ import {
   REFRESH_MS,
   RISK,
   TRADING,
-} from "./config.js?v=3096077";
-import * as api from "./api.js?v=3096077";
-import * as dexscreener from "./dexscreener.js?v=3096077";
-import * as paper from "./paper.js?v=3096077";
-import * as signals from "./signals.js?v=3096077";
-import { QuantumView } from "./quantum.js?v=3096077";
-import * as launch from "./launch.js?v=3096077";
-import * as sim from "./sim.js?v=3096077";
-import * as ct from "./charttypes.js?v=3096077";
-import * as strategy from "./strategy.js?v=3096077";
-import * as sophonics from "./sophonics.js?v=3096077";
-import { flipTest } from "./sophoflip.js?v=3096077";
-import { Bird, birdMomentum } from "./bird.js?v=3096077";
+} from "./config.js?v=62e61d3";
+import * as api from "./api.js?v=62e61d3";
+import * as dexscreener from "./dexscreener.js?v=62e61d3";
+import * as paper from "./paper.js?v=62e61d3";
+import * as signals from "./signals.js?v=62e61d3";
+import { QuantumView } from "./quantum.js?v=62e61d3";
+import * as launch from "./launch.js?v=62e61d3";
+import * as sim from "./sim.js?v=62e61d3";
+import * as ct from "./charttypes.js?v=62e61d3";
+import * as strategy from "./strategy.js?v=62e61d3";
+import * as sophonics from "./sophonics.js?v=62e61d3";
+import { flipTest } from "./sophoflip.js?v=62e61d3";
+import { Bird, birdMomentum } from "./bird.js?v=62e61d3";
 import {
   shadeColors,
   momentumSeries,
@@ -37,41 +37,41 @@ import {
   SHADE_SELL_MIN,
   GREEN,
   RED,
-} from "./shades.js?v=3096077";
-import * as upnext from "./upnext.js?v=3096077";
-import * as draw from "./draw.js?v=3096077";
-import * as pat from "./patterns.js?v=3096077";
-import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=3096077";
-import * as hotkeys from "./hotkeys.js?v=3096077";
-import { initSplits } from "./splits.js?v=3096077";
-import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=3096077";
-import "./proscan.js?v=3096077";
-import "./tradecard.js?v=3096077";
-import * as agents from "./agents.js?v=3096077";
-import * as rug from "./rugguard.js?v=3096077";
-import * as erp from "./erp.js?v=3096077";
-import { Chart3D } from "./chart3d.js?v=3096077";
+} from "./shades.js?v=62e61d3";
+import * as upnext from "./upnext.js?v=62e61d3";
+import * as draw from "./draw.js?v=62e61d3";
+import * as pat from "./patterns.js?v=62e61d3";
+import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=62e61d3";
+import * as hotkeys from "./hotkeys.js?v=62e61d3";
+import { initSplits } from "./splits.js?v=62e61d3";
+import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=62e61d3";
+import "./proscan.js?v=62e61d3";
+import "./tradecard.js?v=62e61d3";
+import * as agents from "./agents.js?v=62e61d3";
+import * as rug from "./rugguard.js?v=62e61d3";
+import * as erp from "./erp.js?v=62e61d3";
+import { Chart3D } from "./chart3d.js?v=62e61d3";
 import {
   buildReport,
   reportHtml,
   analyzeHours,
   analysisText,
   entryType,
-} from "./report.js?v=3096077";
-import * as pak from "./pakwone.js?v=3096077";
-import { pickStrategy } from "./stratpick.js?v=3096077";
-import * as smallport from "./smallport.js?v=3096077";
-import * as highcap from "./highcap.js?v=3096077";
-import * as top from "./toppicks.js?v=3096077";
-import * as sky from "./skydive.js?v=3096077";
-import * as vcmd from "./voicecmd.js?v=3096077";
-import * as mood from "./mood.js?v=3096077";
-import * as research from "./research.js?v=3096077";
-import * as hold from "./holders.js?v=3096077";
-import { allPros } from "./propicks.js?v=3096077";
-import { fomoPros, loadFomo } from "./fomo.js?v=3096077";
-import * as strategies from "./strategies.js?v=3096077";
-import { sounds, isMuted, setMuted, onMuteChange } from "./sound.js?v=3096077";
+} from "./report.js?v=62e61d3";
+import * as pak from "./pakwone.js?v=62e61d3";
+import { pickStrategy } from "./stratpick.js?v=62e61d3";
+import * as smallport from "./smallport.js?v=62e61d3";
+import * as highcap from "./highcap.js?v=62e61d3";
+import * as top from "./toppicks.js?v=62e61d3";
+import * as sky from "./skydive.js?v=62e61d3";
+import * as vcmd from "./voicecmd.js?v=62e61d3";
+import * as mood from "./mood.js?v=62e61d3";
+import * as research from "./research.js?v=62e61d3";
+import * as hold from "./holders.js?v=62e61d3";
+import { allPros } from "./propicks.js?v=62e61d3";
+import { fomoPros, loadFomo } from "./fomo.js?v=62e61d3";
+import * as strategies from "./strategies.js?v=62e61d3";
+import { sounds, isMuted, setMuted, onMuteChange } from "./sound.js?v=62e61d3";
 import {
   say,
   setVoice,
@@ -82,22 +82,22 @@ import {
   voiceScore,
   setVoiceName,
   sample as sampleVoice,
-} from "./voice.js?v=3096077";
-import * as fx from "./sessions.js?v=3096077";
-import * as sbox from "./sessionbox.js?v=3096077";
-import * as devw from "./devwatch.js?v=3096077";
-import * as fibm from "./fib.js?v=3096077";
-import * as scalpm from "./scalpi.js?v=3096077";
-import * as pp from "./pumpportal.js?v=3096077";
-import * as hype from "./hype.js?v=3096077";
-import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=3096077";
+} from "./voice.js?v=62e61d3";
+import * as fx from "./sessions.js?v=62e61d3";
+import * as sbox from "./sessionbox.js?v=62e61d3";
+import * as devw from "./devwatch.js?v=62e61d3";
+import * as fibm from "./fib.js?v=62e61d3";
+import * as scalpm from "./scalpi.js?v=62e61d3";
+import * as pp from "./pumpportal.js?v=62e61d3";
+import * as hype from "./hype.js?v=62e61d3";
+import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=62e61d3";
 import {
   formatUnits,
   isAddress,
   minOut,
   parseUnits,
   percentOf,
-} from "./abi.js?v=3096077";
+} from "./abi.js?v=62e61d3";
 import {
   esc,
   fmtAge,
@@ -108,7 +108,7 @@ import {
   pctClass,
   safeImageUrl,
   shortAddr,
-} from "./format.js?v=3096077";
+} from "./format.js?v=62e61d3";
 import {
   connect,
   disconnect,
@@ -119,12 +119,12 @@ import {
   tokenBalance,
   tokenDecimals,
   wallet,
-} from "./wallet.js?v=3096077";
-import { executeSwap, quote } from "./swap.js?v=3096077";
-import * as lv from "./levels.js?v=3096077";
-import * as podcast from "./podcast.js?v=3096077";
-import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=3096077";
-import { spoken } from "./voice.js?v=3096077";
+} from "./wallet.js?v=62e61d3";
+import { executeSwap, quote } from "./swap.js?v=62e61d3";
+import * as lv from "./levels.js?v=62e61d3";
+import * as podcast from "./podcast.js?v=62e61d3";
+import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=62e61d3";
+import { spoken } from "./voice.js?v=62e61d3";
 import {
   connectSol,
   disconnectSol,
@@ -132,14 +132,14 @@ import {
   listSolWallets,
   onSolChange,
   solWallet,
-} from "./solwallet.js?v=3096077";
+} from "./solwallet.js?v=62e61d3";
 import {
   executeSol,
   getJupKey,
   holdingsSol,
   quoteSol,
   setJupKey,
-} from "./solswap.js?v=3096077";
+} from "./solswap.js?v=62e61d3";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -9143,7 +9143,8 @@ const HOLD_WALLET_MS = 10 * 60_000;
 // Jupiter's keyless limit is small and shared with the safety check, so
 // wallets are read one by one, and only for a coin you stay on: Auto flips
 // through coins faster than this.
-const HOLD_WAIT = { list: 3_000, wallets: 6_000, gap: 4_000, busy: 30_000 };
+const HOLD_WAIT = { list: 3_000, wallets: 6_000, gap: 4_000, busy: 15_000 };
+const HOLD_TIMEOUT = 25_000;
 const holdLists = new Map(); // token -> { at, symbol, list } | { at, error }
 const holdWallets = new Map(); // chain:wallet -> { at, ...profile } | { at, error }
 let holdSince = { token: "", at: 0 };
@@ -9159,7 +9160,7 @@ const holdTrim = (m, n) => {
 };
 async function holdPairs(addresses) {
   const pairs = await dexscreener.bestPairs(addresses);
-  return { pairs, nativeUsd: await nativeUsdNow().catch(() => null) };
+  return { pairs, nativeUsd: await dexscreener.nativeUsd().catch(() => null) };
 }
 // The next thing to read for this coin: its holder list, then one wallet.
 async function holdersFetch(p) {
@@ -9208,11 +9209,12 @@ async function holdersFetch(p) {
   } else {
     holdNextAt = now + HOLD_WAIT.gap;
     try {
-      const pr = await hold.fetchProfile(h.wallet, {
-        chain,
-        token,
-        lookup: holdPairs,
-      });
+      const pr = await Promise.race([
+        hold.fetchProfile(h.wallet, { chain, token, lookup: holdPairs }),
+        new Promise((_, no) =>
+          setTimeout(() => no(new Error("no answer in time")), HOLD_TIMEOUT),
+        ),
+      ]);
       // The coin list is read for the chain on screen: drop it if that changed.
       if (CHAIN.key === chain) holdWallets.set(id, { at: now, ...pr });
     } catch (e) {
@@ -9378,7 +9380,8 @@ function holderCard(h, token) {
   let body;
   if (h.rank > hold.TOP_N)
     body = `<p class="muted">Profiles are read for the top ${hold.TOP_N} wallets only.</p>`;
-  else if (!pr) body = `<p class="muted">Reading this wallet…</p>`;
+  else if (!pr)
+    body = `<p class="muted">${holdNextAt - Date.now() > HOLD_WAIT.gap ? "The wallet source is busy, trying again shortly…" : "Reading this wallet…"}</p>`;
   else if (pr.error)
     body = `<p class="muted">This wallet's holdings can't be read right now (${esc(pr.error)}).</p>`;
   else

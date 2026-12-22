@@ -2,8 +2,8 @@
 // DEX Screener has no public candle or trade history, so charts and the
 // trades list always come from GeckoTerminal.
 
-import { API, CHAIN, QUOTE_TOKENS, normAddr } from "./config.js?v=3096077";
-import { num } from "./format.js?v=3096077";
+import { API, CHAIN, QUOTE_TOKENS, normAddr } from "./config.js?v=62e61d3";
+import { num } from "./format.js?v=62e61d3";
 
 const MIN_GAP_MS = 400;
 let lastCall = 0;
@@ -135,6 +135,28 @@ export async function bestPairs(addresses) {
   for (let i = 0; i < addresses.length; i += 30)
     out.push(...(await pairsForTokens(addresses.slice(i, i + 30))));
   return out;
+}
+
+// USD price of the chain's native coin (SOL, or ETH as WETH) from its deepest
+// pool, reused for 5 minutes. null when it can't be read.
+let nativeMemo = { key: "", at: 0, usd: null };
+export function deepestPrice(pairs, address) {
+  const own = onChain(pairs)
+    .filter((p) => lower(p.baseToken?.address) === lower(address))
+    .sort((a, b) => (b.liquidity?.usd ?? 0) - (a.liquidity?.usd ?? 0));
+  return num(own[0]?.priceUsd);
+}
+export async function nativeUsd() {
+  const key = CHAIN.key;
+  if (nativeMemo.key === key && Date.now() - nativeMemo.at < 300_000)
+    return nativeMemo.usd;
+  const address = CHAIN.nativePriceToken;
+  const usd = deepestPrice(
+    await ds(`/tokens/v1/${chain()}/${address}`),
+    address,
+  );
+  if (usd > 0) nativeMemo = { key, at: Date.now(), usd };
+  return usd;
 }
 
 async function listedTokens(path) {
