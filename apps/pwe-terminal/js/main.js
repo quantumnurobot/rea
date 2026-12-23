@@ -39,6 +39,7 @@ import {
   RED,
 } from "./shades.js";
 import * as upnext from "./upnext.js";
+import { isSlowTf, savedLock, tfTag } from "./chartlock.js";
 import * as draw from "./draw.js";
 import * as pat from "./patterns.js";
 import { QuantumGauge, progress as qProgress } from "./qgauge.js";
@@ -390,15 +391,14 @@ const state = {
   })(), // "gecko" | "dexscreener" | "sim" (this visit only)
   feedPools: [],
   selected: null,
-  // 🔒 1s lock (Eugenius, 2026-12-20: "i want the chart to show in 1s time
-  // frame and keep it there through the trading"): the page opens on 1s and
-  // Auto never changes the chart's timeframe. "" = off.
-  tf: store.get("pwe.tfLock", "1s")
-    ? store.get("pwe.tfLock", "1s")
+  // 🔒 Timeframe lock: the page opens on the timeframe he picked last (1s at
+  // first) and Auto never changes it. "" = off.
+  tf: savedLock(store.get("pwe.tfLock", "1s"))
+    ? savedLock(store.get("pwe.tfLock", "1s"))
     : AUTO_TFS.includes(store.get("pwe.autoTf", "30s"))
       ? store.get("pwe.autoTf", "30s")
       : "30s",
-  tfLock: store.get("pwe.tfLock", "1s"),
+  tfLock: savedLock(store.get("pwe.tfLock", "1s")),
   side: "buy",
   slippageBps: store.get("pwe.slippageBps", TRADING.defaultSlippageBps),
   watch: store.get("pwe.watch", []), // [{ pool, token, symbol }]
@@ -1858,6 +1858,9 @@ function bindUpnext() {
 }
 
 // ---------- Timeframes pinned on top of the chart (also in full page) ----------
+const TF_LOCK_TITLE =
+  "🔒 Timeframe lock: the chart stays on the timeframe you pick, through coin changes, trades and reloads, until you pick another. Auto keeps reading fast candles underneath. Click to let Auto switch the chart";
+const tfLockLabel = () => (state.tfLock ? `🔒 ${state.tfLock}` : "🔓 TF");
 function bindTfFloat() {
   const src = $("tf");
   const box = $("tf-float");
@@ -1884,7 +1887,7 @@ function bindTfFloat() {
       `<button type="button" data-sellnow class="sell-now" title="💰 SELL NOW: close the practice trade on this coin at once (also Shift+S, or say &quot;sell&quot;)">💰 SELL NOW</button>` +
       `<button type="button" data-myexits class="${state.myExits ? "active" : ""}" aria-pressed="${state.myExits}" title="🐦 My rules: buy on 1s at the 0.786 Fib or Elliott wave 0 (GR only). Close only when the bird turns red after the wave-1 top, or the trailing stop goes red. TPs, SELL signals and the other exits wait. Rug-watch, the hard stop-loss and 💰 SELL NOW always close. Click to turn off">🐦 My rules</button>` +
       `<button type="button" data-pakalways class="${state.pakAlways ? "active" : ""}" aria-pressed="${state.pakAlways}" title="🧭 Pakwone always: every Auto buy needs GR (long). RG closes an Auto long and opens a practice short, covered on GR. Practice only">🧭 GR/RG</button>` +
-      `<button type="button" data-tflock class="${state.tfLock ? "active" : ""}" aria-pressed="${!!state.tfLock}" title="🔒 1s lock: the chart opens on 1s candles and stays there through the trading. Auto, the 0.786 entry and coin changes never switch it. Click to unlock">🔒 1s</button>` +
+      `<button type="button" data-tflock class="${state.tfLock ? "active" : ""}" aria-pressed="${!!state.tfLock}" title="${TF_LOCK_TITLE}">${tfLockLabel()}</button>` +
       `<button type="button" data-wave0 class="${state.wave0 ? "active" : ""}" aria-pressed="${state.wave0}" title="🌊 Wave-0 fast buy: in Elliott wave-1 mode with Auto on, buy as soon as point 0 is placed and a green candle comes with strong volume. Skips the scorecard and slow checks; the safety check, slots and PWE-coin rule stay. Practice only">🌊 W0</button>` +
       `<button type="button" data-renkoactive class="${state.renkoActive ? "active" : ""}" aria-pressed="${state.renkoActive}" title="🧱 Renko active: Auto buys only while the last Renko brick is up (trend confirmed on bricks); the entry is still timed on the 1s candles. Practice only">🧱 Renko</button>` +
       `<button type="button" data-shaderise class="${state.shadeRise ? "active" : ""}" aria-pressed="${state.shadeRise}" title="🟩 New coins (under 24 h): Auto buys only when the 1s candle is mid green (4 of 7 shades) or deeper and the green is getting darker. Practice only">🟩 Mid green</button>` +
@@ -1913,7 +1916,7 @@ function bindTfFloat() {
       `<button type="button" data-fib786 class="${state.fib786 ? "active" : ""}" aria-pressed="${state.fib786}" title="📐 0.786 entry: with Auto on, buy when price dips to the 0.786 Fibonacci of the last climb (not under 0.886) and a green candle closes back at it. Practice only">📐 .786</button>` +
       `<button type="button" data-sbox class="${state.sbox ? "active" : ""}" aria-pressed="${state.sbox}" title="📦 Session Boxes: opening-range box over the first ${state.sboxLen} min of Tokyo, London and New York (and a young coin's launch), on the seconds, 1m, 2m and 5m charts. A close above the box = BOX BREAK ↑ (with Auto on, a practice buy), below = BOX BREAK ↓. Right-click: 30 ⇄ 60 min. Practice only, not a forecast">📦 Box ${state.sboxLen}m</button>` +
       `<button type="button" data-longexit class="${state.longExit ? "active" : ""}" aria-pressed="${state.longExit}" title="📉 Long exit: close 100% when price falls under the ${state.longRetr}% retracement from the high since the buy, or on a pink (medium red) or dark red candle. Closes at once, no white→red wait. Right-click to change the retracement %. Practice only">📉 ${state.longRetr}%</button>` +
-      `<button type="button" data-autotf class="active" title="⏱ Auto candles: Auto trades on ${state.autoTf} candles (the chart switches to them when Auto moves to a coin, and the 📈 EMA sweep reads them). Click to switch 30s ⇄ 2m. Practice only">⏱ Auto ${state.autoTf}</button>` +
+      `<button type="button" data-autotf class="active" title="⏱ Auto candles: Auto trades on ${state.autoTf} candles (with the 🔒 timeframe lock off the chart switches to them when Auto moves to a coin, and the 📈 EMA sweep reads them). Click to switch 30s ⇄ 2m. Practice only">⏱ Auto ${state.autoTf}</button>` +
       `<button type="button" data-emabuy class="${state.emaBuy ? "active" : ""}" aria-pressed="${state.emaBuy}" title="📈 EMA buy: with Auto on, the coin on screen gets a practice buy the moment price crosses over the EMA 34, without waiting for the strategy. Rug gate and slots stay. Practice only">📈 EMA buy</button>` +
       `<button type="button" data-begin class="${state.begin ? "active" : ""}" aria-pressed="${state.begin}" title="🏁 Begin strategy: the setup from Dec 18-19 that made about 85 practice trades a day. 🎯 AI Agents + Launch Scout paper-snipes fresh launches with the agents exits; Rug-only, My rules, GR-only and Confirmed off; safety checks on. Click again to put your settings back. Practice only">🏁 Begin</button>` +
       `<button type="button" data-original class="${state.original ? "active" : ""}" aria-pressed="${state.original}" title="🕰 Original strategy: Auto buys the way it did over the last few days. Tonight's extra buy triggers (💉 dev entry, 🎯 consensus buy, 🔥 second firing, 🌊 wave-2 re-buy) stay off. Click to switch them on. Practice only">🕰 Original</button>` +
@@ -2283,7 +2286,7 @@ function bindTfFloat() {
         b.classList.toggle("active", state.emaLines);
         b.setAttribute("aria-pressed", String(state.emaLines));
       }
-      if (lastRows.length) drawScalpi(lastRows);
+      if (chartRows.length) drawScalpi(chartRows);
       return;
     }
     if (e.target.closest("[data-autotf]"))
@@ -2594,6 +2597,9 @@ function drawRender() {
 
 // ---------- 🐦 pattern lens: classic patterns drawn on the chart ----------
 const patLens = { list: [], hist: {}, histKey: "", histAt: 0, rows: [] };
+// The patterns Auto reads: the chart's, or under a slow chart the 1s candles'.
+const patUnder = { list: [], hist: {}, histKey: "", histAt: 0, rows: [] };
+const autoPat = () => (isSlowTf(state.tf) ? patUnder : patLens);
 const PAT_COL = { bull: "#4ade80", bear: "#f87171", neutral: "#facc15" };
 // Text on the drawing canvas gets a thin outline on white/grey so colored
 // labels stay readable on any background; on light colors the fill deepens.
@@ -2623,17 +2629,21 @@ function patternRows() {
 function updatePatterns() {
   if (!state.patterns || !state.selected) {
     patLens.list = [];
+    patUnder.list = [];
     return;
   }
-  const rows = patternRows();
-  patLens.rows = rows;
-  patLens.list = pat.detect(rows);
+  readPatterns(patLens, patternRows(), state.tf);
+  if (isSlowTf(state.tf)) readPatterns(patUnder, lastRows, "1s");
+}
+function readPatterns(lens, rows, tf) {
+  lens.rows = rows;
+  lens.list = pat.detect(rows);
   // Past hit rates: replayed at most every 30 s per coin and timeframe.
-  const key = `${state.selected.pool}|${state.tf}|${state.ctype}`;
-  if (key !== patLens.histKey || Date.now() - patLens.histAt > 30_000) {
-    patLens.hist = pat.replay(rows.slice(-400));
-    patLens.histKey = key;
-    patLens.histAt = Date.now();
+  const key = `${state.selected.pool}|${tf}|${state.ctype}`;
+  if (key !== lens.histKey || Date.now() - lens.histAt > 30_000) {
+    lens.hist = pat.replay(rows.slice(-400));
+    lens.histKey = key;
+    lens.histAt = Date.now();
   }
 }
 function drawPatterns(ctx, pane) {
@@ -4534,7 +4544,8 @@ function drawFib() {
 // opening range on the chart, LONG/SHORT arrows where 3 of 4 checks line up.
 // A chart reading for now; it doesn't trade by itself.
 let scalpiSeries = null;
-let lastScalpi = null;
+let lastScalpi = null; // on the chart
+let autoScalpi = null; // on the candles Auto reads
 let scalpiLines = [];
 // 🎙 PWE Podcast ---------------------------------------------------------------
 const podMem = {};
@@ -4604,7 +4615,7 @@ function podcastSnap() {
     if (A && at > 0) {
       const c = A.confluence(at);
       const hp = A.patterns?.[0];
-      const cp = (patLens.list || [])[0];
+      const cp = autoPat().list[0];
       snap.geo = {
         score: c.score,
         hits: c.hits.map(spoken),
@@ -5009,7 +5020,7 @@ function tfHoldStart(p, tf, ms) {
   if (state.tfLock) return; // 🔒 the chart stays on its locked timeframe
   if (tfHold) clearTimeout(tfHold.timer);
   const back = state.tf === tf ? state.autoTf : state.tf;
-  $("tf")?.querySelector(`[data-tf="${tf}"]`)?.click();
+  showTf(tf);
   tfHold = {
     pool: p.pool,
     back,
@@ -5017,8 +5028,8 @@ function tfHoldStart(p, tf, ms) {
     timer: setTimeout(() => {
       const h = tfHold;
       tfHold = null;
-      if (state.selected?.pool !== h.pool) return;
-      $("tf")?.querySelector(`[data-tf="${h.back}"]`)?.click();
+      if (state.tfLock || state.selected?.pool !== h.pool) return;
+      showTf(h.back);
       toast(
         `🔄 1 minute in on 2s: back to ${h.back} and re-reading ${p.token.symbol}`,
         "soft",
@@ -5030,27 +5041,51 @@ function tfHoldStart(p, tf, ms) {
 }
 window.pweHold = (ms = 60_000) =>
   state.selected && tfHoldStart(state.selected, "2s", ms);
-function setTfLock(on) {
-  state.tfLock = on ? "1s" : "";
-  store.set("pwe.tfLock", state.tfLock);
+// Puts a timeframe on the chart. His own picks go through pickTf, which also
+// locks it; anything automatic must check state.tfLock first.
+function showTf(tf) {
+  state.tf = tf;
+  for (const b of $("tf").querySelectorAll("[data-tf]"))
+    b.classList.toggle("active", b.dataset.tf === tf);
+  tfMinute = false;
+  paintTfTag();
+  if (readsTrades()) loadTrades();
+  loadChart();
+}
+function pickTf(tf) {
+  saveTfLock(tf);
+  showTf(tf);
+}
+function saveTfLock(tf) {
+  state.tfLock = tf;
+  store.set("pwe.tfLock", tf);
   for (const b of document.querySelectorAll("[data-tflock]")) {
-    b.classList.toggle("active", on);
-    b.setAttribute("aria-pressed", String(on));
+    b.classList.toggle("active", !!tf);
+    b.setAttribute("aria-pressed", String(!!tf));
+    b.textContent = tfLockLabel();
   }
-  if (on && state.tf !== "1s")
-    $("tf")?.querySelector('[data-tf="1s"]')?.click();
+  paintTfTag();
+}
+function setTfLock(on) {
+  saveTfLock(on ? state.tf : "");
   toast(
     on
-      ? "🔒 Chart locked on 1s: Auto, the 0.786 entry and coin changes keep it on 1s"
-      : `🔓 1s lock off: Auto switches the chart to its ${state.autoTf} candles`,
+      ? `🔒 Chart locked on ${state.tf} until you pick another timeframe`
+      : `🔓 Timeframe lock off: Auto switches the chart to its ${state.autoTf} candles. Pick a timeframe to lock it again`,
     "soft",
   );
+}
+let tfMinute = false; // too few live trades: 1m candles stand in for seconds
+function paintTfTag() {
+  const [name, note] = $("tf-tag").children;
+  name.textContent = tfTag(state);
+  note.hidden = !tfMinute;
 }
 function useAutoTf() {
   if (state.tfLock) return;
   if (tfHold && Date.now() < tfHold.until) return;
   if (!state.sig?.auto || state.tf === state.autoTf) return;
-  $("tf")?.querySelector(`[data-tf="${state.autoTf}"]`)?.click();
+  showTf(state.autoTf);
 }
 
 // ---------- 📦 Session Boxes (Eugenius, 2026-12-20: "an opening-range box
@@ -5211,11 +5246,12 @@ function sboxDraw(boxes) {
 // the chart's own candles, mark breaks and (Auto on) buy an upside break.
 async function sboxTick() {
   const p = state.selected;
-  const on = state.sbox && p && sbox.boxTf(state.tf) && state.ctype !== "renko";
-  if (!on) {
-    if (sboxShown.length) sboxDraw([]);
-    return;
-  }
+  // Slow charts show no boxes, but Auto still trades their breaks.
+  const draws = sbox.boxTf(state.tf);
+  const on =
+    state.sbox && p && (draws || isSlowTf(state.tf)) && state.ctype !== "renko";
+  if ((!on || !draws) && sboxShown.length) sboxDraw([]);
+  if (!on) return;
   await sboxLoad(p);
   if (state.selected?.pool !== p.pool || sboxData.pool !== p.pool) return;
   // Launch box: only when the data reaches back to the launch.
@@ -5234,7 +5270,7 @@ async function sboxTick() {
       return { ...w, brk };
     })
     .filter((b) => b.until >= (rows[0]?.time ?? now - 6 * 3600));
-  sboxDraw(boxes);
+  if (draws) sboxDraw(boxes);
   for (const b of boxes) {
     if (!b.brk) continue;
     const key = `${p.pool}:${b.key}:${b.brk.dir}`;
@@ -5716,7 +5752,7 @@ async function emaBuyTick() {
     rows.filter((r) => r.time > last || !last),
     { live },
   );
-  const sig = lastScalpi?.signals?.at?.(-1);
+  const sig = autoScalpi?.signals?.at?.(-1);
   const scalpiLong =
     sig?.side === "buy" &&
     sig.time >= rows[Math.max(0, n - 3)].time &&
@@ -6096,11 +6132,13 @@ function setScalpi(on) {
     b.classList.toggle("active", on);
     b.setAttribute("aria-pressed", String(on));
   }
-  if (lastRows.length) runSignals(lastRows);
+  if (chartRows.length) runSignals(chartRows);
 }
 function drawScalpi(rows) {
   if (!scalpiSeries) return;
   lastScalpi = state.scalpi ? scalpm.scalpi(rows) : null;
+  autoScalpi =
+    state.scalpi && lastRows !== rows ? scalpm.scalpi(lastRows) : lastScalpi;
   for (const l of scalpiLines) candles?.removePriceLine(l);
   scalpiLines = [];
   const S = lastScalpi;
@@ -6593,8 +6631,7 @@ function showLivePrice(rows) {
   const first = rows[0].open || rows[0].close;
   const chg = first > 0 ? ((px - first) / first) * 100 : 0;
   $("live-px").textContent = fmtPrice(px);
-  $("live-chg").textContent =
-    `${chg >= 0 ? "+" : ""}${chg.toFixed(1)}% · ${state.tf}`;
+  $("live-chg").textContent = `${chg >= 0 ? "+" : ""}${chg.toFixed(1)}%`;
   const mc = mcOf(px);
   $("live-mc").textContent = mc != null ? `MC ${fmtUsd(mc)}` : "";
   const dir =
@@ -6825,7 +6862,7 @@ function pumpTradeIn(t) {
   if (now - pumpChartAt < 1000) return;
   pumpChartAt = now;
   feedQuantum();
-  if (isTradeTf()) loadChart({ quiet: true });
+  tradesIn();
 }
 function renderPumpList(force = false) {
   const el = $("pp-list");
@@ -8116,10 +8153,23 @@ function bindChartMouse() {
   el.addEventListener("dblclick", fitChart);
 }
 
+// 1m candles of the coin, for when its live trades are still too few.
 let secFallback = { pool: "", at: 0, rows: [] };
+async function minuteRows(p) {
+  if (secFallback.pool !== p.pool || Date.now() - secFallback.at > 30_000) {
+    const got = { pool: p.pool, at: Date.now(), rows: [] };
+    secFallback = got;
+    got.rows =
+      (await data()
+        .ohlcv(p.pool, "1m", p.side)
+        .catch(() => null)) || [];
+  }
+  return secFallback.pool === p.pool ? secFallback.rows : [];
+}
 async function loadChart({ quiet = false } = {}) {
   const p = state.selected;
   if (!p) return;
+  const tf = state.tf;
   ensureChart();
   if (!quiet) $("chart-status").textContent = "Loading chart…";
   try {
@@ -8134,19 +8184,17 @@ async function loadChart({ quiet = false } = {}) {
     // trades arrive (Eugenius, 2026-12-19: "i dont see the chart").
     let fellBack = false;
     if (isTradeTf() && rows.length < (state.tfLock ? 1 : 3)) {
-      if (secFallback.pool !== p.pool || Date.now() - secFallback.at > 30_000) {
-        secFallback = { pool: p.pool, at: Date.now(), rows: [] };
-        secFallback.rows =
-          (await data()
-            .ohlcv(p.pool, "1m", p.side)
-            .catch(() => null)) || [];
-      }
-      if (secFallback.rows.length > rows.length) {
-        rows = secFallback.rows;
+      const m1 = await minuteRows(p);
+      if (m1.length > rows.length) {
+        rows = m1;
         fellBack = true;
       }
     }
-    if (state.selected?.pool !== p.pool) return;
+    // Another coin or timeframe was picked while these candles loaded.
+    if (state.selected?.pool !== p.pool || state.tf !== tf) return;
+    tfMinute = fellBack;
+    paintTfTag();
+    chartFor = `${p.pool}|${tf}`;
     // Renko reads best from every trade price: older history comes from the
     // candles, the recent part from the live trades (1-second steps).
     const renkoSrc = state.ctype === "renko" ? renkoSource(rows) : rows;
@@ -8197,13 +8245,25 @@ async function loadChart({ quiet = false } = {}) {
         ? `${state.tf} ${state.ctype === "ha" ? "Heikin Ashi" : state.ctype === "renko" ? `Renko · brick ${fmtPrice(brick)}` : "candles"} · USD${isTradeTf() ? ` · built from ${state.tradeBuf.size} live trades, fills in as trades arrive` : ""}`
         : isTradeTf()
           ? `Collecting live trades for ${state.tf} candles. GeckoTerminal has no candles under 1m, so these build up as trades arrive.`
-          : "No candles yet for this pair";
+          : `No ${state.tf} candles yet for this pair`;
     showLivePrice(rows);
     runSignals(rows);
     drawStopLine();
   } catch (err) {
+    if (state.selected?.pool !== p.pool || state.tf !== tf) return;
     $("chart-status").textContent = err.message;
   }
+}
+// New live trades: a seconds chart is built from them, and under a slow chart
+// Auto's 1s candles are.
+function tradesIn() {
+  if (isTradeTf()) return void loadChart({ quiet: true });
+  const p = state.selected;
+  if (!isSlowTf(state.tf) || !p) return;
+  if (chartFor === `${p.pool}|${state.tf}`) return runSignals(chartRows);
+  // The chart is still loading (or failed): Auto doesn't wait for it.
+  readUnder();
+  runStrategy();
 }
 
 async function loadTrades() {
@@ -8220,7 +8280,7 @@ async function loadTrades() {
         .slice(0, 2000);
       state.tradeBuf = new Map(keep.map((t) => [t.id, t]));
     }
-    if (isTradeTf()) loadChart({ quiet: true });
+    tradesIn();
     feedQuantum();
     const list = all.slice(0, 40);
     $("trades").innerHTML = list.length
@@ -8242,11 +8302,31 @@ async function loadTrades() {
 // because GeckoTerminal's candles start at 1 minute.
 const TRADE_TFS = { "1s": 1, "2s": 2, "3s": 3, "5s": 5, "15s": 15, "30s": 30 };
 const isTradeTf = () => state.tf in TRADE_TFS;
+// Auto reads candles built from the live trades: on a seconds chart, and
+// underneath a slow one.
+const readsTrades = () => isTradeTf() || isSlowTf(state.tf);
 const tradeTfSeconds = () => TRADE_TFS[state.tf] || 5;
 
 // ---------- pullback signals ----------
 let zoneLines = [];
+let chartRows = []; // the candles on the chart
+let chartFor = ""; // the `pool|timeframe` they belong to
+// The candles Auto and its exits read. Same as the chart's on 1s-5m; 1s
+// candles while a slower chart is on screen, so the timeframe he looks at
+// never slows a trade down.
 let lastRows = [];
+function readUnder() {
+  const p = state.selected;
+  if (!p) return;
+  lastRows = signals.candlesFromTrades([...state.tradeBuf.values()], 1);
+  if (!lastRows.length) {
+    if (secFallback.pool === p.pool) lastRows = secFallback.rows;
+    if (!lastRows.length || Date.now() - secFallback.at > 30_000) minuteRows(p);
+  }
+  readFlashes();
+  lastSetups = lastRows.length ? signals.detect(lastRows, sigOpts()) : [];
+  bird?.setMood(birdMomentum(lastRows));
+}
 let lastSignal = null;
 let lastSetup = null;
 let quantum = null;
@@ -8293,15 +8373,14 @@ function mapMarkers(list) {
 let baseMarkers = [];
 // 🌊 Elliott wave numbers on every strategy and timeframe: counted on the
 // chart's own candles (the strategy may read 5m while the chart shows 1s).
-function drawWaveNumbers(waves, fixed) {
+function drawWaveNumbers(waves, onChart) {
   if (!candles) return;
-  if (state.strategy !== "elliott" || (fixed && state.tf !== "5m") || !waves)
+  if (state.strategy !== "elliott" || !onChart || !waves)
     waves =
-      lastRows.length >= 30
-        ? strategies.elliottWave({ rows: lastRows }).plan?.waves || null
+      chartRows.length >= 30
+        ? strategies.elliottWave({ rows: chartRows }).plan?.waves || null
         : null;
-  const onChart = Array.isArray(waves) && waves.length > 0;
-  const wm = onChart
+  const wm = waves?.length
     ? waves.map((w) => ({
         time: w.time,
         position: w.low ? "belowBar" : "aboveBar",
@@ -8401,19 +8480,28 @@ function stratBuyMarkers(rows) {
   return out;
 }
 
-let lastFlashes = [];
-function quantumFlashMarkers(rows) {
-  lastFlashes = [];
-  if (!state.sig.flash || rows.length < 5) return [];
-  const flashes = ct.quantumFlashes(rows, Number(state.sig.brickPct) || 0);
-  lastFlashes = flashes;
-  const last = flashes[flashes.length - 1];
-  if (last && rows.slice(-2).some((r) => r.time === last.time)) {
+let lastFlashes = []; // on the candles Auto reads
+let chartFlashes = []; // on the chart
+const flashesOf = (rows) =>
+  state.sig.flash && rows.length >= 5
+    ? ct.quantumFlashes(rows, Number(state.sig.brickPct) || 0)
+    : [];
+function readFlashes() {
+  lastFlashes = flashesOf(lastRows);
+  const last = lastFlashes[lastFlashes.length - 1];
+  if (last && lastRows.slice(-2).some((r) => r.time === last.time)) {
     announceFlash(last);
     if (last.side !== "buy") setTimeout(() => waveFast(), 0);
   }
+}
+function quantumFlashMarkers(rows) {
+  if (isSlowTf(state.tf)) chartFlashes = flashesOf(rows);
+  else {
+    readFlashes();
+    chartFlashes = lastFlashes;
+  }
   // Green LONG arrows under the candle, red SHORT arrows over it.
-  return flashes.map((f) => ({
+  return chartFlashes.map((f) => ({
     time: f.time,
     position: f.side === "buy" ? "belowBar" : "aboveBar",
     color: f.side === "buy" ? "#22c55e" : "#ef4444",
@@ -8541,7 +8629,7 @@ async function targetExitTick() {
   if (targetBusy || !state.paper || !p) return;
   await sellOnRedTick(p);
   if (state.sig.targetExit === false) return;
-  const pt = patLens.list[0];
+  const pt = autoPat().list[0];
   if (!pt || !(pt.target > 0)) return;
   if (!(paper.tokenBalance(p.token.address) > 0n)) return;
   const last = lastRows[lastRows.length - 1]?.close;
@@ -8802,7 +8890,8 @@ function toggleLinesPop(btn) {
 }
 
 // ---------- PWE Hummingbird Hover strategy ----------
-let lastSetups = [];
+let lastSetups = []; // on the candles Auto reads
+let chartSetups = []; // on the chart
 let lastLaunch = null; // { pool, ev, score }
 let lastPlan = null; // { pool, plan }
 let stratLines = [];
@@ -9674,7 +9763,7 @@ function renderHolders() {
 function paintHolderMarks(rows = holdersNow()) {
   const el = $("holder-marks");
   const chartEl = $("chart");
-  const bars = shownRenko || lastRows;
+  const bars = shownRenko || chartRows;
   if (
     !state.holderPics ||
     !rows ||
@@ -10628,7 +10717,7 @@ let lastStrat = null; // { pool, title, steps, phase } of the active strategy
 function render3d() {
   if (!chart3d || !$("chart-area").classList.contains("view-3d")) return;
   const p = state.selected;
-  const rows = lastRows.length ? lastRows : [];
+  const rows = chartRows;
   let plan = p && lastPlan?.pool === p.pool ? lastPlan.plan : null;
   let planFrom = plan ? "strategy" : "";
   if (!plan) {
@@ -10676,10 +10765,10 @@ function renderErp() {
   $("erp-window").textContent = state.erp.window;
   const p = state.selected;
   if ((!on && !inView) || !p) return;
-  const rows = lastRows;
+  const rows = chartRows;
   const entries = erp.erpEntries(rows, {
-    setups: lastSetups,
-    flashes: lastFlashes,
+    setups: chartSetups,
+    flashes: chartFlashes,
     mode: state.erp.entries,
   });
   const r = erp.entryResponse(rows, entries, state.erp);
@@ -11380,6 +11469,11 @@ const fireNote = {
   call: "no PWE CALL yet",
 };
 window.pweFire = () => ({
+  chart: { tf: state.tf, lock: state.tfLock, rows: chartRows.length },
+  reads:
+    lastRows.length > 1
+      ? Math.min(...lastRows.slice(1).map((r, i) => r.time - lastRows[i].time))
+      : null, // seconds per candle
   coin: state.selected?.token.symbol,
   code: state.selected ? pakFor(state.selected)?.code || "–" : "–",
   tf: state.tf,
@@ -11620,8 +11714,8 @@ function runStrategy() {
           : state.strategy === "pattern"
             ? strategies.patternStrategy({
                 ...common,
-                hist: patLens.histKey.startsWith(`${p.pool}|`)
-                  ? patLens.hist
+                hist: autoPat().histKey.startsWith(`${p.pool}|`)
+                  ? autoPat().hist
                   : {},
               })
             : state.strategy === "smallport"
@@ -11652,7 +11746,9 @@ function runStrategy() {
   };
   const BL = r.buyLabel || S.buyLabel;
   showCall(r.phase, sopho, eng);
-  $("strat-phase").textContent = eng.fixed ? `${r.title} · 5m` : r.title;
+  $("strat-phase").textContent = eng.onChart
+    ? r.title
+    : `${r.title} · ${eng.tf}`;
   $("strat-phase").className = `strat-phase ${r.phase}`;
   $("strat-note").textContent = r.note;
   const icon = { done: "✅", wait: "⏳", fail: "❌", todo: "○" };
@@ -11666,7 +11762,7 @@ function runStrategy() {
   $("strat-buy").hidden = !r.buy;
   $("strat-buy").textContent =
     `${S.label.split(" ")[0]} Practice buy ${tradeSize()} ${nativeSym()} (${BL})`;
-  drawWaveNumbers(r.plan?.waves, eng.fixed);
+  drawWaveNumbers(r.plan?.waves, eng.onChart);
   // 🌊 End of wave 1: SELL mark on the chart, once per signal; an open
   // practice trade on this coin closes through the first-wave exit.
   if (r.sell) {
@@ -11749,13 +11845,13 @@ function bindStrategy() {
   $("renko-trend").addEventListener("click", () => {
     state.renkoTrend = !state.renkoTrend;
     store.set("pwe.renkoTrend", state.renkoTrend);
-    drawRenkoTrend(lastRows);
+    drawRenkoTrend(chartRows);
   });
   $("strat-overlay").checked = state.stratOverlay;
   $("strat-overlay").addEventListener("change", () => {
     state.stratOverlay = $("strat-overlay").checked;
     store.set("pwe.stratOverlay", state.stratOverlay);
-    runSignals(lastRows);
+    runSignals(chartRows);
     runLaunch();
   });
   if (store.get("pwe.strategy", null) === null) applyStrategyPreset();
@@ -11784,7 +11880,7 @@ function bindStrategy() {
       refreshStopUi();
       toast(`${strategies.STRATEGIES[state.strategy].label} selected`, "soft");
     }
-    runSignals(lastRows);
+    runSignals(chartRows);
     drawStopLine();
   });
   $("strat-buy").addEventListener("click", () =>
@@ -11795,7 +11891,7 @@ function bindStrategy() {
   );
   // The hummingbird hovers by the latest price.
   bird = new Bird($("chart-area"), () => {
-    const last = lastRows[lastRows.length - 1];
+    const last = chartRows[chartRows.length - 1];
     const chartEl = $("chart");
     if (!last || !candles || chartEl.offsetParent === null) return null;
     const y = candles.priceToCoordinate(last.close);
@@ -11810,9 +11906,9 @@ function bindStrategy() {
   // Analysis laps: the closes of the last 24 candles, in chart pixels.
   bird.getPath = () => {
     const chartEl = $("chart");
-    if (!candles || chartEl.offsetParent === null || !lastRows.length)
+    if (!candles || chartEl.offsetParent === null || !chartRows.length)
       return null;
-    const shownRows = shownRenko || lastRows;
+    const shownRows = shownRenko || chartRows;
     const pts = [];
     for (const r of shownRows.slice(-24)) {
       const x = chart.timeScale().timeToCoordinate(r.time);
@@ -12422,7 +12518,9 @@ function engine() {
   // Seconds and 1m charts (Eugenius, 2026-12-19: "1s, 2s, 3s are working
   // well but not firing at wave 0 to 1"): the strategy reads the chart's own
   // candles there, so a wave starting on a 1s chart is seen at once.
-  const fast = isTradeTf() || state.tf === "1m";
+  // A slow chart is only for looking: 1s candles are read underneath.
+  const under = isSlowTf(state.tf);
+  const fast = readsTrades() || state.tf === "1m";
   const f5 =
     !fast && mtfOn() && p && mtfFrames?.pool === p.pool
       ? mtfFrames.frames[0].rows
@@ -12433,7 +12531,8 @@ function engine() {
       setups: lastSetups,
       flashes: lastFlashes,
       fixed: false,
-      tf: state.tf,
+      onChart: !under,
+      tf: under ? "1s" : state.tf,
     };
   return {
     rows: f5,
@@ -12442,6 +12541,7 @@ function engine() {
       ? ct.quantumFlashes(f5, Number(state.sig.brickPct) || 0)
       : [],
     fixed: true,
+    onChart: state.tf === "5m",
     tf: "5m",
   };
 }
@@ -12459,8 +12559,8 @@ async function loadMtf() {
   // are built from the 15m candles, to stay well inside the data rate limit.
   const ttl = isSim() ? 15_000 : 120_000;
   const get = (tf) =>
-    tf === state.tf && lastRows.length
-      ? Promise.resolve(lastRows)
+    tf === state.tf && chartFor === `${p.pool}|${tf}` && chartRows.length
+      ? Promise.resolve(chartRows)
       : cached(`mtf:${p.pool}:${tf}`, ttl, () =>
           data().ohlcv(p.pool, tf, p.side, 1),
         );
@@ -12527,7 +12627,8 @@ function runSophonics(eng = engine()) {
   const sig = eng.setups[eng.setups.length - 1]?.signal;
   const at = sig?.price ?? rows[rows.length - 1].close;
   const c = a.confluence(at);
-  $("sopho-score").textContent = `${c.score}/100${eng.fixed ? " · 5m" : ""}`;
+  $("sopho-score").textContent =
+    `${c.score}/100${eng.onChart ? "" : ` · ${eng.tf}`}`;
   $("sopho-score").classList.toggle("hot", c.score >= strategy.SOPHO_MIN);
   $("sopho-bar").style.width = `${c.score}%`;
   $("sopho-hits").textContent = c.hits.length
@@ -12641,7 +12742,7 @@ function runSophonics(eng = engine()) {
       pl(d.price, "#facc15", `📐×${d.tfs.length} ${d.tfs.join("+")}`, 0);
     // The XABCD legs, or the last swings, as a polyline (not on Renko,
     // whose bricks have their own times).
-    if (sophoSeries && !shownRenko && (!eng.fixed || state.tf === "5m")) {
+    if (sophoSeries && !shownRenko && eng.onChart) {
       const pts = pat ? pat.points : a.pivots.slice(-5);
       sophoSeries.setData(pts.map((q) => ({ time: q.time, value: q.price })));
     }
@@ -12687,7 +12788,7 @@ function applyProfile(key) {
     v.textContent =
       r.ok === null
         ? r.reason
-        : `${r.passed}/${r.total} checks passed${r.ok ? "" : " · fragile here"}${eng.fixed ? " · 5m" : ""}`;
+        : `${r.passed}/${r.total} checks passed${r.ok ? "" : " · fragile here"}${eng.onChart ? "" : ` · ${eng.tf}`}`;
     $("sopho-flip").hidden = !r.checks.length;
     $("sopho-flip").innerHTML = r.checks
       .map(
@@ -12704,7 +12805,7 @@ function applyProfile(key) {
   showProfile();
   toast(`⚙️ ${P.label} profile applied`, "soft");
   if (state.mtf === "multi") loadMtf();
-  runSignals(lastRows);
+  runSignals(chartRows);
 }
 function bindProfile() {
   $("profile").addEventListener("click", (e) => {
@@ -12736,7 +12837,7 @@ function bindMtf() {
     if (mtfOn()) {
       toast("🪜 Multi-level: confirming on 5m, 15m, 30m and 1h", "soft");
       // Longer view: leave the seconds charts for 5m.
-      if (isTradeTf()) $("tf").querySelector('[data-tf="2m"]')?.click();
+      if (isTradeTf() && !state.tfLock) showTf("2m");
       loadMtf();
     } else runStrategy();
   });
@@ -12850,7 +12951,7 @@ function tagBuy(p, extra) {
     preset,
     label,
     riskPct,
-    pattern: patLens.list[0]?.key || null,
+    pattern: autoPat().list[0]?.key || null,
   });
 }
 
@@ -13274,7 +13375,7 @@ function waveExitWhy(s, px) {
   if (p?.token.address === s.token && lastRows.length >= 8) {
     // Seconds charts (Eugenius: "make it more responsive"): a SELL flash on
     // the forming candle counts at once, and a 1% pullback is enough.
-    const fast = isTradeTf();
+    const fast = readsTrades();
     const lf = lastFlashes[lastFlashes.length - 1];
     if (lf && lf.side !== "buy") {
       const since = lastRows
@@ -13868,10 +13969,20 @@ function bindStops() {
 }
 
 function runSignals(rows) {
-  lastRows = rows;
+  chartRows = rows;
+  const under = isSlowTf(state.tf);
+  if (under) {
+    readUnder();
+    // Same rule as at the end of this function, on Auto's own candles.
+    const st = lastSetups[lastSetups.length - 1];
+    if (state.sig.on && !mtfOn() && st?.status === "signal")
+      maybeAutoBuy(st, lastRows);
+  } else {
+    lastRows = rows;
+    bird?.setMood(birdMomentum(rows));
+  }
   if (state.tf === "5m" && state.selected && rows.length >= 30)
     topRows.set(state.selected.pool, { rows, t: Date.now() });
-  bird?.setMood(birdMomentum(rows));
   if (!candles) return;
   for (const l of zoneLines) candles.removePriceLine(l);
   zoneLines = [];
@@ -13894,13 +14005,15 @@ function runSignals(rows) {
       ? ""
       : "Pullback marks hidden (strategies still read pullbacks)";
     // Hidden, not off: the strategies still need the pullback setups.
-    lastSetups = rows.length ? signals.detect(rows, sigOpts()) : [];
+    chartSetups = rows.length ? signals.detect(rows, sigOpts()) : [];
+    if (!under) lastSetups = chartSetups;
     runStrategy();
     return;
   }
   const opts = sigOpts();
   const setups = signals.detect(rows, opts);
-  lastSetups = setups;
+  chartSetups = setups;
+  if (!under) lastSetups = setups;
   queueMicrotask(runStrategy);
   const markers = [];
   for (const st of setups) {
@@ -14002,7 +14115,7 @@ function runSignals(rows) {
     }
     // In Multi-level mode auto buys come from the fixed 5m engine, never from
     // whatever timeframe the chart happens to show.
-    if (!mtfOn()) maybeAutoBuy(last, rows);
+    if (!mtfOn() && !under) maybeAutoBuy(last, rows);
   }
 }
 
@@ -14175,12 +14288,12 @@ async function practiceBuyOnce(
       !state.classicFire &&
       !early
     ) {
-      const bad = (patLens.list || []).find((q) => {
-        const h = patLens.hist?.[q.key];
+      const bad = autoPat().list.find((q) => {
+        const h = autoPat().hist?.[q.key];
         return q.bias === "bear" && h?.n >= 3 && h.rate > 0.5;
       });
       if (bad) {
-        const h = patLens.hist[bad.key];
+        const h = autoPat().hist[bad.key];
         autoWhy.push({
           t: Date.now(),
           why: `📈 bearish ${pat.PATTERNS[bad.key]?.name || bad.key} (${Math.round(h.rate * 100)}% of ${h.n} past cases)`,
@@ -14535,7 +14648,7 @@ function bindSignals() {
   });
   const save = () => {
     store.set("pwe.signals", state.sig);
-    runSignals(lastRows);
+    runSignals(chartRows);
   };
   show();
   for (const [id, key] of Object.entries(fields))
@@ -16452,12 +16565,7 @@ function bind() {
   $("tf").addEventListener("click", (e) => {
     const b = e.target.closest("[data-tf]");
     if (!b) return;
-    state.tf = b.dataset.tf;
-    $("tf")
-      .querySelectorAll("button")
-      .forEach((x) => x.classList.toggle("active", x === b));
-    if (isTradeTf()) loadTrades();
-    loadChart();
+    pickTf(b.dataset.tf);
   });
 
   bindMev();
@@ -16602,6 +16710,7 @@ async function start() {
   bindDraw();
   bindQuickOrder();
   bindTfFloat();
+  paintTfTag();
   bindShades();
   bindPlanPanel();
   bindPatterns();
@@ -16793,10 +16902,10 @@ async function start() {
   });
   every(10_000, refreshFeedRows);
   every(REFRESH_MS.pool, () => !lineLong() && refreshPool());
-  every(REFRESH_MS.trades, () => !isTradeTf() && !lineLong() && loadTrades());
+  every(REFRESH_MS.trades, () => !readsTrades() && !lineLong() && loadTrades());
   every(
     REFRESH_MS.tradesFast,
-    () => isTradeTf() && !lineLong() && loadTrades(),
+    () => readsTrades() && !lineLong() && loadTrades(),
   );
   every(REFRESH_MS.chart, () => loadChart({ quiet: true }));
   every(REFRESH_MS.chart, runLaunch);

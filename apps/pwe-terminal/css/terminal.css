@@ -2746,6 +2746,34 @@ body.rug-alarm::after {
   display: none;
 }
 
+/* 🔒 The timeframe on the chart: always in the top left corner */
+.tf-tag {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  z-index: 7;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: #facc15;
+  color: #1c1202;
+  line-height: 1.1;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.tf-tag b {
+  display: block;
+  font-size: 18px;
+  font-weight: 800;
+}
+.tf-tag small {
+  font-size: 10px;
+  font-weight: 700;
+}
+.chart-area.view-quantum .tf-tag,
+.chart-area.view-erp .tf-tag {
+  display: none;
+}
+
 /* Timeframes pinned on top of the chart */
 .tf-float {
   position: absolute;
