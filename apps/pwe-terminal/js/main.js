@@ -9764,10 +9764,15 @@ function initRadarTab() {
         .map((w) => ({ address: w.token, symbol: w.symbol })),
     pairs: dexscreener.bestPairs,
     holders: hold.fetchAllHolders,
-    // He pressed Scan and waits for it: ahead of the background extras, still
-    // behind the chart.
+    // He pressed Scan and waits for it. One request at a time, in line with the
+    // chart's own: at a lower priority Auto's coin changes hold it up for
+    // minutes (seen live on 2026-12-23).
     trades: (p, minUsd, keep) =>
-      api.trades(p.pool, p.token.address, { minUsd, keep }),
+      api.trades(p.pool, p.token.address, {
+        minUsd,
+        keep,
+        prio: api.PRIO.chart,
+      }),
     walletSlot,
     walletBusy,
     walletHoldings: hold.fetchSolanaWallet,
