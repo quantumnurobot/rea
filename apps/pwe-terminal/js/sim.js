@@ -8,6 +8,7 @@
 // that fails and breaks the floor), rugs (liquidity pulled in seconds) and
 // duds (no push). Quality of the published profile varies, and some rugs
 // look polished, so the scorecard is not a guarantee.
+import { sandwichRisk } from "./mev.js";
 
 const KEY = "pwe.sim";
 // 🎯 Realistic mode (default on): a launch mix closer to real memecoin
@@ -835,6 +836,55 @@ export function devOf(token) {
   return hex(mulberry32(c.seed ^ 0x5eed_de5));
 }
 
+// The simulated coin's biggest wallets (made up, stable per coin): the same
+// wallets that show up in its trades, so buys and sells can be matched.
+export function topHolders(token) {
+  const c = loadSession().byToken.get(token);
+  if (!c) return null;
+  const rnd = mulberry32(c.seed ^ 0x2c1b3c6d); // as in trades()
+  const wallets = Array.from({ length: 40 }, () => hex(rnd));
+  const share = mulberry32(c.seed ^ 0x70_1de5);
+  let pct = c.type === "bundle" ? 9 + share() * 4 : 2.5 + share() * 3;
+  const holders = [devOf(token), ...wallets.slice(0, 9)].map((wallet, i) => {
+    const h = {
+      wallet,
+      pct,
+      amount: pct * 1e7, // of a 1B supply
+      label: null,
+      creator: i === 0,
+      insider: false,
+    };
+    pct *= 0.72 + share() * 0.22;
+    return h;
+  });
+  return { holders, left: { n: 1, pct: 20 }, total: null };
+}
+// What a simulated wallet holds: this coin plus a few other simulated ones.
+export function walletHoldings(wallet, token) {
+  const c = loadSession().byToken.get(token);
+  if (!c) return null;
+  const now = nowSec();
+  const rnd = mulberry32(parseInt(wallet.slice(2, 10), 16) >>> 0);
+  const size = 10 ** (1.5 + rnd() * 3.2); // $30 to $50K per coin
+  const others = live(now).filter((x) => x.chain === c.chain && x !== c);
+  const coins = [];
+  const pairs = [toPool(c, now)];
+  coins.push({
+    address: token,
+    amount: topHolders(token).holders.find((h) => h.wallet === wallet)?.amount,
+  });
+  for (let n = Math.floor(rnd() * 5); n > 0 && others.length; n--) {
+    const [o] = others.splice(Math.floor(rnd() * others.length), 1);
+    const p = toPool(o, now);
+    pairs.push(p);
+    coins.push({
+      address: o.token,
+      amount: (size * (0.3 + rnd())) / p.priceUsd,
+    });
+  }
+  return { coins, pairs, cashUsd: size * rnd() };
+}
+
 export async function tokenInfo(token) {
   const c = loadSession().byToken.get(token);
   return c ? profile(c).info : null;
@@ -847,6 +897,14 @@ export async function tokenPrices(tokens) {
     if (c && c.launch <= nowSec()) out[t] = build(c).price[idxNow(c)];
   }
   return out;
+}
+
+// Where a held simulated coin stands: "live", "ended" (its 2 hours are over,
+// so the price never moves again) or "gone" (it was in an earlier session).
+export function coinState(token) {
+  const c = loadSession().byToken.get(token);
+  if (!c) return "gone";
+  return nowSec() - c.launch >= LIFE ? "ended" : "live";
 }
 
 // Practice fill estimate from a price and pool liquidity: 0.3% pool fee plus
@@ -897,12 +955,13 @@ export function quote({ side, pool, amountIn }, rand = Math.random) {
 
 // The practice fill itself: in realistic mode this is where the delay,
 // sandwich bots and failed transactions happen.
-export function fill({ side, pool, amountIn }, rand = Math.random) {
+// mev (optional, buys): { slippageBps, maxBps, feeUsd } from the 🛡 MEV guard.
+export function fill({ side, pool, amountIn, mev = null }, rand = Math.random) {
   const s = loadSession();
   const c = s.byPool.get(pool);
   if (!c) throw new Error("This simulated coin has ended");
   if (!s.realistic) return quote({ side, pool, amountIn }, rand);
-  return realisticFill(c, idxNow(c), side, amountIn, rand, false);
+  return realisticFill(c, idxNow(c), side, amountIn, rand, false, mev);
 }
 
 // Realistic costs on one practice fill. The price you get is the price
@@ -915,7 +974,7 @@ export const COSTS = {
   failChance: 0.03,
   delaySec: [1, 3],
 };
-function realisticFill(c, i, side, amountIn, rand, preview) {
+function realisticFill(c, i, side, amountIn, rand, preview, mev = null) {
   if (!preview && rand() < COSTS.failChance)
     throw new Error(
       "Transaction failed (simulated): price moved past your slippage. Nothing was spent; try again.",
@@ -930,9 +989,27 @@ function realisticFill(c, i, side, amountIn, rand, preview) {
     nativeUsd: NATIVE[c.chain].usd,
     amountIn,
   });
+  // 🛡 With the guard on, the slippage is enforced: a price that ran past the
+  // tight setting is tried once more at the full one, then not bought at all.
+  let slip = null;
+  let retried = false;
+  if (mev && side === "buy") {
+    const ran = (build(c).price[j] / build(c).price[i] - 1) * 10_000;
+    if (ran > mev.maxBps)
+      throw new Error(
+        `Not bought: the price ran ${(ran / 100).toFixed(1)}% in ${delay} s, more than your ${(mev.maxBps / 100).toFixed(1)}% slippage (simulated). Nothing was spent.`,
+      );
+    retried = ran > mev.slippageBps;
+    slip = retried ? mev.maxBps : mev.slippageBps;
+  }
   const [n0, n1] = COSTS.netFeeUsd[c.chain] || [0, 0];
-  const netFee = preview ? (n0 + n1) / 2 : n0 + rand() * (n1 - n0);
-  const sandwich =
+  const netFee =
+    mev?.feeUsd > 0
+      ? mev.feeUsd
+      : preview
+        ? (n0 + n1) / 2
+        : n0 + rand() * (n1 - n0);
+  let sandwich =
     !preview &&
     side === "buy" &&
     c.chain === "solana" &&
@@ -940,6 +1017,15 @@ function realisticFill(c, i, side, amountIn, rand, preview) {
       ? COSTS.sandwichPct[0] +
         rand() * (COSTS.sandwichPct[1] - COSTS.sandwichPct[0])
       : 0;
+  if (sandwich && slip !== null)
+    sandwich = Math.min(
+      sandwich,
+      sandwichRisk({
+        usd: q.amountInUsd,
+        liquidity: liquidityAt(c, j),
+        slippageBps: slip,
+      })?.lossPct ?? 0,
+    );
   const botFee = q.amountInUsd * (COSTS.botFeePct / 100);
   const usdOut = Math.max(
     0,
@@ -955,6 +1041,7 @@ function realisticFill(c, i, side, amountIn, rand, preview) {
     gasUsd: netFee,
     feesUsd: botFee + netFee,
     sandwichPct: sandwich,
+    retried,
     delaySec: delay,
   };
 }

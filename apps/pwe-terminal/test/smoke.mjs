@@ -285,7 +285,10 @@ async function main() {
     if (req.url().includes("/route/build")) {
       const body = JSON.parse(req.postData());
       assert.equal(body.sender, ACCOUNT);
-      assert.equal(body.slippageTolerance, 100);
+      // 🛡 MEV guard: tighter than the 1% setting, and it expires in minutes.
+      assert.equal(body.slippageTolerance, 50);
+      const left = body.deadline - Date.now() / 1000;
+      assert.ok(left > 60 && left < 200, `deadline ${left} s`);
       return r.fulfill({
         json: {
           code: 0,
@@ -372,9 +375,14 @@ async function main() {
   await page.route("https://base.blockscout.com/**", (r) =>
     r.fulfill({ json: { items: [] } }),
   );
+  await page.route("https://api.rugcheck.xyz/**", (r) =>
+    r.fulfill({ json: { topHolders: [], totalHolders: 0 } }),
+  );
+  const jupOrders = [];
   await page.route("https://api.jup.ag/**", async (r) => {
     const u = new URL(r.request().url());
     jupCalls.push(u.pathname);
+    if (u.pathname === "/swap/v2/order") jupOrders.push(u.searchParams);
     if (u.pathname === "/swap/v2/order")
       return r.fulfill({
         json: {
@@ -500,6 +508,11 @@ async function main() {
             case "eth_sendTransaction":
               window.__walletSent(params[0]);
               return "0x" + "cd".repeat(32);
+            case "eth_feeHistory":
+              return {
+                baseFeePerGas: ["0x4c4b40", "0x4c4b40"],
+                reward: [["0x1e8480"], ["0x1e8480"]],
+              };
             case "eth_getTransactionReceipt":
               return { status: "0x1" };
             default:
@@ -621,6 +634,10 @@ async function main() {
   assert.equal(sent[0].to, ROUTER);
   assert.equal(sent[0].data, "0xdeadbeef");
   assert.equal(BigInt(sent[0].value), 10n ** 16n, "sends exactly 0.01 ETH");
+  // 🛡 MEV guard: outbids the usual tip of the last blocks.
+  assert.equal(BigInt(sent[0].maxPriorityFeePerGas), 2_000_000n);
+  assert.equal(BigInt(sent[0].maxFeePerGas), 12_000_000n);
+  assert.match(await page.locator("#mev-state").textContent(), /ON/);
 
   // Sell 50%: wallet holds 0 tokens -> the preset asks for a balance, no tx.
   await page.click("#side-sell");
@@ -653,6 +670,9 @@ async function main() {
     document.querySelector("#connect").textContent.includes("Practice wallet"),
   );
   assert.ok(await page.locator("#practice-note").isVisible());
+  // The mocked fill price is far above the mocked market price, so the stop
+  // (checked every 10 s) would close this trade at once: off for this part.
+  await page.evaluate(() => document.querySelector("#stop-on").click());
   await page.click("#side-buy");
   await page.click("#presets [data-preset='0.1']");
   await page.waitForFunction(
@@ -700,6 +720,7 @@ async function main() {
   const after = await page.evaluate(() =>
     JSON.parse(localStorage.getItem("pwe.paper")),
   );
+  await page.evaluate(() => document.querySelector("#stop-on").click());
   assert.equal(
     Object.values(after.tokens)[0].amount,
     "14000000000000000000000",
@@ -1107,6 +1128,39 @@ async function main() {
       throw e;
     });
   assert.ok(jupCalls.includes("/swap/v2/execute"), "sent through Jupiter");
+  // 🛡 MEV guard: tight slippage, fees capped at 1% of 0.1 SOL.
+  {
+    const o = jupOrders.at(-1);
+    const bps = Number(o.get("slippageBps"));
+    assert.ok(bps >= 50 && bps < 100, `slippage ${bps}`);
+    assert.equal(o.get("broadcastFeeType"), "maxCap");
+    const fees =
+      Number(o.get("priorityFeeLamports")) + Number(o.get("jitoTipLamports"));
+    assert.ok(fees > 0 && fees <= 1_000_000, `fees ${fees}`);
+    // Turbo sends exact fees; off sends the plain order.
+    const n = jupOrders.length;
+    await page.fill("#amount", "1");
+    await page.click("#mev-box summary");
+    await page.selectOption("#mev-level", "turbo");
+    await page.fill("#amount", "1.5");
+    await page.waitForTimeout(1500);
+    assert.ok(jupOrders.length > n);
+    assert.equal(jupOrders.at(-1).get("broadcastFeeType"), "exactFee");
+    assert.equal(jupOrders.at(-1).get("jitoTipLamports"), "2000000");
+    await page.evaluate(() =>
+      document.querySelector("#tf-float [data-mevguard]").click(),
+    );
+    assert.equal(await page.locator("#mev-on").isChecked(), false);
+    await page.fill("#amount", "1.6");
+    await page.waitForTimeout(1500);
+    assert.equal(jupOrders.at(-1).get("slippageBps"), "100");
+    assert.equal(jupOrders.at(-1).get("jitoTipLamports"), null);
+    await page.evaluate(() =>
+      document.querySelector("#tf-float [data-mevguard]").click(),
+    );
+    await page.selectOption("#mev-level", "auto");
+    await page.fill("#amount", "");
+  }
   const orderAmount = jupCalls.length;
   assert.ok(orderAmount >= 2);
   await page.click("#chain [data-chain='base']");
@@ -1269,6 +1323,47 @@ async function main() {
     { timeout: 10000 },
   );
   console.log("early:", await page.locator("#who-early").innerText());
+  // 👑 Top holders: ten thumbnails in two sides, a profile card, and the
+  // saved on/off switch.
+  // Read the coin on screen, not the ranking: coins Auto passed through sit in
+  // the ranking with only some wallets read.
+  await page.evaluate(() => document.getElementById("holders-open").click());
+  await page.waitForFunction(
+    () =>
+      document.querySelectorAll("#holders-strip .hold-pic").length === 10 &&
+      document.querySelectorAll("#holders-list .hold-card dl").length === 5,
+    null,
+    { timeout: 20000 },
+  );
+  await page.evaluate(() => document.getElementById("holders-off").click());
+  assert.ok(await page.locator("#holders-strip").isHidden());
+  assert.ok(await page.locator("#holders-pop").isHidden());
+  assert.equal(
+    await page.evaluate(() => localStorage.getItem("pwe.holderPics")),
+    "false",
+  );
+  await page.evaluate(() =>
+    document.querySelector("#tf-float [data-holderpics]").click(),
+  );
+  assert.equal(await page.locator("#holders-strip .hold-pic").count(), 10);
+  // Each size/hold button switches its own setting.
+  const both = () =>
+    page.evaluate(() =>
+      ["capsize", "highhold"].map((k) =>
+        document
+          .querySelector(`#tf-float [data-${k}]`)
+          .getAttribute("aria-pressed"),
+      ),
+    );
+  const [cap, high] = await both();
+  await page.evaluate(() =>
+    document.querySelector("#tf-float [data-capsize]").click(),
+  );
+  assert.deepEqual(await both(), [cap === "true" ? "false" : "true", high]);
+  await page.evaluate(() =>
+    document.querySelector("#tf-float [data-capsize]").click(),
+  );
+  console.log("holders: 10 thumbnails, 5 profiles, switch off/on ok");
   // ↕ Sort the coin list by a header.
   await page.click(".feed-head [data-sort='liq']");
   const liqs = await page.$$eval("#feed-list .row:not(.placeholder)", (rs) =>

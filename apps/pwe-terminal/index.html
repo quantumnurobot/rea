@@ -6,7 +6,7 @@
     <title>PWE Terminal</title>
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' wss://pumpportal.fun https://api.geckoterminal.com https://api.dexscreener.com https://aggregator-api.kyberswap.com https://api.jup.ag https://api-v3.raydium.io https://base.blockscout.com https://api.honeypot.is https://api.gopluslabs.io https://mainnet.base.org"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' wss://pumpportal.fun https://api.geckoterminal.com https://api.dexscreener.com https://aggregator-api.kyberswap.com https://api.jup.ag https://api-v3.raydium.io https://base.blockscout.com https://api.rugcheck.xyz https://api.honeypot.is https://api.gopluslabs.io https://mainnet.base.org"
     />
     <link rel="icon" href="assets/favicon-bird.png" type="image/png" />
     <link rel="stylesheet" href="css/terminal.css" />
@@ -95,6 +95,16 @@
           🤖 Auto <b>OFF</b>
         </button>
         <button
+          id="freeze-btn"
+          class="btn freeze-btn"
+          type="button"
+          data-freeze
+          aria-pressed="false"
+          title="❄️ Freeze the screen to read it (Shift+F): Auto stops buying and changing coins and the lists hold still. Open trades keep their exits and rug alarm."
+        >
+          ❄️ Freeze
+        </button>
+        <button
           id="talk"
           class="btn icon talk-btn"
           type="button"
@@ -137,6 +147,14 @@
       >
       <span id="fx-list" class="fx-list"></span>
       <span id="fx-overlap" class="fx-overlap"></span>
+    </div>
+
+    <div id="freeze-bar" class="freeze-bar" role="status" hidden>
+      <b>❄️ FROZEN <span id="freeze-time" aria-live="off">0:00</span></b>
+      <span id="freeze-text"></span>
+      <button id="freeze-off" class="btn small-btn freeze-btn on" type="button">
+        ▶ Unfreeze
+      </button>
     </div>
 
     <div id="scan-bar" class="scan-bar" role="status" hidden>
@@ -619,6 +637,37 @@
             </div>
           </details>
         </div>
+        <div id="chart-state" class="chart-state" role="status" hidden>
+          <span id="cst-freeze" class="cst cst-freeze" hidden>
+            <b>❄️ FROZEN <span id="cst-time" aria-live="off"></span></b>
+            <span id="cst-freeze-text" class="cst-text"></span>
+            <button
+              id="cst-freeze-x"
+              class="cst-x"
+              type="button"
+              aria-label="Hide the FROZEN banner"
+              title="Hide this banner. 🏷 Banners above the chart brings it back"
+            >
+              ✕
+            </button>
+          </span>
+          <span id="cst-hold" class="cst cst-hold" hidden>
+            <b id="cst-hold-title"></b>
+            <span id="cst-hold-text" class="cst-text"></span>
+            <button
+              id="cst-hold-x"
+              class="cst-x"
+              type="button"
+              aria-label="Hide the High-Cap hold banner"
+              title="Hide this banner. 🏷 Banners above the chart brings it back"
+            >
+              ✕
+            </button>
+          </span>
+          <button id="cst-off" class="btn freeze-btn on" type="button" hidden>
+            ▶ Unfreeze
+          </button>
+        </div>
         <div id="chart-area" class="chart-area view-split">
           <button
             id="chart-full-exit"
@@ -626,6 +675,16 @@
             type="button"
           >
             ✕ Exit full page (Esc)
+          </button>
+          <button
+            id="freeze-full"
+            class="btn small-btn freeze-btn"
+            type="button"
+            data-freeze
+            aria-pressed="false"
+            title="❄️ Freeze Auto and the lists (Shift+F). Open trades keep their exits and rug alarm."
+          >
+            ❄️ Freeze
           </button>
           <div
             id="chart"
@@ -774,6 +833,13 @@
             ><span class="auto-state" data-auto-state></span
             ><b id="pwe-call-v"></b>
             <ul id="pwe-call-why"></ul>
+          </div>
+          <div
+            id="tf-tag"
+            class="tf-tag"
+            title="The timeframe on the chart. 🔒 = it stays until you pick another"
+          >
+            <b></b><small hidden>1m for now</small>
           </div>
           <div id="live-price" class="live-price" aria-live="off" hidden>
             <b id="live-px"></b><span id="live-chg"></span
@@ -950,6 +1016,328 @@
                 rel="noopener"
                 >step by step</a
               >. Live numbers read every minute, one coin at a time. Not
+              advice.</small
+            >
+          </aside>
+          <button
+            id="wt-tab"
+            class="trades-tab wt-tab"
+            type="button"
+            aria-expanded="false"
+            aria-controls="wt-panel"
+            title="Wallet tracker: pump.fun wallets that are ahead"
+          >
+            🏅 Wallets
+            <b id="wt-count" title="Wallets that pass the checks">0</b>
+          </button>
+          <aside
+            id="wt-panel"
+            class="trades-panel dt-panel wt-panel"
+            aria-label="Wallet tracker"
+            hidden
+          >
+            <div class="trades-head">
+              <b>🏅 Wallet tracker · pump.fun</b>
+              <button
+                id="wt-hide"
+                class="btn small-btn"
+                type="button"
+                title="Hide"
+              >
+                ✕
+              </button>
+            </div>
+            <div class="wt-body">
+              <label class="check"
+                ><input id="wt-on" type="checkbox" /> Collect wallets while the
+                terminal is open</label
+              >
+              <small id="wt-state" class="muted"></small>
+              <div class="dt-scroll">
+                <table class="trades-table">
+                  <thead>
+                    <tr>
+                      <th>Wallet</th>
+                      <th>Profit seen</th>
+                      <th>Coins won</th>
+                      <th>Trades</th>
+                      <th>Last trade</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody id="wt-list"></tbody>
+                </table>
+              </div>
+              <small class="muted"
+                >Profit seen counts only trades of $200 or more that this
+                terminal read, before fees. A wallet passes with 3 coins bought
+                and sold, half or more of them won, and no more than 70% of its
+                gains from one coin. Bots and wallets that sell coins they
+                weren't seen buying are left out. Past results don't predict the
+                next trade: follow on paper first.</small
+              >
+              <h4>Latest trades by listed wallets</h4>
+              <ul id="wt-feed" class="dt-list"></ul>
+              <h4>Your own list</h4>
+              <form id="wt-import">
+                <textarea
+                  name="list"
+                  rows="3"
+                  spellcheck="false"
+                  aria-label="Wallets to add"
+                  placeholder="Paste wallets here: one per line, with a name if you have one"
+                ></textarea>
+                <button class="btn small-btn" type="submit">Add to list</button>
+              </form>
+              <div class="dt-scroll">
+                <table class="trades-table">
+                  <tbody id="wt-mine"></tbody>
+                </table>
+              </div>
+              <div id="wt-known-box" hidden>
+                <h4>
+                  Known FOMO traders, 30-day result on
+                  <span id="wt-known-date"></span>
+                </h4>
+                <div class="dt-scroll">
+                  <table class="trades-table">
+                    <thead>
+                      <tr>
+                        <th>Trader</th>
+                        <th>30 days</th>
+                        <th>Trades</th>
+                        <th></th>
+                      </tr>
+                    </thead>
+                    <tbody id="wt-known"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </aside>
+          <button
+            id="dt-tab"
+            class="trades-tab dt-tab"
+            type="button"
+            aria-expanded="false"
+            aria-controls="dt-panel"
+            title="Developer + Trader: copy practice and your launch desk"
+          >
+            🎭 Dev + Trader
+            <b id="dt-count" title="Leaders proven on paper">0</b>
+          </button>
+          <aside
+            id="dt-panel"
+            class="trades-panel dt-panel"
+            aria-label="Developer + Trader"
+            hidden
+          >
+            <div class="trades-head">
+              <b>🎭 Developer + Trader</b>
+              <span class="small muted">practice money only</span>
+              <button
+                id="dt-hide"
+                class="btn small-btn"
+                type="button"
+                title="Hide"
+              >
+                ✕
+              </button>
+            </div>
+            <div class="dt-body">
+              <section aria-labelledby="dt-h-trader">
+                <h3 id="dt-h-trader">Trader: copy practice</h3>
+                <label class="check"
+                  ><input id="dt-on" type="checkbox" data-copylead /> Follow
+                  leaders on paper</label
+                >
+                <small id="dt-state" class="muted"></small>
+                <label class="check"
+                  ><input id="dt-act" type="checkbox" /> With Auto on, follow
+                  proven leaders in the practice wallet</label
+                >
+                <div class="dt-scroll">
+                  <table class="trades-table">
+                    <thead>
+                      <tr>
+                        <th>Leader</th>
+                        <th title="20 closed copies in profit after costs">
+                          Proof
+                        </th>
+                        <th>Won</th>
+                        <th title="$50 a copy, fees and price impact included">
+                          Result
+                        </th>
+                        <th>Open</th>
+                        <th></th>
+                      </tr>
+                    </thead>
+                    <tbody id="dt-leaders"></tbody>
+                  </table>
+                </div>
+                <form id="dt-add" class="creator-form">
+                  <input
+                    name="wallet"
+                    aria-label="Leader's Solana wallet address"
+                    placeholder="Solana wallet to follow"
+                    spellcheck="false"
+                    autocomplete="off"
+                    required
+                  />
+                  <input
+                    name="name"
+                    aria-label="Name for this wallet"
+                    placeholder="Name"
+                    autocomplete="off"
+                  />
+                  <button class="btn small-btn" type="submit">Add</button>
+                </form>
+                <h4>Open paper copies</h4>
+                <ul id="dt-open" class="dt-list"></ul>
+                <h4>What happened</h4>
+                <ul id="dt-log" class="dt-list"></ul>
+                <small class="muted"
+                  >Each copy: $50, stop −30%, target +100%, out when the leader
+                  sells. Past results don't predict the next trade.</small
+                >
+              </section>
+              <section aria-labelledby="dt-h-dev">
+                <h3 id="dt-h-dev">Developer: launch desk</h3>
+                <label class="dt-field"
+                  >First launch day <input id="dt-start" type="date"
+                /></label>
+                <div class="dt-scroll">
+                  <table class="trades-table">
+                    <thead>
+                      <tr>
+                        <th>Coin</th>
+                        <th>Day</th>
+                        <th>Ready</th>
+                        <th>Status</th>
+                        <th title="Estimated creator fee on the last 24 hours">
+                          Fees 24h
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody id="dt-coins"></tbody>
+                  </table>
+                </div>
+                <h4>Before <span id="dt-coin-name"></span> launches</h4>
+                <ul id="dt-checks" class="dt-list"></ul>
+                <h4>Creator fee on pump.fun</h4>
+                <form id="dt-calc" class="dt-fields">
+                  <label
+                    >Traded, $
+                    <input
+                      name="volume"
+                      type="number"
+                      min="0"
+                      step="1000"
+                      value="100000"
+                  /></label>
+                  <label
+                    >Market cap, $
+                    <input
+                      name="cap"
+                      type="number"
+                      min="0"
+                      step="1000"
+                      value="100000"
+                  /></label>
+                </form>
+                <p id="dt-fee" class="dt-fee"></p>
+                <small class="muted"
+                  >Rates from
+                  <a
+                    href="https://pump.fun/docs/fees"
+                    target="_blank"
+                    rel="noopener"
+                    >pump.fun's fee page</a
+                  >, 7 Dec 2026, for coins paired with SOL.</small
+                >
+                <h4>Dev-wallet rules</h4>
+                <form id="dt-rules" class="dt-fields">
+                  <label
+                    >Team share, %
+                    <input
+                      name="teamPct"
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="0.5"
+                  /></label>
+                  <label
+                    >No sales, days
+                    <input name="waitDays" type="number" min="0" max="3650"
+                  /></label>
+                  <label
+                    >Most sold a day, %
+                    <input
+                      name="maxSellPct"
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="0.1"
+                  /></label>
+                  <label
+                    >Notice, hours
+                    <input name="noticeH" type="number" min="0" max="720"
+                  /></label>
+                </form>
+                <textarea
+                  id="dt-rules-text"
+                  rows="8"
+                  readonly
+                  aria-label="Dev-wallet rules to publish"
+                ></textarea>
+                <button id="dt-copy-rules" class="btn small-btn" type="button">
+                  Copy the rules
+                </button>
+                <p id="dt-line" class="small"></p>
+              </section>
+            </div>
+          </aside>
+          <div id="holder-marks" class="holder-marks"></div>
+          <div
+            id="holders-strip"
+            class="holders-strip"
+            role="group"
+            aria-label="Top holders, buy side and sell side"
+            hidden
+          ></div>
+          <aside
+            id="holders-pop"
+            class="holders-pop"
+            aria-label="Top holder profiles"
+            hidden
+          >
+            <div class="hype-head">
+              <b id="holders-title">👑 Top holders</b>
+              <button
+                class="btn small-btn"
+                type="button"
+                id="holders-off"
+                title="Turn the holder thumbnails off (👑 Holders on the chart toolbar turns them back on)"
+              >
+                Turn off
+              </button>
+              <button
+                id="holders-x"
+                class="btn small-btn"
+                type="button"
+                title="Close"
+              >
+                ✕
+              </button>
+            </div>
+            <p id="holders-sum" class="small"></p>
+            <ol id="holders-list" class="holders-list"></ol>
+            <div id="holders-rank" class="holders-rank small"></div>
+            <small class="muted"
+              >Public on-chain data: RugCheck, Jupiter, Blockscout, DEX
+              Screener. Thumbnails are drawn from the wallet address, not photos
+              of people. The narrative is read from coin names. One person can
+              own many wallets, and a big wallet can still sell. Not
               advice.</small
             >
           </aside>
@@ -1215,6 +1603,43 @@
           </div>
           <div id="balance-line" class="muted small"></div>
           <dl id="quote" class="quote"></dl>
+          <details id="mev-box" class="small jup-box">
+            <summary>🛡 MEV guard <b id="mev-state"></b></summary>
+            <label class="check"
+              ><input id="mev-on" type="checkbox" /> Protect my trades from
+              sandwich bots</label
+            >
+            <label
+              >Priority fee and tip
+              <select id="mev-level">
+                <option value="auto">Auto (network picks, capped)</option>
+                <option value="fast">Fast</option>
+                <option value="turbo">Turbo</option>
+                <option value="custom">Custom (Solana)</option>
+              </select></label
+            >
+            <div id="mev-custom" hidden>
+              <label
+                >Priority (SOL)
+                <input
+                  id="mev-prio"
+                  type="number"
+                  min="0"
+                  max="0.05"
+                  step="0.0001"
+              /></label>
+              <label
+                >Tip (SOL)
+                <input
+                  id="mev-tip"
+                  type="number"
+                  min="0"
+                  max="0.05"
+                  step="0.0001"
+              /></label>
+            </div>
+            <p id="mev-note" class="muted"></p>
+          </details>
           <button
             id="trade-btn"
             class="btn btn-buy wide"
@@ -1528,10 +1953,11 @@
           >
           <ol id="pp-list" class="pp-list"></ol>
           <p class="small muted">
-            Straight from PumpPortal's free websocket, no key. Brand-new
-            pump.fun coins are the riskiest there are: most fail within hours.
-            Click one to look it up (new coins can take a few minutes to show up
-            on GeckoTerminal). Data only, not advice.
+            <span id="pp-trades"></span> New launches come straight from
+            PumpPortal's free websocket, no key. Brand-new pump.fun coins are
+            the riskiest there are: most fail within hours. Click one to look it
+            up (new coins can take a few minutes to show up on GeckoTerminal).
+            Data only, not advice.
           </p>
         </section>
         <section
@@ -1661,6 +2087,9 @@
             <ol id="who-list" class="who-list small"></ol>
             <p id="who-note" class="small muted"></p>
             <p id="who-early" class="small muted"></p>
+            <button id="holders-open" class="btn small" type="button">
+              👑 Top holder profiles
+            </button>
           </div>
           <ol id="research-parts" class="launch-parts"></ol>
           <p id="research-links" class="small research-links"></p>

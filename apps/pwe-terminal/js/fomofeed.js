@@ -17,7 +17,7 @@ import { holdingPairs, mintsToLookUp, walletBalances } from "./propicks.js";
 const STORE_NEW = "pwe.fomo.new";
 const NEW_KEEP_MS = 6 * 3600_000; // how long a new holding stays marked
 const BOARD_MAX_MS = 12 * 3600_000;
-const READ_GAP_MS = 2500; // between two wallet reads
+const READ_GAP_MS = 4000; // shared with the holder profiles and the rug gate
 const LIMIT_WAIT_MS = 15_000; // after Jupiter says slow down
 const WALLET_TTL_MS = 3 * 60_000; // re-read a wallet this often
 const PAIR_TTL_MS = 60_000;
