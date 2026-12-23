@@ -670,6 +670,9 @@ async function main() {
     document.querySelector("#connect").textContent.includes("Practice wallet"),
   );
   assert.ok(await page.locator("#practice-note").isVisible());
+  // The mocked fill price is far above the mocked market price, so the stop
+  // (checked every 10 s) would close this trade at once: off for this part.
+  await page.evaluate(() => document.querySelector("#stop-on").click());
   await page.click("#side-buy");
   await page.click("#presets [data-preset='0.1']");
   await page.waitForFunction(
@@ -717,6 +720,7 @@ async function main() {
   const after = await page.evaluate(() =>
     JSON.parse(localStorage.getItem("pwe.paper")),
   );
+  await page.evaluate(() => document.querySelector("#stop-on").click());
   assert.equal(
     Object.values(after.tokens)[0].amount,
     "14000000000000000000000",

@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { pricesFrom } from "../js/dexscreener.js";
 import * as h from "../js/holders.js";
 
 const W1 = "83b2LMf12aLec92kur3duRA8VvUkLaXUtML31aCcZNCM"; // a trader's wallet
@@ -214,4 +215,31 @@ test("native coin price: deepest pool where it is the priced side", async () => 
   assert.equal(deepestPrice(list, "SOL"), 60.65);
   assert.equal(deepestPrice([], "SOL"), null);
   setChain("base");
+});
+
+test("held coins are priced from the pool they were bought in", async (t) => {
+  const { setChain } = await import("../js/config.js");
+  setChain("solana");
+  t.after(() => setChain("base"));
+  const pair = (base, pairAddress, priceUsd, usd) => ({
+    chainId: "solana",
+    baseToken: { address: base },
+    pairAddress,
+    priceUsd,
+    liquidity: { usd },
+  });
+  const pairs = [
+    pair("A", "deep", "9", 90_000),
+    pair("A", "mine", "2", 5_000),
+    pair("B", "b1", "3", 100),
+    pair("B", "b2", "4", 900),
+    pair("C", "c1", null, 900),
+  ];
+  assert.deepEqual(
+    pricesFrom(pairs, ["A", "B", "C"], { A: "mine", B: "gone" }),
+    {
+      A: 2,
+      B: 4,
+    },
+  );
 });
