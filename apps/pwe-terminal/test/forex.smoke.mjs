@@ -190,6 +190,8 @@ await page.click('[data-fxpair="NZDUSD"]');
 await rowsIn();
 assert.equal(await page.locator("#fxd-tfs button").count(), 1);
 assert.match(await page.locator("#fxd-note").innerText(), /one price a day/);
+await page.click("#fxd-run");
+assert.match(await page.locator("#fxd-check").innerText(), /Not possible/);
 
 // Back to memecoins: nothing there moved, and the trades are still open.
 await page.keyboard.press("Escape");

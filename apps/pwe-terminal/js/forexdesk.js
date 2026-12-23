@@ -355,6 +355,12 @@ function reset() {
     : "Reset to $10,000";
 }
 function runCheck() {
+  // One price a day has no highs or lows, so stops would be missed.
+  if (pair.slow) {
+    $("fxd-check").textContent =
+      "Not possible for NZD pairs: their free history has no highs and lows.";
+    return;
+  }
   const id = $("fxd-rule").value;
   const r = fx.checkRule(id, rows.slice(0, -1), pair);
   const say = (s) =>
