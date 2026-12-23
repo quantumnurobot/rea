@@ -79,6 +79,8 @@ import * as research from "./research.js";
 import * as hold from "./holders.js";
 import * as devTrader from "./devtrader.js";
 import * as walletTab from "./wallettab.js";
+import * as radarTab from "./radartab.js";
+import { pickCoins } from "./wallets.js";
 import { COPY } from "./copylead.js";
 import { allPros } from "./propicks.js";
 import { fomoPros, loadFomo } from "./fomo.js";
@@ -9575,6 +9577,12 @@ function copySellPrompt({ title, text, token }) {
     .addEventListener("click", () => box.remove());
   setTimeout(() => box.remove(), 60_000);
 }
+const walletSlot = () => {
+  if (Date.now() < holdNextAt) return false;
+  holdNextAt = Date.now() + HOLD_WAIT.gap;
+  return true;
+};
+const walletBusy = () => (holdNextAt = Date.now() + HOLD_WAIT.busy);
 function initDevTrader() {
   devTrader.init({
     store,
@@ -9594,12 +9602,8 @@ function initDevTrader() {
             .filter(Boolean)
         : dexscreener.bestPairs(list),
     // Wallet reads share Jupiter's small free limit with 👑 Top holders.
-    walletSlot: () => {
-      if (Date.now() < holdNextAt) return false;
-      holdNextAt = Date.now() + HOLD_WAIT.gap;
-      return true;
-    },
-    walletBusy: () => (holdNextAt = Date.now() + HOLD_WAIT.busy),
+    walletSlot,
+    walletBusy,
     walletHoldings: hold.fetchSolanaWallet,
     nativeUsd: solPrice,
     solUsdNow: () => solNow,
@@ -9620,6 +9624,7 @@ function initDevTrader() {
       setTradesOpen(false);
       setCreatorOpen(false);
       walletTab.hide();
+      radarTab.hide();
     },
   });
   for (const id of ["trades-tab", "creator-tab"])
@@ -9660,12 +9665,59 @@ function initWalletTab() {
       setTradesOpen(false);
       setCreatorOpen(false);
       devTrader.hide();
+      radarTab.hide();
     },
   });
   for (const id of ["trades-tab", "creator-tab"])
     $(id).addEventListener("click", walletTab.hide);
 }
 window.pweWallets = walletTab.status;
+
+// ---------- 📡 Wallet Radar ----------
+function initRadarTab() {
+  radarTab.init({
+    store,
+    every,
+    esc,
+    toast,
+    isSim,
+    isSol,
+    isPweCoin,
+    selected: () => (state.selected?.sim ? null : state.selected),
+    trending: async () =>
+      pickCoins(
+        [
+          ...(await api.trendingPools(1, "24h")),
+          ...(await api.trendingPools(1, "6h")),
+        ],
+        isPweCoin,
+      ),
+    watchlist: () =>
+      state.watch
+        .filter((w) => isChainAddress(w.token))
+        .map((w) => ({ address: w.token, symbol: w.symbol })),
+    pairs: dexscreener.bestPairs,
+    holders: hold.fetchAllHolders,
+    // He pressed Scan and waits for it: ahead of the background extras, still
+    // behind the chart.
+    trades: (p, minUsd, keep) =>
+      api.trades(p.pool, p.token.address, { minUsd, keep }),
+    walletSlot,
+    walletBusy,
+    walletHoldings: hold.fetchSolanaWallet,
+    nativeUsd: solPrice,
+    nameOf: (w) => holdNames.get(w)?.name || "",
+    closeOthers: () => {
+      setTradesOpen(false);
+      setCreatorOpen(false);
+      devTrader.hide();
+      walletTab.hide();
+    },
+  });
+  for (const id of ["trades-tab", "creator-tab"])
+    $(id).addEventListener("click", radarTab.hide);
+}
+window.pweRadar = radarTab.status;
 
 // ---------- 👑 Top holders ----------
 // Who holds the most of the coin on screen, what else those wallets hold, and
@@ -16947,6 +16999,7 @@ async function start() {
   initCreator();
   initDevTrader();
   initWalletTab();
+  initRadarTab();
   every(2000, renderTrades);
   every(1000, tradeLampTick);
   every(12_000, birdCoachTick);
