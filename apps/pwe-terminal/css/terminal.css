@@ -5523,16 +5523,16 @@ body.rug-alarm::after {
 .holders-pop[hidden] {
   display: none;
 }
-/* Small chart: one slim row, so the candles stay in view. */
-.chart-area:not(.fullpage) .hold-lead {
+/* Small chart: one slim row, so the candles stay in view. Until there are
+   thumbnails it says why. */
+.chart-area:not(.fullpage) .holders-strip:has(.hold-side) .hold-lead {
   display: none;
 }
 .chart-area:not(.fullpage) .holders-strip:has(.hold-side) {
   display: flex;
   gap: 8px;
 }
-.chart-area:not(.fullpage) .holders-strip[hidden],
-.chart-area:not(.fullpage) .holders-strip:not(:has(.hold-side)) {
+.chart-area:not(.fullpage) .holders-strip[hidden] {
   display: none;
 }
 .chart-area:not(.fullpage) .hold-side {
