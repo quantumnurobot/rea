@@ -344,6 +344,30 @@ export function applyTrade({
   save();
   return result;
 }
+// Takes a position off the book and gives back amountOut without a journal
+// row: for a coin whose price is gone, so it is neither a win nor a loss.
+export function refund(token, amountOut, why = "") {
+  const b = load();
+  const h = b.tokens[token];
+  if (!h || BigInt(h.amount) === 0n) return false;
+  b.eth = (BigInt(b.eth) + BigInt(amountOut)).toString();
+  b.history.unshift({
+    time: new Date().toISOString(),
+    side: "sell",
+    token,
+    symbol: h.symbol,
+    decimals: h.decimals,
+    amountIn: h.amount,
+    amountOut: BigInt(amountOut).toString(),
+    usdIn: h.costUsd,
+    usdOut: h.costUsd,
+    why,
+  });
+  b.history = b.history.slice(0, 200);
+  delete b.tokens[token];
+  save();
+  return true;
+}
 export const bookKey = () => KEY;
 
 // ---------- paper shorts (practice only) ----------
