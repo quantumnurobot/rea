@@ -78,3 +78,18 @@ test("a sniper bundle's dump is sold by its launch wallets", async () => {
   assert.ok(new Set(hit.sells.map((t) => t.wallet)).size > 1);
   sim.restart();
 });
+
+test("coinState tells a live coin from an ended one and an old session's", async () => {
+  sim.restart();
+  const token = (await sim.newPools())[0].token.address;
+  assert.equal(sim.coinState(token), "live");
+  assert.equal(sim.coinState("0xfromanothersession"), "gone");
+  const real = Date.now;
+  Date.now = () => real() + 2.5 * 3600_000; // same session, coin's 2 h are over
+  try {
+    assert.equal(sim.coinState(token), "ended");
+  } finally {
+    Date.now = real;
+  }
+  sim.restart();
+});

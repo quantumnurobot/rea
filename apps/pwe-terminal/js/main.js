@@ -44,7 +44,13 @@ import * as draw from "./draw.js";
 import * as pat from "./patterns.js";
 import { QuantumGauge, progress as qProgress } from "./qgauge.js";
 import * as hotkeys from "./hotkeys.js";
-import { isFreezeKey, frozenFor, frozenText, holdState } from "./freeze.js";
+import {
+  isFreezeKey,
+  frozenFor,
+  frozenText,
+  holdState,
+  readHidden,
+} from "./freeze.js";
 import { initSplits } from "./splits.js";
 import { SCAN_SOURCES, registerScanSource } from "./scansources.js";
 import "./proscan.js";
@@ -786,6 +792,9 @@ function quantumPop(symbol, token, reason) {
 // Kept in memory only, so a reload starts unfrozen.
 let frozenAt = 0;
 const frozen = () => frozenAt > 0;
+// Banners he closed with ✕. Hiding one changes nothing about trading.
+let bannersHidden = readHidden(store.get("pwe.bannersHidden", null));
+const bannersOn = () => !bannersHidden.freeze && !bannersHidden.hold;
 // Auto may look for and make new buys right now.
 const autoLive = () => !!state.sig.auto && !frozen();
 function paintFreeze() {
@@ -799,7 +808,7 @@ function paintFreeze() {
   paintChartState();
   // The strip over the chart says it bigger: the floating bar is for when the
   // strip can't be seen (no coin open, scrolled away, ERP full page).
-  $("freeze-bar").hidden = !on || chartStateSeen();
+  $("freeze-bar").hidden = !on || bannersHidden.freeze || chartStateSeen();
   if (!on) return;
   const open = paper.holdings().filter((h) => h.amount > 0n).length;
   $("freeze-time").textContent = frozenFor(Date.now() - frozenAt);
@@ -821,10 +830,12 @@ function paintChartState() {
   const area = $("chart-area");
   area.classList.toggle("is-frozen", !!p && on);
   area.classList.toggle("is-held", !!p && !on && !!hold?.on);
-  $("chart-state").hidden = !p || (!on && !hold);
+  const showFreeze = on && !bannersHidden.freeze;
+  const showHold = !!hold && !bannersHidden.hold;
+  $("chart-state").hidden = !p || (!showFreeze && !showHold);
   if ($("chart-state").hidden) return;
-  $("cst-freeze").hidden = $("cst-off").hidden = !on;
-  if (on) {
+  $("cst-freeze").hidden = $("cst-off").hidden = !showFreeze;
+  if (showFreeze) {
     $("cst-time").textContent = frozenFor(Date.now() - frozenAt);
     const text = state.sig.auto
       ? "Auto makes no new buys"
@@ -832,8 +843,8 @@ function paintChartState() {
     if ($("cst-freeze-text").textContent !== text)
       $("cst-freeze-text").textContent = text;
   }
-  $("cst-hold").hidden = !hold;
-  if (!hold) return;
+  $("cst-hold").hidden = !showHold;
+  if (!showHold) return;
   $("cst-hold").classList.toggle("on", hold.on);
   // Written only on a change, so screen readers don't repeat it every second.
   if ($("cst-hold-title").textContent !== hold.title)
@@ -846,6 +857,16 @@ function chartStateSeen() {
   if (el.hidden || $("erp").classList.contains("fullpage")) return false;
   const r = el.getBoundingClientRect();
   return r.height > 0 && r.top >= 0 && r.bottom <= innerHeight;
+}
+function setBannersHidden(next, save = true) {
+  bannersHidden = readHidden(next);
+  if (save) store.set("pwe.bannersHidden", bannersHidden);
+  paintFlag("banners", bannersOn());
+  paintFreeze();
+}
+function hideBanner(which) {
+  setBannersHidden({ ...bannersHidden, [which]: true });
+  toast("Banner hidden. 🏷 Banners above the chart brings it back", "soft");
 }
 function setFreeze(on) {
   if (on === frozen()) return;
@@ -868,6 +889,13 @@ function bindFreeze() {
     b.addEventListener("click", () => setFreeze(!frozen()));
   for (const id of ["freeze-off", "cst-off"])
     $(id).addEventListener("click", () => setFreeze(false));
+  for (const which of ["freeze", "hold"])
+    $(`cst-${which}-x`).addEventListener("click", () => hideBanner(which));
+  // Split-screen halves and other open tabs follow.
+  addEventListener("storage", (e) => {
+    if (e.key === "pwe.bannersHidden")
+      setBannersHidden(store.get("pwe.bannersHidden", null), false);
+  });
   setInterval(() => (frozen() ? paintFreeze() : paintChartState()), 1000);
   paintFreeze();
 }
@@ -1137,6 +1165,8 @@ function renderScan() {
     text = `paused ${Math.round((scan.pausedUntil - now) / 1000)} s (${scan.why})${p ? ` · on ${p.token.symbol}` : ""}`;
   else
     text = `${p ? `checking ${p.token.symbol}` : "starting"} · ${scanCandidates().length} coins in the queue · next in ${left} s · ${open}/${autoMaxOpen()} positions open${open >= autoMaxOpen() ? " (full: looking only, no new buys)" : ""}`;
+  if (isSim() && highOnly())
+    text = `🏔 High-Cap Dip can't buy in the simulator: it needs coins 3+ hours old and simulated ones live 2 hours. Pick another strategy · ${text}`;
   const junk = state.feedPools.filter(
     (x) => !x.placeholder && autoJunk(x),
   ).length;
@@ -1891,6 +1921,7 @@ function bindTfFloat() {
       `<button type="button" data-myexits class="${state.myExits ? "active" : ""}" aria-pressed="${state.myExits}" title="🐦 My rules: buy on 1s at the 0.786 Fib or Elliott wave 0 (GR only). Close only when the bird turns red after the wave-1 top, or the trailing stop goes red. TPs, SELL signals and the other exits wait. Rug-watch, the hard stop-loss and 💰 SELL NOW always close. Click to turn off">🐦 My rules</button>` +
       `<button type="button" data-pakalways class="${state.pakAlways ? "active" : ""}" aria-pressed="${state.pakAlways}" title="🧭 Pakwone always: every Auto buy needs GR (long). RG closes an Auto long and opens a practice short, covered on GR. Practice only">🧭 GR/RG</button>` +
       `<button type="button" data-tflock class="${state.tfLock ? "active" : ""}" aria-pressed="${!!state.tfLock}" title="${TF_LOCK_TITLE}">${tfLockLabel()}</button>` +
+      `<button type="button" data-banners class="${bannersOn() ? "active" : ""}" aria-pressed="${bannersOn()}" title="🏷 Banners over the chart: ❄️ FROZEN, 🏔 HOLDING and 🏔 HOLD ON. Off hides them; freeze and hold keep working the same">🏷 Banners</button>` +
       `<button type="button" data-wave0 class="${state.wave0 ? "active" : ""}" aria-pressed="${state.wave0}" title="🌊 Wave-0 fast buy: in Elliott wave-1 mode with Auto on, buy as soon as point 0 is placed and a green candle comes with strong volume. Skips the scorecard and slow checks; the safety check, slots and PWE-coin rule stay. Practice only">🌊 W0</button>` +
       `<button type="button" data-renkoactive class="${state.renkoActive ? "active" : ""}" aria-pressed="${state.renkoActive}" title="🧱 Renko active: Auto buys only while the last Renko brick is up (trend confirmed on bricks); the entry is still timed on the 1s candles. Practice only">🧱 Renko</button>` +
       `<button type="button" data-shaderise class="${state.shadeRise ? "active" : ""}" aria-pressed="${state.shadeRise}" title="🟩 New coins (under 24 h): Auto buys only when the 1s candle is mid green (4 of 7 shades) or deeper and the green is getting darker. Practice only">🟩 Mid green</button>` +
@@ -1975,6 +2006,16 @@ function bindTfFloat() {
     if (e.target.closest("[data-music]")) return setMusic(!state.music);
     if (e.target.closest("[data-sbox]")) return setSbox(!state.sbox);
     if (e.target.closest("[data-tflock]")) return setTfLock(!state.tfLock);
+    if (e.target.closest("[data-banners]")) {
+      const hide = bannersOn();
+      setBannersHidden({ freeze: hide, hold: hide });
+      return toast(
+        hide
+          ? "🏷 Banners off: freeze and hold keep working, only the bars are hidden"
+          : "🏷 Banners on",
+        "soft",
+      );
+    }
     if (e.target.closest("[data-sellnow]")) return void sellNow();
     if (e.target.closest("[data-maxopen]"))
       return setMaxOpen((autoMaxOpen() % MAX_OPEN_CAP) + 1);
@@ -12404,7 +12445,10 @@ function bindPulley() {
 let stratPickKey = "";
 function stratAutoTick() {
   if (!state.stratAuto || !autoLive()) return;
-  const keys = [...$("strategy").options].map((o) => o.value);
+  // 🏔 can't buy a simulated coin, so testing it there would never end.
+  const keys = [...$("strategy").options]
+    .map((o) => o.value)
+    .filter((k) => !(isSim() && k === "highcap"));
   const stats = paper.presetStats(paper.closedFrom(journalBooks()));
   const r = pickStrategy(stats, keys, { current: state.strategy });
   if (!r) return;
@@ -13313,6 +13357,87 @@ async function checkStops({ simOnly = false } = {}) {
   }
 }
 
+// ⌛ Practice coins whose simulator time is over (Eugenius, 2026-12-23: "NO
+// FIRING IN 2 HR DATA"). A session lasts 2 hours and so does each coin; after
+// that nothing moves the price, no exit can close the trade, and five of them
+// filled every Auto slot for good. They are closed at the last price seen. If
+// none was ever seen, the cost goes back and no win or loss is recorded.
+const simLast = store.get("pwe.sim.last", {}); // token -> last price seen
+async function settleEndedSims() {
+  if (!isSim() || checkingStops) return;
+  checkingStops = true;
+  try {
+    const held = paper.holdingsFrom(
+      allBookKeys().filter(
+        (k) => k.startsWith("pwe.paper.sim.") && ownEntry({ book: k }),
+      ),
+    );
+    const prices = await sim.tokenPrices(held.map((h) => h.address));
+    const over = [];
+    for (const h of held) {
+      if (prices[h.address] > 0) simLast[h.address] = prices[h.address];
+      if (sim.coinState(h.address) !== "live") over.push(h);
+    }
+    for (const h of over) {
+      const id = stopId(h.book, h.address);
+      const usd = sim.NATIVE[h.book.split(".")[3]]?.usd;
+      if (!usd) continue;
+      const px = simLast[h.address];
+      const why = "⌛ Simulator coin ended";
+      paper.useBook(h.book, state.stops[id]?.start ?? paper.startAmount());
+      if (px > 0) {
+        const q = sim.estimateQuote({
+          side: "sell",
+          priceUsd: px,
+          liquidity: state.stops[id]?.liq || 10_000,
+          nativeUsd: usd,
+          amountIn: h.amount,
+        });
+        paper.applyTrade({
+          side: "sell",
+          token: h.address,
+          symbol: h.symbol,
+          decimals: h.decimals,
+          amountIn: h.amount,
+          amountOut: q.amountOut,
+          usdIn: q.amountInUsd,
+          usdOut: q.amountOutUsd,
+          why,
+        });
+      } else
+        paper.refund(
+          h.address,
+          BigInt(Math.round(((h.costUsd || 0) / usd) * 1e9)) * 10n ** 9n,
+          why,
+        );
+      delete state.stops[id];
+      delete state.rugWatch[rugId(h.book, h.address)];
+      delete simLast[h.address];
+    }
+    if (held.length) {
+      const now = new Set(held.map((h) => h.address));
+      for (const a of Object.keys(simLast)) if (!now.has(a)) delete simLast[a];
+      store.set("pwe.sim.last", simLast);
+    }
+    if (!over.length) return;
+    saveStops();
+    mergeSave("pwe.rugwatch", state.rugWatch);
+    notify(
+      `⌛ Closed ${over.length} practice coin${over.length === 1 ? "" : "s"} whose 2-hour simulation is over: ${over
+        .slice(0, 5)
+        .map((h) => h.symbol)
+        .join(", ")}${over.length > 5 ? "…" : ""}. The slots are free for Auto`,
+      "review",
+    );
+  } finally {
+    checkingStops = false;
+    syncBook();
+  }
+  refreshTokenBalance();
+  loadPortfolio();
+  drawStopLine();
+}
+
 // 🏔 The second half of a High-Cap Dip buy: once per trade, 15% under the
 // first buy, only with Auto on and before any profit was taken. The stop and
 // the target then count from the average price.
@@ -13874,7 +13999,11 @@ async function sellNow() {
   for (const r of recs) {
     const up = (px / r.entry - 1) * 100;
     const label = `💰 SELL NOW (your command, ${up >= 0 ? "+" : ""}${up.toFixed(1)}%): closed 100%`;
-    await fireStop(r, false, px, { share: 1n, label, manual: true });
+    if (
+      (await fireStop(r, false, px, { share: 1n, label, manual: true })) ===
+      false
+    )
+      continue;
     announceClose(r, label, up);
     delete state.stops[stopId(r.book, r.token)];
   }
@@ -13886,8 +14015,15 @@ window.pweSellNow = sellNow;
 document.addEventListener("click", (e) => {
   if (e.target.closest("[data-sellnow-card]")) sellNow();
 });
+// A failed sell (3 in 100 fail in the realistic simulator) returns false, so
+// the caller keeps the stop, and is tried again 5 s later. The stop used to be
+// deleted, and the coin then held its slot with nothing left to close it.
+const sellRetry = new Map(); // token -> not before
 async function fireStop(s, trailing, px, take = null) {
   if (exitHeld(s, trailing, take)) return false;
+  const now = take?.manual || (take?.label || "").startsWith("🚨");
+  if (!now && Date.now() < (sellRetry.get(s.token) || 0)) return false;
+  let sold = true;
   paper.useBook(s.book, s.start);
   try {
     const held = paper.tokenBalance(s.token);
@@ -13957,12 +14093,15 @@ async function fireStop(s, trailing, px, take = null) {
     if (!take || paper.tokenBalance(s.token) === 0n)
       delete state.stops[stopId(s.book, s.token)];
   } catch (err) {
+    sold = false;
+    sellRetry.set(s.token, Date.now() + 5_000);
     toast(`Stop on ${s.symbol} could not sell yet: ${err.message}`, "error");
   } finally {
     syncBook();
     refreshTokenBalance();
     loadPortfolio();
   }
+  return sold;
 }
 
 function bindStops() {
@@ -16965,7 +17104,10 @@ async function start() {
   }
   bindStratFolder();
   renderPodcast();
-  every(5_000, () => checkStops({ simOnly: true }));
+  every(5_000, async () => {
+    await settleEndedSims().catch(() => {});
+    await checkStops({ simOnly: true });
+  });
   {
     const c = $("dev-entry");
     c.checked = state.devEntry;
