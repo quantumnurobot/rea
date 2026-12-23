@@ -444,12 +444,25 @@ const nativeDec = () => (isSol() && !state.paper ? SOLANA.nativeDecimals : 18);
 // Prices of coins you hold. DEX Screener first: GeckoTerminal drops these
 // background calls while charts are loading, and without a price no stop,
 // trail or target can close a trade (2026-12-23: 5 of 5 slots stuck).
+const heldLate = new Map(); // token -> { t, px } from GeckoTerminal
 async function heldPrices(addresses, pools = {}) {
   const out = await dexscreener.tokenPrices(addresses, pools).catch(() => ({}));
   const left = addresses.filter((a) => !(out[a] > 0));
-  return left.length
-    ? { ...(await api.tokenPrices(left).catch(() => ({}))), ...out }
-    : out;
+  if (!left.length) return out;
+  // Its answer can take a minute, so wait 3 s and keep it for the next call.
+  const late = api
+    .tokenPrices(left)
+    .then((got) => {
+      for (const [a, px] of Object.entries(got))
+        if (px > 0) heldLate.set(a, { t: Date.now(), px });
+    })
+    .catch(() => {});
+  await Promise.race([late, new Promise((r) => setTimeout(r, 3_000))]);
+  for (const a of left) {
+    const had = heldLate.get(a);
+    if (had && Date.now() - had.t < 120_000) out[a] = had.px;
+  }
+  return out;
 }
 let ethUsdCache = { t: 0, v: null };
 // ETH in USD on Base, for practice estimates (WETH price, cached a minute).
