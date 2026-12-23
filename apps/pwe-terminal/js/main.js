@@ -295,6 +295,11 @@ const state = {
   earlyWatch: store.get("pwe.earlyWatch", true),
   // 👑 Top holders and their thumbnails on the chart (Eugenius, 2026-12-22).
   holderPics: store.get("pwe.holderPics", true),
+  // 🏷 Their trades on the candles; starts like 👑 was left.
+  holderTrades: store.get(
+    "pwe.holderTrades",
+    store.get("pwe.holderPics", true),
+  ),
   // 🔓 Gates released (Eugenius, 2026-12-21: "hardgate release ... yes hard
   // block fix it"): the buy checks become advice; Auto still buys. The PWE
   // coin rule, slots, rugged coins and the rug gate (safety check) stay.
@@ -1939,6 +1944,7 @@ function bindTfFloat() {
       `<button type="button" data-bundle class="${state.bundleCheck ? "active" : ""}" aria-pressed="${state.bundleCheck}" title="📦 Bundle check: Auto skips a coin when 4 or more wallets (not the dev) bought in its first 3 seconds, a bundled or sniped launch. If the launch trades can't be seen, it doesn't block. Practice only">📦 Bundle</button>` +
       `<button type="button" data-earlywatch class="${state.earlyWatch ? "active" : ""}" aria-pressed="${state.earlyWatch}" title="🐾 Early-wallet watch: tells you when wallets that bought in the coin's launch second (often the dev team's side wallets or snipers) start selling. Watches the coin on screen and your open practice trades. Alert only: it never sells">🐾 Early</button>` +
       `<button type="button" data-holderpics class="${state.holderPics ? "active" : ""}" aria-pressed="${state.holderPics}" title="👑 Top holders: thumbnails of the coin's biggest wallets on the chart, on the buy side while they hold or buy and on the sell side once they sell. Click a thumbnail for the wallet's profile: what it holds, the market caps and the themes. Shows wallets, never trades">👑 Holders</button>` +
+      `<button type="button" data-holdertrades class="${state.holderTrades ? "active" : ""}" aria-pressed="${state.holderTrades}" title="🏷 Holder trades: marks each candle where one of the top holders bought (under it) or sold (over it), with the wallet and the amount. Click a mark for the wallet's profile. Information only">🏷 Holder trades</button>` +
       `<button type="button" data-callbuy class="${state.callBuy ? "active" : ""}" aria-pressed="${state.callBuy}" title="📣 PWE CALL +3 buy: Auto buys a GR coin when the PWE CALL card reads LONG +3 or higher (Renko check and safety check stay). −3 or lower never buys. Practice only">📣 +3</button>` +
       `<a class="tf-link" href="split.html${isSim() ? "?sim=1" : ""}" title="⧉ Split screen: Pakwone and Denise B auto-trading side by side (opens in this tab; each half trades only its own book)">⧉ 2 accounts</a>` +
       `<button type="button" data-ggok class="${state.ggOk ? "active" : ""}" aria-pressed="${state.ggOk}" title="🟢 GG too: a green coin side (GR or GG) counts as long for Auto. RG and RR never buy. Off = GR only">🟢 GR+GG</button>` +
@@ -2140,6 +2146,12 @@ function bindTfFloat() {
         "👑 Top holders on: thumbnails on the chart, click one for the wallet's profile",
         "👑 Top holders off",
       ],
+      [
+        "holdertrades",
+        "holderTrades",
+        "🏷 Holder trades on: the candles show which top holder bought or sold, and how much",
+        "🏷 Holder trades off",
+      ],
     ])
       if (e.target.closest(`[data-${attr}]`)) {
         state[key] = !state[key];
@@ -2148,7 +2160,7 @@ function bindTfFloat() {
           b.classList.toggle("active", state[key]);
           b.setAttribute("aria-pressed", String(state[key]));
         }
-        if (key === "holderPics") renderHolders();
+        if (key === "holderPics" || key === "holderTrades") renderHolders();
         if (key === "mevGuard") mevChanged();
         return toast(state[key] ? on : off, "soft");
       }
@@ -5516,6 +5528,13 @@ const STRAT_FOLDER = [
         name: "👑 Top holders (information only)",
         since: "Dec 22",
         what: "Shows who holds the most of the coin on screen. Thumbnails sit on the buy side while a wallet holds or buys, and move to the sell side when its newest trade we can read is a sell. Click one for the wallet's profile: the coins it holds, their market caps, their themes and its total value. Pools and lockers are left out. It never changes what Auto buys or sells.",
+      },
+      {
+        btn: "holdertrades",
+        on: () => state.holderTrades,
+        name: "🏷 Holder trades on the candles (information only)",
+        since: "Dec 23",
+        what: "Marks the candles where a top holder traded: buys under the candle in green, sells over it in red, with the wallet and the dollar amount. Where marks would overlap, only the thumbnail shows; point at it to read it. It shows the newest 16 of the trades we can read, so a holder who traded earlier has no mark.",
       },
       {
         btn: "rugonly",
@@ -9762,7 +9781,7 @@ function holdersTick() {
   const p = state.selected;
   if (p && p.token.address !== holdSince.token)
     holdSince = { token: p.token.address, at: Date.now() };
-  if (state.holderPics && p) {
+  if ((state.holderPics || state.holderTrades) && p) {
     holderListFetch(p);
     if (!holdBusy) {
       holdBusy = true;
@@ -9799,21 +9818,21 @@ function holderTip(h) {
       : `${h.state} (${[h.buyUsd > 0 && `bought ${fmtUsd(h.buyUsd)}`, h.sellUsd > 0 && `sold ${fmtUsd(h.sellUsd)}`].filter(Boolean).join(", ") || "recent trade"})`;
   return `#${h.rank} ${holderName(h)} · holds ${pctText(h.pct)} · ${did}${pr?.held ? ` · ${pr.tier.icon} wallet ${fmtUsd(pr.valueUsd)}` : ""}. Click for the profile`;
 }
-function holderPic(h, extra = "") {
+function holderPic(h, extra = "", lead = "") {
   const pr = holdWallets.get(holdKey(h.wallet));
-  return `<button type="button" class="hold-pic ${h.side} ${h.state}" data-holder="${esc(h.wallet)}" title="${esc(holderTip(h))}" aria-label="${esc(holderTip(h))}"${extra}><img src="${hold.thumb(h.wallet)}" alt="" />${h.rank === 1 ? "<i>👑</i>" : pr?.held ? `<i>${pr.tier.icon}</i>` : ""}</button>`;
+  return `<button type="button" class="hold-pic ${h.side} ${h.state}" data-holder="${esc(h.wallet)}" title="${esc(lead + holderTip(h))}" aria-label="${esc(lead + holderTip(h))}"${extra}><img src="${hold.thumb(h.wallet)}" alt="" />${h.rank === 1 ? "<i>👑</i>" : pr?.held ? `<i>${pr.tier.icon}</i>` : ""}</button>`;
 }
 function renderHolders() {
   const p = state.selected;
   const strip = $("holders-strip");
   const pop = $("holders-pop");
   const marks = $("holder-marks");
-  const on = state.holderPics && !!p;
+  const on = (state.holderPics || state.holderTrades) && !!p;
   const rows = on ? holdersNow() : null;
-  strip.hidden = !on;
+  strip.hidden = !on || !state.holderPics;
   pop.hidden = !on || !holdOpen;
   if (!on) {
-    marks.innerHTML = "";
+    setMarks(marks, "");
     return;
   }
   const got = holdLists.get(p.token.address);
@@ -9826,7 +9845,8 @@ function renderHolders() {
     html =
       `<button type="button" class="hold-lead" data-holdopen title="Open the holder profiles">👑 ${esc(holderName(rows[0]))} holds the most: ${pctText(rows[0].pct)}${got.sim ? " · simulated" : ""}</button>` +
       side("sell", "SELL side") +
-      side("buy", "BUY side");
+      side("buy", "BUY side") +
+      `<button type="button" class="hold-sw ${state.holderTrades ? "on" : ""}" data-holdertrades aria-pressed="${state.holderTrades}" title="🏷 Show or hide the holders' buys and sells on the candles">🏷 Trades ${state.holderTrades ? "ON" : "OFF"}</button>`;
   } else
     html = `<span class="hold-lead">👑 ${got?.error ? `Holders: ${esc(got.error)}` : rows ? "No wallets in the top holders, only pools" : "Reading the top holders…"}</span>`;
   // Repaint only on a change, so a hover title or a click isn't cut off.
@@ -9834,20 +9854,25 @@ function renderHolders() {
   paintHolderMarks(rows);
   if (holdOpen) renderHoldersPop(rows, got);
 }
+function setMarks(el, html) {
+  if (el.dataset.html === html) return;
+  el.dataset.html = html;
+  el.innerHTML = html;
+}
 // Thumbnails on the candles where those wallets traded: buys under the
-// candle, sells over it.
+// candle, sells over it, with the wallet and the amount where there is room.
 function paintHolderMarks(rows = holdersNow()) {
   const el = $("holder-marks");
   const chartEl = $("chart");
   const bars = shownRenko || chartRows;
   if (
-    !state.holderPics ||
+    !state.holderTrades ||
     !rows ||
     !candles ||
     !bars.length ||
     chartEl.offsetParent === null
   ) {
-    el.innerHTML = "";
+    setMarks(el, "");
     return;
   }
   const a = $("chart-area").getBoundingClientRect();
@@ -9864,11 +9889,12 @@ function paintHolderMarks(rows = holdersNow()) {
       for (const b of bars)
         if (at(b) <= sec) bar = b;
         else break;
-      byBar.set(`${h.wallet}:${t.kind}:${bar.time}`, { h, t, bar });
+      const id = `${h.wallet}:${t.kind}:${bar.time}`;
+      byBar.set(id, { h, t, bar, usd: (byBar.get(id)?.usd || 0) + t.usd });
     }
   const stack = new Map();
-  let html = "";
-  for (const { h, t, bar } of [...byBar.values()]
+  const spots = []; // placed thumbnails
+  for (const { h, t, bar, usd } of [...byBar.values()]
     .sort((x, y) => y.t.at - x.t.at)
     .slice(0, 16)) {
     const buy = t.kind === "buy";
@@ -9880,15 +9906,29 @@ function paintHolderMarks(rows = holdersNow()) {
     stack.set(slot, n + 1);
     const top = buy ? y + 8 + n * 20 : y - 28 - n * 20;
     if (top < 0 || top > height - 20) continue;
-    html += holderPic(
-      { ...h, side: buy ? "buy" : "sell" },
-      ` style="left:${(c.left - a.left + x - 10).toFixed(0)}px;top:${(c.top - a.top + top).toFixed(0)}px"`,
-    );
+    const text = `${holderName(h)} ${buy ? "BUY" : "SELL"}${usd > 0 ? ` ${fmtUsd(usd)}` : ""}`;
+    spots.push({ h, buy, text, left: x - 10, top });
   }
-  if (el.dataset.html !== html) {
-    el.dataset.html = html;
-    el.innerHTML = html;
-  }
+  const labels = hold.placeLabels(spots, w);
+  const px = (v) => `${v.toFixed(0)}px`;
+  const html = spots
+    .map(({ h, buy, text, left, top }, i) => {
+      const at = (dx) =>
+        `left:${px(c.left - a.left + left + dx)};top:${px(c.top - a.top + top)}`;
+      const l = labels[i];
+      return (
+        holderPic(
+          { ...h, side: buy ? "buy" : "sell" },
+          ` style="${at(0)}"`,
+          `${text} · `,
+        ) +
+        (l
+          ? `<span class="hold-tag ${buy ? "buy" : "sell"}" style="${at(l.dx)};width:${px(l.width)}">${esc(text)}</span>`
+          : "")
+      );
+    })
+    .join("");
+  setMarks(el, html);
 }
 function holderCard(h, token) {
   const pr = holdWallets.get(holdKey(h.wallet));
@@ -10013,6 +10053,8 @@ function initHolders() {
     $(id).addEventListener("click", (e) => {
       const b = e.target.closest("[data-holder]");
       if (b) openHolders(b.dataset.holder);
+      else if (e.target.closest("[data-holdertrades]"))
+        document.querySelector("#tf-float [data-holdertrades]").click();
       else if (e.target.closest("[data-holdopen]")) openHolders();
     });
   const setOn = (on) => {

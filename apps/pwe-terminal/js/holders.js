@@ -340,6 +340,30 @@ export function sides(holders, trades) {
   });
 }
 
+// ---------- labels beside the thumbnails on the candles ----------
+// spots: [{ left, top, text }] of 20px thumbnails, most important first.
+// -> per spot { dx, width } (dx from the thumbnail's left edge), or null when
+// the label would cover a thumbnail or another label.
+export function placeLabels(spots, chartWidth) {
+  const PIC = 20;
+  const taken = spots.map((s) => [s.left, s.top, PIC]);
+  return spots.map((s) => {
+    const width = Math.min(190, Math.ceil(s.text.length * 6.8) + 12);
+    for (const dx of [PIC + 3, -width - 3]) {
+      const x = s.left + dx;
+      if (x < 0 || x + width > chartWidth) continue;
+      const hit = taken.some(
+        ([l, t, w]) =>
+          x < l + w && l < x + width && Math.abs(t - s.top) < PIC - 2,
+      );
+      if (hit) continue;
+      taken.push([x, s.top, width]);
+      return { dx, width };
+    }
+    return null;
+  });
+}
+
 // ---------- thumbnail ----------
 // A 5×5 mirrored pattern from the address, as an SVG data URL.
 export function thumb(wallet) {

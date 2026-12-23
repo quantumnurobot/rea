@@ -5634,6 +5634,47 @@ button.hold-lead {
   height: 20px;
   pointer-events: auto;
 }
+.hold-sw {
+  margin-top: 3px;
+  padding: 1px 7px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.hold-sw.on {
+  border-color: #2dd4a0;
+  color: #2dd4a0;
+}
+.chart-area:not(.fullpage) .hold-sw {
+  margin: 0;
+}
+.hold-tag {
+  position: absolute;
+  box-sizing: border-box;
+  margin-top: 2px;
+  padding: 0 5px;
+  border-radius: 5px;
+  background: #0b1414d9;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hold-tag.buy {
+  color: #2dd4a0;
+}
+.hold-tag.sell {
+  color: #ff6b7d;
+}
 .holders-pop {
   position: fixed;
   top: 64px;
