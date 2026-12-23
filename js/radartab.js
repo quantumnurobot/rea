@@ -3,9 +3,9 @@
 // a wallet's balances and copies its buys on paper. Nothing here trades, not
 // even with the practice wallet.
 
-import * as radar from "./radar.js?v=49d993b";
-import * as copy from "./copylead.js?v=49d993b";
-import { thumb } from "./holders.js?v=49d993b";
+import * as radar from "./radar.js?v=fd0c0e0";
+import * as copy from "./copylead.js?v=fd0c0e0";
+import { thumb } from "./holders.js?v=fd0c0e0";
 
 const SHOWN = 30;
 const GAP = { confirm: 4_000, track: 12_000, marks: 30_000 };
@@ -28,6 +28,7 @@ const snaps = new Map(); // wallet -> snapshot
 const problems = new Map(); // wallet -> why it can't be read
 let turn = 0;
 let nextAt = 0;
+let trackedAt = 0; // newest reading of a tracked wallet
 let marksAt = 0;
 let busy = false;
 
@@ -145,6 +146,8 @@ async function runScan() {
       if (mine.stop || !running()) return;
     }
     publish();
+    // Balances come from another source: they are read beside the trades.
+    toCheck = radar.toConfirm(scan);
     // GeckoTerminal refuses many calls when it is busy: a coin it refuses goes
     // to the back of the line, and the list below fills up as answers come in.
     const line = [...pairs];
@@ -157,7 +160,7 @@ async function runScan() {
         const list = await x.trades(
           p,
           radar.RADAR.minTradeUsd,
-          () => !mine.stop,
+          () => !mine.stop && Date.now() < until,
         );
         if (mine.stop || !running()) return;
         radar.addCoinTrades(scan, p.token.address, list);
@@ -168,7 +171,10 @@ async function runScan() {
         await wait(1_000);
       }
     }
-    toCheck = radar.toConfirm(scan);
+    // Now also the wallets whose trades say they may hold several coins.
+    const read =
+      Object.keys(scan.checked).length + Object.keys(scan.unread).length;
+    toCheck = radar.toConfirm(scan, Math.max(0, radar.RADAR.confirm - read));
   } catch (e) {
     x.toast(`📡 The scan stopped: ${e.message}`, "soft");
   } finally {
@@ -303,10 +309,13 @@ async function tick() {
       marksAt = now;
       await markCopies().catch(() => {}); // the price source is down
     }
-    const check = !job && scan && toCheck[0];
-    if (now < nextAt || (!check && !tracked.length) || !x.walletSlot()) return;
+    // Tracked wallets keep their turn while a scan's balances are read.
+    const due = tracked.length > 0 && now - trackedAt >= GAP.track;
+    const check = !due && scan && toCheck[0];
+    if (now < nextAt || (!check && !due) || !x.walletSlot()) return;
     const w = check || tracked[turn++ % tracked.length].wallet;
-    nextAt = now + (check ? GAP.confirm : GAP.track);
+    nextAt = now + GAP.confirm;
+    if (!check) trackedAt = now;
     try {
       if (check) {
         radar.addBalances(scan, w, await inTime(x.walletHoldings(w)));
@@ -413,7 +422,7 @@ function render() {
       ? "Paused in the simulator: real wallets only"
       : "Paused: the radar reads Solana wallets"
     : job
-      ? `Reading ${progress}`
+      ? `Reading ${progress}${toCheck.length ? ` · checking the balances of ${toCheck.length} wallets` : ""}`
       : last
         ? `Scanned ${last.coins.length} coins ${ago(last.at)} ago · ${list.length} of ${all.length} wallets pass your filters${missing ? ` · ⚠ ${missing} coins only partly read, scan again to fill them in` : ""}${toCheck.length ? ` · checking the balances of ${toCheck.length} more wallets` : ""}`
         : "Pick two or more coins, then scan";
@@ -503,8 +512,10 @@ export function init(ctx) {
   $("wr-tab").addEventListener("click", () => setOpen(!open));
   $("wr-hide").addEventListener("click", () => setOpen(false));
   $("wr-scan").addEventListener("click", () => {
-    if (job) job.stop = true;
-    else runScan();
+    if (job) {
+      job.stop = true;
+      toCheck = [];
+    } else runScan();
   });
   $("wr-paste").addEventListener("submit", async (e) => {
     e.preventDefault();

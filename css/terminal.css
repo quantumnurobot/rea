@@ -5042,6 +5042,49 @@ body.rug-alarm::after {
   width: 72px;
   margin-left: 4px;
 }
+/* ⚙️ Prime Swing Pro settings */
+.prime-set {
+  margin-top: 8px;
+  font-size: 12px;
+}
+.prime-set summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.prime-set .prime-note {
+  font-weight: 400;
+  opacity: 0.8;
+}
+.prime-set fieldset {
+  margin: 8px 0 0;
+  padding: 4px 8px 8px;
+  border: 1px solid var(--line, #33424a);
+  border-radius: 8px;
+}
+.prime-set legend {
+  padding: 0 4px;
+  font-weight: 700;
+}
+.prime-set label {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 2px 8px;
+  padding: 3px 0;
+}
+.prime-set .prime-in {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.prime-set input {
+  width: 58px;
+  padding: 3px 4px;
+}
+.prime-set .sf-btn {
+  margin-top: 6px;
+}
 .quick-order .qo-trades {
   display: inline-flex;
   align-items: center;
