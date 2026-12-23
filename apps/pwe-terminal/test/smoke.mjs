@@ -285,7 +285,10 @@ async function main() {
     if (req.url().includes("/route/build")) {
       const body = JSON.parse(req.postData());
       assert.equal(body.sender, ACCOUNT);
-      assert.equal(body.slippageTolerance, 100);
+      // 🛡 MEV guard: tighter than the 1% setting, and it expires in minutes.
+      assert.equal(body.slippageTolerance, 50);
+      const left = body.deadline - Date.now() / 1000;
+      assert.ok(left > 60 && left < 200, `deadline ${left} s`);
       return r.fulfill({
         json: {
           code: 0,
@@ -375,9 +378,11 @@ async function main() {
   await page.route("https://api.rugcheck.xyz/**", (r) =>
     r.fulfill({ json: { topHolders: [], totalHolders: 0 } }),
   );
+  const jupOrders = [];
   await page.route("https://api.jup.ag/**", async (r) => {
     const u = new URL(r.request().url());
     jupCalls.push(u.pathname);
+    if (u.pathname === "/swap/v2/order") jupOrders.push(u.searchParams);
     if (u.pathname === "/swap/v2/order")
       return r.fulfill({
         json: {
@@ -503,6 +508,11 @@ async function main() {
             case "eth_sendTransaction":
               window.__walletSent(params[0]);
               return "0x" + "cd".repeat(32);
+            case "eth_feeHistory":
+              return {
+                baseFeePerGas: ["0x4c4b40", "0x4c4b40"],
+                reward: [["0x1e8480"], ["0x1e8480"]],
+              };
             case "eth_getTransactionReceipt":
               return { status: "0x1" };
             default:
@@ -624,6 +634,10 @@ async function main() {
   assert.equal(sent[0].to, ROUTER);
   assert.equal(sent[0].data, "0xdeadbeef");
   assert.equal(BigInt(sent[0].value), 10n ** 16n, "sends exactly 0.01 ETH");
+  // 🛡 MEV guard: outbids the usual tip of the last blocks.
+  assert.equal(BigInt(sent[0].maxPriorityFeePerGas), 2_000_000n);
+  assert.equal(BigInt(sent[0].maxFeePerGas), 12_000_000n);
+  assert.match(await page.locator("#mev-state").textContent(), /ON/);
 
   // Sell 50%: wallet holds 0 tokens -> the preset asks for a balance, no tx.
   await page.click("#side-sell");
@@ -1110,6 +1124,39 @@ async function main() {
       throw e;
     });
   assert.ok(jupCalls.includes("/swap/v2/execute"), "sent through Jupiter");
+  // 🛡 MEV guard: tight slippage, fees capped at 1% of 0.1 SOL.
+  {
+    const o = jupOrders.at(-1);
+    const bps = Number(o.get("slippageBps"));
+    assert.ok(bps >= 50 && bps < 100, `slippage ${bps}`);
+    assert.equal(o.get("broadcastFeeType"), "maxCap");
+    const fees =
+      Number(o.get("priorityFeeLamports")) + Number(o.get("jitoTipLamports"));
+    assert.ok(fees > 0 && fees <= 1_000_000, `fees ${fees}`);
+    // Turbo sends exact fees; off sends the plain order.
+    const n = jupOrders.length;
+    await page.fill("#amount", "1");
+    await page.click("#mev-box summary");
+    await page.selectOption("#mev-level", "turbo");
+    await page.fill("#amount", "1.5");
+    await page.waitForTimeout(1500);
+    assert.ok(jupOrders.length > n);
+    assert.equal(jupOrders.at(-1).get("broadcastFeeType"), "exactFee");
+    assert.equal(jupOrders.at(-1).get("jitoTipLamports"), "2000000");
+    await page.evaluate(() =>
+      document.querySelector("#tf-float [data-mevguard]").click(),
+    );
+    assert.equal(await page.locator("#mev-on").isChecked(), false);
+    await page.fill("#amount", "1.6");
+    await page.waitForTimeout(1500);
+    assert.equal(jupOrders.at(-1).get("slippageBps"), "100");
+    assert.equal(jupOrders.at(-1).get("jitoTipLamports"), null);
+    await page.evaluate(() =>
+      document.querySelector("#tf-float [data-mevguard]").click(),
+    );
+    await page.selectOption("#mev-level", "auto");
+    await page.fill("#amount", "");
+  }
   const orderAmount = jupCalls.length;
   assert.ok(orderAmount >= 2);
   await page.click("#chain [data-chain='base']");

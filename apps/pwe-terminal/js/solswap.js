@@ -55,7 +55,15 @@ const num = (x) =>
   x === undefined || x === null || x === "" ? null : Number(x);
 
 // side "buy": SOL -> token; "sell": token -> SOL. amountIn is raw (BigInt).
-export async function quoteSol({ side, token, amountIn, slippageBps, taker }) {
+// fees (optional): { priorityFeeLamports, jitoTipLamports, broadcastFeeType }.
+export async function quoteSol({
+  side,
+  token,
+  amountIn,
+  slippageBps,
+  taker,
+  fees = null,
+}) {
   const params = new URLSearchParams({
     inputMint: side === "buy" ? SOLANA.nativeMint : token,
     outputMint: side === "buy" ? token : SOLANA.nativeMint,
@@ -63,6 +71,14 @@ export async function quoteSol({ side, token, amountIn, slippageBps, taker }) {
     slippageBps: String(slippageBps),
   });
   if (taker) params.set("taker", taker);
+  if (fees) {
+    if (fees.priorityFeeLamports > 0)
+      params.set("priorityFeeLamports", String(fees.priorityFeeLamports));
+    if (fees.jitoTipLamports > 0)
+      params.set("jitoTipLamports", String(fees.jitoTipLamports));
+    if (fees.priorityFeeLamports > 0 || fees.jitoTipLamports > 0)
+      params.set("broadcastFeeType", fees.broadcastFeeType);
+  }
   const o = await jup(`/swap/v2/order?${params}`);
   if (o.errorMessage && !o.outAmount) throw new Error(o.errorMessage);
   const impact = num(o.priceImpactPct ?? o.priceImpact);
@@ -81,6 +97,8 @@ export async function quoteSol({ side, token, amountIn, slippageBps, taker }) {
           ? Math.abs(impact) * 100
           : Math.abs(impact),
     gasUsd: null,
+    // Priority fee and tip together, as Jupiter built them in.
+    feeLamports: num(o.prioritizationFeeLamports),
   };
 }
 
