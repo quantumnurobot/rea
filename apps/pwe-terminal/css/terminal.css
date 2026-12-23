@@ -4339,6 +4339,90 @@ body.rug-alarm::after {
   z-index: 70;
   background: #0b1414;
 }
+/* 📡 Wallet Radar */
+.wr-tab {
+  top: 11%;
+}
+.wr-tab b {
+  color: #7fd4ff;
+}
+.wr-panel {
+  width: min(860px, calc(100vw - 60px));
+}
+.wr-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 6px 0;
+}
+.wr-bar small {
+  flex: 1;
+  margin: 0;
+}
+.wr-bar input[name="list"] {
+  flex: 1;
+  min-width: 180px;
+}
+.wr-bar i {
+  font-style: normal;
+  opacity: 0.7;
+}
+.wr-go {
+  background: #134a3c;
+}
+#wr-views .active,
+.wr-table .btn.on {
+  border-color: #22e39a;
+  color: #22e39a;
+}
+.wr-pick,
+.wr-coin {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.wr-pick small {
+  flex: none;
+  color: var(--muted);
+}
+.wr-pick button {
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.wr-coins {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin-top: 3px;
+}
+.wr-coin {
+  gap: 0;
+  padding: 0 6px;
+  font-size: 11px;
+  color: var(--muted);
+  white-space: pre;
+}
+.wr-coin.in {
+  color: #22e39a;
+  border-color: #22e39a66;
+}
+#wr-list td:nth-child(2),
+#wr-panel .wr-table:has(#wr-list) th:nth-child(2) {
+  text-align: left;
+}
+.wr-table td:first-child img {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  vertical-align: middle;
+}
 .wt-tab {
   top: 28%;
 }
