@@ -82,6 +82,7 @@ import * as hold from "./holders.js";
 import * as devTrader from "./devtrader.js";
 import * as walletTab from "./wallettab.js";
 import * as radarTab from "./radartab.js";
+import * as liveDesk from "./livedesk.js";
 import * as forexDesk from "./forexdesk.js";
 import { pickCoins } from "./wallets.js";
 import { COPY } from "./copylead.js";
@@ -9792,6 +9793,61 @@ function initRadarTab() {
     $(id).addEventListener("click", radarTab.hide);
 }
 window.pweRadar = radarTab.status;
+
+// ---------- 🔴 Live mode ----------
+// Auto trades the practice wallet as always. With live on, each of its Solana
+// buys is offered to his own wallet too (liveengine.js), which then follows the
+// practice trade out.
+let setAutoFromLive = () => {};
+function initLive() {
+  liveDesk.init({
+    store,
+    esc,
+    toast,
+    notify,
+    isSim,
+    setAuto: (on) => setAutoFromLive(on),
+    ctx: () => ({
+      onChain: isSol(),
+      split: !!SPLIT_BOOK,
+      mevGuard: !!state.mevGuard,
+      rugGate: !!state.rug.on,
+      begin: !!state.begin,
+    }),
+    bookKey: () => paper.bookKey(),
+    twin: (t) => {
+      const h = paper.holdingsFrom([t.book]).find((e) => e.address === t.token);
+      return h ? { amount: h.amount, openedAt: h.openedAt } : null;
+    },
+    marks: async (open) => {
+      const pools = await (isSim() ? sim : dexscreener).getPools(
+        open.map((t) => t.pool),
+      );
+      return Object.fromEntries(
+        pools
+          .filter((p) => p?.token)
+          .map((p) => [
+            p.token.address,
+            { px: Number(p.priceUsd), liq: p.liquidity ?? undefined },
+          ]),
+      );
+    },
+    // Only a real rug: liquidity pulled or a dump inside a minute.
+    alarm: (pos) =>
+      rug.rugAlarm(pos, Date.now(), {
+        ...state.rug,
+        retracePct: Infinity,
+        pakDropPct: Infinity,
+      }),
+    solUsd,
+    fee: () => state.mevFee,
+    slippageBps: () => state.slippageBps,
+    buyBps: (p, sol) =>
+      mevFor(p, "buy", sol * (solUsdCache.v || 0)).slippageBps,
+  });
+  onSolChange(() => liveDesk.refresh());
+}
+window.pweLive = liveDesk.status;
 window.pweForex = forexDesk.view;
 
 // ---------- 👑 Top holders ----------
@@ -11106,6 +11162,11 @@ function bindFullpage() {
     if (e.shiftKey && (e.key === "S" || e.key === "s")) {
       e.preventDefault();
       return void sellNow();
+    }
+    // ⛔ Shift+K = the live kill switch.
+    if (e.shiftKey && (e.key === "K" || e.key === "k")) {
+      e.preventDefault();
+      return liveDesk.kill();
     }
     // ❄️ Shift+F = freeze / unfreeze.
     if (e.shiftKey && (e.key === "F" || e.key === "f")) {
@@ -15156,8 +15217,12 @@ async function practiceBuyOnce(
     why: why.slice(0, 120),
   });
   emit("buy", { pool, reason: why });
-  if (why.startsWith("Auto") && paper.tokenBalance(pool.token.address))
+  if (why.startsWith("Auto") && paper.tokenBalance(pool.token.address)) {
+    // 🔴 The same trade for his own wallet, when live is on. Not awaited: he
+    // may take seconds to approve, and Auto goes on meanwhile.
+    liveDesk.follow(pool, Number(sizeEth) / Number(tradeSize()));
     secondFiring(pool);
+  }
 }
 
 function bindSignals() {
@@ -15253,7 +15318,9 @@ function bindSignals() {
       scan.pausedUntil = 0;
       scan.next = Date.now() + 3000;
       notify(
-        "🤖 Auto on: scanning the screener for setups. Practice wallet only, nothing real is traded.",
+        liveDesk.isOn() && !liveDesk.isRehearsal()
+          ? "🤖 Auto on: scanning the screener for setups. 🔴 Live is ON: its buys also ask your wallet for real SOL."
+          : "🤖 Auto on: scanning the screener for setups. Practice wallet only, nothing real is traded.",
         "signal",
       );
       setTimeout(stratAutoTick, 1500);
@@ -15262,6 +15329,7 @@ function bindSignals() {
     renderScan();
     save();
   };
+  setAutoFromLive = (on) => on !== !!state.sig.auto && setAuto(on);
   $("sig-auto").addEventListener("change", () =>
     setAuto($("sig-auto").checked),
   );
@@ -17266,6 +17334,7 @@ async function start() {
   initDevTrader();
   initWalletTab();
   initRadarTab();
+  initLive();
   forexDesk.init({ store, esc, toast });
   every(2000, renderTrades);
   every(1000, tradeLampTick);
