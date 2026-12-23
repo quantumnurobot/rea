@@ -41,11 +41,57 @@ try {
 
   await page.click("[data-folder='strats']");
   const row = page.locator(".sf-row", { hasText: "Prime Swing Pro" });
-  await row.locator("button").click();
+  await row.locator("[data-sf]").click();
   await row.locator(".sf-pill", { hasText: "in use" }).waitFor();
   assert.equal(await page.locator("#strategy").inputValue(), "primeswing");
   await row.scrollIntoViewIfNeeded();
-  if (shot) await page.screenshot({ path: `${shot}-tab.png` });
+
+  // ⚙️ Edit the settings: they are checked, saved and still there after a
+  // reload; reset puts the defaults back.
+  const panel = page.locator(".prime-set");
+  const field = (k, i) =>
+    panel.locator(
+      `[data-prime="${k}"]${i === undefined ? "" : `[data-i="${i}"]`}`,
+    );
+  const set = async (k, v, i) => {
+    await field(k, i).fill(String(v));
+    await field(k, i).press("Tab");
+  };
+  await panel.locator("summary").click();
+  await set("tpMinPct", 30, 2);
+  await set("tpShare", 400);
+  assert.equal(await field("tpShare").inputValue(), "90");
+  assert.match(await panel.locator(".prime-note").textContent(), /2 settings/);
+  await page.reload();
+  await page.waitForSelector("#feed-list .row .chain-tag");
+  await page.click("[data-folder='strats']");
+  await panel.locator("summary").click();
+  assert.equal(await field("tpMinPct", 2).inputValue(), "30");
+  await panel.locator("[data-prime-reset]").click();
+  assert.equal(await field("tpMinPct", 2).inputValue(), "12");
+  assert.match(await panel.locator(".prime-note").textContent(), /default/);
+  await set("tpShare", 40);
+  await set("tpMinPct", 10, 0);
+  await set("tpMinPct", 20, 1);
+  await set("tpMinPct", 30, 2);
+  await set("firstPct", 25);
+  assert.deepEqual(
+    await Promise.all([0, 1, 2].map((i) => field("tpMinPct", i).inputValue())),
+    ["10", "20", "30"],
+  );
+  if (shot) {
+    await panel.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `${shot}-tab.png` });
+    await page.locator(".sf-row", { has: panel }).screenshot({
+      path: `${shot}-settings.png`,
+    });
+  }
+
+  // Easier signals, so a buy comes soon in any random session.
+  await set("steepX", 0);
+  await set("farX", 0);
+  await set("bandAtr", 0.5);
+  await set("freshBars", 8);
 
   if (
     !(await page.evaluate(() => document.body.classList.contains("scanning")))
@@ -74,8 +120,9 @@ try {
   for (const s of open) {
     assert.ok(s.prime && s.ladder, `${s.symbol} is a Prime Swing Pro trade`);
     assert.equal(s.tps.length, 3);
-    assert.ok(s.tps[0] >= s.entry * 1.039);
+    assert.ok(s.tps[0] >= s.entry * 1.099);
     // The second half waits for a real pullback, not for the first one's fees.
+    assert.equal(s.cfg.tpShare, 40);
     if (s.addWei) assert.ok(s.addAt < s.peak * 0.985, "pullback line");
   }
   await page.waitForTimeout(Number(process.env.WATCH_MS) || 5000);

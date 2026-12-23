@@ -5483,7 +5483,7 @@ const STRAT_FOLDER = [
         pick: "primeswing",
         name: "🔱 Prime Swing Pro",
         since: "Dec 23",
-        what: "Our own build of the rules in the Prime Trader Academy video (not the original indicator). Buys when a closed candle breaks out of a band around an adaptive average, with the average steeper and price further away than usual. Buys half, and the other half on a small pullback. Sells 25% of what's left at each of three targets, then 25% more each time the move overheats. After the third target the stop moves up to your entry. On the opposite signal it asks you to sell. Your code, safety check, seconds exits, max loss and rug alarm stay in charge. Unproven here: the video tested Bitcoin 4h and gold 1h only. While it's picked, Auto makes no other kind of buy.",
+        what: "Our own build of the rules in the Prime Trader Academy video (not the original indicator). Buys when a closed candle breaks out of a band around an adaptive average, with the average steeper and price further away than usual. Buys part now and the rest on a small pullback. Sells a slice of what's left at each of three targets, and again each time the move overheats. Edit all the numbers under ⚙️ below. After the third target the stop moves up to your entry. On the opposite signal it asks you to sell. Your code, safety check, seconds exits, max loss and rug alarm stay in charge. Unproven here: the video tested Bitcoin 4h and gold 1h only. While it's picked, Auto makes no other kind of buy.",
       },
       {
         pick: "custom",
@@ -5755,7 +5755,7 @@ function stratFolderHtml() {
         : it.btn === "autotf"
           ? `<button type="button" class="sf-btn" data-sf="${i}:${j}">Switch</button>`
           : `<button type="button" class="sf-btn ${active ? "on" : ""}" data-sf="${i}:${j}" aria-pressed="${active}">${active ? "ON" : "OFF"}</button>`;
-    return `<li class="sf-row${active ? " active" : ""}"><div><b>${esc(val(it.name))}</b> <small class="muted">· ${esc(it.since)}</small><p>${esc(val(it.what))}</p></div>${ctl}</li>`;
+    return `<li class="sf-row${active ? " active" : ""}"><div><b>${esc(val(it.name))}</b> <small class="muted">· ${esc(it.since)}</small><p>${esc(val(it.what))}</p>${it.pick === "primeswing" ? primeSetHtml() : ""}</div>${ctl}</li>`;
   };
   return (
     `<p class="muted small pad">Every strategy you're developing, in one folder. Buttons here are the same as on the chart. Practice wallets only, not advice.</p>` +
@@ -5779,6 +5779,7 @@ function showStratFolder(on) {
 }
 function bindStratFolder() {
   const box = $("strat-folder");
+  if (box) bindPrimeSet(box);
   box?.addEventListener("change", (e) => {
     if (e.target.id === "sf-maxopen") setMaxOpen(e.target.value);
     if (e.target.id === "sf-size") {
@@ -6028,6 +6029,7 @@ async function emaSweep() {
         const x = prime.primeSwingStrategy({
           // The candles its rules will read once the coin is on screen.
           rows: (await autoRows(p, isSlowTf(state.tf) ? "1s" : state.tf)) || [],
+          cfg: primeCfg,
         });
         if (x.phase !== "hover-zone" && x.phase !== "dart") continue;
         if (frozen()) return;
@@ -11550,8 +11552,86 @@ const primeOnly = () => soloStrat() === OWN_ONLY.primeswing;
 // rule: a signal never sells the whole trade by itself) and his exits decide.
 // The last BUY is kept: on 1s candles it can be over before the order fills.
 let primeSignal = null; // { pool, at, plan }
+// ⚙️ His own numbers; an open trade keeps the ones it was bought with.
+let primeCfg = prime.primeConfig(store.get("pwe.prime.cfg", null));
+const primeOf = (s) => s.cfg || prime.PRIME;
+function setPrimeCfg(cfg) {
+  primeCfg = prime.primeConfig(cfg);
+  store.set("pwe.prime.cfg", prime.primeEdits(primeCfg));
+  primeSignal = null;
+  if (state.strategy === "primeswing") runStrategy();
+}
+// ⚙️ The settings panel under Prime Swing Pro in the Strategies tab.
+let primeSetOpen = false;
+const primeNote = () => {
+  const n = Object.keys(prime.primeEdits(primeCfg)).length;
+  return (
+    (n ? `${n} setting${n === 1 ? "" : "s"} changed` : "All on default") +
+    (primeCfg.firstPct < 100 && primeCfg.addMinPct >= primeCfg.stopMaxPct
+      ? ". ⚠️ The second buy sits under the stop, so it can never fill"
+      : "")
+  );
+};
+function primeSetHtml() {
+  const box = (f, v, i) =>
+    `<input type="number" data-prime="${f.key}"${i === undefined ? "" : ` data-i="${i}"`} min="${f.min}" max="${f.max}" step="${f.step}" value="${v}" aria-label="${esc(f.label)}${i === undefined ? "" : ` ${i + 1}`}" />`;
+  return (
+    `<details class="prime-set"${primeSetOpen ? " open" : ""}><summary>⚙️ Edit settings <small class="prime-note">${esc(primeNote())}</small></summary>` +
+    prime.PRIME_FIELDS.map(
+      (g) =>
+        `<fieldset><legend>${esc(g.group)}</legend>${g.fields
+          .map(
+            (f) =>
+              `<label title="${esc(f.tip)}"><span>${esc(f.label)}</span><span class="prime-in">${
+                f.list
+                  ? primeCfg[f.key].map((v, i) => box(f, v, i)).join("")
+                  : box(f, primeCfg[f.key])
+              } <small>${esc(f.unit)}</small></span></label>`,
+          )
+          .join("")}</fieldset>`,
+    ).join("") +
+    `<p>Saved on this computer. Changes count from the next buy; an open trade keeps its own numbers. A "candle move" is how much this coin usually moves in one candle. Your seconds exits, max loss and rug alarm still apply.</p>` +
+    `<button type="button" class="sf-btn" data-prime-reset>↺ Reset to defaults</button></details>`
+  );
+}
+// Shows the saved numbers without redrawing, so the typing place isn't lost.
+function primeSetSync(root) {
+  for (const el of root.querySelectorAll("[data-prime]")) {
+    const v = primeCfg[el.dataset.prime];
+    el.value = Array.isArray(v) ? v[Number(el.dataset.i)] : v;
+  }
+  root.querySelector(".prime-note").textContent = primeNote();
+}
+function bindPrimeSet(box) {
+  box.addEventListener(
+    "toggle",
+    (e) => {
+      if (e.target.matches?.(".prime-set")) primeSetOpen = e.target.open;
+    },
+    true, // toggle doesn't bubble
+  );
+  box.addEventListener("change", (e) => {
+    const root = e.target.closest?.(".prime-set");
+    if (!root || !e.target.dataset.prime) return;
+    const key = e.target.dataset.prime;
+    const next = { ...primeCfg };
+    if (e.target.dataset.i === undefined) next[key] = e.target.value;
+    else {
+      next[key] = [...primeCfg[key]];
+      next[key][Number(e.target.dataset.i)] = e.target.value;
+    }
+    setPrimeCfg(next);
+    primeSetSync(root);
+  });
+  box.addEventListener("click", (e) => {
+    if (!e.target.closest("[data-prime-reset]")) return;
+    setPrimeCfg(null);
+    primeSetSync(e.target.closest(".prime-set"));
+    toast("🔱 Prime Swing Pro is back on its default settings", "soft");
+  });
+}
 function primeRun(p, rows) {
-  const r = prime.primeSwingStrategy({ rows });
+  const r = prime.primeSwingStrategy({ rows, cfg: primeCfg });
   if (r.buy) primeSignal = { pool: p.pool, at: Date.now(), plan: r.plan };
   const s = state.stops[stopId(paper.bookKey(), p.token.address)];
   if (!s?.prime || paper.tokenBalance(p.token.address) === 0n)
@@ -11559,7 +11639,7 @@ function primeRun(p, rows) {
   const px = Number(rows.at(-1)?.close);
   const sells = (s.tpHit || 0) + (s.heats || 0);
   r.steps.unshift({
-    label: `HOLD ${prime.holdPct(sells)}% of the trade`,
+    label: `HOLD ${prime.holdPct(sells, primeOf(s))}% of the trade`,
     state: "done",
     note: sells ? `${sells} slice${sells === 1 ? "" : "s"} sold` : "",
   });
@@ -11587,8 +11667,8 @@ async function primeHeat(s, heat, px) {
   s.heatAt = heat.time;
   try {
     const done = await fireStop(s, false, px, {
-      bps: prime.primeBps(),
-      label: `🪜 Overheated (${heat.why}): took ${prime.PRIME.tpShare}% of the rest off`,
+      bps: prime.primeBps(primeOf(s)),
+      label: `🪜 Overheated (${heat.why}): took ${primeOf(s).tpShare}% of the rest off`,
     });
     if (done === false) s.heatAt = before;
     else s.heats = (s.heats || 0) + 1;
@@ -13267,7 +13347,9 @@ const ownStopPct = (s) =>
     ? highcap.HIGH_CAP.stopPct
     : s.copy
       ? COPY.stopPct
-      : state.stopCfg.stopPct;
+      : s.prime
+        ? primeOf(s).stopMaxPct
+        : state.stopCfg.stopPct;
 
 function addStop(p, extra = null) {
   tagBuy(p, extra);
@@ -13348,13 +13430,13 @@ function addStop(p, extra = null) {
           fib: false,
         }
       : {}),
-    // 🔱 Prime Swing Pro: targets from the real fill, 25% of the rest at each.
+    // 🔱 Prime Swing Pro: targets from the real fill, a slice of the rest at each.
     ...(!extra &&
     state.strategy === "primeswing" &&
     primeSignal?.pool === p.pool &&
     Date.now() - primeSignal.at < 60_000
       ? {
-          tps: prime.primeTargets(entry, primeSignal.plan.atr),
+          tps: prime.primeTargets(entry, primeSignal.plan.atr, primeCfg),
           tpHit: state.stops[id]?.tpHit || 0,
           planStop: primeSignal.plan.stop < entry ? primeSignal.plan.stop : 0,
           atr: primeSignal.plan.atr,
@@ -13363,7 +13445,9 @@ function addStop(p, extra = null) {
           addAt: prime.primeAddPrice(
             Math.min(entry, Number(p.priceUsd) || entry),
             primeSignal.plan.atr,
+            primeCfg,
           ),
+          cfg: primeCfg,
           ladder: true,
           prime: true,
           fib: false,
@@ -13447,7 +13531,7 @@ function drawTpLines(s) {
         lineWidth: 2,
         lineStyle: hit ? 2 : 0,
         axisLabelVisible: true,
-        title: `🌺 TP${i + 1} ${hit ? "✓ taken" : s.high ? `sell ${highcap.HIGH_CAP.targetShare}%` : s.prime ? "sell 25% of the rest" : TP_LINE_TEXT[i]}`,
+        title: `🌺 TP${i + 1} ${hit ? "✓ taken" : s.high ? `sell ${highcap.HIGH_CAP.targetShare}%` : s.prime ? `sell ${primeOf(s).tpShare}% of the rest` : TP_LINE_TEXT[i]}`,
       }),
     );
   });
@@ -13740,10 +13824,10 @@ async function highAdd(s, px) {
     s.entry = n.costUsd / (Number(n.amount) / 10 ** n.decimals);
     s.peak = Math.max(s.entry, px);
     s.tps = s.prime
-      ? prime.primeTargets(s.entry, s.atr)
+      ? prime.primeTargets(s.entry, s.atr, primeOf(s))
       : [highcap.targetPrice(s.entry)];
     notify(
-      `${s.prime ? "🔱" : "🏔"} Second half bought: ${s.symbol} dipped ${s.prime ? "to its line" : `${highcap.HIGH_CAP.addPct}% more`}, average now ${fmtPrice(s.entry)}. Practice only`,
+      `${s.prime ? "🔱" : "🏔"} ${s.prime ? "Second buy" : "Second half bought"}: ${s.symbol} dipped ${s.prime ? "to its line" : `${highcap.HIGH_CAP.addPct}% more`}, average now ${fmtPrice(s.entry)}. Practice only`,
       "buy",
     );
   } catch (err) {
@@ -14111,8 +14195,8 @@ async function fireTarget(s, px) {
         }
       : s.prime
         ? {
-            bps: prime.primeBps(),
-            label: `🪜 TP${n + 1}: took ${prime.PRIME.tpShare}% of the rest off, hold ${prime.holdPct(n + 1 + (s.heats || 0))}%`,
+            bps: prime.primeBps(primeOf(s)),
+            label: `🪜 TP${n + 1}: took ${primeOf(s).tpShare}% of the rest off, hold ${prime.holdPct(n + 1 + (s.heats || 0), primeOf(s))}%`,
           }
         : s.ladder
           ? {
@@ -14746,11 +14830,13 @@ async function practiceBuyOnce(
       sizeEth = String(+(Number(sizeEth) * adv.factor).toPrecision(3));
     // 🎒 Smaller coins get smaller buys (the Begin preset keeps its sizes).
     if (primeOnly()) {
-      // 🔱 Half now, half on the pullback line; small coins stay small.
+      // 🔱 Part now, the rest on the pullback line; small coins stay small.
       const c = state.capSize
         ? smallport.sizeByCap(capOf(state.selected)).mult
         : 1;
-      sizeEth = String(+(Number(sizeEth) * 0.5 * c).toPrecision(3));
+      sizeEth = String(
+        +(Number(sizeEth) * (primeCfg.firstPct / 100) * c).toPrecision(3),
+      );
     } else if (highOnly()) {
       // 🏔 Half now, half kept for a second buy lower down.
       sizeEth = String(
@@ -15050,7 +15136,7 @@ async function practiceBuyOnce(
   const pool = state.selected;
   const spend = state.quote.amountIn;
   await practiceTrade();
-  // 🏔 🔱 Auto's own High-Cap Dip and Prime Swing Pro buys keep the same amount
+  // 🏔 🔱 Auto's own High-Cap Dip and Prime Swing Pro buys keep the other part
   // for one more buy.
   if (
     why.startsWith("Auto") &&
@@ -15058,7 +15144,8 @@ async function practiceBuyOnce(
   ) {
     const s = state.stops[stopId(paper.bookKey(), pool.token.address)];
     if (s?.high || s?.prime) {
-      s.addWei = String(spend);
+      const first = BigInt(s.prime ? Math.round(primeOf(s).firstPct) : 50);
+      if (first < 100n) s.addWei = String((spend * (100n - first)) / first);
       saveStops();
     }
   }

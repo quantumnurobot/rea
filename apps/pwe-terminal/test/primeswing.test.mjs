@@ -7,6 +7,8 @@ import {
   overheated,
   primeAddPrice,
   primeBps,
+  primeConfig,
+  primeEdits,
   primeRead,
   primeSwingStrategy,
   primeTargets,
@@ -120,4 +122,34 @@ test("its buys have their own line in the report", () => {
     entryType("Auto practice buy on Prime Swing Pro Band break"),
     "🔱 Prime Swing Pro",
   );
+});
+
+test("⚙️ settings: defaults, limits, order and what gets saved", () => {
+  assert.deepEqual(primeConfig(null), PRIME);
+  assert.deepEqual(primeConfig({ bandAtr: "", tpShare: "x" }), PRIME);
+  const c = primeConfig({
+    tpMinPct: ["20", 15, 40],
+    tpShare: 500,
+    stopMinPct: 30,
+    freshBars: 2.6,
+    junk: 1,
+  });
+  assert.deepEqual(c.tpMinPct, [20, 20, 40]);
+  assert.equal(c.tpShare, 90);
+  assert.equal(c.stopMaxPct, 30); // was 20, under the nearest stop
+  assert.equal(c.freshBars, 3);
+  assert.equal("junk" in c, false);
+  const saved = JSON.parse(JSON.stringify(primeEdits(c)));
+  assert.deepEqual(primeConfig(saved), c);
+  assert.deepEqual(primeEdits(PRIME), {});
+});
+
+test("⚙️ settings change the signal and the plan", () => {
+  const rows = path([...flat, 104, 104.5]);
+  const plan = (cfg) => primeSwingStrategy({ rows, cfg: primeConfig(cfg) });
+  assert.equal(plan({ minBandPct: 6 }).buy, false);
+  const r = plan({ tpMinPct: [50, 100, 180], stopMinPct: 10 });
+  assert.ok(Math.abs(r.plan.tp1 - 104 * 1.5) < 1e-9);
+  assert.ok(Math.abs(r.plan.stop - 104 * 0.9) < 1e-9);
+  assert.match(plan({ firstPct: 100 }).steps.at(-1).label, /buy all now/);
 });

@@ -35,6 +35,7 @@ export const PRIME = {
   tpAtr: [2, 4, 6],
   tpMinPct: [4, 8, 12], // a target has to clear the trading costs
   tpShare: 25, // % of what is still held
+  firstPct: 50, // % of the trade bought at the signal, the rest on a pullback
   addAtr: 1, // the second half waits this far under the first
   addMinPct: 2,
   stopMinPct: 4,
@@ -43,6 +44,201 @@ export const PRIME = {
   bb: 20,
   bbDev: 2,
 };
+
+// ⚙️ The numbers he can edit (Eugenius, 2026-12-23: "create a setting for the
+// Prime Swing Pro strategy so I can edit it"). A list means one box for each
+// of the three targets.
+export const PRIME_FIELDS = [
+  {
+    group: "Buy signal",
+    fields: [
+      {
+        key: "bandAtr",
+        label: "Band width",
+        unit: "candle moves",
+        min: 0.25,
+        max: 10,
+        step: 0.25,
+        tip: "Wider = fewer, stronger signals. 1 = as wide as a usual candle move.",
+      },
+      {
+        key: "minBandPct",
+        label: "Band at least",
+        unit: "%",
+        min: 0.1,
+        max: 30,
+        step: 0.1,
+        tip: "The band is never narrower than this share of the price.",
+      },
+      {
+        key: "steepX",
+        label: "Average steeper than usual",
+        unit: "×",
+        min: 0,
+        max: 10,
+        step: 0.1,
+        tip: "Higher = the move has to be stronger. 0 = off.",
+      },
+      {
+        key: "farX",
+        label: "Price further than usual",
+        unit: "×",
+        min: 0,
+        max: 10,
+        step: 0.1,
+        tip: "How far price must be from the average. 0 = off.",
+      },
+      {
+        key: "freshBars",
+        label: "Signal stays valid",
+        unit: "candles",
+        min: 1,
+        max: 20,
+        step: 1,
+        tip: "A signal can be bought for this many closed candles.",
+      },
+      {
+        key: "maxChasePct",
+        label: "Don't chase past",
+        unit: "%",
+        min: 0.5,
+        max: 100,
+        step: 0.5,
+        tip: "No buy when price already ran this far past the signal.",
+      },
+    ],
+  },
+  {
+    group: "Entry split",
+    fields: [
+      {
+        key: "firstPct",
+        label: "Buy at the signal",
+        unit: "% of the trade",
+        min: 10,
+        max: 100,
+        step: 5,
+        tip: "The rest is bought on a pullback. 100 = all at once.",
+      },
+      {
+        key: "addAtr",
+        label: "Second buy lower by",
+        unit: "candle moves",
+        min: 0,
+        max: 20,
+        step: 0.25,
+        tip: "The larger of this and the next number is used.",
+      },
+      {
+        key: "addMinPct",
+        label: "Second buy at least",
+        unit: "% lower",
+        min: 0.5,
+        max: 50,
+        step: 0.5,
+        tip: "It only fills while price is above the stop.",
+      },
+    ],
+  },
+  {
+    group: "Take profit",
+    fields: [
+      {
+        key: "tpMinPct",
+        label: "Targets at least",
+        unit: "% up",
+        min: 0.5,
+        max: 1000,
+        step: 0.5,
+        list: true,
+        tip: "Your three targets. The larger of this and the next row is used.",
+      },
+      {
+        key: "tpAtr",
+        label: "Targets by movement",
+        unit: "candle moves",
+        min: 0,
+        max: 200,
+        step: 0.5,
+        list: true,
+        tip: "Moves the targets out on wild coins. 0 = only the % above.",
+      },
+      {
+        key: "tpShare",
+        label: "Sell at each target",
+        unit: "% of what's left",
+        min: 5,
+        max: 90,
+        step: 5,
+        tip: "Also sold each time the move overheats after the third target.",
+      },
+      {
+        key: "rsiHot",
+        label: "Overheated above RSI",
+        unit: "",
+        min: 50,
+        max: 95,
+        step: 1,
+        tip: "After the third target, a slice is sold when RSI falls back under this.",
+      },
+    ],
+  },
+  {
+    group: "Stop",
+    fields: [
+      {
+        key: "stopMinPct",
+        label: "Stop at least",
+        unit: "% down",
+        min: 0.5,
+        max: 90,
+        step: 0.5,
+        tip: "The stop is under the band, never closer than this.",
+      },
+      {
+        key: "stopMaxPct",
+        label: "Stop at most",
+        unit: "% down",
+        min: 0.5,
+        max: 90,
+        step: 0.5,
+        tip: "And never further away than this.",
+      },
+    ],
+  },
+];
+const FIELDS = PRIME_FIELDS.flatMap((g) => g.fields);
+
+// Saved or typed values -> the full settings. Anything unreadable gets the
+// default, out-of-range numbers go to the nearest allowed one, a target
+// is never under the one before it and the furthest stop can't be closer than the nearest.
+export function primeConfig(saved) {
+  const from = saved && typeof saved === "object" ? saved : {};
+  const out = { ...PRIME };
+  const read = (f, v, or) => {
+    const n = v === "" || v === null || v === undefined ? NaN : Number(v);
+    if (!Number.isFinite(n)) return or;
+    const k = Math.min(f.max, Math.max(f.min, n));
+    return f.step === 1 ? Math.round(k) : +k.toFixed(2);
+  };
+  for (const f of FIELDS)
+    out[f.key] = f.list
+      ? PRIME[f.key]
+          .map((d, i) => read(f, from[f.key]?.[i], d))
+          // Each target at least the one before: sorting would move his
+          // numbers to other boxes while he types.
+          .map((v, i, a) => Math.max(...a.slice(0, i + 1)))
+      : read(f, from[f.key], PRIME[f.key]);
+  out.stopMaxPct = Math.max(out.stopMinPct, out.stopMaxPct);
+  return out;
+}
+// Only what differs from the defaults, for saving.
+export function primeEdits(cfg) {
+  const out = {};
+  for (const f of FIELDS)
+    if (String(cfg[f.key]) !== String(PRIME[f.key])) out[f.key] = cfg[f.key];
+  return out;
+}
 
 // Kaufman's adaptive average: quick when price moves one way, slow when it
 // goes back and forth.
@@ -217,7 +413,7 @@ export function primeSwingStrategy({
       atr: a,
     };
     step(
-      `Plan: half now, half ${(100 - (primeAddPrice(entry, a, cfg) / entry) * 100).toFixed(1)}% lower, sell ${cfg.tpShare}% of the rest at each target`,
+      `Plan: ${cfg.firstPct >= 100 ? "buy all now" : `${cfg.firstPct}% now, the rest ${(100 - (primeAddPrice(entry, a, cfg) / entry) * 100).toFixed(1)}% lower`}, sell ${cfg.tpShare}% of the rest at each target`,
       ok ? "done" : "todo",
     );
     return ok
