@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isFreezeKey, frozenFor, frozenText } from "../js/freeze.js";
+import { isFreezeKey, frozenFor, frozenText, holdState } from "../js/freeze.js";
 
 test("Shift+F is the freeze key, plain F and browser shortcuts are not", () => {
   assert.equal(isFreezeKey({ key: "F", shiftKey: true }), true);
@@ -36,4 +36,37 @@ test("open trades are named as still guarded", () => {
 
 test("with Auto off only the lists are held", () => {
   assert.match(frozenText({ auto: false, open: 0 }), /Auto is off/);
+});
+
+const cfg = { targetPct: 150 };
+test("a held trade on screen says so, whatever the switch says now", () => {
+  const h = holdState({
+    trade: { hold: true, tpHit: 0 },
+    strategy: "hummingbird",
+    highHold: false,
+    stopPct: 35,
+    cfg,
+  });
+  assert.equal(h.on, true);
+  assert.match(h.title, /HOLDING/);
+  assert.match(h.text, /half at \+150%, stop at −35%/);
+});
+
+test("after the half is sold the text gives the new exit", () => {
+  const h = holdState({ trade: { hold: true, tpHit: 1 }, stopPct: 35, cfg });
+  assert.match(h.text, /Half is sold.*entry/);
+});
+
+test("the switch alone shows only with the High-Cap Dip strategy", () => {
+  const q = { trade: null, highHold: true, cfg };
+  assert.equal(holdState({ ...q, strategy: "highcap" }).on, false);
+  assert.equal(holdState({ ...q, strategy: "hummingbird" }), null);
+  assert.equal(holdState({ ...q, strategy: "highcap", highHold: false }), null);
+});
+
+test("a trade that isn't held never reads as held", () => {
+  assert.equal(
+    holdState({ trade: {}, strategy: "highcap", highHold: true, cfg }),
+    null,
+  );
 });

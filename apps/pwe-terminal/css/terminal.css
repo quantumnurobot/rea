@@ -1796,6 +1796,87 @@ body.resizing canvas {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
+/* ❄️🏔 Freeze and hold on the chart: a strip in its own row over the chart and a
+   frame around it, so nothing on the chart is covered. */
+.chart-state {
+  --cst-h: 48px;
+  flex: 0 0 var(--cst-h);
+  height: var(--cst-h);
+  margin: 0 6px 4px;
+  display: flex;
+  gap: 6px;
+  overflow: hidden;
+}
+.chart-state[hidden],
+.chart-state [hidden] {
+  display: none;
+}
+.cst {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 0 14px;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.cst b {
+  font-size: 24px;
+  line-height: 1;
+  font-weight: 800;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.cst-text {
+  min-width: 0;
+  font-size: 15px;
+  line-height: 1.2;
+  font-weight: 600;
+}
+.cst-freeze {
+  background: #38bdf8;
+  color: #04121b;
+}
+.cst-hold {
+  border: 2px solid #fbbf24;
+  background: #2a1d04;
+  color: #fde68a;
+}
+.cst-hold.on {
+  background: #fbbf24;
+  color: #1c1202;
+}
+.chart-state .btn {
+  flex: 0 0 auto;
+  font-size: 16px;
+}
+.chart-area.is-frozen::after,
+.chart-area.is-held::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  border: 4px solid #38bdf8;
+  border-radius: 6px;
+  pointer-events: none;
+}
+.chart-area.is-held::after {
+  border-color: #fbbf24;
+}
+/* Full page: the strip takes the top row and the chart starts under it. */
+.chart-state:has(+ #chart-area.fullpage) {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 5001;
+  margin: 0;
+  background: #040b0b;
+}
+.chart-state:not([hidden]) + #chart-area.fullpage {
+  top: 48px;
+  height: calc(100vh - 48px) !important;
+}
 body.frozen .topbar {
   border-bottom-color: #38bdf8;
 }

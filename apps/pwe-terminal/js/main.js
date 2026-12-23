@@ -43,7 +43,7 @@ import * as draw from "./draw.js";
 import * as pat from "./patterns.js";
 import { QuantumGauge, progress as qProgress } from "./qgauge.js";
 import * as hotkeys from "./hotkeys.js";
-import { isFreezeKey, frozenFor, frozenText } from "./freeze.js";
+import { isFreezeKey, frozenFor, frozenText, holdState } from "./freeze.js";
 import { initSplits } from "./splits.js";
 import { SCAN_SOURCES, registerScanSource } from "./scansources.js";
 import "./proscan.js";
@@ -793,11 +793,56 @@ function paintFreeze() {
     b.classList.toggle("on", on);
     b.setAttribute("aria-pressed", String(on));
   }
-  $("freeze-bar").hidden = !on;
+  paintChartState();
+  // The strip over the chart says it bigger: the floating bar is for when the
+  // strip can't be seen (no coin open, scrolled away, ERP full page).
+  $("freeze-bar").hidden = !on || chartStateSeen();
   if (!on) return;
   const open = paper.holdings().filter((h) => h.amount > 0n).length;
   $("freeze-time").textContent = frozenFor(Date.now() - frozenAt);
   $("freeze-text").textContent = frozenText({ auto: !!state.sig.auto, open });
+}
+// ❄️🏔 The strip on top of the chart and the frame around it: frozen, held, or
+// both. It has its own row, so it never covers a candle or a card.
+function paintChartState() {
+  const p = state.selected;
+  const on = frozen();
+  const s = p ? state.stops[stopId(paper.bookKey(), p.token.address)] : null;
+  const hold = holdState({
+    trade: s,
+    strategy: state.strategy,
+    highHold: state.highHold,
+    stopPct: s ? ownStopPct(s) : 0,
+    cfg: highcap.HIGH_CAP,
+  });
+  const area = $("chart-area");
+  area.classList.toggle("is-frozen", !!p && on);
+  area.classList.toggle("is-held", !!p && !on && !!hold?.on);
+  $("chart-state").hidden = !p || (!on && !hold);
+  if ($("chart-state").hidden) return;
+  $("cst-freeze").hidden = $("cst-off").hidden = !on;
+  if (on) {
+    $("cst-time").textContent = frozenFor(Date.now() - frozenAt);
+    const text = state.sig.auto
+      ? "Auto makes no new buys"
+      : "Auto is off, the lists stay still";
+    if ($("cst-freeze-text").textContent !== text)
+      $("cst-freeze-text").textContent = text;
+  }
+  $("cst-hold").hidden = !hold;
+  if (!hold) return;
+  $("cst-hold").classList.toggle("on", hold.on);
+  // Written only on a change, so screen readers don't repeat it every second.
+  if ($("cst-hold-title").textContent !== hold.title)
+    $("cst-hold-title").textContent = hold.title;
+  if ($("cst-hold-text").textContent !== hold.text)
+    $("cst-hold-text").textContent = hold.text;
+}
+function chartStateSeen() {
+  const el = $("chart-state");
+  if (el.hidden || $("erp").classList.contains("fullpage")) return false;
+  const r = el.getBoundingClientRect();
+  return r.height > 0 && r.top >= 0 && r.bottom <= innerHeight;
 }
 function setFreeze(on) {
   if (on === frozen()) return;
@@ -818,8 +863,9 @@ function setFreeze(on) {
 function bindFreeze() {
   for (const b of document.querySelectorAll("[data-freeze]"))
     b.addEventListener("click", () => setFreeze(!frozen()));
-  $("freeze-off").addEventListener("click", () => setFreeze(false));
-  setInterval(() => frozen() && paintFreeze(), 1000);
+  for (const id of ["freeze-off", "cst-off"])
+    $(id).addEventListener("click", () => setFreeze(false));
+  setInterval(() => (frozen() ? paintFreeze() : paintChartState()), 1000);
   paintFreeze();
 }
 

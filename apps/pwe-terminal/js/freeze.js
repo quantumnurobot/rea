@@ -25,3 +25,27 @@ export function frozenText({ auto, open }) {
   if (!open) return held;
   return `${held} · ${open} open ${open === 1 ? "trade keeps its" : "trades keep their"} exits and rug alarm`;
 }
+
+// 🏔 What the chart says about High-Cap hold (Eugenius, 2026-12-23: "I need to
+// see the freeze or hold visual on the chart so I can read"). `trade` is the
+// open practice trade on the coin on screen: a trade keeps the hold it was
+// bought with, so it counts before the switch does. The switch is on by default
+// and only acts on High-Cap Dip buys, so it shows only with that strategy.
+export function holdState({ trade, strategy, highHold, stopPct, cfg }) {
+  if (trade?.hold)
+    return {
+      on: true,
+      title: "🏔 HOLDING",
+      text:
+        trade.tpHit > 0
+          ? "Half is sold, the rest sells if price falls back to your entry"
+          : `Sells half at +${cfg.targetPct}%, stop at −${stopPct}%`,
+    };
+  if (!trade && strategy === "highcap" && highHold)
+    return {
+      on: false,
+      title: "🏔 HOLD ON",
+      text: "The next High-Cap Dip trade will be held",
+    };
+  return null;
+}

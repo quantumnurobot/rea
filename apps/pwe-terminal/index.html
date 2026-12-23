@@ -624,6 +624,19 @@
             </div>
           </details>
         </div>
+        <div id="chart-state" class="chart-state" role="status" hidden>
+          <span id="cst-freeze" class="cst cst-freeze" hidden>
+            <b>❄️ FROZEN <span id="cst-time" aria-live="off"></span></b>
+            <span id="cst-freeze-text" class="cst-text"></span>
+          </span>
+          <span id="cst-hold" class="cst cst-hold" hidden>
+            <b id="cst-hold-title"></b>
+            <span id="cst-hold-text" class="cst-text"></span>
+          </span>
+          <button id="cst-off" class="btn freeze-btn on" type="button" hidden>
+            ▶ Unfreeze
+          </button>
+        </div>
         <div id="chart-area" class="chart-area view-split">
           <button
             id="chart-full-exit"

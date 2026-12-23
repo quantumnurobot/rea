@@ -39,14 +39,18 @@ const stops = (page) =>
 const coinMoves = (page, from) =>
   page.waitForFunction((h) => location.hash !== h, from, { timeout: 25_000 });
 
+// The strip over the chart, or the floating bar when the strip is off screen.
+const SHOWN = "#cst-freeze:visible, #freeze-bar:visible";
+const frozenShown = async (page) => (await page.locator(SHOWN).count()) > 0;
+
 async function autoHolds() {
   const page = await open();
   await page.click("#auto-btn");
   await coinMoves(page, await coin(page));
   await page.keyboard.press("Shift+F");
   await page.waitForTimeout(1500); // a fill already sent may still land
-  assert.ok(await page.locator("#freeze-bar").isVisible(), "FROZEN bar");
-  assert.match(await page.locator("#freeze-bar").innerText(), /FROZEN/);
+  assert.ok(await frozenShown(page), "FROZEN bar");
+  assert.match(await page.locator(SHOWN).first().innerText(), /FROZEN/);
   assert.match(await page.locator("#freeze-btn").innerText(), /Unfreeze/);
   assert.match(
     await page.locator("[data-auto-state]").first().textContent(),
@@ -65,7 +69,7 @@ async function autoHolds() {
     "no new buys while frozen",
   );
   await page.click("#freeze-btn");
-  assert.ok(await page.locator("#freeze-bar").isHidden(), "bar gone");
+  assert.ok(!(await frozenShown(page)), "bar gone");
   await coinMoves(page, after[0]);
   assert.deepEqual(page.errors, []);
   await page.context().close();
@@ -84,7 +88,7 @@ async function exitsRun() {
   );
   // Freeze, then reload: a reload always starts unfrozen.
   await page.keyboard.press("Shift+F");
-  assert.ok(await page.locator("#freeze-bar").isVisible());
+  assert.ok(await frozenShown(page));
   // Make the trade look 90% under water, so its max-loss stop is due.
   await page.addInitScript(() => {
     if (sessionStorage.sunk) return;
@@ -98,16 +102,15 @@ async function exitsRun() {
   });
   await page.reload();
   await page.waitForSelector("#feed-list .row .chain-tag");
-  assert.ok(await page.locator("#freeze-bar").isHidden(), "unfrozen on reload");
+  assert.ok(!(await frozenShown(page)), "unfrozen on reload");
   assert.equal((await stops(page)).length, 1, "trade still open");
   await page.keyboard.press("Shift+F");
-  assert.match(await page.locator("#freeze-bar").innerText(), /1 open trade/);
   await page.waitForFunction(
     () => !Object.keys(JSON.parse(localStorage["pwe.stops"])).length,
     null,
     { timeout: 25_000 },
   );
-  assert.ok(await page.locator("#freeze-bar").isVisible(), "sold while frozen");
+  assert.ok(await frozenShown(page), "sold while frozen");
   await page.context().close();
 }
 
@@ -116,26 +119,76 @@ async function controls() {
   // Typing a capital F in a box doesn't freeze.
   await page.focus("#search");
   await page.keyboard.press("Shift+F");
-  assert.ok(await page.locator("#freeze-bar").isHidden(), "typing is safe");
+  assert.ok(!(await frozenShown(page)), "typing is safe");
   // The full-page chart covers the top bar, so it has its own button.
   await page.locator("#feed-list .row").first().click();
   await page.click("#top-chart-full");
   await page.click("#freeze-full");
-  assert.ok(await page.locator("#freeze-bar").isVisible());
+  assert.ok(await frozenShown(page));
   assert.match(await page.locator("#freeze-full").innerText(), /Unfreeze/);
   if (shot) await page.screenshot({ path: `${shot}-full.png` });
-  await page.click("#freeze-bar button");
-  assert.ok(await page.locator("#freeze-bar").isHidden());
+  await page.click("#cst-off");
+  assert.ok(!(await frozenShown(page)));
   await page.keyboard.press("Escape");
   // Turning Auto on is a clear "go", so it ends the freeze.
   await page.click("#freeze-btn");
   await page.click("#auto-btn");
-  assert.ok(await page.locator("#freeze-bar").isHidden(), "Auto on unfreezes");
+  assert.ok(!(await frozenShown(page)), "Auto on unfreezes");
+  await page.context().close();
+}
+
+// What he reads on the chart: the strip, the frame, and nothing under them.
+async function chartShows() {
+  const page = await open({ "pwe.strategy": "highcap" });
+  await page.locator("#feed-list .row").first().click();
+  await page.click("#top-chart-full");
+  const strip = page.locator("#chart-state");
+  const inkOf = () =>
+    page.evaluate(() => {
+      const a = document.querySelector("#chart-state").getBoundingClientRect();
+      const b = document.querySelector("#chart-area").getBoundingClientRect();
+      return {
+        top: a.top,
+        gap: b.top - a.bottom,
+        over: b.bottom - innerHeight,
+      };
+    });
+  await page.waitForFunction(() =>
+    /HOLD ON/.test(document.querySelector("#chart-state").innerText),
+  );
+  if (shot) await page.screenshot({ path: `${shot}-hold-ready.png` });
+  await page.keyboard.press("Shift+F");
+  assert.match(await strip.innerText(), /FROZEN[^]*HOLD ON/);
+  assert.ok(await page.locator("#freeze-bar").isHidden(), "one bar, not two");
+  assert.deepEqual(await inkOf(), { top: 0, gap: 0, over: 0 });
+  if (shot) await page.screenshot({ path: `${shot}-both.png` });
+  await page.keyboard.press("Shift+F");
+  await page.keyboard.press("Escape");
+  // A held trade: the strip and the frame say so until it closes.
+  await page.locator("#presets button").first().click();
+  await page.waitForFunction(() =>
+    /^Practice buy /.test(document.querySelector("#trade-btn").textContent),
+  );
+  await page.click("#trade-btn");
+  await page.waitForFunction(() =>
+    /HOLDING/.test(document.querySelector("#chart-state").innerText),
+  );
+  assert.match(await strip.innerText(), /half at \+150%, stop at −35%/);
+  assert.ok(await page.locator("#chart-area.is-held").count());
+  if (shot) await page.screenshot({ path: `${shot}-held.png` });
+  await page.click("#top-chart-full");
+  await page.waitForTimeout(1500);
+  if (shot) await page.screenshot({ path: `${shot}-held-full.png` });
+  await page.keyboard.press("Shift+S");
+  await page.waitForFunction(
+    () => !document.querySelector("#chart-area.is-held"),
+  );
+  assert.deepEqual(page.errors, []);
   await page.context().close();
 }
 
 try {
-  await Promise.all([autoHolds(), exitsRun(), controls()]);
+  await Promise.all([autoHolds(), exitsRun(), controls(), chartShows()]);
   console.log("freeze test passed");
 } finally {
   await browser.close();
