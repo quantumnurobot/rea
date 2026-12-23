@@ -157,6 +157,20 @@ const stale = asked
   .slice(from)
   .filter((u) => u.includes("/trades") && !u.includes(last.pool));
 assert.deepEqual(stale, [], "trades read for coins already left");
+// 🏷 The marks name the wallet, and their switch works on its own.
+const tags = await page.locator("#holder-marks .hold-tag").allTextContents();
+assert.ok(tags.length > 0, "no wallet names on the candles");
+for (const t of tags) assert.match(t, /^\w{4}…\w{4} (BUY|SELL) \$\d/);
+const flip = () =>
+  page.evaluate(() =>
+    document.querySelector("#holders-strip [data-holdertrades]").click(),
+  );
+const marks = () => page.locator("#holder-marks .hold-pic").count();
+await flip();
+assert.equal(await marks(), 0);
+assert.equal(await page.locator("#holders-strip .hold-pic").count(), 5);
+await flip();
+assert.ok((await marks()) > 0, "marks come back when switched on");
 const q = await page.evaluate(() => window.pweQ());
 if (shot) {
   await page.locator("#top-chart-full").click();

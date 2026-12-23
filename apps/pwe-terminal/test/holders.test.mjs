@@ -243,3 +243,18 @@ test("held coins are priced from the pool they were bought in", async (t) => {
     },
   );
 });
+
+test("trade labels sit right, else left, and never cover a thumbnail", () => {
+  const text = "9WdB…k3CT BUY $50"; // 128 px wide
+  const [a, b, c] = h.placeLabels(
+    [
+      { left: 300, top: 50, text },
+      { left: 330, top: 50, text }, // on the right side of a: a goes left
+      { left: 5, top: 120, text },
+    ],
+    450,
+  );
+  assert.equal(a.dx, -131);
+  assert.equal(b, null); // no room to the right (chart edge) or the left (a)
+  assert.equal(c.dx, 23);
+});
