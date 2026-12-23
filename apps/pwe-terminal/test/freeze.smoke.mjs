@@ -187,8 +187,63 @@ async function chartShows() {
   await page.context().close();
 }
 
+// The ✕ on each banner and the 🏷 Banners switch that brings them back.
+async function bannersHide() {
+  const page = await open({ "pwe.strategy": "highcap" });
+  const hold = page.locator("#cst-hold");
+  const freeze = page.locator("#cst-freeze");
+  const sw = page.locator("#tf-float [data-banners]");
+  const flip = () => sw.evaluate((b) => b.click());
+  await page.locator("#feed-list .row").first().click();
+  await hold.waitFor();
+  await page.click("#cst-hold-x");
+  assert.ok(await page.locator("#chart-state").isHidden(), "no empty strip");
+  assert.equal(await sw.getAttribute("aria-pressed"), "false");
+  assert.equal(
+    await page.evaluate(() => localStorage.getItem("pwe.highHold")),
+    null,
+    "only the banner goes, the hold stays on",
+  );
+  if (shot) await page.screenshot({ path: `${shot}-banner-off.png` });
+  // Remembered, and the yellow ✕ leaves FROZEN alone.
+  await page.reload();
+  await page.waitForSelector("#feed-list .row .chain-tag");
+  await page.locator("#feed-list .row").first().click();
+  await page.keyboard.press("Shift+F");
+  await freeze.waitFor();
+  assert.ok(await hold.isHidden(), "still hidden after a reload");
+  // FROZEN hidden: no floating bar in its place, but the frame and the
+  // Unfreeze button still say so.
+  await page.click("#cst-freeze-x");
+  await page.waitForTimeout(1500);
+  assert.ok(!(await frozenShown(page)), "no FROZEN bar anywhere");
+  assert.ok(await page.locator("#chart-area.is-frozen").count(), "blue frame");
+  assert.match(await page.locator("#freeze-btn").innerText(), /Unfreeze/);
+  // One press brings both back, the next hides both.
+  await flip();
+  assert.ok((await hold.isVisible()) && (await freeze.isVisible()));
+  assert.equal(await sw.getAttribute("aria-pressed"), "true");
+  await flip();
+  assert.ok(await page.locator("#chart-state").isHidden());
+  // Another open tab follows.
+  const other = await page.context().newPage();
+  await other.route(/^https:|^wss:/, (r) => r.abort());
+  await other.goto(`http://127.0.0.1:${port}/?sim=1`);
+  await other.waitForSelector("#feed-list .row .chain-tag");
+  await other.locator("#tf-float [data-banners]").evaluate((b) => b.click());
+  await hold.waitFor();
+  assert.deepEqual(page.errors, []);
+  await page.context().close();
+}
+
 try {
-  await Promise.all([autoHolds(), exitsRun(), controls(), chartShows()]);
+  await Promise.all([
+    autoHolds(),
+    exitsRun(),
+    controls(),
+    chartShows(),
+    bannersHide(),
+  ]);
   console.log("freeze test passed");
 } finally {
   await browser.close();
