@@ -295,7 +295,7 @@ function renderTrader() {
     return (
       `<tr><td><b>${e(l.name)}</b><small>${sim ? "simulated" : err ? e(err) : snaps.has(l.wallet) ? "reading" : "first reading soon"}</small></td>` +
       `<td>${record(s)}</td><td>${s.n ? `${s.wins} of ${s.n}` : "–"}</td>` +
-      `<td class="${s.net < 0 ? "stop" : "tp"}">${s.n ? money(s.net) : "–"}${luck ? `<small>one lucky copy</small>` : ""}</td>` +
+      `<td class="${s.n ? (s.net < 0 ? "stop" : "tp") : ""}">${s.n ? money(s.net) : "–"}${luck ? `<small>one lucky copy</small>` : ""}</td>` +
       `<td>${s.open}</td>` +
       `<td>${sim ? "" : `<button type="button" class="btn small-btn" data-dtdrop="${e(l.wallet)}" aria-label="Stop following ${e(l.name)}">✕</button>`}</td></tr>`
     );
@@ -422,6 +422,10 @@ function setOpen(v) {
   }
   render();
 }
+let addLeader = () => "still loading, try again";
+// For the 🏅 wallet tracker: "" when it is followed now, else the reason.
+export const follow = (name, wallet) => addLeader(name, wallet);
+export const follows = (wallet) => leaders.some((l) => l.wallet === wallet);
 export const hide = () => open && setOpen(false);
 export const isOn = () => on;
 export function setOn(v) {
@@ -468,18 +472,22 @@ export async function init(ctx) {
     x.store.set("pwe.lead.wallets", leaders);
     render();
   };
+  addLeader = (name, wallet) => {
+    const bad = copy.leaderProblem(wallet, leaders);
+    if (bad) return bad;
+    leaders.push({
+      name: name.trim().slice(0, 24) || `Wallet ${wallet.slice(0, 4)}`,
+      wallet,
+    });
+    saveLeaders();
+    return "";
+  };
   $("dt-add").addEventListener("submit", (e) => {
     e.preventDefault();
     const f = e.target.elements;
-    const wallet = f.wallet.value.trim();
-    const bad = copy.leaderProblem(wallet, leaders);
+    const bad = addLeader(f.name.value, f.wallet.value.trim());
     if (bad) return x.toast(`🎭 Not added: ${bad}`, "soft");
-    leaders.push({
-      name: f.name.value.trim().slice(0, 24) || `Wallet ${wallet.slice(0, 4)}`,
-      wallet,
-    });
     e.target.reset();
-    saveLeaders();
   });
   $("dt-leaders").addEventListener("click", (e) => {
     const b = e.target.closest("[data-dtdrop]");

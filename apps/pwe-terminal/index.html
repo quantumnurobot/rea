@@ -941,6 +941,102 @@
             >
           </aside>
           <button
+            id="wt-tab"
+            class="trades-tab wt-tab"
+            type="button"
+            aria-expanded="false"
+            aria-controls="wt-panel"
+            title="Wallet tracker: pump.fun wallets that are ahead"
+          >
+            🏅 Wallets
+            <b id="wt-count" title="Wallets that pass the checks">0</b>
+          </button>
+          <aside
+            id="wt-panel"
+            class="trades-panel dt-panel wt-panel"
+            aria-label="Wallet tracker"
+            hidden
+          >
+            <div class="trades-head">
+              <b>🏅 Wallet tracker · pump.fun</b>
+              <button
+                id="wt-hide"
+                class="btn small-btn"
+                type="button"
+                title="Hide"
+              >
+                ✕
+              </button>
+            </div>
+            <div class="wt-body">
+              <label class="check"
+                ><input id="wt-on" type="checkbox" /> Collect wallets while the
+                terminal is open</label
+              >
+              <small id="wt-state" class="muted"></small>
+              <div class="dt-scroll">
+                <table class="trades-table">
+                  <thead>
+                    <tr>
+                      <th>Wallet</th>
+                      <th>Profit seen</th>
+                      <th>Coins won</th>
+                      <th>Trades</th>
+                      <th>Last trade</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody id="wt-list"></tbody>
+                </table>
+              </div>
+              <small class="muted"
+                >Profit seen counts only trades of $200 or more that this
+                terminal read, before fees. A wallet passes with 3 coins bought
+                and sold, half or more of them won, and no more than 70% of its
+                gains from one coin. Bots and wallets that sell coins they
+                weren't seen buying are left out. Past results don't predict the
+                next trade: follow on paper first.</small
+              >
+              <h4>Latest trades by listed wallets</h4>
+              <ul id="wt-feed" class="dt-list"></ul>
+              <h4>Your own list</h4>
+              <form id="wt-import">
+                <textarea
+                  name="list"
+                  rows="3"
+                  spellcheck="false"
+                  aria-label="Wallets to add"
+                  placeholder="Paste wallets here: one per line, with a name if you have one"
+                ></textarea>
+                <button class="btn small-btn" type="submit">Add to list</button>
+              </form>
+              <div class="dt-scroll">
+                <table class="trades-table">
+                  <tbody id="wt-mine"></tbody>
+                </table>
+              </div>
+              <div id="wt-known-box" hidden>
+                <h4>
+                  Known FOMO traders, 30-day result on
+                  <span id="wt-known-date"></span>
+                </h4>
+                <div class="dt-scroll">
+                  <table class="trades-table">
+                    <thead>
+                      <tr>
+                        <th>Trader</th>
+                        <th>30 days</th>
+                        <th>Trades</th>
+                        <th></th>
+                      </tr>
+                    </thead>
+                    <tbody id="wt-known"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </aside>
+          <button
             id="dt-tab"
             class="trades-tab dt-tab"
             type="button"

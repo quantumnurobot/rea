@@ -70,6 +70,7 @@ import * as mood from "./mood.js";
 import * as research from "./research.js";
 import * as hold from "./holders.js";
 import * as devTrader from "./devtrader.js";
+import * as walletTab from "./wallettab.js";
 import { COPY } from "./copylead.js";
 import { allPros } from "./propicks.js";
 import { fomoPros, loadFomo } from "./fomo.js";
@@ -9314,12 +9315,53 @@ function initDevTrader() {
     closeOthers: () => {
       setTradesOpen(false);
       setCreatorOpen(false);
+      walletTab.hide();
     },
   });
   for (const id of ["trades-tab", "creator-tab"])
     $(id).addEventListener("click", devTrader.hide);
 }
 window.pweDevTrader = devTrader.status;
+
+// ---------- 🏅 Wallet tracker ----------
+function initWalletTab() {
+  walletTab.init({
+    store,
+    every,
+    esc,
+    toast,
+    isSim,
+    isSol,
+    isPweCoin,
+    pools: async () => [
+      ...(await api.trendingPools(1, "24h")),
+      ...(await api.trendingPools(1, "6h")),
+      ...(await api.trendingPools(2, "24h")),
+    ],
+    trades: (p, minUsd) =>
+      api.trades(p.pool, p.token.address, {
+        minUsd,
+        prio: api.PRIO.background,
+      }),
+    fomo: loadFomo,
+    // Their names show on 👑 Top holders too; a known trader keeps its name.
+    names: (list) => {
+      for (const w of list)
+        if (!holdNames.has(w.wallet))
+          holdNames.set(w.wallet, { name: w.name, record: null });
+    },
+    follow: devTrader.follow,
+    follows: devTrader.follows,
+    closeOthers: () => {
+      setTradesOpen(false);
+      setCreatorOpen(false);
+      devTrader.hide();
+    },
+  });
+  for (const id of ["trades-tab", "creator-tab"])
+    $(id).addEventListener("click", walletTab.hide);
+}
+window.pweWallets = walletTab.status;
 
 // ---------- 👑 Top holders ----------
 // Who holds the most of the coin on screen, what else those wallets hold, and
@@ -16426,6 +16468,7 @@ async function start() {
   initTrades();
   initCreator();
   initDevTrader();
+  initWalletTab();
   every(2000, renderTrades);
   every(1000, tradeLampTick);
   every(12_000, birdCoachTick);

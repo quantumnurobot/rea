@@ -4148,6 +4148,31 @@ body.rug-alarm::after {
   z-index: 70;
   background: #0b1414;
 }
+.wt-tab {
+  top: 28%;
+}
+.wt-tab b {
+  color: #f5c04a;
+}
+.wt-panel {
+  width: min(680px, calc(100vw - 60px));
+}
+.wt-body {
+  overflow: auto;
+}
+.wt-body h4 {
+  margin: 14px 0 4px;
+  font-size: 12px;
+}
+.wt-body textarea {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+}
+.wt-body small {
+  display: block;
+  margin: 4px 0 8px;
+}
 .dt-body {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));

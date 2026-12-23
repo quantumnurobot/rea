@@ -222,9 +222,11 @@ export async function newPools(page = 1) {
   );
 }
 
-export async function trendingPools(page = 1) {
+export async function trendingPools(page = 1, duration = "") {
   return normalizeList(
-    await gecko(`/networks/${net()}/trending_pools?${INCLUDE}&page=${page}`),
+    await gecko(
+      `/networks/${net()}/trending_pools?${INCLUDE}&page=${page}${duration ? `&duration=${duration}` : ""}`,
+    ),
   );
 }
 
@@ -345,8 +347,17 @@ export async function tokenDecimals(tokenAddress) {
   return d;
 }
 
-export async function trades(poolAddress, tokenAddress) {
-  const json = await gecko(`/networks/${net()}/pools/${poolAddress}/trades`);
+// minUsd leaves smaller trades out, so the 300 newest reach further back.
+export async function trades(
+  poolAddress,
+  tokenAddress,
+  { minUsd = 0, prio = PRIO.normal } = {},
+) {
+  const json = await gecko(
+    `/networks/${net()}/pools/${poolAddress}/trades${minUsd ? `?trade_volume_in_usd_greater_than=${minUsd}` : ""}`,
+    true,
+    prio,
+  );
   const list = Array.isArray(json?.data) ? json.data : [];
   return list.map((t) => {
     const a = t.attributes || {};
