@@ -15,7 +15,7 @@ export const RADAR = {
   dustUsd: 20, // a smaller rest is not "holding"
   quietUsd: 250_000, // this much held with no trade seen = maybe an exchange
   botTrades: 20, // trades per coin
-  confirm: 8, // wallets whose balances are read after a scan
+  confirm: 40, // wallets whose balances are read after a scan
   keepRows: 120,
   maxTracked: 8, // so each one is read again within about two minutes
   copyLiq: 10_000,
@@ -50,6 +50,7 @@ export const newScan = (pairs, at = Date.now()) => ({
   })),
   held: {}, // wallet -> token -> { pct, amount, creator, insider, label }
   checked: {}, // wallet -> token -> amount in the wallet now
+  unread: {}, // wallet -> true when its balances could not be read
   book: newBook(),
 });
 const coinOf = (scan, token) => scan.coins.find((c) => c.address === token);
@@ -98,7 +99,10 @@ function row(scan, wallet) {
     const h = held[c.address];
     const t = seen.coins[c.address];
     if (!h && !t && !now?.[c.address]) continue;
-    const amount = now ? now[c.address] : (h?.amount ?? t?.held ?? 0);
+    // Only a balance read from the chain counts as holding. A buy with no sale
+    // seen does not: on 2026-12-23 four wallets that looked like they held 3 or
+    // 4 of the coins held one at most (smaller sales aren't in the trades).
+    const amount = now ? now[c.address] : (h?.amount ?? 0);
     const usd = amount * c.px;
     const holds = usd >= RADAR.dustUsd || (!now && !!h);
     // Open profit only for coins it was seen buying and still has.
@@ -109,7 +113,8 @@ function row(scan, wallet) {
       address: c.address,
       symbol: c.symbol,
       holds,
-      sure: !!now || !!h, // read from the chain, not worked out from trades
+      // Bought with no sale seen, balance not read: may still hold it.
+      maybe: !holds && !now && t.held * c.px >= RADAR.dustUsd,
       usd: holds ? usd : 0,
       pct: h?.pct ?? null,
       pnl: t?.pnl ?? 0,
@@ -134,6 +139,7 @@ function row(scan, wallet) {
     trades: j.trades,
     seen: j.seen,
     checked: !!now,
+    unread: !!scan.unread[wallet],
     bot:
       j.why.startsWith("bot") ||
       (j.trades > 0 &&
@@ -146,7 +152,8 @@ function row(scan, wallet) {
 }
 
 const order = {
-  all: (a, b) => b.held - a.held || b.pnl - a.pnl || b.heldUsd - a.heldUsd,
+  all: (a, b) =>
+    (b.held > 1 ? b.held : 0) - (a.held > 1 ? a.held : 0) || b.pnl - a.pnl,
   shared: (a, b) => b.held - a.held || b.heldUsd - a.heldUsd,
   profit: (a, b) => b.pnl - a.pnl,
 };
@@ -164,6 +171,29 @@ export function rows(scan) {
     .filter((r) => shared(r) || r.pnl > 0)
     .sort(order.all);
 }
+// The wallets whose balances are worth reading, best first: those that may hold
+// several of the coins, then the biggest known holders, who may own smaller
+// amounts of the other coins too.
+export function toConfirm(scan, limit = RADAR.confirm) {
+  const ids = new Set([
+    ...Object.keys(scan.held),
+    ...Object.keys(scan.book.wallets),
+  ]);
+  const may = (r) => r.held + r.coins.filter((c) => c.maybe).length;
+  return [...ids]
+    .filter((w) => !scan.checked[w] && !scan.unread[w])
+    .map((w) => row(scan, w))
+    .filter((r) => !r.bot && !r.quiet && (r.held || may(r) >= 2))
+    .sort(
+      (a, b) =>
+        Math.max(2, may(b)) - Math.max(2, may(a)) ||
+        Number(may(b) >= 2) - Number(may(a) >= 2) ||
+        b.heldUsd - a.heldUsd,
+    )
+    .slice(0, limit)
+    .map((r) => r.wallet);
+}
+
 // The part that is saved: the best of both lists, so a long list of shared
 // holders can't push the profitable wallets out.
 export function trim(list, keep = RADAR.keepRows) {
@@ -208,6 +238,7 @@ export function warnings(r) {
     r.insider && "insider (RugCheck)",
     r.unseen && "sold coins it wasn't seen buying",
     r.wins === 1 && "profit from one coin",
+    r.unread && "balances not readable, so it may not be trackable",
   ].filter(Boolean);
 }
 

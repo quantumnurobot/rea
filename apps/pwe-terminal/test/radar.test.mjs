@@ -54,7 +54,7 @@ test("a wallet in two holder lists is a shared holder, one list is not", () => {
   );
 });
 
-test("a buy that wasn't sold counts as holding, a finished trade doesn't", () => {
+test("a buy with no sale seen may be holding, but doesn't count as it", () => {
   const s = scanOf("A", "B");
   r.addHolders(s, "Apump", holders(["w", 500]));
   r.addCoinTrades(s, "Bpump", [
@@ -62,21 +62,21 @@ test("a buy that wasn't sold counts as holding, a finished trade doesn't", () =>
     tr("w", "buy", 300, 300, -5),
   ]);
   const w = of(s, "w");
-  assert.equal(w.held, 2);
-  assert.equal(w.coins[1].sure, false);
-  const t = scanOf("A", "B");
-  r.addHolders(t, "Apump", holders(["w", 500]));
-  r.addCoinTrades(t, "Bpump", round("w", 200));
-  assert.equal(of(t, "w").held, 1);
-  assert.equal(of(t, "w").n, 2);
-  assert.equal(of(t, "w").pnl, 200);
+  assert.equal(w.held, 1);
+  assert.equal(w.n, 2);
+  assert.equal(w.coins[1].maybe, true);
 });
 
-test("balances read from the wallet replace what was worked out", () => {
+test("balances read from the wallet decide what it holds", () => {
   const s = scanOf("A", "B", "C");
-  r.addHolders(s, "Apump", holders(["w", 500]));
-  r.addCoinTrades(s, "Bpump", [tr("w", "buy", 300, 300, 0)]);
-  assert.equal(of(s, "w").held, 2);
+  r.addHolders(s, "Apump", holders(["w", 500], ["big", 9000]));
+  r.addCoinTrades(s, "Bpump", [
+    tr("w", "buy", 300, 300, 0),
+    tr("x", "buy", 300, 300, 0),
+  ]);
+  // May hold two coins first, then the biggest holder; one buy is not enough.
+  assert.deepEqual(r.toConfirm(s), ["w", "big"]);
+  assert.equal(of(s, "w"), undefined);
   r.addBalances(s, "w", {
     coins: [
       { address: "Apump", amount: 500 },
@@ -85,20 +85,22 @@ test("balances read from the wallet replace what was worked out", () => {
   });
   const w = of(s, "w");
   assert.deepEqual(
-    w.coins.map((c) => [c.symbol, c.holds, c.sure]),
+    w.coins.map((c) => [c.symbol, c.holds, c.maybe]),
     [
-      ["A", true, true],
-      ["B", false, true],
-      ["C", true, true],
+      ["A", true, false],
+      ["B", false, false],
+      ["C", true, false],
     ],
   );
   assert.equal(w.heldUsd, 550);
   assert.equal(w.open, 0); // B is gone: no open profit on it
+  assert.deepEqual(r.toConfirm(s), ["big"]);
 });
 
 test("open profit is the part still held, at the price now", () => {
   const s = r.newScan([pair("A", 2), pair("B")]);
   r.addCoinTrades(s, "Apump", [tr("w", "buy", 1000, 1000, 0)]);
+  r.addHolders(s, "Apump", holders(["w", 1000]));
   r.addHolders(s, "Bpump", holders(["w", 100]));
   assert.equal(of(s, "w").open, 1000);
   assert.equal(of(s, "w").pnl, 0);
@@ -193,4 +195,13 @@ test("the radar reads all 20 RugCheck holders, 👑 Top holders keeps 10", () =>
   };
   assert.equal(fromRugCheck(report, 20).holders.length, 20);
   assert.equal(fromRugCheck(report).holders.length, 10);
+});
+
+test("a wallet whose balances can't be read says so", () => {
+  const s = scanOf("A", "B");
+  r.addHolders(s, "Apump", holders(["w", 500]));
+  r.addHolders(s, "Bpump", holders(["w", 500]));
+  assert.deepEqual(r.warnings(of(s, "w")), []);
+  s.unread.w = true;
+  assert.match(r.warnings(of(s, "w"))[0], /not readable/);
 });

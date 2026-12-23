@@ -168,10 +168,7 @@ async function runScan() {
         await wait(1_000);
       }
     }
-    toCheck = radar
-      .applyFilters(last.rows, { ...filters, view: "all" })
-      .slice(0, radar.RADAR.confirm)
-      .map((r) => r.wallet);
+    toCheck = radar.toConfirm(scan);
   } catch (e) {
     x.toast(`📡 The scan stopped: ${e.message}`, "soft");
   } finally {
@@ -320,9 +317,22 @@ async function tick() {
     } catch (e) {
       const limited = /rate limit/i.test(e.message);
       if (limited) x.walletBusy();
-      else if (check) toCheck = toCheck.filter((t) => t !== w);
+      else if (check) {
+        scan.unread[w] = true;
+        toCheck = toCheck.filter((t) => t !== w);
+        publish();
+        saveLast();
+      }
+      // Jupiter answers 5xx for wallets with thousands of old coins.
       if (!check)
-        problems.set(w, limited ? "waiting for the wallet source" : e.message);
+        problems.set(
+          w,
+          limited
+            ? "waiting for the wallet source"
+            : /HTTP 5|in time/.test(e.message)
+              ? "can't be read now, often because it holds too many coins"
+              : e.message,
+        );
     }
   } finally {
     busy = false;
@@ -344,10 +354,12 @@ const link = (w, name) =>
 function coinTag(c) {
   const e = x.esc;
   const did = c.holds
-    ? `${c.sure ? "holds" : "bought and not seen selling:"} ${amt(c.usd)}${c.pct ? ` (${c.pct.toFixed(2)}% of the coin)` : ""}`
-    : "traded it, holds none or almost none";
+    ? `holds ${amt(c.usd)}${c.pct ? ` (${c.pct.toFixed(2)}% of the coin)` : ""}`
+    : c.maybe
+      ? "bought it, no sale seen, balance not read"
+      : "traded it";
   const pnl = c.pnl ? `, ${signed(c.pnl)} seen on it` : "";
-  return `<span class="wr-coin ${c.holds ? "in" : ""}" title="${e(`${c.symbol}: ${did}${pnl}`)}">${c.holds ? (c.sure ? "● " : "◐ ") : "○ "}${e(c.symbol)}</span>`;
+  return `<span class="wr-coin ${c.holds ? "in" : ""}" title="${e(`${c.symbol}: ${did}${pnl}`)}">${c.holds ? "● " : c.maybe ? "◐ " : "○ "}${e(c.symbol)}</span>`;
 }
 function rowHtml(r) {
   const e = x.esc;
