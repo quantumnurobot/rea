@@ -10,8 +10,8 @@
 // never filled in. Wallets have no profile pictures, so each thumbnail is a
 // pattern drawn from the address (the same wallet always looks the same).
 
-import { API } from "./config.js?v=6ce4e72";
-import { category } from "./toppicks.js?v=6ce4e72";
+import { API } from "./config.js?v=01ca895";
+import { category } from "./toppicks.js?v=01ca895";
 
 export const RUGCHECK = "https://api.rugcheck.xyz/v1";
 export const BLOCKSCOUT = "https://base.blockscout.com/api/v2";
@@ -83,7 +83,7 @@ export function isOnCurve(address) {
 
 // ---------- holder lists ----------
 // -> { holders: [{ wallet, pct, amount, label, creator, insider }], left: { n, pct }, total }
-function finish(rows, total) {
+function finish(rows, total, keep = LIST_N) {
   const by = new Map();
   const left = { n: 0, pct: 0 };
   for (const r of rows) {
@@ -103,13 +103,13 @@ function finish(rows, total) {
     }
   }
   return {
-    holders: [...by.values()].sort((a, b) => b.pct - a.pct).slice(0, LIST_N),
+    holders: [...by.values()].sort((a, b) => b.pct - a.pct).slice(0, keep),
     left,
     total: num(total),
   };
 }
 
-export function fromRugCheck(report) {
+export function fromRugCheck(report, keep = LIST_N) {
   if (!Array.isArray(report?.topHolders)) return null;
   const known = report.knownAccounts || {};
   return finish(
@@ -129,6 +129,7 @@ export function fromRugCheck(report) {
       };
     }),
     report.totalHolders,
+    keep,
   );
 }
 
@@ -410,6 +411,13 @@ export async function fetchHolderList(token, chain, fetchFn = fetch) {
   ]);
   return fromBlockscout(list, info);
 }
+
+// Every wallet RugCheck lists (up to 20), for the 📡 radar.
+export const fetchAllHolders = async (token, fetchFn = fetch) =>
+  fromRugCheck(
+    await getJson(`${RUGCHECK}/tokens/${token}/report`, fetchFn),
+    20,
+  );
 
 // { native, coins } of one Solana wallet.
 export const fetchSolanaWallet = async (wallet, fetchFn = fetch) =>
