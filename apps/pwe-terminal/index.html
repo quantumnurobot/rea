@@ -95,6 +95,16 @@
           🤖 Auto <b>OFF</b>
         </button>
         <button
+          id="freeze-btn"
+          class="btn freeze-btn"
+          type="button"
+          data-freeze
+          aria-pressed="false"
+          title="❄️ Freeze the screen to read it (Shift+F): Auto stops buying and changing coins and the lists hold still. Open trades keep their exits and rug alarm."
+        >
+          ❄️ Freeze
+        </button>
+        <button
           id="talk"
           class="btn icon talk-btn"
           type="button"
@@ -137,6 +147,14 @@
       >
       <span id="fx-list" class="fx-list"></span>
       <span id="fx-overlap" class="fx-overlap"></span>
+    </div>
+
+    <div id="freeze-bar" class="freeze-bar" role="status" hidden>
+      <b>❄️ FROZEN <span id="freeze-time" aria-live="off">0:00</span></b>
+      <span id="freeze-text"></span>
+      <button id="freeze-off" class="btn small-btn freeze-btn on" type="button">
+        ▶ Unfreeze
+      </button>
     </div>
 
     <div id="scan-bar" class="scan-bar" role="status" hidden>
@@ -613,6 +631,16 @@
             type="button"
           >
             ✕ Exit full page (Esc)
+          </button>
+          <button
+            id="freeze-full"
+            class="btn small-btn freeze-btn"
+            type="button"
+            data-freeze
+            aria-pressed="false"
+            title="❄️ Freeze Auto and the lists (Shift+F). Open trades keep their exits and rug alarm."
+          >
+            ❄️ Freeze
           </button>
           <div
             id="chart"
@@ -1264,11 +1292,21 @@
             <div id="mev-custom" hidden>
               <label
                 >Priority (SOL)
-                <input id="mev-prio" type="number" min="0" max="0.05" step="0.0001"
+                <input
+                  id="mev-prio"
+                  type="number"
+                  min="0"
+                  max="0.05"
+                  step="0.0001"
               /></label>
               <label
                 >Tip (SOL)
-                <input id="mev-tip" type="number" min="0" max="0.05" step="0.0001"
+                <input
+                  id="mev-tip"
+                  type="number"
+                  min="0"
+                  max="0.05"
+                  step="0.0001"
               /></label>
             </div>
             <p id="mev-note" class="muted"></p>

@@ -1761,6 +1761,73 @@ body.resizing canvas {
   color: #22c55e;
 }
 
+/* ❄️ Freeze: Auto and the lists hold still so the screen can be read */
+.freeze-btn {
+  border-color: #38bdf8;
+  color: #bae6fd;
+  white-space: nowrap;
+}
+.freeze-btn.on {
+  background: #38bdf8;
+  color: #04121b;
+  font-weight: 700;
+}
+.freeze-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  z-index: 6000;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: calc(100vw - 32px);
+  padding: 8px 14px;
+  border: 1px solid #38bdf8;
+  border-radius: 10px;
+  background: #06202ef5;
+  color: #e0f2fe;
+}
+.freeze-bar[hidden] {
+  display: none;
+}
+.freeze-bar b {
+  color: #7dd3fc;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+body.frozen .topbar {
+  border-bottom-color: #38bdf8;
+}
+body.frozen #scan-skip,
+body.frozen #scan-stop {
+  display: none;
+}
+/* Room for the extra button: the search box keeps a usable width. */
+@media (min-width: 1200px) and (max-width: 1700px) {
+  .topbar,
+  .top-actions {
+    gap: 7px;
+  }
+  .topbar .search {
+    min-width: 150px;
+  }
+}
+/* The full-page chart covers the top bar, so it has its own button. */
+#freeze-full {
+  display: none;
+}
+#chart-area.fullpage #freeze-full {
+  display: inline-block;
+  position: absolute;
+  top: 8px;
+  right: 200px;
+  z-index: 10;
+}
+.chart-area.has-rail.fullpage #freeze-full {
+  right: calc(var(--rail-w) + 200px);
+}
+
 /* Auto scan status */
 .scan-bar {
   display: flex;
@@ -4244,6 +4311,10 @@ body.rug-alarm::after {
 .auto-state.on {
   color: #22c55e;
   animation: auto-state-pulse 1.6s ease-in-out infinite;
+}
+.auto-state.frozen {
+  color: #7dd3fc;
+  animation: none;
 }
 .auto-state.off {
   color: #94a3b8;
