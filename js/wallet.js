@@ -1,13 +1,13 @@
 // Browser wallet connection (MetaMask, Coinbase Wallet, Rabby and any other
 // EIP-1193 wallet). Keys never leave the wallet; the terminal only asks it to sign.
 
-import { BASE } from "./config.js?v=6c9c345";
+import { BASE } from "./config.js?v=7b5580e";
 import {
   decodeUint,
   encodeBalanceOf,
   encodeAllowance,
   encodeDecimals,
-} from "./abi.js?v=6c9c345";
+} from "./abi.js?v=7b5580e";
 
 const providers = new Map(); // uuid -> { info, provider }
 
