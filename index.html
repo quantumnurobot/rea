@@ -9,7 +9,7 @@
       content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' wss://pumpportal.fun https://api.geckoterminal.com https://api.dexscreener.com https://aggregator-api.kyberswap.com https://api.jup.ag https://api-v3.raydium.io https://base.blockscout.com https://api.rugcheck.xyz https://api.honeypot.is https://api.gopluslabs.io https://mainnet.base.org"
     />
     <link rel="icon" href="assets/favicon-bird.png" type="image/png" />
-    <link rel="stylesheet" href="css/terminal.css?v=9ff6d15" />
+    <link rel="stylesheet" href="css/terminal.css?v=6ce4e72" />
   </head>
   <body>
     <header class="topbar">
@@ -219,6 +219,14 @@
           >
             Launch scan
           </button>
+          <button
+            class="tab"
+            data-feed="fomo"
+            role="tab"
+            title="Coins the top FOMO traders hold right now, read live from their public Solana wallets. New buys first. Not advice: a holder may be about to sell"
+          >
+            🔥 FOMO
+          </button>
           <button class="tab" data-feed="pwe" role="tab">PWE coins</button>
           <button class="tab" data-feed="watch" role="tab">Watchlist</button>
           <button
@@ -248,6 +256,11 @@
           /></label>
           <label class="check"
             ><input id="f-hide-flat" type="checkbox" /> Hide idle</label
+          >
+          <label
+            class="check"
+            title="Show the 🔥 FOMO tab: coins the top FOMO traders hold"
+            ><input id="fomo-on" type="checkbox" checked /> 🔥 FOMO</label
           >
           <label
             class="source"
@@ -2315,6 +2328,6 @@
     <div id="toasts" class="toasts" aria-live="polite"></div>
 
     <script src="vendor/lightweight-charts.standalone.production.js"></script>
-    <script type="module" src="js/main.js?v=9ff6d15"></script>
+    <script type="module" src="js/main.js?v=6ce4e72"></script>
   </body>
 </html>

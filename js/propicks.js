@@ -12,9 +12,9 @@
 // on each pick, and buys stay practice-only. A pro holding a coin says nothing
 // about where it goes next: their recent public records were mixed to negative.
 
-import { API, CHAIN } from "./config.js?v=9ff6d15";
-import { normalizePair } from "./dexscreener.js?v=9ff6d15";
-import { fomoPros, fomoSignals, loadFomo } from "./fomo.js?v=9ff6d15";
+import { API, CHAIN } from "./config.js?v=6ce4e72";
+import { normalizePair } from "./dexscreener.js?v=6ce4e72";
+import { fomoPros, fomoSignals, loadFomo } from "./fomo.js?v=6ce4e72";
 
 // Wallet labels come from public trackers and on-chain analysis, not from the
 // traders themselves. Traders often use several wallets, and a public wallet
@@ -202,10 +202,11 @@ export function rankProPicks(pairs, holdings = new Map(), opts = {}) {
 
 // ---- data -----------------------------------------------------------------
 
-// Mints with a non-zero balance in one wallet, from Jupiter's public
-// holdings endpoint (no key, allowed by the page's CSP). Public Solana RPCs
-// refuse getTokenAccountsByOwner from a browser without a key.
-export async function walletMints(wallet, fetchFn = fetch) {
+// Coins with a non-zero balance in one wallet, Map(mint -> amount), from
+// Jupiter's public holdings endpoint (no key, allowed by the page's CSP).
+// Public Solana RPCs refuse getTokenAccountsByOwner from a browser without a
+// key.
+export async function walletBalances(wallet, fetchFn = fetch) {
   const res = await fetchFn(`${API.jupiter}/ultra/v1/holdings/${wallet}`, {
     headers: { Accept: "application/json" },
   });
@@ -213,13 +214,16 @@ export async function walletMints(wallet, fetchFn = fetch) {
     throw new Error("Jupiter rate limit, try again shortly");
   if (!res.ok) throw new Error(`Jupiter holdings error ${res.status}`);
   const json = await res.json();
-  const mints = new Set();
+  const out = new Map();
   for (const [mint, accts] of Object.entries(json?.tokens || {})) {
     if (SKIP_MINTS.has(mint)) continue;
-    if ((accts || []).some((a) => Number(a.uiAmount) > 0)) mints.add(mint);
+    const n = (accts || []).reduce((t, a) => t + (Number(a.uiAmount) || 0), 0);
+    if (n > 0) out.set(mint, n);
   }
-  return mints;
+  return out;
 }
+export const walletMints = async (wallet, fetchFn = fetch) =>
+  new Set((await walletBalances(wallet, fetchFn)).keys());
 
 let holdCache = { at: 0, value: null, inflight: null };
 // loadProHoldings() result, reused for up to 2 minutes.
@@ -298,7 +302,7 @@ export function mintsToLookUp(
     .slice(0, limit);
 }
 
-// DEX Screener pools for held mints (30 per call, 4 calls at most).
+// DEX Screener pools for held mints (30 per call).
 export async function holdingPairs(holdings, fetchFn = fetch, opts = {}) {
   const mints = mintsToLookUp(holdings, opts);
   const best = new Map();
