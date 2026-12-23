@@ -9,7 +9,7 @@
       content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' wss://pumpportal.fun https://api.geckoterminal.com https://api.dexscreener.com https://aggregator-api.kyberswap.com https://api.jup.ag https://api-v3.raydium.io https://base.blockscout.com https://api.rugcheck.xyz https://api.honeypot.is https://api.gopluslabs.io https://mainnet.base.org"
     />
     <link rel="icon" href="assets/favicon-bird.png" type="image/png" />
-    <link rel="stylesheet" href="css/terminal.css?v=207ac7b" />
+    <link rel="stylesheet" href="css/terminal.css?v=ba5f1ce" />
   </head>
   <body>
     <header class="topbar">
@@ -96,6 +96,16 @@
           🤖 Auto <b>OFF</b>
         </button>
         <button
+          id="freeze-btn"
+          class="btn freeze-btn"
+          type="button"
+          data-freeze
+          aria-pressed="false"
+          title="❄️ Freeze the screen to read it (Shift+F): Auto stops buying and changing coins and the lists hold still. Open trades keep their exits and rug alarm."
+        >
+          ❄️ Freeze
+        </button>
+        <button
           id="talk"
           class="btn icon talk-btn"
           type="button"
@@ -138,6 +148,14 @@
       >
       <span id="fx-list" class="fx-list"></span>
       <span id="fx-overlap" class="fx-overlap"></span>
+    </div>
+
+    <div id="freeze-bar" class="freeze-bar" role="status" hidden>
+      <b>❄️ FROZEN <span id="freeze-time" aria-live="off">0:00</span></b>
+      <span id="freeze-text"></span>
+      <button id="freeze-off" class="btn small-btn freeze-btn on" type="button">
+        ▶ Unfreeze
+      </button>
     </div>
 
     <div id="scan-bar" class="scan-bar" role="status" hidden>
@@ -607,6 +625,19 @@
             </div>
           </details>
         </div>
+        <div id="chart-state" class="chart-state" role="status" hidden>
+          <span id="cst-freeze" class="cst cst-freeze" hidden>
+            <b>❄️ FROZEN <span id="cst-time" aria-live="off"></span></b>
+            <span id="cst-freeze-text" class="cst-text"></span>
+          </span>
+          <span id="cst-hold" class="cst cst-hold" hidden>
+            <b id="cst-hold-title"></b>
+            <span id="cst-hold-text" class="cst-text"></span>
+          </span>
+          <button id="cst-off" class="btn freeze-btn on" type="button" hidden>
+            ▶ Unfreeze
+          </button>
+        </div>
         <div id="chart-area" class="chart-area view-split">
           <button
             id="chart-full-exit"
@@ -614,6 +645,16 @@
             type="button"
           >
             ✕ Exit full page (Esc)
+          </button>
+          <button
+            id="freeze-full"
+            class="btn small-btn freeze-btn"
+            type="button"
+            data-freeze
+            aria-pressed="false"
+            title="❄️ Freeze Auto and the lists (Shift+F). Open trades keep their exits and rug alarm."
+          >
+            ❄️ Freeze
           </button>
           <div
             id="chart"
@@ -2249,6 +2290,6 @@
     <div id="toasts" class="toasts" aria-live="polite"></div>
 
     <script src="vendor/lightweight-charts.standalone.production.js"></script>
-    <script type="module" src="js/main.js?v=207ac7b"></script>
+    <script type="module" src="js/main.js?v=ba5f1ce"></script>
   </body>
 </html>
