@@ -44,7 +44,13 @@ import * as draw from "./draw.js";
 import * as pat from "./patterns.js";
 import { QuantumGauge, progress as qProgress } from "./qgauge.js";
 import * as hotkeys from "./hotkeys.js";
-import { isFreezeKey, frozenFor, frozenText, holdState } from "./freeze.js";
+import {
+  isFreezeKey,
+  frozenFor,
+  frozenText,
+  holdState,
+  readHidden,
+} from "./freeze.js";
 import { initSplits } from "./splits.js";
 import { SCAN_SOURCES, registerScanSource } from "./scansources.js";
 import "./proscan.js";
@@ -783,6 +789,9 @@ function quantumPop(symbol, token, reason) {
 // Kept in memory only, so a reload starts unfrozen.
 let frozenAt = 0;
 const frozen = () => frozenAt > 0;
+// Banners he closed with ✕. Hiding one changes nothing about trading.
+let bannersHidden = readHidden(store.get("pwe.bannersHidden", null));
+const bannersOn = () => !bannersHidden.freeze && !bannersHidden.hold;
 // Auto may look for and make new buys right now.
 const autoLive = () => !!state.sig.auto && !frozen();
 function paintFreeze() {
@@ -796,7 +805,7 @@ function paintFreeze() {
   paintChartState();
   // The strip over the chart says it bigger: the floating bar is for when the
   // strip can't be seen (no coin open, scrolled away, ERP full page).
-  $("freeze-bar").hidden = !on || chartStateSeen();
+  $("freeze-bar").hidden = !on || bannersHidden.freeze || chartStateSeen();
   if (!on) return;
   const open = paper.holdings().filter((h) => h.amount > 0n).length;
   $("freeze-time").textContent = frozenFor(Date.now() - frozenAt);
@@ -818,10 +827,12 @@ function paintChartState() {
   const area = $("chart-area");
   area.classList.toggle("is-frozen", !!p && on);
   area.classList.toggle("is-held", !!p && !on && !!hold?.on);
-  $("chart-state").hidden = !p || (!on && !hold);
+  const showFreeze = on && !bannersHidden.freeze;
+  const showHold = !!hold && !bannersHidden.hold;
+  $("chart-state").hidden = !p || (!showFreeze && !showHold);
   if ($("chart-state").hidden) return;
-  $("cst-freeze").hidden = $("cst-off").hidden = !on;
-  if (on) {
+  $("cst-freeze").hidden = $("cst-off").hidden = !showFreeze;
+  if (showFreeze) {
     $("cst-time").textContent = frozenFor(Date.now() - frozenAt);
     const text = state.sig.auto
       ? "Auto makes no new buys"
@@ -829,8 +840,8 @@ function paintChartState() {
     if ($("cst-freeze-text").textContent !== text)
       $("cst-freeze-text").textContent = text;
   }
-  $("cst-hold").hidden = !hold;
-  if (!hold) return;
+  $("cst-hold").hidden = !showHold;
+  if (!showHold) return;
   $("cst-hold").classList.toggle("on", hold.on);
   // Written only on a change, so screen readers don't repeat it every second.
   if ($("cst-hold-title").textContent !== hold.title)
@@ -843,6 +854,16 @@ function chartStateSeen() {
   if (el.hidden || $("erp").classList.contains("fullpage")) return false;
   const r = el.getBoundingClientRect();
   return r.height > 0 && r.top >= 0 && r.bottom <= innerHeight;
+}
+function setBannersHidden(next, save = true) {
+  bannersHidden = readHidden(next);
+  if (save) store.set("pwe.bannersHidden", bannersHidden);
+  paintFlag("banners", bannersOn());
+  paintFreeze();
+}
+function hideBanner(which) {
+  setBannersHidden({ ...bannersHidden, [which]: true });
+  toast("Banner hidden. 🏷 Banners above the chart brings it back", "soft");
 }
 function setFreeze(on) {
   if (on === frozen()) return;
@@ -865,6 +886,13 @@ function bindFreeze() {
     b.addEventListener("click", () => setFreeze(!frozen()));
   for (const id of ["freeze-off", "cst-off"])
     $(id).addEventListener("click", () => setFreeze(false));
+  for (const which of ["freeze", "hold"])
+    $(`cst-${which}-x`).addEventListener("click", () => hideBanner(which));
+  // Split-screen halves and other open tabs follow.
+  addEventListener("storage", (e) => {
+    if (e.key === "pwe.bannersHidden")
+      setBannersHidden(store.get("pwe.bannersHidden", null), false);
+  });
   setInterval(() => (frozen() ? paintFreeze() : paintChartState()), 1000);
   paintFreeze();
 }
@@ -1888,6 +1916,7 @@ function bindTfFloat() {
       `<button type="button" data-myexits class="${state.myExits ? "active" : ""}" aria-pressed="${state.myExits}" title="🐦 My rules: buy on 1s at the 0.786 Fib or Elliott wave 0 (GR only). Close only when the bird turns red after the wave-1 top, or the trailing stop goes red. TPs, SELL signals and the other exits wait. Rug-watch, the hard stop-loss and 💰 SELL NOW always close. Click to turn off">🐦 My rules</button>` +
       `<button type="button" data-pakalways class="${state.pakAlways ? "active" : ""}" aria-pressed="${state.pakAlways}" title="🧭 Pakwone always: every Auto buy needs GR (long). RG closes an Auto long and opens a practice short, covered on GR. Practice only">🧭 GR/RG</button>` +
       `<button type="button" data-tflock class="${state.tfLock ? "active" : ""}" aria-pressed="${!!state.tfLock}" title="${TF_LOCK_TITLE}">${tfLockLabel()}</button>` +
+      `<button type="button" data-banners class="${bannersOn() ? "active" : ""}" aria-pressed="${bannersOn()}" title="🏷 Banners over the chart: ❄️ FROZEN, 🏔 HOLDING and 🏔 HOLD ON. Off hides them; freeze and hold keep working the same">🏷 Banners</button>` +
       `<button type="button" data-wave0 class="${state.wave0 ? "active" : ""}" aria-pressed="${state.wave0}" title="🌊 Wave-0 fast buy: in Elliott wave-1 mode with Auto on, buy as soon as point 0 is placed and a green candle comes with strong volume. Skips the scorecard and slow checks; the safety check, slots and PWE-coin rule stay. Practice only">🌊 W0</button>` +
       `<button type="button" data-renkoactive class="${state.renkoActive ? "active" : ""}" aria-pressed="${state.renkoActive}" title="🧱 Renko active: Auto buys only while the last Renko brick is up (trend confirmed on bricks); the entry is still timed on the 1s candles. Practice only">🧱 Renko</button>` +
       `<button type="button" data-shaderise class="${state.shadeRise ? "active" : ""}" aria-pressed="${state.shadeRise}" title="🟩 New coins (under 24 h): Auto buys only when the 1s candle is mid green (4 of 7 shades) or deeper and the green is getting darker. Practice only">🟩 Mid green</button>` +
@@ -1972,6 +2001,16 @@ function bindTfFloat() {
     if (e.target.closest("[data-music]")) return setMusic(!state.music);
     if (e.target.closest("[data-sbox]")) return setSbox(!state.sbox);
     if (e.target.closest("[data-tflock]")) return setTfLock(!state.tfLock);
+    if (e.target.closest("[data-banners]")) {
+      const hide = bannersOn();
+      setBannersHidden({ freeze: hide, hold: hide });
+      return toast(
+        hide
+          ? "🏷 Banners off: freeze and hold keep working, only the bars are hidden"
+          : "🏷 Banners on",
+        "soft",
+      );
+    }
     if (e.target.closest("[data-sellnow]")) return void sellNow();
     if (e.target.closest("[data-maxopen]"))
       return setMaxOpen((autoMaxOpen() % MAX_OPEN_CAP) + 1);

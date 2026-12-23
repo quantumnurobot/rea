@@ -49,3 +49,10 @@ export function holdState({ trade, strategy, highHold, stopPct, cfg }) {
     };
   return null;
 }
+
+// Which banners the ✕ has hidden (Eugenius, 2026-12-23, on 🏔 HOLD ON: "can you
+// remove it"): ❄️ FROZEN and the 🏔 hold banners separately, both shown at first.
+export const readHidden = (saved) => ({
+  freeze: saved?.freeze === true,
+  hold: saved?.hold === true,
+});
