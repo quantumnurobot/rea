@@ -90,6 +90,11 @@ export const PWE_COINS = [
   { symbol: "PWENI", name: "PWENI43-101", address: "" },
 ];
 
+// PWE's wallet list server (apps/pwe-list-server). Empty = not open yet, and
+// the license box stays hidden. The same host has to be added to connect-src
+// in index.html.
+export const PWE_LIST = "";
+
 export const API = {
   gecko: "https://api.geckoterminal.com/api/v2",
   dexscreener: "https://api.dexscreener.com",

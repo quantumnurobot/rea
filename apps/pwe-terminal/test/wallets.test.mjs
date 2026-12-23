@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import * as p from "../js/pwelist.js";
 import * as w from "../js/wallets.js";
 
 const T0 = Date.parse("2026-12-23T00:00:00Z");
@@ -141,4 +142,47 @@ test("a pasted list: lines with names, exported JSON, no markup", () => {
     ],
   );
   assert.deepEqual(w.parseWallets("0xabc and nothing else"), []);
+});
+
+test("PWE list: key goes in a header, reasons are told, odd rows dropped", async () => {
+  const W = "MriyaN".padEnd(44, "a");
+  let sent;
+  const ok = async (url, init) => {
+    sent = { url, headers: init.headers };
+    return Response.json({
+      at: 5,
+      wallets: 9,
+      coins: 2,
+      list: [
+        { wallet: W, state: "ranked", pnl: 10, coins: 3, wins: 2 },
+        { wallet: "<img src=x>", state: "ranked" },
+      ],
+      feed: "no",
+    });
+  };
+  const got = await p.fetchList(
+    "https://list.example",
+    "PWE-1234-5678",
+    "dev",
+    ok,
+  );
+  assert.equal(sent.url, "https://list.example/v1/wallets");
+  assert.equal(sent.headers.Authorization, "Bearer PWE-1234-5678");
+  assert.deepEqual(
+    got.list.map((r) => [r.wallet, r.trades]),
+    [[W, 0]],
+  );
+  assert.deepEqual(got.feed, []);
+  await assert.rejects(
+    p.fetchList("https://list.example", "k", "d", async () =>
+      Response.json({ error: "ended" }, { status: 403 }),
+    ),
+    { code: "ended", message: /ended/ },
+  );
+  await assert.rejects(
+    p.fetchList("https://list.example", "k", "d", async () => {
+      throw new TypeError("Failed to fetch");
+    }),
+    { code: "offline" },
+  );
 });

@@ -1,0 +1,25 @@
+name = "pwe-list"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+
+# Secrets are never written here. Add them with:
+#   npx wrangler@4 secret put COINGECKO_KEY
+#   npx wrangler@4 secret put WHOP_API_KEY
+[vars]
+WHOP_PRODUCT = "" # prod_... : only keys of this product open the list
+ALLOWED_ORIGINS = "https://quantumnurobot.github.io"
+DEVICES = "2" # devices one key may use at a time
+EXCLUDE_WALLETS = "" # your own wallets, comma separated: never on the list
+EXCLUDE_TOKENS = "" # PWE coins, comma separated: never read
+
+[[durable_objects.bindings]]
+name = "COLLECTOR"
+class_name = "Collector"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Collector"]
+
+# Starts the collector after a deploy, and again if it ever stops.
+[triggers]
+crons = ["*/5 * * * *"]

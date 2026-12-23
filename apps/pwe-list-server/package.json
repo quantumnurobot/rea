@@ -1,0 +1,15 @@
+{
+  "name": "pwe-list-server",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Collects PWE's live pump.fun wallet list and opens it to license holders",
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/server.test.mjs",
+    "dev": "npx wrangler@4 dev",
+    "deploy": "npx wrangler@4 deploy"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

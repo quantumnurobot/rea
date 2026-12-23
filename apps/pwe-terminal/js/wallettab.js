@@ -2,6 +2,8 @@
 // record (wallets.js) in this browser and lists the wallets that are ahead.
 // "Follow" hands a wallet to copy practice, on paper. Nothing here trades.
 
+import { PWE_LIST } from "./config.js";
+import * as pwe from "./pwelist.js";
 import * as track from "./wallets.js";
 
 const LIST_MS = 10 * 60_000; // how often the list of coins is renewed
@@ -21,6 +23,11 @@ let mine = []; // the wallets he added: { name, wallet }
 let feed = []; // newest trades by listed wallets, for this visit
 let known = []; // FOMO traders, with the date of that list
 let html = "";
+let license = { key: "", device: "" };
+let paid = null; // PWE's own list, while the license is good
+let paidWhy = ""; // why it can't be shown
+let paidAt = 0; // last time it was asked for
+let paidBusy = false;
 let rows = null; // the ranking, worked out again after each reading
 
 const running = () => on && x.isSol() && !x.isSim();
@@ -82,10 +89,48 @@ async function tick() {
   }
 }
 
+// 🏅 Powered by PWE: the live list from PWE's server.
+const PAID_OPEN_MS = 60_000;
+const PAID_KEEP_MS = 30 * 60_000; // an outage: the last list stays this long
+async function readPaid(force = false) {
+  if (!PWE_LIST || !license.key || paidBusy) return;
+  if (!force && (!open || Date.now() - paidAt < PAID_OPEN_MS)) return;
+  const { key, device } = license;
+  paidBusy = true;
+  paidAt = Date.now();
+  try {
+    const got = await pwe.fetchList(PWE_LIST, key, device);
+    if (license.key !== key) return;
+    paid = { ...got, readAt: Date.now() };
+    paidWhy = "";
+  } catch (e) {
+    if (license.key !== key) return;
+    paidWhy = e.message;
+    const temporary =
+      !e.code || ["offline", "busy", "slow_down"].includes(e.code);
+    if (!temporary || Date.now() - (paid?.readAt || 0) > PAID_KEEP_MS)
+      paid = null;
+  } finally {
+    paidBusy = false;
+    render();
+  }
+}
+function renderLicense() {
+  $("wt-lic").hidden = !PWE_LIST;
+  $("wt-lic-form").hidden = !!license.key;
+  $("wt-lic-on").hidden = !license.key;
+  $("wt-badge").hidden = !paid;
+  $("wt-lic-state").textContent = paidWhy
+    ? `PWE's live list isn't open: ${paidWhy}`
+    : paid
+      ? `${paid.wallets.toLocaleString("en-US")} wallets on ${paid.coins} coins, read ${paid.at ? ago(paid.at) : "soon"}.`
+      : "Checking your license";
+}
+
 // Every wallet with a place on the tab -> its name.
 const listed = () =>
   new Map([
-    ...rows
+    ...[...rows, ...(paid?.list || [])]
       .filter((r) => r.state === "ranked")
       .map((r) => [r.wallet, short(r.wallet)]),
     ...known.map((k) => [k.wallet, `@${k.handle}`]),
@@ -103,15 +148,17 @@ const link = (w) =>
 
 function render() {
   rows ||= track.ranking(book);
-  const ranked = rows.filter((r) => r.state === "ranked").length;
+  const shown = paid ? paid.list : rows;
+  const ranked = shown.filter((r) => r.state === "ranked").length;
   $("wt-count").textContent = ranked;
   if (!open) return;
+  renderLicense();
   const names = listed();
   const named = new Set([...known, ...mine].map((k) => k.wallet));
   const need = track.TRACK.minCoins;
   const body =
-    rows
-      .slice(0, SHOWN)
+    shown
+      .slice(0, paid ? 100 : SHOWN)
       .map((r, i) => {
         const name = names.get(r.wallet) || short(r.wallet);
         return (
@@ -121,7 +168,7 @@ function render() {
         );
       })
       .join("") ||
-    `<tr><td colspan="6">No wallet in profit yet. Keep the terminal open: each coin takes about 30 seconds.</td></tr>`;
+    `<tr><td colspan="6">${paid ? "PWE's list is still filling up." : "No wallet in profit yet. Keep the terminal open: each coin takes about 30 seconds."}</td></tr>`;
   const fomo = known
     .map(
       (k) =>
@@ -141,7 +188,7 @@ function render() {
     })
     .join("");
   const news =
-    feed
+    (paid ? paid.feed.slice(0, 12) : feed)
       .map(
         (t) =>
           `<li><time>${ago(t.at)}</time> <b>${x.esc(names.get(t.wallet) || short(t.wallet))}</b> ${t.kind === "buy" ? "bought" : "sold"} ${x.esc(t.symbol)}, $${Math.round(t.usd).toLocaleString("en-US")}</li>`,
@@ -173,6 +220,7 @@ function setOpen(v) {
   $("wt-tab").setAttribute("aria-expanded", String(v));
   if (v) x.closeOthers();
   render();
+  if (v) readPaid();
 }
 export const hide = () => open && setOpen(false);
 
@@ -183,7 +231,27 @@ export async function init(ctx) {
   if (had?.coins && had?.wallets) book = had;
   mine = x.store.get("pwe.track.mine", []);
   x.names(mine);
+  license = { ...license, ...x.store.get("pwe.license", {}) };
   $("wt-on").checked = on;
+  $("wt-lic-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const key = pwe.cleanKey(e.target.elements.key.value);
+    if (!pwe.keyLooksOk(key))
+      return x.toast("🏅 That doesn't look like a license key", "soft");
+    license = { key, device: license.device || crypto.randomUUID() };
+    x.store.set("pwe.license", license);
+    e.target.reset();
+    paidWhy = "";
+    render();
+    readPaid(true);
+  });
+  $("wt-lic-drop").addEventListener("click", () => {
+    license = { ...license, key: "" };
+    x.store.set("pwe.license", license);
+    paid = null;
+    paidWhy = "";
+    render();
+  });
   $("wt-tab").addEventListener("click", () => setOpen(!open));
   $("wt-hide").addEventListener("click", () => setOpen(false));
   $("wt-on").addEventListener("change", (e) => {
@@ -228,7 +296,10 @@ export async function init(ctx) {
   });
   render();
   x.every(30_000, tick);
-  x.every(10_000, render);
+  x.every(10_000, () => {
+    render();
+    readPaid();
+  });
   setTimeout(tick, 15_000); // after the page's own first readings
   const f = await x.fomo().catch(() => null);
   known = (f?.traders || []).filter((t) => t.pnl30dUsd > 0);
@@ -243,6 +314,7 @@ export async function init(ctx) {
 export const status = () => ({
   coins,
   problem,
+  paid,
   book,
   list: track.ranking(book),
 });
