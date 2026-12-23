@@ -1134,6 +1134,8 @@ function renderScan() {
     text = `paused ${Math.round((scan.pausedUntil - now) / 1000)} s (${scan.why})${p ? ` · on ${p.token.symbol}` : ""}`;
   else
     text = `${p ? `checking ${p.token.symbol}` : "starting"} · ${scanCandidates().length} coins in the queue · next in ${left} s · ${open}/${autoMaxOpen()} positions open${open >= autoMaxOpen() ? " (full: looking only, no new buys)" : ""}`;
+  if (isSim() && highOnly())
+    text = `🏔 High-Cap Dip can't buy in the simulator: it needs coins 3+ hours old and simulated ones live 2 hours. Pick another strategy · ${text}`;
   const junk = state.feedPools.filter(
     (x) => !x.placeholder && autoJunk(x),
   ).length;
@@ -12369,7 +12371,10 @@ function bindPulley() {
 let stratPickKey = "";
 function stratAutoTick() {
   if (!state.stratAuto || !autoLive()) return;
-  const keys = [...$("strategy").options].map((o) => o.value);
+  // 🏔 can't buy a simulated coin, so testing it there would never end.
+  const keys = [...$("strategy").options]
+    .map((o) => o.value)
+    .filter((k) => !(isSim() && k === "highcap"));
   const stats = paper.presetStats(paper.closedFrom(journalBooks()));
   const r = pickStrategy(stats, keys, { current: state.strategy });
   if (!r) return;
@@ -13278,6 +13283,87 @@ async function checkStops({ simOnly = false } = {}) {
   }
 }
 
+// ⌛ Practice coins whose simulator time is over (Eugenius, 2026-12-23: "NO
+// FIRING IN 2 HR DATA"). A session lasts 2 hours and so does each coin; after
+// that nothing moves the price, no exit can close the trade, and five of them
+// filled every Auto slot for good. They are closed at the last price seen. If
+// none was ever seen, the cost goes back and no win or loss is recorded.
+const simLast = store.get("pwe.sim.last", {}); // token -> last price seen
+async function settleEndedSims() {
+  if (!isSim() || checkingStops) return;
+  checkingStops = true;
+  try {
+    const held = paper.holdingsFrom(
+      allBookKeys().filter(
+        (k) => k.startsWith("pwe.paper.sim.") && ownEntry({ book: k }),
+      ),
+    );
+    const prices = await sim.tokenPrices(held.map((h) => h.address));
+    const over = [];
+    for (const h of held) {
+      if (prices[h.address] > 0) simLast[h.address] = prices[h.address];
+      if (sim.coinState(h.address) !== "live") over.push(h);
+    }
+    for (const h of over) {
+      const id = stopId(h.book, h.address);
+      const usd = sim.NATIVE[h.book.split(".")[3]]?.usd;
+      if (!usd) continue;
+      const px = simLast[h.address];
+      const why = "⌛ Simulator coin ended";
+      paper.useBook(h.book, state.stops[id]?.start ?? paper.startAmount());
+      if (px > 0) {
+        const q = sim.estimateQuote({
+          side: "sell",
+          priceUsd: px,
+          liquidity: state.stops[id]?.liq || 10_000,
+          nativeUsd: usd,
+          amountIn: h.amount,
+        });
+        paper.applyTrade({
+          side: "sell",
+          token: h.address,
+          symbol: h.symbol,
+          decimals: h.decimals,
+          amountIn: h.amount,
+          amountOut: q.amountOut,
+          usdIn: q.amountInUsd,
+          usdOut: q.amountOutUsd,
+          why,
+        });
+      } else
+        paper.refund(
+          h.address,
+          BigInt(Math.round(((h.costUsd || 0) / usd) * 1e9)) * 10n ** 9n,
+          why,
+        );
+      delete state.stops[id];
+      delete state.rugWatch[rugId(h.book, h.address)];
+      delete simLast[h.address];
+    }
+    if (held.length) {
+      const now = new Set(held.map((h) => h.address));
+      for (const a of Object.keys(simLast)) if (!now.has(a)) delete simLast[a];
+      store.set("pwe.sim.last", simLast);
+    }
+    if (!over.length) return;
+    saveStops();
+    mergeSave("pwe.rugwatch", state.rugWatch);
+    notify(
+      `⌛ Closed ${over.length} practice coin${over.length === 1 ? "" : "s"} whose 2-hour simulation is over: ${over
+        .slice(0, 5)
+        .map((h) => h.symbol)
+        .join(", ")}${over.length > 5 ? "…" : ""}. The slots are free for Auto`,
+      "review",
+    );
+  } finally {
+    checkingStops = false;
+    syncBook();
+  }
+  refreshTokenBalance();
+  loadPortfolio();
+  drawStopLine();
+}
+
 // 🏔 The second half of a High-Cap Dip buy: once per trade, 15% under the
 // first buy, only with Auto on and before any profit was taken. The stop and
 // the target then count from the average price.
@@ -13839,7 +13925,11 @@ async function sellNow() {
   for (const r of recs) {
     const up = (px / r.entry - 1) * 100;
     const label = `💰 SELL NOW (your command, ${up >= 0 ? "+" : ""}${up.toFixed(1)}%): closed 100%`;
-    await fireStop(r, false, px, { share: 1n, label, manual: true });
+    if (
+      (await fireStop(r, false, px, { share: 1n, label, manual: true })) ===
+      false
+    )
+      continue;
     announceClose(r, label, up);
     delete state.stops[stopId(r.book, r.token)];
   }
@@ -13851,8 +13941,15 @@ window.pweSellNow = sellNow;
 document.addEventListener("click", (e) => {
   if (e.target.closest("[data-sellnow-card]")) sellNow();
 });
+// A failed sell (3 in 100 fail in the realistic simulator) returns false, so
+// the caller keeps the stop, and is tried again 5 s later. The stop used to be
+// deleted, and the coin then held its slot with nothing left to close it.
+const sellRetry = new Map(); // token -> not before
 async function fireStop(s, trailing, px, take = null) {
   if (exitHeld(s, trailing, take)) return false;
+  const now = take?.manual || (take?.label || "").startsWith("🚨");
+  if (!now && Date.now() < (sellRetry.get(s.token) || 0)) return false;
+  let sold = true;
   paper.useBook(s.book, s.start);
   try {
     const held = paper.tokenBalance(s.token);
@@ -13922,12 +14019,15 @@ async function fireStop(s, trailing, px, take = null) {
     if (!take || paper.tokenBalance(s.token) === 0n)
       delete state.stops[stopId(s.book, s.token)];
   } catch (err) {
+    sold = false;
+    sellRetry.set(s.token, Date.now() + 5_000);
     toast(`Stop on ${s.symbol} could not sell yet: ${err.message}`, "error");
   } finally {
     syncBook();
     refreshTokenBalance();
     loadPortfolio();
   }
+  return sold;
 }
 
 function bindStops() {
@@ -16930,7 +17030,10 @@ async function start() {
   }
   bindStratFolder();
   renderPodcast();
-  every(5_000, () => checkStops({ simOnly: true }));
+  every(5_000, async () => {
+    await settleEndedSims().catch(() => {});
+    await checkStops({ simOnly: true });
+  });
   {
     const c = $("dev-entry");
     c.checked = state.devEntry;

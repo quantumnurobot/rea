@@ -899,6 +899,14 @@ export async function tokenPrices(tokens) {
   return out;
 }
 
+// Where a held simulated coin stands: "live", "ended" (its 2 hours are over,
+// so the price never moves again) or "gone" (it was in an earlier session).
+export function coinState(token) {
+  const c = loadSession().byToken.get(token);
+  if (!c) return "gone";
+  return nowSec() - c.launch >= LIFE ? "ended" : "live";
+}
+
 // Practice fill estimate from a price and pool liquidity: 0.3% pool fee plus
 // price impact. Used for simulated coins and for Solana practice trades.
 export function estimateQuote({
