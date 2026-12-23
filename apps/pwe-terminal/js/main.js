@@ -82,6 +82,7 @@ import * as hold from "./holders.js";
 import * as devTrader from "./devtrader.js";
 import * as walletTab from "./wallettab.js";
 import * as radarTab from "./radartab.js";
+import * as forexDesk from "./forexdesk.js";
 import { pickCoins } from "./wallets.js";
 import { COPY } from "./copylead.js";
 import { allPros } from "./propicks.js";
@@ -9791,6 +9792,7 @@ function initRadarTab() {
     $(id).addEventListener("click", radarTab.hide);
 }
 window.pweRadar = radarTab.status;
+window.pweForex = forexDesk.view;
 
 // ---------- 👑 Top holders ----------
 // Who holds the most of the coin on screen, what else those wallets hold, and
@@ -17264,6 +17266,7 @@ async function start() {
   initDevTrader();
   initWalletTab();
   initRadarTab();
+  forexDesk.init({ store, esc, toast });
   every(2000, renderTrades);
   every(1000, tradeLampTick);
   every(12_000, birdCoachTick);
