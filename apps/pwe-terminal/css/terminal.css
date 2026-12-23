@@ -638,14 +638,29 @@ input:focus {
   flex-direction: column;
   gap: 6px;
 }
-.toasts {
+/* Notifications, left of the right-edge tabs, with their 🔕 button below */
+.notes {
   position: fixed;
-  bottom: 16px;
-  right: 16px;
+  bottom: 12px;
+  right: 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  z-index: 30;
+  pointer-events: none;
+}
+.notes > .notes-btn,
+.toast {
+  pointer-events: auto;
+}
+.notes-btn.on {
+  border-color: var(--gold);
+}
+.toasts {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  z-index: 30;
 }
 .toast {
   background: var(--panel-2);
