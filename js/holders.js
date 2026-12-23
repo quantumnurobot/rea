@@ -10,8 +10,8 @@
 // never filled in. Wallets have no profile pictures, so each thumbnail is a
 // pattern drawn from the address (the same wallet always looks the same).
 
-import { API } from "./config.js?v=7b5580e";
-import { category } from "./toppicks.js?v=7b5580e";
+import { API } from "./config.js?v=9ff6d15";
+import { category } from "./toppicks.js?v=9ff6d15";
 
 export const RUGCHECK = "https://api.rugcheck.xyz/v1";
 export const BLOCKSCOUT = "https://base.blockscout.com/api/v2";
@@ -337,6 +337,30 @@ export function sides(holders, trades) {
       sellUsd: sum("sell"),
       trades: l,
     };
+  });
+}
+
+// ---------- labels beside the thumbnails on the candles ----------
+// spots: [{ left, top, text }] of 20px thumbnails, most important first.
+// -> per spot { dx, width } (dx from the thumbnail's left edge), or null when
+// the label would cover a thumbnail or another label.
+export function placeLabels(spots, chartWidth) {
+  const PIC = 20;
+  const taken = spots.map((s) => [s.left, s.top, PIC]);
+  return spots.map((s) => {
+    const width = Math.min(190, Math.ceil(s.text.length * 6.8) + 12);
+    for (const dx of [PIC + 3, -width - 3]) {
+      const x = s.left + dx;
+      if (x < 0 || x + width > chartWidth) continue;
+      const hit = taken.some(
+        ([l, t, w]) =>
+          x < l + w && l < x + width && Math.abs(t - s.top) < PIC - 2,
+      );
+      if (hit) continue;
+      taken.push([x, s.top, width]);
+      return { dx, width };
+    }
+    return null;
   });
 }
 

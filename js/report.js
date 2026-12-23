@@ -2,7 +2,7 @@
 // days, by strategy, by day and by book (simulator vs live-data practice),
 // as a printable page. It reads the journal rows only; it predicts nothing.
 
-import { positions, presetStats, journalStats, PROOF_TRADES } from "./paper.js?v=7b5580e";
+import { positions, presetStats, journalStats, PROOF_TRADES } from "./paper.js?v=9ff6d15";
 
 export const BOOK_LABEL = {
   "pwe.paper": "Live data practice · Base",
