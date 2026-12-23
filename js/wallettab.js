@@ -2,7 +2,7 @@
 // record (wallets.js) in this browser and lists the wallets that are ahead.
 // "Follow" hands a wallet to copy practice, on paper. Nothing here trades.
 
-import * as track from "./wallets.js?v=1cb8152";
+import * as track from "./wallets.js?v=a53cdac";
 
 const LIST_MS = 10 * 60_000; // how often the list of coins is renewed
 const SHOWN = 15;

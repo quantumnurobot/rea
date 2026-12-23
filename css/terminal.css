@@ -6004,6 +6004,10 @@ button.hold-lead {
   display: flex;
   flex-direction: column;
 }
+/* On a short window the column scrolls; the trade tables keep their height. */
+.fxd-mid > * {
+  flex-shrink: 0;
+}
 .fxd-head,
 .fxd-rule {
   display: flex;
