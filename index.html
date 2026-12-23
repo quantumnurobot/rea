@@ -6,10 +6,10 @@
     <title>PWE Terminal</title>
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' wss://pumpportal.fun https://api.geckoterminal.com https://api.dexscreener.com https://aggregator-api.kyberswap.com https://api.jup.ag https://api-v3.raydium.io https://base.blockscout.com https://api.rugcheck.xyz https://api.honeypot.is https://api.gopluslabs.io https://mainnet.base.org"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' wss://pumpportal.fun https://api.geckoterminal.com https://api.dexscreener.com https://aggregator-api.kyberswap.com https://api.jup.ag https://api-v3.raydium.io https://base.blockscout.com https://api.rugcheck.xyz https://api.honeypot.is https://api.gopluslabs.io https://mainnet.base.org https://api.kraken.com https://api.hyperliquid.xyz https://api.coinbase.com https://api.frankfurter.dev"
     />
     <link rel="icon" href="assets/favicon-bird.png" type="image/png" />
-    <link rel="stylesheet" href="css/terminal.css?v=fd0c0e0" />
+    <link rel="stylesheet" href="css/terminal.css?v=1cb8152" />
   </head>
   <body>
     <header class="topbar">
@@ -85,6 +85,16 @@
           title="Show only the chart, full page (F to toggle, Esc to exit)"
         >
           ⛶ Chart only
+        </button>
+        <button
+          id="fxd-btn"
+          class="btn"
+          type="button"
+          aria-pressed="false"
+          title="💱 Forex practice: major and minor pairs, long or short, with practice money. The memecoin terminal keeps running underneath."
+        >
+          <span id="fxd-btn-text">💱 Forex</span>
+          <b id="fxd-top-count" title="Open forex practice trades" hidden>0</b>
         </button>
         <button
           id="auto-btn"
@@ -2507,9 +2517,133 @@
         <button id="wallet-close" class="btn" type="button">Close</button>
       </div>
     </div>
+    <section id="fxd" class="fxd" aria-label="Forex practice" hidden>
+      <nav class="fxd-list" aria-label="Forex pairs">
+        <h3>Majors <small>price · since yesterday</small></h3>
+        <div id="fxd-major"></div>
+        <h3>Minors</h3>
+        <div id="fxd-minor"></div>
+      </nav>
+      <div class="fxd-mid">
+        <div class="fxd-head">
+          <b id="fxd-name"></b>
+          <span id="fxd-full" class="muted"></span>
+          <span id="fxd-tfs" role="group" aria-label="Chart timeframe"></span>
+          <span id="fxd-market" class="fxd-market"></span>
+        </div>
+        <div id="fxd-chart" class="fxd-chart"></div>
+        <small id="fxd-note" class="muted" role="status"></small>
+        <div class="fxd-rule">
+          <label
+            >🔎 Rule check on these past candles
+            <select id="fxd-rule"></select
+          ></label>
+          <button id="fxd-run" class="btn small-btn" type="button">
+            Check
+          </button>
+          <span id="fxd-check" role="status"></span>
+          <small class="muted"
+            >Exits: <span id="fxd-exits"></span>, after the spread. Past results
+            don't predict the next trade, and this never says what to do
+            now.</small
+          >
+        </div>
+        <h3>Open trades <b id="fxd-count">0</b></h3>
+        <div class="dt-scroll">
+          <table class="trades-table">
+            <thead>
+              <tr>
+                <th>Pair</th>
+                <th>Side</th>
+                <th>Lots</th>
+                <th>Entry</th>
+                <th>Now</th>
+                <th>Stop</th>
+                <th>Target</th>
+                <th>Pips</th>
+                <th>P&amp;L</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="fxd-open"></tbody>
+          </table>
+        </div>
+        <h3>Closed trades</h3>
+        <div class="dt-scroll">
+          <table class="trades-table">
+            <thead>
+              <tr>
+                <th>Pair</th>
+                <th>Side</th>
+                <th>Lots</th>
+                <th>Entry</th>
+                <th>Exit</th>
+                <th>Pips</th>
+                <th>P&amp;L</th>
+                <th>Why</th>
+                <th>When</th>
+              </tr>
+            </thead>
+            <tbody id="fxd-closed"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="fxd-side">
+        <form id="fxd-ticket" autocomplete="off">
+          <h3>Practice order</h3>
+          <label
+            >Size (lots)
+            <input
+              name="lots"
+              type="number"
+              min="0.01"
+              max="100"
+              step="0.01"
+              value="0.10"
+          /></label>
+          <label
+            >Stop (pips)
+            <input name="stop" type="number" min="0" step="0.1" value="20"
+          /></label>
+          <label
+            >Target (pips)
+            <input name="target" type="number" min="0" step="0.1" value="30"
+          /></label>
+          <button
+            id="fxd-risk"
+            class="btn small-btn"
+            type="button"
+            title="Sets the lots so the stop loses 1% of your practice balance"
+          >
+            Size to 1% risk
+          </button>
+          <div id="fxd-plan" class="fxd-kv"></div>
+          <div class="fxd-go">
+            <button type="button" class="btn btn-buy" data-fxside="long">
+              ▲ LONG<small id="fxd-ask">–</small>
+            </button>
+            <button type="button" class="btn btn-sell" data-fxside="short">
+              ▼ SHORT<small id="fxd-bid">–</small>
+            </button>
+          </div>
+        </form>
+        <h3>Practice account</h3>
+        <div id="fxd-account" class="fxd-kv"></div>
+        <button id="fxd-reset" class="btn small-btn" type="button">
+          Reset to $10,000
+        </button>
+        <small class="muted"
+          >Practice money only: no broker, no real orders, and Auto never trades
+          here. Stops and targets are checked every few seconds while the
+          terminal is open; after a break, a passed stop fills at the price
+          then. Spreads are typical retail sizes, and overnight interest isn't
+          counted. Prices are for practice, not advice.</small
+        >
+      </div>
+    </section>
     <div id="toasts" class="toasts" aria-live="polite"></div>
 
     <script src="vendor/lightweight-charts.standalone.production.js"></script>
-    <script type="module" src="js/main.js?v=fd0c0e0"></script>
+    <script type="module" src="js/main.js?v=1cb8152"></script>
   </body>
 </html>
