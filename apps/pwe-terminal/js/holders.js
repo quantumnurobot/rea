@@ -387,6 +387,12 @@ export async function fetchHolderList(token, chain, fetchFn = fetch) {
   return fromBlockscout(list, info);
 }
 
+// { native, coins } of one Solana wallet.
+export const fetchSolanaWallet = async (wallet, fetchFn = fetch) =>
+  fromJupiterHoldings(
+    await getJson(`${API.jupiter}/ultra/v1/holdings/${wallet}`, fetchFn),
+  );
+
 // lookup(addresses) -> pools, one per coin (dexscreener.bestPairs).
 export async function fetchProfile(
   wallet,
@@ -395,9 +401,7 @@ export async function fetchProfile(
   let coins;
   let native = null;
   if (chain === "solana") {
-    const h = fromJupiterHoldings(
-      await getJson(`${API.jupiter}/ultra/v1/holdings/${wallet}`, fetchFn),
-    );
+    const h = await fetchSolanaWallet(wallet, fetchFn);
     coins = h.coins;
     native = { address: SOL, amount: h.native };
   } else {

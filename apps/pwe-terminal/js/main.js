@@ -69,6 +69,9 @@ import * as vcmd from "./voicecmd.js";
 import * as mood from "./mood.js";
 import * as research from "./research.js";
 import * as hold from "./holders.js";
+import * as devTrader from "./devtrader.js";
+import * as walletTab from "./wallettab.js";
+import { COPY } from "./copylead.js";
 import { allPros } from "./propicks.js";
 import { fomoPros, loadFomo } from "./fomo.js";
 import * as strategies from "./strategies.js";
@@ -438,6 +441,29 @@ const simChain = () => state.selected?.chain || "solana";
 const isSol = () => !isSim() && CHAIN.key === "solana";
 // Raw decimals of the coin you pay with: real SOL has 9; paper books use 18.
 const nativeDec = () => (isSol() && !state.paper ? SOLANA.nativeDecimals : 18);
+// Prices of coins you hold. DEX Screener first: GeckoTerminal drops these
+// background calls while charts are loading, and without a price no stop,
+// trail or target can close a trade (2026-12-23: 5 of 5 slots stuck).
+const heldLate = new Map(); // token -> { t, px } from GeckoTerminal
+async function heldPrices(addresses, pools = {}) {
+  const out = await dexscreener.tokenPrices(addresses, pools).catch(() => ({}));
+  const left = addresses.filter((a) => !(out[a] > 0));
+  if (!left.length) return out;
+  // Its answer can take a minute, so wait 3 s and keep it for the next call.
+  const late = api
+    .tokenPrices(left)
+    .then((got) => {
+      for (const [a, px] of Object.entries(got))
+        if (px > 0) heldLate.set(a, { t: Date.now(), px });
+    })
+    .catch(() => {});
+  await Promise.race([late, new Promise((r) => setTimeout(r, 3_000))]);
+  for (const a of left) {
+    const had = heldLate.get(a);
+    if (had && Date.now() - had.t < 120_000) out[a] = had.px;
+  }
+  return out;
+}
 let ethUsdCache = { t: 0, v: null };
 // ETH in USD on Base, for practice estimates (WETH price, cached a minute).
 async function baseEthUsd() {
@@ -456,8 +482,14 @@ let solUsdCache = { t: 0, v: null };
 async function solUsd() {
   if (Date.now() - solUsdCache.t < 60_000 && solUsdCache.v)
     return solUsdCache.v;
-  const prices = await api.tokenPrices([SOLANA.nativeMint]).catch(() => ({}));
-  const v = prices[SOLANA.nativeMint] ?? solUsdCache.v;
+  // DEX Screener first: every Solana practice buy waits for this price, and
+  // GeckoTerminal's queue can hold it for a long time.
+  let v =
+    CHAIN.key === "solana" ? await dexscreener.nativeUsd().catch(() => 0) : 0;
+  if (!v) {
+    const got = await api.tokenPrices([SOLANA.nativeMint]).catch(() => ({}));
+    v = got[SOLANA.nativeMint] ?? solUsdCache.v;
+  }
   solUsdCache = { t: Date.now(), v };
   return v;
 }
@@ -1077,8 +1109,46 @@ async function feedPools(key) {
   ]);
 }
 const pumpPoolCache = new Map(); // mint -> { at, p }
+// PumpPortal streams trades only to funded API keys (since late 2026), so
+// without them the launches' order flow comes from DEX Screener: free, but it
+// lists a coin about a minute after launch and can't say how many wallets buy.
+let pumpSlow = { at: 0, list: [] };
+async function pumpPoolsSlow() {
+  const now = Date.now();
+  if (now - pumpSlow.at < 10_000) return pumpSlow.list;
+  pumpSlow.at = now;
+  const by = new Map(
+    pumpNew
+      .filter((c) => now - c.at <= PUMP_MAX_AGE && !rugged.has(c.mint))
+      .slice(0, 60)
+      .map((c) => [c.mint, c]),
+  );
+  const pairs = by.size
+    ? await dexscreener.bestPairs([...by.keys()]).catch(() => [])
+    : [];
+  pumpSlow.list = pairs
+    .filter((p) => by.has(p.token.address) && pp.slowBurst(p))
+    .sort((a, b) => (b.volume?.m5 || 0) - (a.volume?.m5 || 0))
+    .slice(0, 5)
+    .map((p) => {
+      const c = by.get(p.token.address);
+      return {
+        ...p,
+        createdAt: p.createdAt || new Date(c.at).toISOString(),
+        pumpFun: true,
+        devAddr: p.devAddr || c.trader,
+        pumpBurst: pp.slowBurst(p),
+      };
+    });
+  return pumpSlow.list;
+}
+const burstText = (b) =>
+  b.buyers == null
+    ? `${b.buys} buys / ${b.sells} sells in 5 min (DEX Screener)`
+    : `${b.buys} buys from ${b.buyers} wallets in 60 s`;
 async function pumpPools({ minBuys = 4, minBuyers = 3 } = {}) {
   if (!isSol() || pumpLive?.state !== "live") return [];
+  if (pumpLive.noTrades) return pumpPoolsSlow();
   const now = Date.now();
   const hot = pumpNew
     .filter((c) => now - c.at <= PUMP_MAX_AGE && !rugged.has(c.mint))
@@ -1290,7 +1360,7 @@ async function hotTick() {
           ? {
               ...jump,
               agentSnipe: {
-                why: `pump.fun live: ${jump.pumpBurst.buys} buys from ${jump.pumpBurst.buyers} wallets in 60 s`,
+                why: `pump.fun live: ${burstText(jump.pumpBurst)}`,
                 scout: true,
               },
             }
@@ -3186,7 +3256,7 @@ registerScanSource(
           ...p,
           agentSnipe: {
             why: p.pumpFun
-              ? `pump.fun live: ${p.pumpBurst.buys} buys from ${p.pumpBurst.buyers} wallets in 60 s, ${fmtAge(p.createdAt)} old`
+              ? `pump.fun live: ${burstText(p.pumpBurst)}, ${fmtAge(p.createdAt)} old`
               : `Launch Scout: new pool ${fmtAge(p.createdAt)} old`,
             scout: true,
           },
@@ -3452,6 +3522,7 @@ async function rugGate(p) {
       sources,
       devAddr: facts?.devAddr || null,
       topHolder: facts?.topHolder ?? null,
+      top10: facts?.top10 ?? null,
       holders: Number.isFinite(facts?.holders) ? facts.holders : null,
     };
   }
@@ -5218,6 +5289,13 @@ const STRAT_FOLDER = [
         what: "When the coin's dev wallet sells after Auto bought, the practice trade closes at once and the coin is never bought again. Counts as a rug exit, so it works with 🚨 Rug-only. Needs the dev wallet to be known (launch data, the safety check or the simulator).",
       },
       {
+        btn: "copylead",
+        on: devTrader.isOn,
+        name: "🎭 Copy practice (Developer + Trader)",
+        since: "Dec 23",
+        what: "Follows up to 5 leader wallets on Solana and copies their buys on paper: $50 each, stop −30%, target +100%, out when the leader sells. A leader has to be in profit after costs over its last 20 copies before Auto follows it with the practice wallet. Every copy also needs $250K+ market cap, $25K+ liquidity, 24 hours of age, a top 10 under 30%, GR or GG, and the safety check. Coins that were sent to a leader instead of bought are never copied, and neither are PWE coins. Auto asks before selling at +100% or when the leader sells. Open the 🎭 tab on the right edge.",
+      },
+      {
         btn: "capsize",
         on: () => state.capSize,
         name: "🎒 PWE Small Fry sizing (by market cap)",
@@ -6679,6 +6757,10 @@ async function pumpTick() {
         $("pp-state").textContent =
           s === "live" ? "● live" : s === "retrying" ? "reconnecting…" : s;
         $("pp-state").className = `small ${s === "live" ? "live" : "muted"}`;
+      },
+      onNoTrades: () => {
+        $("pp-trades").textContent =
+          "Live trades now need a paid PumpPortal key, so Auto reads new launches' buys and sells from DEX Screener instead: free, but about a minute later.";
       },
     });
   pumpLive.solUsd = (await solUsd().catch(() => null)) || pumpLive.solUsd;
@@ -9144,6 +9226,165 @@ window.pweEarly = () => {
     ? devw.earlyStatus(e.seen, e.wallets.size, e.since, e.alerted)
     : null;
 };
+
+// ---------- 🎭 Developer + Trader ----------
+let solNow = null; // last SOL price read, for the fee tracker
+async function solPrice() {
+  const v = isSim()
+    ? sim.NATIVE.solana.usd
+    : isSol()
+      ? await dexscreener.nativeUsd()
+      : await solUsd();
+  if (v > 0) solNow = v;
+  return v;
+}
+// Buys a proven leader's coin with the practice wallet -> { id, entry }, or
+// { refused }. Auto may move the chart on right after the fill, so the trade
+// is looked up in the book it was opened in, not on screen.
+async function copyPracticeBuy(p, why) {
+  // Auto would otherwise leave the coin before the buy fills.
+  scan.next = Math.max(scan.next || 0, Date.now() + 20_000);
+  // Not awaited: its candles can sit in GeckoTerminal's queue for half a
+  // minute, and the coin itself is selected at once.
+  selectPool(p).catch(() => {});
+  const id = stopId(paper.bookKey(), p.token.address);
+  if (paper.tokenBalance(p.token.address) > 0n)
+    return { refused: "already in the practice wallet" };
+  const t0 = Date.now();
+  await practiceBuyNow(tradeSize(), why, { early: true });
+  const extra = devTrader.copyStop();
+  if (!state.stops[id] && stopId(paper.bookKey(), p.token.address) === id)
+    addStop(p, extra); // stops are switched off: a copy still gets its own
+  const s = state.stops[id];
+  if (!s) {
+    const open = paper.holdings().filter((h) => h.amount > 0n).length;
+    return {
+      refused:
+        autoWhy.filter((w) => w.t >= t0 && !w.why.startsWith("🎒")).at(-1)
+          ?.why ||
+        (open >= autoMaxOpen()
+          ? `${open} practice trades already open`
+          : "the order didn't fill or a check said no"),
+    };
+  }
+  Object.assign(s, extra);
+  saveStops();
+  drawStopLine();
+  return { id, entry: s.entry };
+}
+function copySellPrompt({ title, text, token }) {
+  document.querySelector(".w1-prompt")?.remove();
+  const box = document.createElement("div");
+  box.className = "w1-prompt";
+  box.setAttribute("role", "alertdialog");
+  box.innerHTML =
+    `<b>${esc(title)}</b><span>${esc(text)}</span>` +
+    `<div><button type="button" class="sell-now" data-copysell>💰 SELL</button>` +
+    `<button type="button" data-copyhold>Keep holding</button></div>` +
+    `<small>Practice · your call · not advice</small>`;
+  $("chart-area").append(box);
+  box.querySelector("[data-copysell]").addEventListener("click", async () => {
+    box.remove();
+    await openHeldCoin(token);
+    if (state.selected?.token.address === token) sellNow();
+    else toast("That coin couldn't be opened, nothing was sold", "error");
+  });
+  box
+    .querySelector("[data-copyhold]")
+    .addEventListener("click", () => box.remove());
+  setTimeout(() => box.remove(), 60_000);
+}
+function initDevTrader() {
+  devTrader.init({
+    store,
+    every,
+    esc,
+    toast,
+    notify,
+    isSim,
+    isSol,
+    isPweCoin,
+    simStart: () => sim.info().start,
+    pools: () => sim.trendingPools(),
+    pairs: async (list) =>
+      isSim()
+        ? (await Promise.all(list.map((t) => sim.tokenPools(t))))
+            .map((l) => l[0])
+            .filter(Boolean)
+        : dexscreener.bestPairs(list),
+    // Wallet reads share Jupiter's small free limit with 👑 Top holders.
+    walletSlot: () => {
+      if (Date.now() < holdNextAt) return false;
+      holdNextAt = Date.now() + HOLD_WAIT.gap;
+      return true;
+    },
+    walletBusy: () => (holdNextAt = Date.now() + HOLD_WAIT.busy),
+    walletHoldings: hold.fetchSolanaWallet,
+    nativeUsd: solPrice,
+    solUsdNow: () => solNow,
+    safety: rugGate,
+    code: (p) => {
+      const code = pakFor(p)?.code || "";
+      return { code: code.includes("–") ? "" : code, ok: /^G[RG]$/.test(code) };
+    },
+    autoOn: () => !!state.sig.auto,
+    practiceBuy: copyPracticeBuy,
+    isHeld: (id) => !!state.stops[id],
+    sellPrompt: copySellPrompt,
+    topTraders: async () => (await loadFomo())?.traders || [],
+    coins: creatorCoins,
+    coinPool: (sym) => creatorPools.get(sym)?.p || null,
+    tradingWallets: () => [solWallet.address, wallet.address],
+    closeOthers: () => {
+      setTradesOpen(false);
+      setCreatorOpen(false);
+      walletTab.hide();
+    },
+  });
+  for (const id of ["trades-tab", "creator-tab"])
+    $(id).addEventListener("click", devTrader.hide);
+}
+window.pweDevTrader = devTrader.status;
+
+// ---------- 🏅 Wallet tracker ----------
+function initWalletTab() {
+  walletTab.init({
+    store,
+    every,
+    esc,
+    toast,
+    isSim,
+    isSol,
+    isPweCoin,
+    pools: async () => [
+      ...(await api.trendingPools(1, "24h", api.PRIO.background)),
+      ...(await api.trendingPools(1, "6h", api.PRIO.background)),
+      ...(await api.trendingPools(2, "24h", api.PRIO.background)),
+    ],
+    trades: (p, minUsd) =>
+      api.trades(p.pool, p.token.address, {
+        minUsd,
+        prio: api.PRIO.background,
+      }),
+    fomo: loadFomo,
+    // Their names show on 👑 Top holders too; a known trader keeps its name.
+    names: (list) => {
+      for (const w of list)
+        if (!holdNames.has(w.wallet))
+          holdNames.set(w.wallet, { name: w.name, record: null });
+    },
+    follow: devTrader.follow,
+    follows: devTrader.follows,
+    closeOthers: () => {
+      setTradesOpen(false);
+      setCreatorOpen(false);
+      devTrader.hide();
+    },
+  });
+  for (const id of ["trades-tab", "creator-tab"])
+    $(id).addEventListener("click", walletTab.hide);
+}
+window.pweWallets = walletTab.status;
 
 // ---------- 👑 Top holders ----------
 // Who holds the most of the coin on screen, what else those wallets hold, and
@@ -12427,7 +12668,8 @@ function stopLevels(s) {
       trailing: false,
     };
   // 🏔 High-Cap Dip keeps its own, wider stop on its own trades.
-  const stopPct = s.high ? highcap.HIGH_CAP.stopPct : state.stopCfg.stopPct;
+  // 🎭 So does a copy of a leader.
+  const stopPct = ownStopPct(s);
   if (s.hold)
     return {
       level: s.tpHit > 0 ? s.entry : s.entry * (1 - stopPct / 100),
@@ -12490,6 +12732,13 @@ function tagBuy(p, extra) {
     pattern: patLens.list[0]?.key || null,
   });
 }
+
+const ownStopPct = (s) =>
+  s.high
+    ? highcap.HIGH_CAP.stopPct
+    : s.copy
+      ? COPY.stopPct
+      : state.stopCfg.stopPct;
 
 function addStop(p, extra = null) {
   tagBuy(p, extra);
@@ -12704,7 +12953,7 @@ function drawStopLine() {
         : `🎯 Trail stop ${state.stopCfg.trailPct}%`
       : s.hold && s.tpHit > 0
         ? "🏔 Rest out at entry"
-        : `🛑 Stop −${s.high ? highcap.HIGH_CAP.stopPct : state.stopCfg.stopPct}%`,
+        : `🛑 Stop −${ownStopPct(s)}%`,
   });
 }
 
@@ -12717,10 +12966,15 @@ async function checkStops({ simOnly = false } = {}) {
   checkingStops = true;
   try {
     const simT = list.filter((s) => s.sim).map((s) => s.token);
-    const liveT = list.filter((s) => !s.sim).map((s) => s.token);
+    const live = list.filter((s) => !s.sim);
     const prices = {
       ...(simT.length ? await sim.tokenPrices(simT) : {}),
-      ...(liveT.length ? await api.tokenPrices(liveT).catch(() => ({})) : {}),
+      ...(live.length
+        ? await heldPrices(
+            [...new Set(live.map((s) => s.token))],
+            Object.fromEntries(live.map((s) => [s.token, s.pool])),
+          )
+        : {}),
     };
     for (const s of list) {
       const px = prices[s.token];
@@ -15086,7 +15340,8 @@ function rulesCheck(p) {
     const bz = buzzScore(p);
     (bz.score >= 5 ? good : bad).push(`📣 buzz ${bz.score}/10`);
   }
-  if (p.pumpFun || pumpStats.has(addr)) {
+  if (p.pumpBurst?.buyers === null) good.push(`🔴 ${burstText(p.pumpBurst)}`);
+  else if (p.pumpFun || pumpStats.has(addr)) {
     const pb = pumpBurst(addr);
     (pb.buys >= 4 && pb.buyers >= 3 && pb.buys > pb.sells ? good : bad).push(
       `🔴 ${pb.buys} buys / ${pb.sells} sells in 60 s`,
@@ -15591,9 +15846,7 @@ async function loadPaperPortfolio() {
         ...(await sim.tokenPrices(held.map((h) => h.address))),
         [weth]: sim.NATIVE[simChain()].usd,
       }
-    : await api
-        .tokenPrices([weth, ...held.map((h) => h.address)])
-        .catch(() => ({}));
+    : await heldPrices([weth, ...held.map((h) => h.address)]);
   if (!state.paper) return;
   const ethAmt = formatUnits(paper.ethBalance(), 18, 6);
   const ethPrice = prices[weth] ?? null;
@@ -16240,6 +16493,8 @@ async function start() {
   every(2000, renderChartStrat);
   initTrades();
   initCreator();
+  initDevTrader();
+  initWalletTab();
   every(2000, renderTrades);
   every(1000, tradeLampTick);
   every(12_000, birdCoachTick);
@@ -16262,7 +16517,7 @@ async function start() {
     if (!want.length) return;
     const px = isSim()
       ? await sim.tokenPrices(want).catch(() => ({}))
-      : await api.tokenPrices(want.slice(0, 30)).catch(() => ({}));
+      : await heldPrices(want.slice(0, 30));
     for (const [a, v] of Object.entries(px || {}))
       if (v > 0) lastPxMemo.set(a, Number(v));
   });
@@ -16459,10 +16714,7 @@ async function start() {
     fib786Tick();
     pakShortTick();
   });
-  every(10_000, () => {
-    if (Object.values(state.stops).some((s) => s.agents && !s.sim))
-      checkStops();
-  });
+  every(10_000, () => checkStops());
   every(20_000, agentsPoll);
   every(4_000, rugWatchTick);
   let earlyBusy = false;
@@ -16472,7 +16724,6 @@ async function start() {
     await earlyTick().catch(() => {});
     earlyBusy = false;
   });
-  every(REFRESH_MS.portfolio, () => checkStops());
   every(10_000, () => isSim() && state.paper && loadPortfolio());
   every(REFRESH_MS.portfolio, loadPortfolio);
   // ⧉ Split screen halves: ?auto=1 turns Auto on, ?view=chart opens the

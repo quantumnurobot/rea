@@ -137,6 +137,36 @@ export async function bestPairs(addresses) {
   return out;
 }
 
+// USD price of each token as the base coin of a pool: the pool it was bought
+// in when `pools` (token -> pool) names one, else its deepest pool.
+export function pricesFrom(pairs, addresses, pools = {}) {
+  const out = {};
+  for (const a of addresses) {
+    const own = onChain(pairs).filter(
+      (p) => lower(p.baseToken?.address) === lower(a),
+    );
+    const mine = own.find((p) => lower(p.pairAddress) === lower(pools[a]));
+    const px = num(mine?.priceUsd) || deepestPrice(own, a);
+    if (px > 0) out[a] = px;
+  }
+  return out;
+}
+export async function tokenPrices(addresses, pools = {}) {
+  const out = {};
+  for (let i = 0; i < addresses.length; i += 30) {
+    const part = addresses.slice(i, i + 30);
+    Object.assign(
+      out,
+      pricesFrom(
+        await ds(`/tokens/v1/${chain()}/${part.join(",")}`),
+        part,
+        pools,
+      ),
+    );
+  }
+  return out;
+}
+
 // USD price of the chain's native coin (SOL, or ETH as WETH) from its deepest
 // pool, reused for 5 minutes. null when it can't be read.
 let nativeMemo = { key: "", at: 0, usd: null };
