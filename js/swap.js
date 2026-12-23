@@ -1,14 +1,14 @@
 // Swaps through the KyberSwap aggregator API, which routes across Base DEXes
 // (Uniswap, Aerodrome and others). The wallet signs every transaction.
 
-import { API, BASE, NATIVE, TRADING } from "./config.js?v=62e61d3";
-import { encodeApprove, isAddress, toHexQuantity } from "./abi.js?v=62e61d3";
+import { API, BASE, NATIVE, TRADING } from "./config.js?v=0e17029";
+import { encodeApprove, isAddress, toHexQuantity } from "./abi.js?v=0e17029";
 import {
   sendTransaction,
   tokenAllowance,
   waitForReceipt,
   wallet,
-} from "./wallet.js?v=62e61d3";
+} from "./wallet.js?v=0e17029";
 
 const headers = { "x-client-id": API.kyberClientId };
 
@@ -60,7 +60,7 @@ export async function quote({ tokenIn, tokenOut, amountIn }) {
   };
 }
 
-export async function buildSwap(q, slippageBps) {
+export async function buildSwap(q, slippageBps, deadlineS = 20 * 60) {
   const res = await fetch(
     `${API.kyber}/${BASE.kyberChain}/api/v1/route/build`,
     {
@@ -71,7 +71,7 @@ export async function buildSwap(q, slippageBps) {
         sender: wallet.account,
         recipient: wallet.account,
         slippageTolerance: slippageBps,
-        deadline: Math.floor(Date.now() / 1000) + 20 * 60,
+        deadline: Math.floor(Date.now() / 1000) + deadlineS,
         source: API.kyberClientId,
       }),
     },
@@ -102,10 +102,12 @@ export async function ensureAllowance(token, spender, amount, onStatus) {
   if (receipt.status !== "0x1") throw new Error("Approval failed on-chain");
 }
 
-export async function executeSwap(q, slippageBps, onStatus) {
+// guard (optional): { deadlineS, fees } where fees() gives the gas fee fields.
+export async function executeSwap(q, slippageBps, onStatus, guard = null) {
   const tokenIn = q.routeSummary.tokenIn;
   onStatus?.("Preparing swap…");
-  const built = await buildSwap(q, slippageBps);
+  let built = await buildSwap(q, slippageBps, guard?.deadlineS);
+  const start = Date.now();
   const router = built.routerAddress || q.router;
   await ensureAllowance(
     tokenIn,
@@ -113,6 +115,10 @@ export async function executeSwap(q, slippageBps, onStatus) {
     BigInt(built.amountIn ?? q.amountIn),
     onStatus,
   );
+  // The approval can take longer than a short deadline: build it again.
+  if (guard && Date.now() - start > 30_000)
+    built = await buildSwap(q, slippageBps, guard.deadlineS);
+  const fees = guard ? await guard.fees().catch(() => null) : null;
   const isNative = tokenIn.toLowerCase() === NATIVE.toLowerCase();
   const value = built.transactionValue ?? (isNative ? built.amountIn : "0");
   onStatus?.("Confirm the swap in your wallet…");
@@ -120,6 +126,12 @@ export async function executeSwap(q, slippageBps, onStatus) {
     to: router,
     data: built.data,
     value: toHexQuantity(value || 0),
+    ...(fees
+      ? {
+          maxPriorityFeePerGas: toHexQuantity(fees.maxPriorityFeePerGas),
+          maxFeePerGas: toHexQuantity(fees.maxFeePerGas),
+        }
+      : {}),
   });
   onStatus?.("Swap sent, waiting for confirmation…", hash);
   const receipt = await waitForReceipt(hash);

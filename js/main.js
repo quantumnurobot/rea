@@ -12,19 +12,19 @@ import {
   REFRESH_MS,
   RISK,
   TRADING,
-} from "./config.js?v=62e61d3";
-import * as api from "./api.js?v=62e61d3";
-import * as dexscreener from "./dexscreener.js?v=62e61d3";
-import * as paper from "./paper.js?v=62e61d3";
-import * as signals from "./signals.js?v=62e61d3";
-import { QuantumView } from "./quantum.js?v=62e61d3";
-import * as launch from "./launch.js?v=62e61d3";
-import * as sim from "./sim.js?v=62e61d3";
-import * as ct from "./charttypes.js?v=62e61d3";
-import * as strategy from "./strategy.js?v=62e61d3";
-import * as sophonics from "./sophonics.js?v=62e61d3";
-import { flipTest } from "./sophoflip.js?v=62e61d3";
-import { Bird, birdMomentum } from "./bird.js?v=62e61d3";
+} from "./config.js?v=0e17029";
+import * as api from "./api.js?v=0e17029";
+import * as dexscreener from "./dexscreener.js?v=0e17029";
+import * as paper from "./paper.js?v=0e17029";
+import * as signals from "./signals.js?v=0e17029";
+import { QuantumView } from "./quantum.js?v=0e17029";
+import * as launch from "./launch.js?v=0e17029";
+import * as sim from "./sim.js?v=0e17029";
+import * as ct from "./charttypes.js?v=0e17029";
+import * as strategy from "./strategy.js?v=0e17029";
+import * as sophonics from "./sophonics.js?v=0e17029";
+import { flipTest } from "./sophoflip.js?v=0e17029";
+import { Bird, birdMomentum } from "./bird.js?v=0e17029";
 import {
   shadeColors,
   momentumSeries,
@@ -37,41 +37,42 @@ import {
   SHADE_SELL_MIN,
   GREEN,
   RED,
-} from "./shades.js?v=62e61d3";
-import * as upnext from "./upnext.js?v=62e61d3";
-import * as draw from "./draw.js?v=62e61d3";
-import * as pat from "./patterns.js?v=62e61d3";
-import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=62e61d3";
-import * as hotkeys from "./hotkeys.js?v=62e61d3";
-import { initSplits } from "./splits.js?v=62e61d3";
-import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=62e61d3";
-import "./proscan.js?v=62e61d3";
-import "./tradecard.js?v=62e61d3";
-import * as agents from "./agents.js?v=62e61d3";
-import * as rug from "./rugguard.js?v=62e61d3";
-import * as erp from "./erp.js?v=62e61d3";
-import { Chart3D } from "./chart3d.js?v=62e61d3";
+} from "./shades.js?v=0e17029";
+import * as upnext from "./upnext.js?v=0e17029";
+import * as draw from "./draw.js?v=0e17029";
+import * as pat from "./patterns.js?v=0e17029";
+import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=0e17029";
+import * as hotkeys from "./hotkeys.js?v=0e17029";
+import { initSplits } from "./splits.js?v=0e17029";
+import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=0e17029";
+import "./proscan.js?v=0e17029";
+import "./tradecard.js?v=0e17029";
+import * as agents from "./agents.js?v=0e17029";
+import * as rug from "./rugguard.js?v=0e17029";
+import * as erp from "./erp.js?v=0e17029";
+import { Chart3D } from "./chart3d.js?v=0e17029";
 import {
   buildReport,
   reportHtml,
   analyzeHours,
   analysisText,
   entryType,
-} from "./report.js?v=62e61d3";
-import * as pak from "./pakwone.js?v=62e61d3";
-import { pickStrategy } from "./stratpick.js?v=62e61d3";
-import * as smallport from "./smallport.js?v=62e61d3";
-import * as highcap from "./highcap.js?v=62e61d3";
-import * as top from "./toppicks.js?v=62e61d3";
-import * as sky from "./skydive.js?v=62e61d3";
-import * as vcmd from "./voicecmd.js?v=62e61d3";
-import * as mood from "./mood.js?v=62e61d3";
-import * as research from "./research.js?v=62e61d3";
-import * as hold from "./holders.js?v=62e61d3";
-import { allPros } from "./propicks.js?v=62e61d3";
-import { fomoPros, loadFomo } from "./fomo.js?v=62e61d3";
-import * as strategies from "./strategies.js?v=62e61d3";
-import { sounds, isMuted, setMuted, onMuteChange } from "./sound.js?v=62e61d3";
+} from "./report.js?v=0e17029";
+import * as pak from "./pakwone.js?v=0e17029";
+import { pickStrategy } from "./stratpick.js?v=0e17029";
+import * as smallport from "./smallport.js?v=0e17029";
+import * as highcap from "./highcap.js?v=0e17029";
+import * as mev from "./mev.js?v=0e17029";
+import * as top from "./toppicks.js?v=0e17029";
+import * as sky from "./skydive.js?v=0e17029";
+import * as vcmd from "./voicecmd.js?v=0e17029";
+import * as mood from "./mood.js?v=0e17029";
+import * as research from "./research.js?v=0e17029";
+import * as hold from "./holders.js?v=0e17029";
+import { allPros } from "./propicks.js?v=0e17029";
+import { fomoPros, loadFomo } from "./fomo.js?v=0e17029";
+import * as strategies from "./strategies.js?v=0e17029";
+import { sounds, isMuted, setMuted, onMuteChange } from "./sound.js?v=0e17029";
 import {
   say,
   setVoice,
@@ -82,22 +83,22 @@ import {
   voiceScore,
   setVoiceName,
   sample as sampleVoice,
-} from "./voice.js?v=62e61d3";
-import * as fx from "./sessions.js?v=62e61d3";
-import * as sbox from "./sessionbox.js?v=62e61d3";
-import * as devw from "./devwatch.js?v=62e61d3";
-import * as fibm from "./fib.js?v=62e61d3";
-import * as scalpm from "./scalpi.js?v=62e61d3";
-import * as pp from "./pumpportal.js?v=62e61d3";
-import * as hype from "./hype.js?v=62e61d3";
-import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=62e61d3";
+} from "./voice.js?v=0e17029";
+import * as fx from "./sessions.js?v=0e17029";
+import * as sbox from "./sessionbox.js?v=0e17029";
+import * as devw from "./devwatch.js?v=0e17029";
+import * as fibm from "./fib.js?v=0e17029";
+import * as scalpm from "./scalpi.js?v=0e17029";
+import * as pp from "./pumpportal.js?v=0e17029";
+import * as hype from "./hype.js?v=0e17029";
+import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=0e17029";
 import {
   formatUnits,
   isAddress,
   minOut,
   parseUnits,
   percentOf,
-} from "./abi.js?v=62e61d3";
+} from "./abi.js?v=0e17029";
 import {
   esc,
   fmtAge,
@@ -108,7 +109,7 @@ import {
   pctClass,
   safeImageUrl,
   shortAddr,
-} from "./format.js?v=62e61d3";
+} from "./format.js?v=0e17029";
 import {
   connect,
   disconnect,
@@ -119,12 +120,13 @@ import {
   tokenBalance,
   tokenDecimals,
   wallet,
-} from "./wallet.js?v=62e61d3";
-import { executeSwap, quote } from "./swap.js?v=62e61d3";
-import * as lv from "./levels.js?v=62e61d3";
-import * as podcast from "./podcast.js?v=62e61d3";
-import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=62e61d3";
-import { spoken } from "./voice.js?v=62e61d3";
+  rpc,
+} from "./wallet.js?v=0e17029";
+import { executeSwap, quote } from "./swap.js?v=0e17029";
+import * as lv from "./levels.js?v=0e17029";
+import * as podcast from "./podcast.js?v=0e17029";
+import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=0e17029";
+import { spoken } from "./voice.js?v=0e17029";
 import {
   connectSol,
   disconnectSol,
@@ -132,14 +134,14 @@ import {
   listSolWallets,
   onSolChange,
   solWallet,
-} from "./solwallet.js?v=62e61d3";
+} from "./solwallet.js?v=0e17029";
 import {
   executeSol,
   getJupKey,
   holdingsSol,
   quoteSol,
   setJupKey,
-} from "./solswap.js?v=62e61d3";
+} from "./solswap.js?v=0e17029";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -292,6 +294,8 @@ const state = {
   maxLoss: store.get("pwe.maxLoss", true), // 🛑 stop-loss fires under rug-only
   secExits: store.get("pwe.secExits", true), // ⏱ his seconds exit rules
   sizeDown: store.get("pwe.sizeDown", true), // 📉 half size while losing
+  mevGuard: store.get("pwe.mevGuard", true), // 🛡 MEV guard
+  mevFee: store.get("pwe.mevFee", { level: "auto", prio: 0.0005, tip: 0.0005 }),
   highHold: store.get("pwe.highHold", true), // 🏔 High-Cap Dip trades are held
   capSize: store.get("pwe.capSize", true), // 🎒 smaller buys on small coins
   // 🟩 New coins: buy only on mid green getting darker (his rule, 2026-12-21).
@@ -1721,6 +1725,7 @@ function bindTfFloat() {
       `<button type="button" data-secexits class="${state.secExits ? "active" : ""}" aria-pressed="${state.secExits}" title="⏱ Seconds exits (every strategy): a SELL signal after the buy closes; from +150% a give-back of 8% from the top closes and +300% closes (rug zone); wave 1 ends when price falls 23.6% of the wave's vertical height (top − point 0) from the top, which works as the trailing stop; a red candle alone never closes. 🛑 Max loss still works. Practice only">⏱ Sec exits</button>` +
       `<button type="button" data-maxloss class="${state.maxLoss ? "active" : ""}" aria-pressed="${state.maxLoss}" title="🛑 Max loss: the planned stop-loss on each practice trade fires even with 🚨 Rug-only on, so a slow bleed can't run far past the plan. Off = rug-only holds through it. Practice only">🛑 Max loss</button>` +
       `<button type="button" data-sizedown class="${state.sizeDown ? "active" : ""}" aria-pressed="${state.sizeDown}" title="📉 Size down: while fewer than 35% of the last 3 hours' practice trades (5+) won, Auto buys half size. Practice only">📉 Size</button>` +
+      `<button type="button" data-mevguard class="${state.mevGuard ? "active" : ""}" aria-pressed="${state.mevGuard}" title="🛡 MEV guard: buys go out with the tightest slippage that still fits the coin's usual move, with your priority fee and tip. Auto skips bundled launches and waits while sandwich bots work a pool. Sells keep your full slippage so you can always get out">🛡 MEV</button>` +
       `<button type="button" data-highhold class="${state.highHold ? "active" : ""}" aria-pressed="${state.highHold}" title="🏔 High-Cap hold: new High-Cap Dip trades are held the channel's way: half sold at +150%, the rest out at the entry price, stop at −35%, and the 🚨 rug alarm. Off = your ⏱ seconds exits close them like every other trade. Practice only">🏔 High-Cap hold</button>` +
       `<button type="button" data-capsize class="${state.capSize ? "active" : ""}" aria-pressed="${state.capSize}" title="🎒 PWE Small Fry sizing by market cap: Auto buys a quarter of the normal size under $50K market cap (half when the coin's story is strong), half from $50K to $100K, and full size from $100K. The 🏁 Begin preset keeps its own size. Practice only">🎒 Small Fry size</button>` +
       `<button type="button" data-selftune class="${state.selfTune ? "active" : ""}" aria-pressed="${state.selfTune}" title="🧠 Self-tune: an Auto entry type (⚡ Flow, 🎯 snipe, 📣 CALL, 🌊 wave 0…) with 4+ trades, under 40% wins and a loss in the last 3 h is paused until it recovers. Click ⏱ 3 h in the Practice journal to see the numbers. Practice only">🧠 Tune</button>` +
@@ -1892,6 +1897,12 @@ function bindTfFloat() {
         "📉 Size down off",
       ],
       [
+        "mevguard",
+        "mevGuard",
+        "🛡 MEV guard on: tight slippage on buys, no bundled launches, waits out sandwich bots",
+        "🛡 MEV guard off: your full slippage on every trade, normal fees",
+      ],
+      [
         "highhold",
         "highHold",
         "🏔 High-Cap hold on: new High-Cap Dip trades are held the channel's way",
@@ -1924,6 +1935,7 @@ function bindTfFloat() {
           b.setAttribute("aria-pressed", String(state[key]));
         }
         if (key === "holderPics") renderHolders();
+        if (key === "mevGuard") mevChanged();
         return toast(state[key] ? on : off, "soft");
       }
     if (e.target.closest("[data-selftune]")) {
@@ -5233,6 +5245,13 @@ const STRAT_FOLDER = [
         name: "📦 Bundle check",
         since: "Dec 21",
         what: "Before any Auto buy: if 4 or more wallets other than the dev bought in the coin's first 3 seconds (a bundled or sniped launch), Auto skips it. When the launch trades are older than the trade history we can read, it can't tell and doesn't block.",
+      },
+      {
+        btn: "mevguard",
+        on: () => state.mevGuard,
+        name: "🛡 MEV guard",
+        since: "Dec 22",
+        what: "Defence against bots that trade around you. Buys go out with the tightest slippage that still fits the coin's usual move, so a sandwich can take less. Auto skips launches bought by a bundle of wallets and waits while the pool's trades show sandwich bots. Priority fee and tip are set in the trade panel, never above 1% of the trade. Sells keep your full slippage.",
       },
       {
         btn: "earlywatch",
@@ -13963,8 +13982,33 @@ async function practiceBuyOnce(
           "review",
         );
     }
-    if (state.bundleCheck) {
+    // 🛡 MEV guard: bundled launches are skipped even with 🔓 gates released,
+    // and Auto waits while sandwich bots work the pool. 🏁 Begin is left alone.
+    const mevHard = state.mevGuard && !state.begin;
+    if (mevHard) {
       const p = state.selected;
+      const usd = await mevBuyUsd(sizeEth);
+      if (state.selected?.pool !== p.pool) return;
+      const mr = mevFor(p, "buy", usd);
+      if (mr?.wait) {
+        autoWhy.push({
+          t: Date.now(),
+          why: `🥪 sandwich bots on ${p.token.symbol}, waiting`,
+        });
+        const k = `mev:${p.pool}`;
+        if (Date.now() - (pakNoted.get(k) || 0) > 120_000) {
+          pakNoted.set(k, Date.now());
+          notify(
+            `🛡 Auto waits on ${p.token.symbol}: ${mr.bots.length} sandwiches in the last 5 min`,
+            "review",
+          );
+        }
+        return;
+      }
+    }
+    if (state.bundleCheck || mevHard) {
+      const p = state.selected;
+      const hard = mevHard || !state.gatesOff;
       const b = await bundleFor(p);
       if (state.selected?.pool !== p.pool) return;
       if (b.known && b.bundled) {
@@ -13973,19 +14017,19 @@ async function practiceBuyOnce(
         if (Date.now() - (pakNoted.get(k) || 0) > 120_000) {
           pakNoted.set(k, Date.now());
           notify(
-            `📦 ${state.gatesOff ? "Advice (gate released, buying anyway)" : "Auto skipped"} ${p.token.symbol}: ${b.why}. Coins like this are often dumped on later buyers`,
+            `📦 ${hard ? "Auto skipped" : "Advice (gate released, buying anyway)"} ${p.token.symbol}: ${b.why}. Coins like this are often dumped on later buyers`,
             "review",
           );
         }
         if (state.scanMode === "agents")
           agentsLog("block", `📦 ${p.token.symbol}: ${b.why}`);
         // Like a rug: Auto leaves it now and never comes back to it.
-        if (!state.gatesOff) rugged.add(p.token.address);
-        if (!state.gatesOff && state.sig.auto) {
+        if (hard) rugged.add(p.token.address);
+        if (hard && state.sig.auto) {
           scan.next = Date.now();
           setTimeout(scanTick, 0);
         }
-        if (!state.gatesOff) return;
+        if (hard) return;
       }
     }
     if (state.rug.on) {
@@ -14694,8 +14738,14 @@ async function getQuote() {
         side: state.side,
         token: p.token.address,
         amountIn,
-        slippageBps: state.slippageBps,
+        slippageBps: guardBps(amountIn),
         taker: solWallet.address,
+        fees: state.mevGuard
+          ? mev.solFees({
+              ...solFeeArgs(),
+              tradeSol: mevUsd(amountIn) / ((await solUsd()) || Infinity),
+            })
+          : null,
       });
     else
       q = await quote({ tokenIn, tokenOut, amountIn }).catch(async (err) => {
@@ -14735,15 +14785,23 @@ async function getQuote() {
     }
     state.tokenDec = state.side === "buy" ? outDec : state.tokenDec;
     const outSym = state.side === "buy" ? p.token.symbol : nativeSym();
-    const minRecv = minOut(q.amountOut, state.slippageBps);
+    const mr = state.mevGuard ? mevFor(p, state.side, q.amountInUsd) : null;
+    q.slippageBps =
+      q.sol && q.order?.slippageBps
+        ? Number(q.order.slippageBps)
+        : (mr?.slippageBps ?? state.slippageBps);
+    q.maxBps = state.slippageBps;
+    q.at = Date.now();
+    const minRecv = minOut(q.amountOut, q.slippageBps);
     const impactWarn =
       q.impactPct !== null && q.impactPct > RISK.highPriceImpactPct;
     state.quote = q;
     $("quote").innerHTML = `
       <dt>You receive</dt><dd><b>${fmtAmount(formatUnits(q.amountOut, outDec, 8))} ${esc(outSym)}</b> <span class="muted">${fmtUsd(q.amountOutUsd)}</span></dd>
-      <dt>Minimum after ${(state.slippageBps / 100).toFixed(1)}% slippage</dt><dd>${fmtAmount(formatUnits(minRecv, outDec, 8))} ${esc(outSym)}</dd>
+      <dt>Minimum after ${(q.slippageBps / 100).toFixed(1)}% slippage</dt><dd>${fmtAmount(formatUnits(minRecv, outDec, 8))} ${esc(outSym)}</dd>
       <dt>Price impact</dt><dd class="${impactWarn ? "down" : ""}">${q.impactPct === null ? "–" : q.impactPct.toFixed(2) + "%"}</dd>
-      <dt>Network fee</dt><dd>${fmtUsd(q.gasUsd)}</dd>
+      <dt>Network fee</dt><dd>${q.feeLamports ? `${+(q.feeLamports / 1e9).toFixed(6)} SOL priority + tip` : fmtUsd(q.gasUsd)}</dd>
+      ${mr ? `<dt>🛡 MEV guard</dt><dd class="${mr.active ? "down" : ""}">${esc(mevText(mr))}</dd>` : ""}
       ${q.estimated ? `<dt>Route</dt><dd class="muted">practice estimate from pool price and liquidity (no DEX route yet)</dd>` : ""}
       ${TRADING.feeBps && isAddress(TRADING.feeReceiver) ? `<dt>Platform fee</dt><dd>${(TRADING.feeBps / 100).toFixed(2)}%</dd>` : ""}`;
   } catch (err) {
@@ -14753,6 +14811,135 @@ async function getQuote() {
   }
   updateTradeButton();
 }
+
+// 🛡 MEV guard (Eugenius, 2026-12-22). The rules are in mev.js; here they get
+// the coin on screen, the trade and the settings.
+function mevFor(p, side, usd) {
+  return mev.mevRead({
+    side,
+    usd: usd || 0,
+    liquidity: p.liquidity,
+    maxBps: state.slippageBps,
+    trades: state.selected?.pool === p.pool ? [...state.tradeBuf.values()] : [],
+  });
+}
+// Dollar size of the trade being typed.
+function mevUsd(amountIn) {
+  const p = state.selected;
+  return state.side === "buy"
+    ? (Number(amountIn) / 10 ** nativeDec()) * (solUsdCache.v || 0)
+    : (Number(amountIn) / 10 ** (state.tokenDec ?? 6)) * (p?.priceUsd || 0);
+}
+const guardBps = (amountIn) =>
+  state.mevGuard
+    ? mevFor(state.selected, state.side, mevUsd(amountIn)).slippageBps
+    : state.slippageBps;
+async function mevBuyUsd(size) {
+  const usd = isSim()
+    ? sim.NATIVE[simChain()].usd
+    : isSol()
+      ? await solUsd()
+      : await baseEthUsd().catch(() => 0);
+  return Number(size) * (usd || 0);
+}
+const solFeeArgs = () => ({ level: state.mevFee.level, custom: state.mevFee });
+// Practice cost of an exact fee; "auto" keeps the simulator's usual range.
+function mevFeeUsd(q) {
+  if (state.mevFee.level === "auto" || simChain() !== "solana") return null;
+  const native = sim.NATIVE.solana.usd;
+  const f = mev.solFees({
+    ...solFeeArgs(),
+    tradeSol: q.amountInUsd / native,
+  });
+  return ((f.priorityFeeLamports + f.jitoTipLamports) / 1e9) * native;
+}
+async function mevBaseFees() {
+  const level = mev.BASE_FEES[state.mevFee.level] ? state.mevFee.level : "auto";
+  const h = await rpc("eth_feeHistory", [
+    "0xa",
+    "latest",
+    [mev.BASE_FEES[level].pct],
+  ]);
+  return mev.baseFees(h, level);
+}
+function mevText(r) {
+  const parts = [];
+  if (r.active)
+    parts.push(`🥪 ${r.bots.length} sandwiches here in the last 5 min`);
+  parts.push(
+    !r.risk
+      ? "pool size unknown"
+      : r.risk.worth
+        ? `a sandwich could take up to ${fmtUsd(r.risk.lossUsd)}${r.before.lossUsd > r.risk.lossUsd * 1.05 ? ` (${fmtUsd(r.before.lossUsd)} without the guard)` : ""}`
+        : "too small for a sandwich to pay",
+  );
+  return parts.join(" · ");
+}
+// After a real buy: was it sandwiched? Read from the pool's own trades.
+function mevCheckAfter(p, hash) {
+  setTimeout(async () => {
+    const list = await data()
+      .trades(p.pool, p.token.address)
+      .catch(() => []);
+    const hit = mev.findSandwiches(list).find((h) => h.victims.includes(hash));
+    if (hit)
+      notify(
+        `🥪 Your ${p.token.symbol} buy looks sandwiched by ${hit.wallet.slice(0, 6)}…. Lower your slippage or buy smaller on this pool`,
+        "review",
+      );
+  }, 30_000);
+}
+function paintMev() {
+  const f = state.mevFee;
+  $("mev-on").checked = state.mevGuard;
+  $("mev-state").textContent = state.mevGuard ? "ON" : "OFF";
+  $("mev-level").value = f.level;
+  $("mev-custom").hidden = f.level !== "custom";
+  $("mev-prio").value = f.prio;
+  $("mev-tip").value = f.tip;
+  const s =
+    f.level === "custom"
+      ? { prio: f.prio, tip: f.tip, type: "exactFee" }
+      : mev.SOL_FEES[f.level];
+  const b = mev.BASE_FEES[f.level] || mev.BASE_FEES.auto;
+  $("mev-note").textContent =
+    `Solana: ${s.type === "maxCap" ? "up to " : ""}${s.prio} SOL priority + ${s.tip} SOL tip, never over ${mev.MEV.maxFeePct}% of the trade. ` +
+    `Base: outbids ${b.pct}% of recent transactions, up to ${b.capGwei} gwei. ` +
+    "Lowers what sandwich bots can take; it can't rule them out.";
+}
+function mevChanged() {
+  store.set("pwe.mevGuard", state.mevGuard);
+  store.set("pwe.mevFee", state.mevFee);
+  for (const b of document.querySelectorAll("[data-mevguard]")) {
+    b.classList.toggle("active", state.mevGuard);
+    b.setAttribute("aria-pressed", String(state.mevGuard));
+  }
+  paintMev();
+  if (state.quote) getQuote();
+}
+function bindMev() {
+  $("mev-on").addEventListener("change", () => {
+    state.mevGuard = $("mev-on").checked;
+    mevChanged();
+  });
+  $("mev-level").addEventListener("change", () => {
+    state.mevFee.level = $("mev-level").value;
+    mevChanged();
+  });
+  for (const k of ["prio", "tip"])
+    $(`mev-${k}`).addEventListener("change", () => {
+      const v = Number($(`mev-${k}`).value);
+      state.mevFee[k] = Number.isFinite(v)
+        ? Math.min(0.05, Math.max(0, v))
+        : 0.0005;
+      mevChanged();
+    });
+  paintMev();
+}
+window.pweMev = () =>
+  state.selected
+    ? mevFor(state.selected, "buy", state.quote?.amountInUsd || 100)
+    : null;
 
 async function onTradeClick() {
   if (state.paper) return practiceTrade();
@@ -14784,6 +14971,20 @@ async function onTradeClick() {
       return;
     }
   }
+  // 🛡 An old quote is priced for a market that has moved: refresh it first.
+  if (state.mevGuard && Date.now() - state.quote.at > mev.MEV.staleS * 1000) {
+    const old = state.quote;
+    const pool = state.selected?.pool;
+    state.quote = null;
+    await getQuote();
+    if (state.selected?.pool !== pool || !state.quote || state.busy) return;
+    if (state.quote.amountOut < minOut(old.amountOut, old.slippageBps)) {
+      const msg =
+        "🛡 The price moved while the quote was open. Check the new quote, then press again.";
+      $("trade-status").textContent = msg;
+      return toast(msg, "error");
+    }
+  }
   const q = state.quote;
   if (q.impactPct !== null && q.impactPct > RISK.highPriceImpactPct) {
     if (
@@ -14801,9 +15002,14 @@ async function onTradeClick() {
       ? await executeSol(q, (msg) => (status.textContent = msg))
       : await executeSwap(
           q,
-          state.slippageBps,
+          q.slippageBps ?? state.slippageBps,
           (msg) => (status.textContent = msg),
+          state.mevGuard
+            ? { deadlineS: mev.MEV.deadlineS, fees: mevBaseFees }
+            : null,
         );
+    if (state.mevGuard && state.side === "buy")
+      mevCheckAfter(state.selected, hash);
     notify(
       state.side === "buy"
         ? `🟢 Bought ${state.selected.token.symbol}`
@@ -14951,7 +15157,19 @@ async function practiceTrade() {
     // Simulator: the real fill happens now (realistic mode adds the delay,
     // sandwich bots and the odd failed transaction here).
     const f = p.sim
-      ? sim.fill({ side: state.side, pool: p.pool, amountIn: q.amountIn })
+      ? sim.fill({
+          side: state.side,
+          pool: p.pool,
+          amountIn: q.amountIn,
+          mev:
+            state.mevGuard && state.side === "buy"
+              ? {
+                  slippageBps: q.slippageBps,
+                  maxBps: q.maxBps,
+                  feeUsd: mevFeeUsd(q),
+                }
+              : null,
+        })
       : q;
     const res = paper.applyTrade({
       side: state.side,
@@ -15884,6 +16102,7 @@ function bind() {
     loadChart();
   });
 
+  bindMev();
   $("slippage").value = (state.slippageBps / 100).toString();
   $("slippage").addEventListener("change", () => {
     const pct = parseFloat($("slippage").value);
