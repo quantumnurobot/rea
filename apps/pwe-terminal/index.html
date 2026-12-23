@@ -1020,6 +1020,187 @@
             >
           </aside>
           <button
+            id="wr-tab"
+            class="trades-tab wr-tab"
+            type="button"
+            aria-expanded="false"
+            aria-controls="wr-panel"
+            title="Wallet Radar: scan several coins for shared holders and wallets that are ahead"
+          >
+            📡 Radar
+            <b id="wr-count" title="Wallets you track on paper">0</b>
+          </button>
+          <aside
+            id="wr-panel"
+            class="trades-panel dt-panel wt-panel wr-panel"
+            aria-label="Wallet Radar"
+            hidden
+          >
+            <div class="trades-head">
+              <b>📡 Wallet Radar · Solana · paper only</b>
+              <button
+                id="wr-hide"
+                class="btn small-btn"
+                type="button"
+                title="Hide"
+              >
+                ✕
+              </button>
+            </div>
+            <div class="wt-body">
+              <h4>1. Coins to scan (2 to 12)</h4>
+              <div class="wr-bar">
+                <button
+                  class="btn small-btn"
+                  type="button"
+                  data-wradd="trending"
+                >
+                  ＋ Trending
+                </button>
+                <button class="btn small-btn" type="button" data-wradd="watch">
+                  ＋ My watchlist
+                </button>
+                <button class="btn small-btn" type="button" data-wradd="open">
+                  ＋ Coin on screen
+                </button>
+                <button class="btn small-btn" type="button" data-wradd="clear">
+                  Clear
+                </button>
+              </div>
+              <form id="wr-paste" class="wr-bar">
+                <input
+                  name="list"
+                  autocomplete="off"
+                  spellcheck="false"
+                  aria-label="Coin addresses to add"
+                  placeholder="Or paste coin addresses or links here"
+                />
+                <button class="btn small-btn" type="submit">Add</button>
+              </form>
+              <div id="wr-picked" class="wr-bar"></div>
+              <div class="wr-bar">
+                <button id="wr-scan" class="btn wr-go" type="button">
+                  📡 Scan
+                </button>
+                <small id="wr-state" class="muted" role="status"></small>
+              </div>
+              <h4>2. Wallets found</h4>
+              <div id="wr-views" class="wr-bar" role="group" aria-label="List">
+                <button class="btn small-btn" type="button" data-wrview="all">
+                  All <i>0</i>
+                </button>
+                <button
+                  class="btn small-btn"
+                  type="button"
+                  data-wrview="shared"
+                >
+                  👥 Shared holders <i>0</i>
+                </button>
+                <button
+                  class="btn small-btn"
+                  type="button"
+                  title="Ahead by $100 or more on what was seen"
+                  data-wrview="profit"
+                >
+                  💰 High profit <i>0</i>
+                </button>
+              </div>
+              <form id="wr-filters" class="wr-bar">
+                <label
+                  >In at least
+                  <select name="minCoins">
+                    <option value="1">1 coin</option>
+                    <option value="2">2 coins</option>
+                    <option value="3">3 coins</option>
+                    <option value="4">4 coins</option>
+                    <option value="5">5 coins</option>
+                  </select></label
+                >
+                <label
+                  >Profit seen
+                  <select name="minProfit">
+                    <option value="0">any</option>
+                    <option value="100">$100+</option>
+                    <option value="500">$500+</option>
+                    <option value="1000">$1,000+</option>
+                    <option value="5000">$5,000+</option>
+                  </select></label
+                >
+                <label
+                  >Coins won
+                  <select name="minWin">
+                    <option value="0">any</option>
+                    <option value="50">50%+</option>
+                    <option value="70">70%+</option>
+                    <option value="100">all</option>
+                  </select></label
+                >
+                <label class="check"
+                  ><input type="checkbox" name="hideBots" /> Hide bots</label
+                >
+                <label
+                  class="check"
+                  title="Wallets holding $250,000 or more with no trade seen: often exchanges or teams"
+                  ><input type="checkbox" name="hideQuiet" /> Hide big quiet
+                  wallets</label
+                >
+              </form>
+              <div class="dt-scroll">
+                <table class="trades-table wr-table">
+                  <thead>
+                    <tr>
+                      <th>Wallet</th>
+                      <th>Coins in common</th>
+                      <th>Holds now</th>
+                      <th>Profit seen</th>
+                      <th>Coins won</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody id="wr-list"></tbody>
+                </table>
+              </div>
+              <small id="wr-more" class="muted"></small>
+              <small class="muted"
+                >● holds it (read from the chain) · ◐ bought it, no sale seen,
+                may hold it · ○ traded it. The radar reads each coin's 20
+                biggest holder accounts and its last 300 trades of $100 or more,
+                from the last few minutes on a busy coin to days on a quiet one.
+                Then it reads the balances of up to 40 of those wallets, one
+                every few seconds, so shared holders keep appearing after the
+                scan. Smaller holders and older trades are not in it, and the
+                profit is only what was seen, before fees. Wallets that hold
+                thousands of old coins often can't be read or tracked. One
+                person can own many wallets. This is not GMGN's data, and not
+                advice.</small
+              >
+              <h4>3. Tracked wallets, on paper</h4>
+              <div class="dt-scroll">
+                <table class="trades-table wr-table">
+                  <thead>
+                    <tr>
+                      <th>Wallet</th>
+                      <th>Open copies</th>
+                      <th>Closed</th>
+                      <th>Won</th>
+                      <th>Paper result</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody id="wr-tracked"></tbody>
+                </table>
+              </div>
+              <ul id="wr-feed" class="dt-list"></ul>
+              <small class="muted"
+                >Each buy is copied with a made-up $50 at the price when it is
+                seen, one to a few minutes late, with a −30% stop, a +100%
+                target and fees counted. It closes when the wallet sells half.
+                It works only while the terminal is open. Neither your real
+                wallet nor your practice wallet is used.</small
+              >
+            </div>
+          </aside>
+          <button
             id="wt-tab"
             class="trades-tab wt-tab"
             type="button"
