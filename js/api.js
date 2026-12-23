@@ -1,7 +1,7 @@
 // Market data from the public GeckoTerminal API (no key; the free tier allows a few calls a minute, so calls are spaced out).
 
-import { API, CHAIN, QUOTE_TOKENS, normAddr } from "./config.js?v=0e17029";
-import { num } from "./format.js?v=0e17029";
+import { API, CHAIN, QUOTE_TOKENS, normAddr } from "./config.js?v=207ac7b";
+import { num } from "./format.js?v=207ac7b";
 
 const INCLUDE = "include=base_token,quote_token,dex";
 const MIN_GAP_MS = 2100;
@@ -222,9 +222,17 @@ export async function newPools(page = 1) {
   );
 }
 
-export async function trendingPools(page = 1) {
+export async function trendingPools(
+  page = 1,
+  duration = "",
+  prio = PRIO.normal,
+) {
   return normalizeList(
-    await gecko(`/networks/${net()}/trending_pools?${INCLUDE}&page=${page}`),
+    await gecko(
+      `/networks/${net()}/trending_pools?${INCLUDE}&page=${page}${duration ? `&duration=${duration}` : ""}`,
+      true,
+      prio,
+    ),
   );
 }
 
@@ -345,8 +353,17 @@ export async function tokenDecimals(tokenAddress) {
   return d;
 }
 
-export async function trades(poolAddress, tokenAddress) {
-  const json = await gecko(`/networks/${net()}/pools/${poolAddress}/trades`);
+// minUsd leaves smaller trades out, so the 300 newest reach further back.
+export async function trades(
+  poolAddress,
+  tokenAddress,
+  { minUsd = 0, prio = PRIO.normal } = {},
+) {
+  const json = await gecko(
+    `/networks/${net()}/pools/${poolAddress}/trades${minUsd ? `?trade_volume_in_usd_greater_than=${minUsd}` : ""}`,
+    true,
+    prio,
+  );
   const list = Array.isArray(json?.data) ? json.data : [];
   return list.map((t) => {
     const a = t.attributes || {};

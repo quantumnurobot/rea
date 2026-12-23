@@ -10,8 +10,8 @@
 // never filled in. Wallets have no profile pictures, so each thumbnail is a
 // pattern drawn from the address (the same wallet always looks the same).
 
-import { API } from "./config.js?v=0e17029";
-import { category } from "./toppicks.js?v=0e17029";
+import { API } from "./config.js?v=207ac7b";
+import { category } from "./toppicks.js?v=207ac7b";
 
 export const RUGCHECK = "https://api.rugcheck.xyz/v1";
 export const BLOCKSCOUT = "https://base.blockscout.com/api/v2";
@@ -387,6 +387,12 @@ export async function fetchHolderList(token, chain, fetchFn = fetch) {
   return fromBlockscout(list, info);
 }
 
+// { native, coins } of one Solana wallet.
+export const fetchSolanaWallet = async (wallet, fetchFn = fetch) =>
+  fromJupiterHoldings(
+    await getJson(`${API.jupiter}/ultra/v1/holdings/${wallet}`, fetchFn),
+  );
+
 // lookup(addresses) -> pools, one per coin (dexscreener.bestPairs).
 export async function fetchProfile(
   wallet,
@@ -395,9 +401,7 @@ export async function fetchProfile(
   let coins;
   let native = null;
   if (chain === "solana") {
-    const h = fromJupiterHoldings(
-      await getJson(`${API.jupiter}/ultra/v1/holdings/${wallet}`, fetchFn),
-    );
+    const h = await fetchSolanaWallet(wallet, fetchFn);
     coins = h.coins;
     native = { address: SOL, amount: h.native };
   } else {

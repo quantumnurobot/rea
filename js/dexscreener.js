@@ -2,8 +2,8 @@
 // DEX Screener has no public candle or trade history, so charts and the
 // trades list always come from GeckoTerminal.
 
-import { API, CHAIN, QUOTE_TOKENS, normAddr } from "./config.js?v=0e17029";
-import { num } from "./format.js?v=0e17029";
+import { API, CHAIN, QUOTE_TOKENS, normAddr } from "./config.js?v=207ac7b";
+import { num } from "./format.js?v=207ac7b";
 
 const MIN_GAP_MS = 400;
 let lastCall = 0;
@@ -134,6 +134,36 @@ export async function bestPairs(addresses) {
   const out = [];
   for (let i = 0; i < addresses.length; i += 30)
     out.push(...(await pairsForTokens(addresses.slice(i, i + 30))));
+  return out;
+}
+
+// USD price of each token as the base coin of a pool: the pool it was bought
+// in when `pools` (token -> pool) names one, else its deepest pool.
+export function pricesFrom(pairs, addresses, pools = {}) {
+  const out = {};
+  for (const a of addresses) {
+    const own = onChain(pairs).filter(
+      (p) => lower(p.baseToken?.address) === lower(a),
+    );
+    const mine = own.find((p) => lower(p.pairAddress) === lower(pools[a]));
+    const px = num(mine?.priceUsd) || deepestPrice(own, a);
+    if (px > 0) out[a] = px;
+  }
+  return out;
+}
+export async function tokenPrices(addresses, pools = {}) {
+  const out = {};
+  for (let i = 0; i < addresses.length; i += 30) {
+    const part = addresses.slice(i, i + 30);
+    Object.assign(
+      out,
+      pricesFrom(
+        await ds(`/tokens/v1/${chain()}/${part.join(",")}`),
+        part,
+        pools,
+      ),
+    );
+  }
   return out;
 }
 

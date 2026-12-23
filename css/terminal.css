@@ -4139,6 +4139,130 @@ body.rug-alarm::after {
   min-width: 0;
 }
 
+/* 🎭 Developer + Trader: the two halves side by side */
+.dt-tab {
+  top: 82%;
+}
+.dt-tab b {
+  color: #c4a7ff;
+}
+.dt-panel {
+  top: 12%;
+  width: min(980px, calc(100vw - 60px));
+  max-height: 82vh;
+  z-index: 70;
+  background: #0b1414;
+}
+.wt-tab {
+  top: 28%;
+}
+.wt-tab b {
+  color: #f5c04a;
+}
+.wt-panel {
+  width: min(680px, calc(100vw - 60px));
+}
+.wt-body {
+  overflow: auto;
+}
+.wt-body h4 {
+  margin: 14px 0 4px;
+  font-size: 12px;
+}
+.wt-body textarea {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+}
+.wt-body small {
+  display: block;
+  margin: 4px 0 8px;
+}
+.dt-body {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  gap: 8px 20px;
+  overflow: auto;
+}
+.dt-body section {
+  min-width: 0;
+}
+.dt-body section > .check {
+  display: block;
+  margin: 4px 0;
+}
+.dt-body h3 {
+  margin: 4px 0 8px;
+  font-size: 14px;
+}
+.dt-body h4 {
+  margin: 12px 0 4px;
+  font-size: 12px;
+}
+.dt-scroll {
+  overflow-x: auto;
+}
+.dt-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  line-height: 1.6;
+}
+.dt-list time {
+  color: var(--muted);
+}
+.dt-list .tp,
+.dt-ok {
+  color: #22e39a;
+}
+.dt-list .stop,
+.dt-bad {
+  color: #ff6b6b;
+}
+.dt-pick {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+#dt-coins tr {
+  cursor: pointer;
+}
+.dt-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 10px;
+}
+.dt-fields label,
+.dt-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.dt-fields input {
+  width: 90px;
+}
+.dt-fee {
+  margin: 6px 0 2px;
+  font-size: 14px;
+  font-weight: 700;
+}
+#dt-rules-text {
+  width: 100%;
+  margin: 8px 0 4px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #0f1c1b;
+  color: inherit;
+  font: inherit;
+  resize: vertical;
+}
+
 /* 📊 Trades panel: drag by its title */
 .trades-grip {
   cursor: move;
