@@ -85,9 +85,11 @@ const json = (r, body, status = 200) =>
     body: JSON.stringify(body),
   });
 let refused = 0;
+let balances = false;
 await page.route(/^https:|^wss:/, (r) => {
   const url = r.request().url();
   const of = COINS.find((c) => url.includes(c.pool) || url.includes(c.mint));
+  if (url.includes("/holdings/")) balances = true;
   if (url.includes("/holdings/"))
     return json(r, url.includes(SHARED) ? holdings() : { tokens: {} });
   if (url.includes("rugcheck") && of) {
@@ -126,6 +128,9 @@ await page.route(/^https:|^wss:/, (r) => {
       ),
     );
   }
+  // Coin 2 has no answer until the balances were read: they must not wait.
+  if (url.includes(COINS[1].pool) && url.includes("/trades") && !balances)
+    return json(r, {}, 429);
   if (url.includes("geckoterminal") && url.includes("/trades") && of)
     return json(r, {
       data: [
@@ -165,6 +170,7 @@ const wallets = () =>
     .locator("#wr-list [data-wrtrack]")
     .evaluateAll((l) => l.map((b) => b.dataset.wrtrack));
 assert.deepEqual(await wallets(), [SHARED, AHEAD]);
+assert.ok(balances, "balances are read during the scan");
 await page.locator('[data-wrview="shared"]').click();
 assert.deepEqual(await wallets(), [SHARED]);
 await page.locator('[data-wrview="profit"]').click();
