@@ -8,7 +8,7 @@
 // that fails and breaks the floor), rugs (liquidity pulled in seconds) and
 // duds (no push). Quality of the published profile varies, and some rugs
 // look polished, so the scorecard is not a guarantee.
-import { sandwichRisk } from "./mev.js?v=7a7ca9a";
+import { sandwichRisk } from "./mev.js?v=6c9c345";
 
 const KEY = "pwe.sim";
 // 🎯 Realistic mode (default on): a launch mix closer to real memecoin
@@ -897,6 +897,14 @@ export async function tokenPrices(tokens) {
     if (c && c.launch <= nowSec()) out[t] = build(c).price[idxNow(c)];
   }
   return out;
+}
+
+// Where a held simulated coin stands: "live", "ended" (its 2 hours are over,
+// so the price never moves again) or "gone" (it was in an earlier session).
+export function coinState(token) {
+  const c = loadSession().byToken.get(token);
+  if (!c) return "gone";
+  return nowSec() - c.launch >= LIFE ? "ended" : "live";
 }
 
 // Practice fill estimate from a price and pool liquidity: 0.3% pool fee plus
