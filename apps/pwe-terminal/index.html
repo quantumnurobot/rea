@@ -2293,7 +2293,18 @@
         <button id="wallet-close" class="btn" type="button">Close</button>
       </div>
     </div>
-    <div id="toasts" class="toasts" aria-live="polite"></div>
+    <div class="notes">
+      <div id="toasts" class="toasts" aria-live="polite"></div>
+      <button
+        id="notes-btn"
+        class="btn small-btn notes-btn"
+        type="button"
+        aria-pressed="false"
+        title="🔕 Hide or show these notifications (Shift+N). Errors and rug alarms always show. Sounds and call-outs keep their own switches."
+      >
+        🔕 Hide notifications
+      </button>
+    </div>
 
     <script src="vendor/lightweight-charts.standalone.production.js"></script>
     <script type="module" src="js/main.js"></script>

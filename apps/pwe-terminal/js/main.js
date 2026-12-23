@@ -45,6 +45,7 @@ import * as pat from "./patterns.js";
 import { QuantumGauge, progress as qProgress } from "./qgauge.js";
 import * as hotkeys from "./hotkeys.js";
 import { isFreezeKey, frozenFor, frozenText, holdState } from "./freeze.js";
+import { isNotesKey, notesLabel, RESTORE, showsWhileHidden } from "./notes.js";
 import { initSplits } from "./splits.js";
 import { SCAN_SOURCES, registerScanSource } from "./scansources.js";
 import "./proscan.js";
@@ -706,7 +707,44 @@ function bindBooks() {
 }
 
 // ---------- toasts ----------
+// 🔕 Hidden (Shift+N, remembered): cards are counted instead of shown.
+let notesHidden = store.get("pwe.notesHidden", false) === true;
+let missed = 0;
+let missedLast = []; // the newest few, to bring back
+function paintNotes() {
+  const b = $("notes-btn");
+  b.textContent = notesLabel(notesHidden, missed);
+  b.classList.toggle("on", notesHidden);
+  b.setAttribute("aria-pressed", String(notesHidden));
+}
+function setNotesHidden(on, save = true) {
+  if (on === notesHidden) return;
+  notesHidden = on;
+  if (save) store.set("pwe.notesHidden", on);
+  const back = missedLast;
+  missed = 0;
+  missedLast = [];
+  if (on)
+    for (const el of document.querySelectorAll("#toasts .toast:not(.error)"))
+      el.remove();
+  else for (const args of back) toast(...args);
+  paintNotes();
+}
+function bindNotes() {
+  $("notes-btn").addEventListener("click", () => setNotesHidden(!notesHidden));
+  // Split-screen halves and other open tabs follow.
+  addEventListener("storage", (e) => {
+    if (e.key === "pwe.notesHidden")
+      setNotesHidden(e.newValue === "true", false);
+  });
+  paintNotes();
+}
 function toast(message, kind = "info", link) {
+  if (notesHidden && !showsWhileHidden(kind)) {
+    missed++;
+    missedLast = [...missedLast, [message, kind, link]].slice(-RESTORE);
+    return paintNotes();
+  }
   const el = document.createElement("div");
   el.className = `toast ${kind}`;
   el.innerHTML =
@@ -10868,6 +10906,12 @@ function bindFullpage() {
       if (isFreezeKey(e)) setFreeze(!frozen());
       return;
     }
+    // 🔕 Shift+N = hide / show notifications.
+    if (isNotesKey(e)) {
+      e.preventDefault();
+      if (!e.repeat) setNotesHidden(!notesHidden);
+      return;
+    }
     typedKey(e);
   });
 }
@@ -16706,6 +16750,7 @@ async function start() {
   bindVoicePick();
   bindScan();
   bindFreeze();
+  bindNotes();
   bindUpnext();
   bindDraw();
   bindQuickOrder();

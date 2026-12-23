@@ -94,8 +94,11 @@ async function unlockAndRelock() {
   assert.equal(await tag(page), "30s");
   // Picking a timeframe locks it again, also with the keyboard.
   await page.keyboard.type("1m");
-  await chartSays(page, "1m candles");
-  assert.equal(await tag(page), "🔒 1m");
+  // Wait on the tag: a thin 30s chart also says "1m candles for now".
+  await page.waitForFunction(
+    () => document.querySelector("#tf-tag b").textContent === "🔒 1m",
+  );
+  await chartSays(page, "1m candles · USD");
   await coinMoves(page, await coin(page));
   await page.waitForTimeout(2500);
   assert.equal(await tag(page), "🔒 1m");
