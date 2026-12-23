@@ -167,6 +167,15 @@ await page.locator("#fxd-name").click();
 await page.keyboard.press("f");
 await page.waitForTimeout(1_000);
 assert.equal(await page.locator(".fullpage").count(), 0);
+// On a short window the open trades keep their full height.
+await page.setViewportSize({ width: 1024, height: 640 });
+assert.ok(
+  await page
+    .locator("#fxd-open")
+    .evaluate((el) => el.closest(".dt-scroll").clientHeight >= el.clientHeight),
+  "the open trades must not be squeezed",
+);
+await page.setViewportSize({ width: 1500, height: 900 });
 await page.click("#fxd-run");
 assert.match(
   await page.locator("#fxd-check").innerText(),
