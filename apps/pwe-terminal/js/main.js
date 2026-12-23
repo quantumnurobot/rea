@@ -441,6 +441,16 @@ const simChain = () => state.selected?.chain || "solana";
 const isSol = () => !isSim() && CHAIN.key === "solana";
 // Raw decimals of the coin you pay with: real SOL has 9; paper books use 18.
 const nativeDec = () => (isSol() && !state.paper ? SOLANA.nativeDecimals : 18);
+// Prices of coins you hold. DEX Screener first: GeckoTerminal drops these
+// background calls while charts are loading, and without a price no stop,
+// trail or target can close a trade (2026-12-23: 5 of 5 slots stuck).
+async function heldPrices(addresses, pools = {}) {
+  const out = await dexscreener.tokenPrices(addresses, pools).catch(() => ({}));
+  const left = addresses.filter((a) => !(out[a] > 0));
+  return left.length
+    ? { ...(await api.tokenPrices(left).catch(() => ({}))), ...out }
+    : out;
+}
 let ethUsdCache = { t: 0, v: null };
 // ETH in USD on Base, for practice estimates (WETH price, cached a minute).
 async function baseEthUsd() {
@@ -9334,9 +9344,9 @@ function initWalletTab() {
     isSol,
     isPweCoin,
     pools: async () => [
-      ...(await api.trendingPools(1, "24h")),
-      ...(await api.trendingPools(1, "6h")),
-      ...(await api.trendingPools(2, "24h")),
+      ...(await api.trendingPools(1, "24h", api.PRIO.background)),
+      ...(await api.trendingPools(1, "6h", api.PRIO.background)),
+      ...(await api.trendingPools(2, "24h", api.PRIO.background)),
     ],
     trades: (p, minUsd) =>
       api.trades(p.pool, p.token.address, {
@@ -12943,10 +12953,15 @@ async function checkStops({ simOnly = false } = {}) {
   checkingStops = true;
   try {
     const simT = list.filter((s) => s.sim).map((s) => s.token);
-    const liveT = list.filter((s) => !s.sim).map((s) => s.token);
+    const live = list.filter((s) => !s.sim);
     const prices = {
       ...(simT.length ? await sim.tokenPrices(simT) : {}),
-      ...(liveT.length ? await api.tokenPrices(liveT).catch(() => ({})) : {}),
+      ...(live.length
+        ? await heldPrices(
+            [...new Set(live.map((s) => s.token))],
+            Object.fromEntries(live.map((s) => [s.token, s.pool])),
+          )
+        : {}),
     };
     for (const s of list) {
       const px = prices[s.token];
@@ -15818,9 +15833,7 @@ async function loadPaperPortfolio() {
         ...(await sim.tokenPrices(held.map((h) => h.address))),
         [weth]: sim.NATIVE[simChain()].usd,
       }
-    : await api
-        .tokenPrices([weth, ...held.map((h) => h.address)])
-        .catch(() => ({}));
+    : await heldPrices([weth, ...held.map((h) => h.address)]);
   if (!state.paper) return;
   const ethAmt = formatUnits(paper.ethBalance(), 18, 6);
   const ethPrice = prices[weth] ?? null;
@@ -16491,7 +16504,7 @@ async function start() {
     if (!want.length) return;
     const px = isSim()
       ? await sim.tokenPrices(want).catch(() => ({}))
-      : await api.tokenPrices(want.slice(0, 30)).catch(() => ({}));
+      : await heldPrices(want.slice(0, 30));
     for (const [a, v] of Object.entries(px || {}))
       if (v > 0) lastPxMemo.set(a, Number(v));
   });
@@ -16688,10 +16701,7 @@ async function start() {
     fib786Tick();
     pakShortTick();
   });
-  every(10_000, () => {
-    if (Object.values(state.stops).some((s) => s.agents && !s.sim))
-      checkStops();
-  });
+  every(10_000, () => checkStops());
   every(20_000, agentsPoll);
   every(4_000, rugWatchTick);
   let earlyBusy = false;
@@ -16701,7 +16711,6 @@ async function start() {
     await earlyTick().catch(() => {});
     earlyBusy = false;
   });
-  every(REFRESH_MS.portfolio, () => checkStops());
   every(10_000, () => isSim() && state.paper && loadPortfolio());
   every(REFRESH_MS.portfolio, loadPortfolio);
   // ⧉ Split screen halves: ?auto=1 turns Auto on, ?view=chart opens the

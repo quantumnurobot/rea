@@ -222,10 +222,16 @@ export async function newPools(page = 1) {
   );
 }
 
-export async function trendingPools(page = 1, duration = "") {
+export async function trendingPools(
+  page = 1,
+  duration = "",
+  prio = PRIO.normal,
+) {
   return normalizeList(
     await gecko(
       `/networks/${net()}/trending_pools?${INCLUDE}&page=${page}${duration ? `&duration=${duration}` : ""}`,
+      true,
+      prio,
     ),
   );
 }
