@@ -4413,6 +4413,10 @@ body.rug-alarm::after {
   color: #22e39a;
   border-color: #22e39a66;
 }
+#wr-list td:nth-child(2),
+#wr-panel .wr-table:has(#wr-list) th:nth-child(2) {
+  text-align: left;
+}
 .wr-table td:first-child img {
   width: 18px;
   height: 18px;

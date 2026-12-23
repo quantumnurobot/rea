@@ -11,6 +11,7 @@ export const RADAR = {
   maxCoins: 12,
   minCoins: 2, // coins needed for a scan
   minTradeUsd: 100,
+  highProfit: 100, // the least that counts as "high profit", in USD
   dustUsd: 20, // a smaller rest is not "holding"
   quietUsd: 250_000, // this much held with no trade seen = maybe an exchange
   botTrades: 20, // trades per coin
@@ -177,7 +178,7 @@ export function applyFilters(list, f = FILTERS) {
   return list
     .filter((r) => {
       if (f.view === "shared" && !shared(r)) return false;
-      if (f.view === "profit" && !(r.pnl > 0)) return false;
+      if (f.view === "profit" && !(r.pnl >= RADAR.highProfit)) return false;
       if ((f.view === "shared" ? r.held : r.n) < f.minCoins) return false;
       if (f.minProfit > 0 && r.pnl < f.minProfit) return false;
       if (f.minWin > 0 && !(r.winPct >= f.minWin)) return false;

@@ -9,6 +9,7 @@ import { thumb } from "./holders.js";
 
 const SHOWN = 30;
 const GAP = { confirm: 4_000, track: 12_000, marks: 30_000 };
+const TRADES_MS = 5 * 60_000; // the longest a scan waits for trades
 const COPIES_KEPT = 200;
 const $ = (id) => document.getElementById(id);
 let x = null; // ctx from main.js
@@ -104,6 +105,13 @@ async function patient(mine, read, pause) {
     if (mine.stop) throw new Error("stopped");
   }
 }
+function saveLast() {
+  try {
+    x.store.set("pwe.radar.last", last);
+  } catch {
+    x.toast("📡 This browser's storage is full: the scan isn't saved", "soft");
+  }
+}
 function publish() {
   last = { at: scan.at, coins: scan.coins, rows: radar.trim(radar.rows(scan)) };
 }
@@ -137,18 +145,28 @@ async function runScan() {
       if (mine.stop || !running()) return;
     }
     publish();
-    for (const [i, p] of pairs.entries()) {
-      say(`trades of ${p.token.symbol}, coin ${i + 1} of ${pairs.length}`);
+    // GeckoTerminal refuses many calls when it is busy: a coin it refuses goes
+    // to the back of the line, and the list below fills up as answers come in.
+    const line = [...pairs];
+    const until = Date.now() + TRADES_MS;
+    while (line.length && Date.now() < until) {
+      const p = line.shift();
+      const n = pairs.length - line.length;
+      say(`trades of ${p.token.symbol}, ${n} of ${pairs.length} coins`);
       try {
-        const list = await patient(
-          mine,
-          () => x.trades(p, radar.RADAR.minTradeUsd, () => !mine.stop),
-          10_000,
+        const list = await x.trades(
+          p,
+          radar.RADAR.minTradeUsd,
+          () => !mine.stop,
         );
+        if (mine.stop || !running()) return;
         radar.addCoinTrades(scan, p.token.address, list);
         publish();
-      } catch {}
-      if (mine.stop || !running()) return;
+      } catch (e) {
+        if (mine.stop || !running()) return;
+        if (e.status === 429) line.push(p);
+        await wait(1_000);
+      }
     }
     toCheck = radar
       .applyFilters(last.rows, { ...filters, view: "all" })
@@ -157,7 +175,7 @@ async function runScan() {
   } catch (e) {
     x.toast(`📡 The scan stopped: ${e.message}`, "soft");
   } finally {
-    if (last) x.store.set("pwe.radar.last", last);
+    if (last) saveLast();
     job = null;
     progress = "";
     render();
@@ -297,7 +315,7 @@ async function tick() {
         radar.addBalances(scan, w, await inTime(x.walletHoldings(w)));
         toCheck = toCheck.filter((t) => t !== w);
         publish();
-        x.store.set("pwe.radar.last", last);
+        saveLast();
       } else await readTracked(w);
     } catch (e) {
       const limited = /rate limit/i.test(e.message);

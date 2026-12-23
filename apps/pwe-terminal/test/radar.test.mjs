@@ -128,7 +128,7 @@ test("filters: view, coins in common, profit, wins, bots, quiet giants", () => {
     r.applyFilters(list, { ...r.FILTERS, ...f }).map((x) => x.wallet);
   assert.deepEqual(ids({}), ["shared", "ahead", "small"]);
   assert.deepEqual(ids({ view: "shared" }), ["shared"]);
-  assert.deepEqual(ids({ view: "profit" }), ["ahead", "small"]);
+  assert.deepEqual(ids({ view: "profit" }), ["ahead"]);
   assert.deepEqual(ids({ minProfit: 500 }), ["ahead"]);
   assert.deepEqual(ids({ minWin: 50 }), ["ahead", "small"]);
   assert.deepEqual(ids({ minCoins: 2 }), ["shared"]);
