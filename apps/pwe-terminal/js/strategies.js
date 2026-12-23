@@ -46,6 +46,12 @@ export const STRATEGIES = {
   // 🏔 Rules in highcap.js. Its trades carry their own stop, so picking it
   // leaves the stop settings alone.
   highcap: { label: "🏔 High-Cap Dip", buyLabel: "Floor" },
+  // 🔱 Rules in primeswing.js.
+  primeswing: {
+    label: "🔱 Prime Swing Pro",
+    buyLabel: "Band break",
+    stops: { on: true, stopPct: 20, trailPct: 20 },
+  },
 };
 
 // 🔷 Pattern (Eugenius, 2026-12-19: "add a pattern recognition to the

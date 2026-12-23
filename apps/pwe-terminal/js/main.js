@@ -71,6 +71,7 @@ import * as pak from "./pakwone.js";
 import { pickStrategy } from "./stratpick.js";
 import * as smallport from "./smallport.js";
 import * as highcap from "./highcap.js";
+import * as prime from "./primeswing.js";
 import * as mev from "./mev.js";
 import * as top from "./toppicks.js";
 import * as sky from "./skydive.js";
@@ -5477,6 +5478,12 @@ const STRAT_FOLDER = [
         what: "The Floop channel's main method. Trending coins only, never new launches: $100K+ market cap (better $500K+), $50K+ liquidity, 3+ hours old. Waits for a 40–85% drop from the high on 5m candles, a floor that holds 15 minutes, and a green candle. Buys half, and the other half 15% lower if it dips. Stop −35%, sells half at +150%, holds the rest and gets out at entry. The rug alarm always works. While it's picked, Auto makes no other kind of buy.",
       },
       {
+        pick: "primeswing",
+        name: "🔱 Prime Swing Pro",
+        since: "Dec 23",
+        what: "Our own build of the rules in the Prime Trader Academy video (not the original indicator). Buys when a closed candle breaks out of a band around an adaptive average, with the average steeper and price further away than usual. Buys half, and the other half on a small pullback. Sells 25% of what's left at each of three targets, then 25% more each time the move overheats. After the third target the stop moves up to your entry. On the opposite signal it asks you to sell. Your code, safety check, seconds exits, max loss and rug alarm stay in charge. Unproven here: the video tested Bitcoin 4h and gold 1h only. While it's picked, Auto makes no other kind of buy.",
+      },
+      {
         pick: "custom",
         name: "⚙️ Custom settings",
         since: "earlier",
@@ -5920,8 +5927,7 @@ async function emaBuyTick() {
 const emaSwept = new Map(); // pool -> last read time
 // Candles on Auto's timeframe for a coin that isn't on screen: 2m from the
 // candle feed; 30s from the coin's recent trades (sim: its price path).
-async function autoRows(p) {
-  const tf = state.autoTf;
+async function autoRows(p, tf = state.autoTf) {
   const secs = TRADE_TFS[tf];
   if (!secs || isSim())
     return data()
@@ -5937,8 +5943,10 @@ async function emaSweep() {
   // 🎒 PWE Small Fry picked: the same sweep looks for its dips instead.
   const small = smallOnly();
   const high = highOnly(); // 🏔 or for its floors, on Trending
-  if (!(state.emaBuy || small || high) || !autoLive() || emaSweepBusy) return;
-  if ((small || high) && scan.fireNext) return;
+  const swing = primeOnly(); // 🔱 or for its band breaks
+  const own = small || high || swing;
+  if (!(state.emaBuy || own) || !autoLive() || emaSweepBusy) return;
+  if (own && scan.fireNext) return;
   if (scan.emaPending && Date.now() - scan.emaPending.at < 90_000) return;
   const open = paper.holdings().filter((h) => h.amount > 0n);
   if (open.length >= autoMaxOpen()) return;
@@ -5966,7 +5974,7 @@ async function emaSweep() {
           (!small || capOf(p) >= smallport.SMALL_PORT.minMc) &&
           (!high || highFit(p).ok) &&
           now - (emaSwept.get(p.pool) || 0) >
-            ((small || high) && isSim() ? 10_000 : 120_000),
+            (own && isSim() ? 10_000 : 120_000),
       )
       .sort((a, b) => (emaSwept.get(a.pool) || 0) - (emaSwept.get(b.pool) || 0))
       .slice(0, isSim() ? 8 : 2);
@@ -6010,6 +6018,22 @@ async function emaSweep() {
         scan.next = Date.now() + 500;
         toast(
           `🎒 PWE Small Fry: ${p.token.symbol} spiked and is in its dip, Auto moves to it`,
+          "info",
+        );
+        return;
+      }
+      if (swing) {
+        const x = prime.primeSwingStrategy({
+          // The candles its rules will read once the coin is on screen.
+          rows: (await autoRows(p, isSlowTf(state.tf) ? "1s" : state.tf)) || [],
+        });
+        if (x.phase !== "hover-zone" && x.phase !== "dart") continue;
+        if (frozen()) return;
+        scan.fireNext = p;
+        scan.pausedUntil = 0;
+        scan.next = Date.now() + 500;
+        toast(
+          `🔱 Prime Swing Pro: ${p.token.symbol} ${x.buy ? "just broke its band" : "is over its band"}, Auto moves to it`,
           "info",
         );
         return;
@@ -11451,13 +11475,71 @@ function smallPortRun(p, rows) {
     safety: hit?.res || null,
   });
 }
-// 🎒 PWE Small Fry or 🏔 High-Cap Dip picked: Auto's other buy triggers stay
+// 🎒 PWE Small Fry, 🏔 High-Cap Dip or 🔱 Prime Swing Pro picked: Auto's other buy triggers stay
 // quiet. Gives the name its own buys carry, or "".
-const OWN_ONLY = { smallport: "PWE Small Fry", highcap: "High-Cap Dip" };
+const OWN_ONLY = {
+  smallport: "PWE Small Fry",
+  highcap: "High-Cap Dip",
+  primeswing: "Prime Swing Pro",
+};
 const soloStrat = () =>
   state.scanMode !== "agents" ? OWN_ONLY[state.strategy] || "" : "";
 const smallOnly = () => soloStrat() === OWN_ONLY.smallport;
 const highOnly = () => soloStrat() === OWN_ONLY.highcap;
+const primeOnly = () => soloStrat() === OWN_ONLY.primeswing;
+
+// 🔱 Prime Swing Pro: the pure rules on the chart's own candles, plus the open
+// trade. Targets and overheating sell a slice; the opposite signal asks (his
+// rule: a signal never sells the whole trade by itself) and his exits decide.
+// The last BUY is kept: on 1s candles it can be over before the order fills.
+let primeSignal = null; // { pool, at, plan }
+function primeRun(p, rows) {
+  const r = prime.primeSwingStrategy({ rows });
+  if (r.buy) primeSignal = { pool: p.pool, at: Date.now(), plan: r.plan };
+  const s = state.stops[stopId(paper.bookKey(), p.token.address)];
+  if (!s?.prime || paper.tokenBalance(p.token.address) === 0n)
+    return { ...r, sell: null };
+  const px = Number(rows.at(-1)?.close);
+  const sells = (s.tpHit || 0) + (s.heats || 0);
+  r.steps.unshift({
+    label: `HOLD ${prime.holdPct(sells)}% of the trade`,
+    state: "done",
+    note: sells ? `${sells} slice${sells === 1 ? "" : "s"} sold` : "",
+  });
+  if (r.sell && r.sell.time * 1000 <= (s.at || 0)) r.sell = null;
+  if (r.sell && s.primeAsked !== r.sell.time) {
+    s.primeAsked = r.sell.time;
+    saveStops();
+    w1Prompt(
+      s,
+      px,
+      (s.peak / s.entry - 1) * 100,
+      "gave the opposite signal",
+      "🔱 Prime Swing Pro",
+    );
+  }
+  if (r.heat && s.tpHit >= 3) primeHeat(s, r.heat, px);
+  return r;
+}
+// After the third target: another slice each time the move overheats.
+async function primeHeat(s, heat, px) {
+  if (checkingStops || !(px > s.entry)) return;
+  if (heat.time * 1000 <= (s.at || 0) || heat.time <= (s.heatAt || 0)) return;
+  checkingStops = true;
+  const before = s.heatAt || 0;
+  s.heatAt = heat.time;
+  try {
+    const done = await fireStop(s, false, px, {
+      bps: prime.primeBps(),
+      label: `🪜 Overheated (${heat.why}): took ${prime.PRIME.tpShare}% of the rest off`,
+    });
+    if (done === false) s.heatAt = before;
+    else s.heats = (s.heats || 0) + 1;
+    if (state.stops[stopId(s.book, s.token)]) saveStops();
+  } finally {
+    checkingStops = false;
+  }
+}
 
 // 🏔 High-Cap Dip reads 5-minute candles whatever the chart shows, with the
 // live price written into the last one. Coins that are too small, too thin or
@@ -11882,18 +11964,20 @@ function runStrategy() {
               ? smallPortRun(p, rows)
               : state.strategy === "highcap"
                 ? highCapRun(p)
-                : strategy.hummingbird({
-                    rows,
-                    setups: eng.setups,
-                    launch: L?.ev || null,
-                    flashes: eng.flashes,
-                    ha: rows.length ? ct.heikinAshi(rows.slice(-3)) : [],
-                    score: L ? L.score : null,
-                    reviewScore: state.launch.reviewScore,
-                    reviewed: state.reviewed.includes(p.token.address),
-                    sopho,
-                    mtf: mtfArg,
-                  });
+                : state.strategy === "primeswing"
+                  ? primeRun(p, rows)
+                  : strategy.hummingbird({
+                      rows,
+                      setups: eng.setups,
+                      launch: L?.ev || null,
+                      flashes: eng.flashes,
+                      ha: rows.length ? ct.heikinAshi(rows.slice(-3)) : [],
+                      score: L ? L.score : null,
+                      reviewScore: state.launch.reviewScore,
+                      reviewed: state.reviewed.includes(p.token.address),
+                      sopho,
+                      mtf: mtfArg,
+                    });
   emit("strategy", { pool: p, result: r, fixed: !!eng.fixed });
   wave0Tick(p, r, rows);
   microPullTick(p, rows);
@@ -11987,9 +12071,11 @@ function runStrategy() {
     } else if (
       // 🏔 A floor lasts for many minutes, so a buy that was held back (sell
       // mode, no free slot) gets another try while the setup is still there.
-      highOnly() &&
+      // 🔱 A band break lasts three candles: the retry is faster.
+      (highOnly() || primeOnly()) &&
       autoLive() &&
-      Date.now() - (highTried.get(p.pool) || 0) > 10_000 &&
+      Date.now() - (highTried.get(p.pool) || 0) >
+        (primeOnly() ? 1000 : 10_000) &&
       paper.tokenBalance(p.token.address) === 0n
     ) {
       highTried.set(p.pool, Date.now());
@@ -13068,7 +13154,8 @@ function stopLevels(s) {
     : state.stopCfg.trailPct;
   let hard = s.entry * (1 - stopPct / 100);
   if (s.planStop > 0) hard = Math.max(hard, s.planStop); // whichever is closer
-  if (s.tpHit > 0) hard = Math.max(hard, s.entry); // break even after TP1
+  // Break even after TP1; 🔱 Prime Swing Pro only after its third target.
+  if (s.tpHit >= (s.prime ? 3 : 1)) hard = Math.max(hard, s.entry);
   const trailOn = trailPct > 0 && s.peak >= s.entry * (1 + trailPct / 100);
   let trail = trailOn ? s.peak * (1 - trailPct / 100) : 0;
   if (state.stopCfg.lock !== false)
@@ -13204,6 +13291,27 @@ function addStop(p, extra = null) {
           fib: false,
         }
       : {}),
+    // 🔱 Prime Swing Pro: targets from the real fill, 25% of the rest at each.
+    ...(!extra &&
+    state.strategy === "primeswing" &&
+    primeSignal?.pool === p.pool &&
+    Date.now() - primeSignal.at < 60_000
+      ? {
+          tps: prime.primeTargets(entry, primeSignal.plan.atr),
+          tpHit: state.stops[id]?.tpHit || 0,
+          planStop: primeSignal.plan.stop < entry ? primeSignal.plan.stop : 0,
+          atr: primeSignal.plan.atr,
+          // From the market price: the entry has the fees in it, and a line
+          // under that would already be touched when the order fills.
+          addAt: prime.primeAddPrice(
+            Math.min(entry, Number(p.priceUsd) || entry),
+            primeSignal.plan.atr,
+          ),
+          ladder: true,
+          prime: true,
+          fib: false,
+        }
+      : {}),
     // 🏔 High-Cap Dip: one target, half the position; the rest is held.
     ...(!extra && state.strategy === "highcap"
       ? {
@@ -13282,7 +13390,7 @@ function drawTpLines(s) {
         lineWidth: 2,
         lineStyle: hit ? 2 : 0,
         axisLabelVisible: true,
-        title: `🌺 TP${i + 1} ${hit ? "✓ taken" : s.high ? `sell ${highcap.HIGH_CAP.targetShare}%` : TP_LINE_TEXT[i]}`,
+        title: `🌺 TP${i + 1} ${hit ? "✓ taken" : s.high ? `sell ${highcap.HIGH_CAP.targetShare}%` : s.prime ? "sell 25% of the rest" : TP_LINE_TEXT[i]}`,
       }),
     );
   });
@@ -13523,16 +13631,16 @@ async function settleEndedSims() {
 }
 
 // 🏔 The second half of a High-Cap Dip buy: once per trade, 15% under the
-// first buy, only with Auto on and before any profit was taken. The stop and
+// first buy (🔱 Prime Swing Pro: one usual candle move under it), only with Auto on and before any profit was taken. The stop and
 // the target then count from the average price.
 function highAddDue(s, px) {
   return !!(
-    s.high &&
+    (s.high || s.prime) &&
     s.addWei &&
     !(s.tpHit > 0) &&
     autoLive() &&
     !rugged.has(s.token) &&
-    px <= highcap.addPrice(s.entry) &&
+    px <= (s.prime ? s.addAt : highcap.addPrice(s.entry)) &&
     px > stopLevels(s).level
   );
 }
@@ -13574,13 +13682,18 @@ async function highAdd(s, px) {
     const n = paper.holdings().find((x) => x.address === s.token);
     s.entry = n.costUsd / (Number(n.amount) / 10 ** n.decimals);
     s.peak = Math.max(s.entry, px);
-    s.tps = [highcap.targetPrice(s.entry)];
+    s.tps = s.prime
+      ? prime.primeTargets(s.entry, s.atr)
+      : [highcap.targetPrice(s.entry)];
     notify(
-      `🏔 Second half bought: ${s.symbol} dipped ${highcap.HIGH_CAP.addPct}% more, average now ${fmtPrice(s.entry)}. Practice only`,
+      `${s.prime ? "🔱" : "🏔"} Second half bought: ${s.symbol} dipped ${s.prime ? "to its line" : `${highcap.HIGH_CAP.addPct}% more`}, average now ${fmtPrice(s.entry)}. Practice only`,
       "buy",
     );
   } catch (err) {
-    toast(`🏔 Second buy on ${s.symbol} missed: ${err.message}`, "error");
+    toast(
+      `${s.prime ? "🔱" : "🏔"} Second buy on ${s.symbol} missed: ${err.message}`,
+      "error",
+    );
   } finally {
     saveStops();
     syncBook();
@@ -13939,15 +14052,20 @@ async function fireTarget(s, px) {
           bps: highcap.targetBps(),
           label: `🪜 Half out at +${highcap.HIGH_CAP.targetPct}%: took ${highcap.HIGH_CAP.targetShare}% off, the rest is ${s.hold ? "held, out at entry" : "on your exits"}`,
         }
-      : s.ladder
+      : s.prime
         ? {
-            bps: smallport.ladderBps(n),
-            label: `🪜 Step ${n + 1} of ${s.tps.length} (+${smallport.SMALL_PORT.rungs[n]}%): took ${smallport.SMALL_PORT.rungPct}% off`,
+            bps: prime.primeBps(),
+            label: `🪜 TP${n + 1}: took ${prime.PRIME.tpShare}% of the rest off, hold ${prime.holdPct(n + 1 + (s.heats || 0))}%`,
           }
-        : {
-            share: TP_SHARE[n],
-            label: `🌺 TP${n + 1} hit (sold ${TP_TEXT[n]})`,
-          },
+        : s.ladder
+          ? {
+              bps: smallport.ladderBps(n),
+              label: `🪜 Step ${n + 1} of ${s.tps.length} (+${smallport.SMALL_PORT.rungs[n]}%): took ${smallport.SMALL_PORT.rungPct}% off`,
+            }
+          : {
+              share: TP_SHARE[n],
+              label: `🌺 TP${n + 1} hit (sold ${TP_TEXT[n]})`,
+            },
   );
   if (done === false) s.tpHit = n; // 🎮 held for his command
   if ((s.ladder || s.tpHit < 3) && state.stops[stopId(s.book, s.token)])
@@ -14022,7 +14140,7 @@ function exitHeld(s, trailing, take) {
 }
 // 🌊 Wave-1 top: ask, don't sell (rug-only exits). Once per top; asks again
 // only after a new peak 3% higher.
-function w1Prompt(s, px, topUp, why = "bird red") {
+function w1Prompt(s, px, topUp, why = "bird red", own = "") {
   if (why === "bird red") {
     if (s.w1Asked && s.peak < s.w1Asked * 1.03) return;
     s.w1Asked = s.peak;
@@ -14030,7 +14148,7 @@ function w1Prompt(s, px, topUp, why = "bird red") {
   const up = (px / s.entry - 1) * 100;
   const sym = s.symbol || state.selected?.token.symbol || "";
   notify(
-    `🌊 Wave 1 ${why === "bird red" ? "topped" : why} on ${sym} (top +${topUp.toFixed(1)}%, now ${up >= 0 ? "+" : ""}${up.toFixed(1)}%). Sell? Your call: 💰 SELL or keep holding`,
+    `${own || "🌊 Wave 1"} ${why === "bird red" ? "topped" : why} on ${sym} (top +${topUp.toFixed(1)}%, now ${up >= 0 ? "+" : ""}${up.toFixed(1)}%). Sell? Your call: 💰 SELL or keep holding`,
     "queue",
   );
   document.querySelector(".w1-prompt")?.remove();
@@ -14038,7 +14156,7 @@ function w1Prompt(s, px, topUp, why = "bird red") {
   box.className = "w1-prompt";
   box.setAttribute("role", "alertdialog");
   box.innerHTML =
-    `<b>🌊 Wave 1 top · ${esc(sym)}</b>` +
+    `<b>${own || "🌊 Wave 1 top"} · ${esc(sym)}</b>` +
     `<span>Top +${topUp.toFixed(1)}% · now ${up >= 0 ? "+" : ""}${up.toFixed(1)}% · ${esc(why)}</span>` +
     `<div><button type="button" class="sell-now" data-w1sell>💰 SELL</button>` +
     `<button type="button" data-w1hold>Keep holding</button></div>` +
@@ -14437,7 +14555,7 @@ async function practiceBuyNow(sizeEth, why = "Practice buy on signal", opts) {
   if (own && !why.includes(own)) {
     autoWhy.push({
       t: Date.now(),
-      why: `${strategies.STRATEGIES[state.strategy].label} waits for its dip on ${state.selected?.token.symbol ?? "–"}`,
+      why: `${strategies.STRATEGIES[state.strategy].label} waits for its own signal on ${state.selected?.token.symbol ?? "–"}`,
     });
     return;
   }
@@ -14570,7 +14688,13 @@ async function practiceBuyOnce(
     if (adv.factor < 1)
       sizeEth = String(+(Number(sizeEth) * adv.factor).toPrecision(3));
     // 🎒 Smaller coins get smaller buys (the Begin preset keeps its sizes).
-    if (highOnly()) {
+    if (primeOnly()) {
+      // 🔱 Half now, half on the pullback line; small coins stay small.
+      const c = state.capSize
+        ? smallport.sizeByCap(capOf(state.selected)).mult
+        : 1;
+      sizeEth = String(+(Number(sizeEth) * 0.5 * c).toPrecision(3));
+    } else if (highOnly()) {
       // 🏔 Half now, half kept for a second buy lower down.
       sizeEth = String(
         +(
@@ -14869,10 +14993,14 @@ async function practiceBuyOnce(
   const pool = state.selected;
   const spend = state.quote.amountIn;
   await practiceTrade();
-  // 🏔 Auto's own High-Cap Dip buys keep the same amount for one more buy.
-  if (why.startsWith("Auto") && why.includes(OWN_ONLY.highcap)) {
+  // 🏔 🔱 Auto's own High-Cap Dip and Prime Swing Pro buys keep the same amount
+  // for one more buy.
+  if (
+    why.startsWith("Auto") &&
+    (why.includes(OWN_ONLY.highcap) || why.includes(OWN_ONLY.primeswing))
+  ) {
     const s = state.stops[stopId(paper.bookKey(), pool.token.address)];
-    if (s?.high) {
+    if (s?.high || s?.prime) {
       s.addWei = String(spend);
       saveStops();
     }
