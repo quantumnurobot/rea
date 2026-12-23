@@ -438,6 +438,9 @@ const market = () => {
 // Launch simulator: practice-only coins generated in the browser.
 const isSim = () => state.source === "sim";
 const data = () => (isSim() ? sim : api); // candles, trades, token info
+// For requests only the coin on screen needs: dropped from the line unsent
+// once another coin is opened.
+const whileOpen = (p) => () => state.selected?.pool === p.pool;
 const simChain = () => state.selected?.chain || "solana";
 const isSol = () => !isSim() && CHAIN.key === "solana";
 // Raw decimals of the coin you pay with: real SOL has 9; paper books use 18.
@@ -4878,7 +4881,7 @@ async function lvLoadDaily(p) {
   lvDaily.busy = true;
   try {
     const rows = await data()
-      .ohlcv(p.pool, "1d", p.side, 1)
+      .ohlcv(p.pool, "1d", p.side, 1, whileOpen(p))
       .catch(() => null);
     if (state.selected?.pool !== p.pool) return;
     lvDaily.pool = p.pool;
@@ -5129,7 +5132,7 @@ async function sboxLoad(p) {
   sboxData.busy = true;
   try {
     const rows = await data()
-      .ohlcv(p.pool, "5m", p.side, 1)
+      .ohlcv(p.pool, "5m", p.side, 1, whileOpen(p))
       .catch(() => null);
     if (state.selected?.pool !== p.pool) return;
     sboxData.pool = p.pool;
@@ -8161,8 +8164,12 @@ async function minuteRows(p) {
     secFallback = got;
     got.rows =
       (await data()
-        .ohlcv(p.pool, "1m", p.side)
-        .catch(() => null)) || [];
+        .ohlcv(p.pool, "1m", p.side, api.PRIO.chart, whileOpen(p))
+        .catch((e) => {
+          // Left the line because another coin opened: read again on return.
+          if (e.status === 0) got.at = 0;
+          return null;
+        })) || [];
   }
   return secFallback.pool === p.pool ? secFallback.rows : [];
 }
@@ -8178,7 +8185,13 @@ async function loadChart({ quiet = false } = {}) {
           [...state.tradeBuf.values()],
           tradeTfSeconds(),
         )
-      : await data().ohlcv(p.pool, state.tf, p.side);
+      : await data().ohlcv(
+          p.pool,
+          state.tf,
+          p.side,
+          api.PRIO.chart,
+          whileOpen(p),
+        );
     // A seconds chart with almost no live trades yet (a brand-new coin, or
     // trades still loading) would be blank: show the 1m candles until enough
     // trades arrive (Eugenius, 2026-12-19: "i dont see the chart").
@@ -8270,7 +8283,15 @@ async function loadTrades() {
   const p = state.selected;
   if (!p) return;
   try {
-    const all = await data().trades(p.pool, p.token.address);
+    const all = await data().trades(p.pool, p.token.address, {
+      // The first trades of a coin are its seconds chart and the holder
+      // thumbnails on the candles, so they don't wait behind the lists.
+      prio:
+        readsTrades() && !state.tradeBuf.size
+          ? api.PRIO.chart
+          : api.PRIO.normal,
+      keep: whileOpen(p),
+    });
     if (state.selected?.pool !== p.pool) return;
     for (const t of all) state.tradeBuf.set(t.id, t);
     if (!p.sim) earlyLearn(p, all);
@@ -9594,14 +9615,17 @@ const HOLD_LIST_MS = 5 * 60_000;
 const HOLD_WALLET_MS = 10 * 60_000;
 // Jupiter's keyless limit is small and shared with the safety check, so
 // wallets are read one by one, and only for a coin you stay on: Auto flips
-// through coins faster than this.
-const HOLD_WAIT = { list: 3_000, wallets: 6_000, gap: 4_000, busy: 15_000 };
+// through coins faster than this. The holder list (the thumbnails) comes from
+// another source, so it never waits for Jupiter.
+const HOLD_WAIT = { list: 1_500, wallets: 6_000, gap: 4_000, busy: 15_000 };
 const HOLD_TIMEOUT = 25_000;
 const holdLists = new Map(); // token -> { at, symbol, list } | { at, error }
 const holdWallets = new Map(); // chain:wallet -> { at, ...profile } | { at, error }
 let holdSince = { token: "", at: 0 };
-let holdNextAt = 0;
-let holdBusy = false;
+let holdNextAt = 0; // next wallet read (Jupiter)
+let holdListNextAt = 0; // next holder list read
+let holdBusy = false; // a wallet is being read
+let holdListBusy = ""; // token whose holder list is being read
 let holdOpen = false;
 let holdPick = ""; // wallet opened from its thumbnail
 let holdNames = new Map(); // wallet -> { name, record } of tracked traders
@@ -9614,15 +9638,18 @@ async function holdPairs(addresses) {
   const pairs = await dexscreener.bestPairs(addresses);
   return { pairs, nativeUsd: await dexscreener.nativeUsd().catch(() => null) };
 }
-// The next thing to read for this coin: its holder list, then one wallet.
-async function holdersFetch(p) {
+// The holder list of this coin: the thumbnails. A slow wallet read (below)
+// must not hold it up.
+async function holderListFetch(p) {
   const token = p.token.address;
   const chain = CHAIN.key;
   const now = Date.now();
   const had = holdLists.get(token);
   const on = p.sim ? Infinity : now - holdSince.at;
   if (!had || now - had.at > HOLD_LIST_MS) {
-    if (on < HOLD_WAIT.list) return;
+    if (on < HOLD_WAIT.list || now < holdListNextAt || holdListBusy === token)
+      return;
+    holdListBusy = token;
     let next;
     try {
       const list = p.sim
@@ -9633,7 +9660,7 @@ async function holdersFetch(p) {
         : { at: now, error: "no holder list for this coin" };
     } catch (e) {
       const busy = e instanceof hold.BusyError;
-      if (busy) holdNextAt = now + HOLD_WAIT.busy;
+      if (busy) holdListNextAt = now + HOLD_WAIT.busy;
       next = had?.list
         ? { ...had, at: now }
         : {
@@ -9643,12 +9670,21 @@ async function holdersFetch(p) {
               : `it could not be read (${e.message})`,
           };
     }
+    if (holdListBusy === token) holdListBusy = "";
     holdLists.delete(token);
     holdLists.set(token, next);
     holdTrim(holdLists, 60);
-    return;
+    renderHolders();
   }
-  if (!had.list || on < HOLD_WAIT.wallets) return;
+}
+// Then one of its wallets at a time.
+async function holderWalletFetch(p) {
+  const token = p.token.address;
+  const chain = CHAIN.key;
+  const now = Date.now();
+  const had = holdLists.get(token);
+  const on = p.sim ? Infinity : now - holdSince.at;
+  if (!had?.list || on < HOLD_WAIT.wallets || now < holdNextAt) return;
   const h = had.list.holders.slice(0, hold.TOP_N).find((x) => {
     const w = holdWallets.get(holdKey(x.wallet));
     return !w || now - w.at > HOLD_WALLET_MS;
@@ -9681,16 +9717,15 @@ async function holdersFetch(p) {
   }
   holdTrim(holdWallets, 300);
 }
-async function holdersTick() {
+function holdersTick() {
   const p = state.selected;
   if (p && p.token.address !== holdSince.token)
     holdSince = { token: p.token.address, at: Date.now() };
-  if (state.holderPics && p && !holdBusy && Date.now() >= holdNextAt) {
-    holdBusy = true;
-    try {
-      await holdersFetch(p);
-    } finally {
-      holdBusy = false;
+  if (state.holderPics && p) {
+    holderListFetch(p);
+    if (!holdBusy) {
+      holdBusy = true;
+      holderWalletFetch(p).finally(() => (holdBusy = false));
     }
   }
   renderHolders();
@@ -12562,7 +12597,7 @@ async function loadMtf() {
     tf === state.tf && chartFor === `${p.pool}|${tf}` && chartRows.length
       ? Promise.resolve(chartRows)
       : cached(`mtf:${p.pool}:${tf}`, ttl, () =>
-          data().ohlcv(p.pool, tf, p.side, 1),
+          data().ohlcv(p.pool, tf, p.side, 1, whileOpen(p)),
         );
   let m5 = [];
   let m15 = [];
@@ -14836,7 +14871,7 @@ async function runLaunch() {
       const rows = await cached(
         `lc:${p.pool}:${label}`,
         p.sim ? 5_000 : 30_000,
-        () => data().ohlcv(p.pool, label, p.side, 1),
+        () => data().ohlcv(p.pool, label, p.side, 1, whileOpen(p)),
       );
       const since = Date.parse(p.createdAt) / 1000 - 300;
       ev = launch.evaluateLaunch(
