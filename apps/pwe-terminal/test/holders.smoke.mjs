@@ -158,7 +158,11 @@ const stale = asked
   .filter((u) => u.includes("/trades") && !u.includes(last.pool));
 assert.deepEqual(stale, [], "trades read for coins already left");
 const q = await page.evaluate(() => window.pweQ());
-if (shot) await page.screenshot({ path: `${shot}.png` });
+if (shot) {
+  await page.locator("#top-chart-full").click();
+  await page.waitForTimeout(2_500);
+  await page.screenshot({ path: `${shot}.png` });
+}
 console.log(
   "holders:",
   await page.locator("#holder-marks .hold-pic").count(),
