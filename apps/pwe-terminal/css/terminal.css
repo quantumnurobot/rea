@@ -4164,6 +4164,36 @@ body.rug-alarm::after {
   margin: 14px 0 4px;
   font-size: 12px;
 }
+.wt-lic {
+  margin: 6px 0 10px;
+}
+.wt-lic form,
+.wt-lic > div:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.wt-lic form[hidden] {
+  display: none;
+}
+.wt-lic input {
+  flex: 1;
+  min-width: 0;
+}
+.wt-lic small {
+  flex: 1;
+}
+.wt-badge {
+  display: inline-block;
+  margin-bottom: 4px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #f5c04a;
+  color: #1b1503;
+}
+.wt-badge[hidden] {
+  display: none;
+}
 .wt-body textarea {
   width: 100%;
   box-sizing: border-box;

@@ -974,6 +974,36 @@
                 terminal is open</label
               >
               <small id="wt-state" class="muted"></small>
+              <div id="wt-lic" class="wt-lic" hidden>
+                <b id="wt-badge" class="wt-badge" hidden>Powered by PWE</b>
+                <form id="wt-lic-form">
+                  <input
+                    name="key"
+                    type="password"
+                    autocomplete="off"
+                    spellcheck="false"
+                    placeholder="License key"
+                    aria-label="License key"
+                  />
+                  <button class="btn small-btn" type="submit">
+                    Open PWE's live list
+                  </button>
+                </form>
+                <div id="wt-lic-on" hidden>
+                  <small class="muted"
+                    ><span id="wt-lic-state"></span>
+                    <a
+                      href="https://www.coingecko.com/"
+                      target="_blank"
+                      rel="noopener"
+                      >Data provided by CoinGecko</a
+                    ></small
+                  >
+                  <button id="wt-lic-drop" class="btn small-btn" type="button">
+                    Remove key
+                  </button>
+                </div>
+              </div>
               <div class="dt-scroll">
                 <table class="trades-table">
                   <thead>
