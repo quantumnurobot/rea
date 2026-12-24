@@ -17,6 +17,13 @@ const SILENT_MS = 75_000; // J7 pings every 30 s
 const BUSY_MS = 5 * 60_000; // "Too many connections"
 const REFUSED_MS = 30 * 60_000; // a brand new token was refused
 
+// Accepts the bare value, or "__Host-j7_rt=value; …" as browsers copy it.
+export function cleanLogin(v) {
+  const s = String(v || "").trim();
+  const t = s.match(/(?:^|[;\s])__Host-j7_rt=([^;\s]+)/)?.[1] ?? s;
+  return /^[^\s;,]+$/.test(t) ? t : "";
+}
+
 // The login J7 gives a browser is one cookie. It changes on every renewal and
 // an old one ends the session, so the newest must be stored before use.
 export async function renew(login, fetcher) {
@@ -117,7 +124,8 @@ export class J7 {
     return this.running;
   }
 
-  async step(secret) {
+  async step(typed) {
+    const secret = cleanLogin(typed);
     const now = this.now();
     let r = (await this.store.get()) || {};
     if (r.stopped) return this.drop("stopped");

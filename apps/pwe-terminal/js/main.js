@@ -109,6 +109,7 @@ import * as scalpm from "./scalpi.js";
 import * as pp from "./pumpportal.js";
 import * as hype from "./hype.js";
 import * as xp from "./xpulse.js";
+import * as j7 from "./j7.js";
 import { initSignals } from "./signalspanel.js";
 import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js";
 import {
@@ -7174,9 +7175,19 @@ function xBadge(p) {
   const f = xp.xFlag(read, p);
   return `<i class="xf xf-${f.key}" title="${esc(`𝕏 ${f.word}${p.sim ? " (simulated)" : ""}: ${f.why.join(" · ")}. A flag to read, not a buy signal`)}">𝕏${f.icon === "·" ? ` ${read.h1}` : f.icon}</i>`;
 }
+// J7 Tracker's count next to it: accounts that posted the contract address, or
+// only the $ticker (other coins can share a ticker, hence the "?").
+function j7Badge(p) {
+  const r = !p.sim && p.token && j7.j7Read(p.token.address);
+  if (!r) return "";
+  const text = r.named
+    ? `${r.named} account${r.named === 1 ? "" : "s"} J7 watches posted this contract address in the last hour (${r.posts} post${r.posts === 1 ? "" : "s"})`
+    : `${r.ticker} account${r.ticker === 1 ? "" : "s"} J7 watches posted $${p.token.symbol} in the last hour, without the contract address, so it may be another coin`;
+  return ` <i class="xf j7f" title="${esc(`${text}. A flag to read, not a buy signal`)}">J7 ${r.named || `${r.ticker}?`}</i>`;
+}
 const xCell = (p) =>
   p.token
-    ? `<span class="xf-cell" data-xf="${esc(p.token.address)}">${xBadge(p)}</span>`
+    ? `<span class="xf-cell" data-xf="${esc(p.token.address)}">${xBadge(p)}${j7Badge(p)}</span>`
     : "";
 function xFacts(p) {
   const read = xReadOf(p);
@@ -7218,9 +7229,15 @@ function initX() {
     );
     for (const el of document.querySelectorAll(".xf-cell")) {
       const p = by.get(el.dataset.xf);
-      if (p) el.innerHTML = xBadge(p);
+      if (p) el.innerHTML = xBadge(p) + j7Badge(p);
     }
   };
+  every(3000, async () => {
+    const coins = isSim() ? [] : [state.selected, ...state.feedPools];
+    if (!(await j7.j7Tick(coins))) return;
+    paintCells();
+    paintPanel();
+  });
   every(3000, async () => {
     if (isSim()) return;
     const read = await xp.xTick(state.selected, [

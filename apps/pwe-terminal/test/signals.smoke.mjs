@@ -10,6 +10,7 @@ const base = `http://127.0.0.1:${server.address().port}/`;
 const browser = await chromium.launch();
 const shot = process.argv[2];
 const SERVER = "https://pwe-x-server.test.workers.dev";
+const J7_SERVER = "https://pwe-j7-reader.test.workers.dev";
 const MINT = "DjUNWtkd13X9WArBXYnS4qjpRw5hic95665ZWcKvpump";
 
 async function newPage(answer = (r) => r.abort()) {
@@ -48,8 +49,7 @@ async function simulator() {
   await page.click("#signals-btn");
   const text = await page.locator("#signals-box").innerText();
   assert.match(text, /DEX Screener[\s\S]*X posts[\s\S]*J7 Tracker/);
-  assert.match(text, /planned · off/);
-  assert.ok(await page.locator("#sg-j7").isDisabled());
+  assert.match(text, /J7 Tracker\s*not connected/);
   if (shot) await page.screenshot({ path: `${shot}-panel.png` });
   await page.click("#signals-x");
 
@@ -101,6 +101,8 @@ async function live() {
       left: 1.84,
     },
   };
+  let j7State = "open";
+  const j7Asked = [];
   const asked = [];
   const pair = {
     chainId: "solana",
@@ -140,6 +142,20 @@ async function live() {
         json: reply.body,
       });
     }
+    if (u.origin === J7_SERVER) {
+      if (req.method() === "OPTIONS")
+        return r.fulfill({
+          status: 204,
+          headers: { ...cors, "access-control-allow-headers": "authorization" },
+        });
+      j7Asked.push(`${req.method()} ${u.pathname}`);
+      if (u.pathname === "/v1/stop") j7State = "stopped";
+      const coins =
+        j7State === "live"
+          ? { [MINT]: { posts: 4, named: 3, ticker: 1, first: 1 } }
+          : {};
+      return r.fulfill({ headers: cors, json: { state: j7State, coins } });
+    }
     if (u.hostname !== "api.dexscreener.com") return r.abort();
     const json = /profiles|boosts/.test(u.pathname)
       ? [{ chainId: "solana", tokenAddress: MINT }]
@@ -174,6 +190,31 @@ async function live() {
   assert.deepEqual(asked[0], [MINT, "Bearer code"]);
   assert.match(await page.locator("#signals-list").innerText(), /\$1\.84/);
   if (shot) await page.screenshot({ path: `${shot}-live.png` });
+
+  // J7: not active until a real post came, then a count, then the kill switch.
+  await page.fill("#sj-url", J7_SERVER);
+  await page.fill("#sj-code", "j7code");
+  await page.click("#j7-form [type=submit]");
+  const line = (re) =>
+    page.waitForFunction(
+      (s) =>
+        new RegExp(s).test(document.querySelector("#signals-list").innerText),
+      re,
+    );
+  await line("J7 Tracker\\s*connected · no post yet");
+  assert.equal(await page.locator("#feed-list .j7f").count(), 0);
+  j7State = "live";
+  await line("J7 Tracker\\s*active");
+  await page.waitForSelector("#feed-list .j7f");
+  assert.equal(
+    (await page.locator("#feed-list .j7f").innerText()).trim(),
+    "J7 3",
+  );
+  if (shot) await page.screenshot({ path: `${shot}-j7.png` });
+  await page.click("#sj-stop");
+  await line("J7 Tracker\\s*stopped");
+  assert.ok(j7Asked.includes("POST /v1/stop"));
+  assert.equal(await page.locator("#feed-list .j7f").count(), 0);
 
   // A refused key pauses the reader and says why.
   reply = { status: 502, body: { error: "x_key" } };

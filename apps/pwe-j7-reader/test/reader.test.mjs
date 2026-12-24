@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { handle } from "../src/app.js";
-import { FEEDS, J7, LOGIN } from "../src/j7.js";
+import { cleanLogin, FEEDS, J7, LOGIN } from "../src/j7.js";
 import { namesIn, Posts } from "../src/posts.js";
 
 const MINT = "DjUNWtkd13X9WArBXYnS4qjpRw5hic95665ZWcKvpump";
@@ -126,6 +126,13 @@ test("login: renewed halfway with the newest cookie, feed stays open", async () 
   }
   assert.equal(r.calls.length, 2);
   assert.equal(r.calls[1][1], "__Host-j7_rt=cookie-2");
+});
+
+test("login: the bare value or the whole cookie can be pasted", () => {
+  assert.equal(cleanLogin(" abc.d-e_f== \n"), "abc.d-e_f==");
+  assert.equal(cleanLogin("a=1; __Host-j7_rt=abc; Path=/"), "abc");
+  assert.equal(cleanLogin("two words"), "");
+  assert.equal(cleanLogin(undefined), "");
 });
 
 test("login ended: says so, stops asking, a newly typed one takes over", async () => {
