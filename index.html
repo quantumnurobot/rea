@@ -9,7 +9,7 @@
       content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' wss://pumpportal.fun https://api.geckoterminal.com https://api.dexscreener.com https://aggregator-api.kyberswap.com https://api.jup.ag https://api-v3.raydium.io https://base.blockscout.com https://api.rugcheck.xyz https://api.honeypot.is https://api.gopluslabs.io https://mainnet.base.org https://api.kraken.com https://api.hyperliquid.xyz https://api.coinbase.com https://api.frankfurter.dev https://*.workers.dev"
     />
     <link rel="icon" href="assets/favicon-bird.png" type="image/png" />
-    <link rel="stylesheet" href="css/terminal.css?v=d9c4326" />
+    <link rel="stylesheet" href="css/terminal.css?v=948a803" />
   </head>
   <body>
     <header class="topbar">
@@ -2779,7 +2779,7 @@
         </button>
       </div>
       <ul id="signals-list" class="signals-list"></ul>
-      <form id="signals-form" autocomplete="off">
+      <form id="signals-form" class="signals-form" autocomplete="off">
         <label
           >X server address
           <input
@@ -2791,14 +2791,6 @@
           >Access code (not your X key)
           <input id="sg-code" type="password" autocomplete="new-password"
         /></label>
-        <label
-          >J7 key
-          <input
-            id="sg-j7"
-            type="text"
-            placeholder="Empty slot: not used yet"
-            disabled
-        /></label>
         <div class="live-actions">
           <button class="btn small-btn" type="submit">Connect X</button>
           <button id="sg-off" class="btn small-btn" type="button" hidden>
@@ -2807,12 +2799,35 @@
         </div>
         <p id="sg-msg" class="small" role="status"></p>
       </form>
+      <form id="j7-form" class="signals-form" autocomplete="off">
+        <label
+          >J7 reader address
+          <input
+            id="sj-url"
+            type="url"
+            placeholder="https://pwe-j7-reader.….workers.dev"
+        /></label>
+        <label
+          >Access code (not your J7 key or login)
+          <input id="sj-code" type="password" autocomplete="new-password"
+        /></label>
+        <div class="live-actions">
+          <button class="btn small-btn" type="submit">Connect J7</button>
+          <button id="sj-stop" class="btn small-btn" type="button" hidden>
+            Stop reader
+          </button>
+          <button id="sj-off" class="btn small-btn" type="button" hidden>
+            Forget server
+          </button>
+        </div>
+        <p id="sj-msg" class="small" role="status"></p>
+      </form>
       <small class="muted"
         >Flags only: they never buy, never change Auto's order and never
         override the rug gate. Never paste an X, J7 or wallet key into this
         page.</small
       >
     </aside>
-    <script type="module" src="js/main.js?v=d9c4326"></script>
+    <script type="module" src="js/main.js?v=948a803"></script>
   </body>
 </html>
