@@ -6301,3 +6301,97 @@ button.hold-lead {
   width: 100%;
   margin-top: 3px;
 }
+
+/* 🌱 Starter set-up: the plain screen over the terminal. Under the 🔴 Live
+   strip and panel, so approvals stay in reach. */
+.starter {
+  position: fixed;
+  inset: 0;
+  z-index: 6050;
+  overflow: auto;
+  background: var(--bg);
+  font-size: 17px;
+  line-height: 1.5;
+}
+.starter[hidden],
+.starter-open[hidden],
+.starter [hidden] {
+  display: none;
+}
+.starter-on,
+.starter-on body {
+  overflow: hidden;
+}
+.starter-in {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 24px 20px 160px;
+}
+.starter-tag {
+  margin: 0;
+  color: var(--gold);
+}
+.starter h1 {
+  margin: 4px 0 8px;
+  font-size: 32px;
+  line-height: 1.2;
+}
+.starter h1.on {
+  color: var(--teal);
+}
+.starter h2 {
+  margin: 28px 0 8px;
+  font-size: 20px;
+}
+.starter ul {
+  margin: 0 0 16px;
+  padding-left: 20px;
+}
+.starter-go {
+  width: 100%;
+  margin: 8px 0 4px;
+  padding: 16px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--gold);
+  color: #1a1204;
+  font-size: 19px;
+  font-weight: 700;
+}
+.starter-go.stop {
+  background: #b91c1c;
+  color: #fff;
+}
+.starter-go:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.starter-nums > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.starter-nums dt {
+  color: var(--muted);
+}
+.starter-nums dd {
+  margin: 0;
+  font-weight: 700;
+  text-align: right;
+}
+.starter-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.starter-open {
+  position: fixed;
+  left: 12px;
+  bottom: 12px;
+  z-index: 6040;
+  border-color: var(--gold);
+}

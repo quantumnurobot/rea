@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>How PWE Auto works</title>
+    <meta
+      name="description"
+      content="How to start PWE Auto by yourself, what it does, what stops it and what it can't do."
+    />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'none'; style-src 'self'; img-src 'self' data:; connect-src 'none'"
+    />
+    <link rel="icon" href="assets/favicon-bird.png" type="image/png" />
+    <link rel="stylesheet" href="css/start.css?v=8dd6eb4" />
+  </head>
+  <body>
+    <header class="top">
+      <img src="assets/hummingbird.png" alt="" width="44" height="34" />
+      <span>PWE <b>Terminal</b></span>
+      <a href="start.html">Start</a>
+    </header>
+    <main>
+      <h1>How PWE Auto works</h1>
+      <p class="lead">
+        You answer four questions. PWE Terminal picks the settings, and Auto
+        buys and sells memecoins with practice money. You set nothing up by hand
+        and you don't need to write to us.
+      </p>
+
+      <h2>Start in four steps</h2>
+      <ol>
+        <li>Scan the QR code or open the invite link.</li>
+        <li>
+          Say that you are serious and answer the four questions. If you are
+          only curious, <a href="watch.html">watch the video</a> instead.
+        </li>
+        <li>Read the risk notice and tick the box.</li>
+        <li>Press Start, and keep the page open.</li>
+      </ol>
+
+      <h2>What your answers change</h2>
+      <table>
+        <tr>
+          <th>Question</th>
+          <th>What it sets</th>
+        </tr>
+        <tr>
+          <td>Practice or real money</td>
+          <td>
+            Everyone starts in practice. "Real SOL, later" also prepares small
+            limits for real money, which stays off.
+          </td>
+        </tr>
+        <tr>
+          <td>Most you could lose in a day</td>
+          <td>
+            The size of each trade, how many run at once, and the daily stop:
+            $25, $50 or $100 of practice money.
+          </td>
+        </tr>
+        <tr>
+          <td>How patient you are</td>
+          <td>
+            Whether Auto sells at the first sign of a turn or holds for a bigger
+            move.
+          </td>
+        </tr>
+        <tr>
+          <td>Which coins</td>
+          <td>Coins that are already trending, or coins that just launched.</td>
+        </tr>
+      </table>
+
+      <h2>What Auto does</h2>
+      <p>
+        It goes through live Solana coins, checks each one for warning signs of
+        a rug pull, and buys when its strategy gives a signal. It sells at a
+        target, at a stop-loss, when the price turns, or on a rug alarm. Some
+        days it makes no trade at all.
+      </p>
+
+      <h2>What stops it</h2>
+      <ul>
+        <li>
+          The daily stop. Losses today plus the money in open trades never go
+          over your limit. When it is used up, Auto stops until tomorrow.
+        </li>
+        <li>The Stop button, at any time. Open trades still get sold.</li>
+        <li>
+          Closing the page, switching to another tab or locking your phone.
+          Everything pauses then, <b>including selling</b>, until you come back.
+        </li>
+      </ul>
+
+      <h2>Does it make money?</h2>
+      <p>
+        We can't say that it does. In our simulator tests on December 23, 2026,
+        16 of 57 practice trades made money and 41 did not. Most memecoins go to
+        zero. Use practice to see how it behaves, and don't count on a profit.
+      </p>
+
+      <h2>Using real SOL</h2>
+      <p>
+        This is your own choice, and you do it yourself. It needs a computer
+        with a Solana wallet such as Phantom in the browser.
+      </p>
+      <ol>
+        <li>
+          Make a new wallet with its own recovery phrase. Put in only what you
+          can afford to lose.
+        </li>
+        <li>
+          In the terminal, press "Set up real SOL", connect that wallet and
+          check the limits.
+        </li>
+        <li>
+          Tick the box and switch live on. It is off again after a reload.
+        </li>
+        <li>
+          Approve each buy and each sell in your wallet. If you don't approve a
+          sell, the coin is not sold.
+        </li>
+      </ol>
+
+      <h2>Common questions</h2>
+      <p>
+        <b>Do you hold my money?</b> No. Practice money isn't real, and real SOL
+        stays in your own wallet.
+      </p>
+      <p>
+        <b>What do you know about me?</b> Nothing from the questions. Your
+        answers and trades are saved in your browser only. To show prices, the
+        terminal reads public market sites, which see your internet address like
+        any website does.
+      </p>
+      <p>
+        <b>Will you ever ask for my recovery phrase?</b> Never. Anyone who asks
+        for it wants to steal from you.
+      </p>
+      <p>
+        <b>Can I change my answers?</b> Yes. Press "Change my answers" in the
+        terminal, or open the invite again.
+      </p>
+      <p>
+        <b>Can it run while I sleep?</b> Only if the computer stays awake with
+        the page on screen. With real SOL, someone has to be there to approve
+        each trade.
+      </p>
+      <p>
+        <b>Why has it not bought anything?</b> No coin passed its checks yet, or
+        the daily stop was reached. The page says which.
+      </p>
+
+      <a class="go" href="start.html">Answer the four questions</a>
+    </main>
+    <footer>
+      PWE Terminal is software, not financial advice. Nobody manages your money
+      for you.
+    </footer>
+  </body>
+</html>

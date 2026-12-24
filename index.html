@@ -9,7 +9,7 @@
       content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' wss://pumpportal.fun https://api.geckoterminal.com https://api.dexscreener.com https://aggregator-api.kyberswap.com https://api.jup.ag https://api-v3.raydium.io https://base.blockscout.com https://api.rugcheck.xyz https://api.honeypot.is https://api.gopluslabs.io https://mainnet.base.org https://api.kraken.com https://api.hyperliquid.xyz https://api.coinbase.com https://api.frankfurter.dev https://*.workers.dev"
     />
     <link rel="icon" href="assets/favicon-bird.png" type="image/png" />
-    <link rel="stylesheet" href="css/terminal.css?v=948a803" />
+    <link rel="stylesheet" href="css/terminal.css?v=8dd6eb4" />
   </head>
   <body>
     <header class="topbar">
@@ -175,6 +175,78 @@
         ▶ Unfreeze
       </button>
     </div>
+
+    <section
+      id="starter"
+      class="starter"
+      aria-labelledby="starter-title"
+      hidden
+    >
+      <div class="starter-in">
+        <p id="starter-title" class="starter-tag">
+          🌱 PWE Auto · practice money
+        </p>
+        <h1 id="starter-state" role="status">Auto is stopped</h1>
+        <p id="starter-doing"></p>
+        <button id="starter-auto" class="starter-go" type="button">
+          Start Auto
+        </button>
+        <dl class="starter-nums">
+          <div>
+            <dt>Closed trades today</dt>
+            <dd id="starter-net">$0.00</dd>
+          </div>
+          <div>
+            <dt>Lost today, and your limit</dt>
+            <dd id="starter-lost"></dd>
+          </div>
+          <div>
+            <dt>In open trades</dt>
+            <dd id="starter-risk"></dd>
+          </div>
+        </dl>
+        <h2>Trades</h2>
+        <ul id="starter-trades"></ul>
+        <p>
+          <b>Keep this page open and on screen.</b> When you switch away or the
+          phone locks, Auto pauses, and open trades are not sold until you come
+          back.
+        </p>
+        <div id="starter-real" hidden>
+          <h2>Real SOL is a separate step</h2>
+          <p id="starter-real-text"></p>
+          <button id="starter-live" class="btn" type="button">
+            Set up real SOL
+          </button>
+        </div>
+        <h2>Your set-up</h2>
+        <ul id="starter-plan"></ul>
+        <div class="starter-more">
+          <button id="starter-change" class="btn" type="button">
+            Change my answers
+          </button>
+          <button id="starter-full" class="btn" type="button">
+            Show the full terminal
+          </button>
+          <button
+            id="starter-leave"
+            class="btn"
+            type="button"
+            title="Puts back the settings from before the four questions. Your practice trades stay saved."
+          >
+            Leave this set-up
+          </button>
+          <a href="how.html" target="_blank" rel="noopener">How it works</a>
+        </div>
+        <p class="muted">
+          Not proven to make money. Most memecoins go to zero. Not financial
+          advice.
+        </p>
+      </div>
+    </section>
+    <button id="starter-open" class="btn starter-open" type="button" hidden>
+      🌱 Simple view
+    </button>
 
     <div id="live-bar" class="live-bar" role="status" hidden>
       <b id="live-state"></b>
@@ -2828,6 +2900,6 @@
         page.</small
       >
     </aside>
-    <script type="module" src="js/main.js?v=948a803"></script>
+    <script type="module" src="js/main.js?v=8dd6eb4"></script>
   </body>
 </html>
