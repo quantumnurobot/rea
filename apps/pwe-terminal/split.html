@@ -62,7 +62,7 @@
     <header>
       <b>⧉ PWE Terminal · 2 accounts</b>
       <small>Each half auto-trades its own $5,000 practice book · practice only, not advice</small>
-      <a href="./" id="back">← one terminal</a>
+      <a href="./index.html" id="back">← one terminal</a>
     </header>
     <main>
       <section>
@@ -77,13 +77,13 @@
     <script>
       // Both halves are the same terminal, each on its own practice book.
       const sim = /[?&]sim(=1)?\b/.test(location.search) ? "&sim=1" : "";
-      document.getElementById("a").src = `./?book=pakwone&auto=1&view=chart${sim}`;
+      document.getElementById("a").src = `./index.html?book=pakwone&auto=1&view=chart${sim}`;
       // Start the second half a little later so the two don't hit the data
       // feed at the same moment.
       setTimeout(() => {
-        document.getElementById("b").src = `./?book=deniseb&auto=1&view=chart${sim}`;
+        document.getElementById("b").src = `./index.html?book=deniseb&auto=1&view=chart${sim}`;
       }, 2500);
-      if (sim) document.getElementById("back").href = "./?sim=1";
+      if (sim) document.getElementById("back").href = "./index.html?sim=1";
     </script>
   </body>
 </html>

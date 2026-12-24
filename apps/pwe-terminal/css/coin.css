@@ -1,0 +1,100 @@
+/* 🪙 The rotating PWE coin, upper left. Real 3D in CSS: two faces, a stack of
+   rim discs between them and a strip that shows when the coin is edge-on.
+   Shared by the PWE Terminal and the PWE3D Exchange. */
+.pwe-coin {
+  --coin: 50px;
+  --rim: 5px;
+  flex: none;
+  position: relative;
+  width: var(--coin);
+  height: var(--coin);
+  perspective: 260px;
+  filter: drop-shadow(0 0 7px #f5c04a66);
+}
+.pwe-coin-spin {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  animation: pwe-coin-spin 5s linear infinite;
+  will-change: transform;
+}
+.pwe-coin i {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: #b97a18;
+}
+.pwe-coin i:first-child,
+.pwe-coin i:last-child {
+  background:
+    linear-gradient(105deg, #fff0 42%, #fffb 50%, #fff0 58%) 0 0 / 300% 100%,
+    url("../assets/pwe-coin.png") center / 100% 100%;
+  backface-visibility: hidden;
+  animation: pwe-coin-glint 2.5s linear infinite;
+}
+.pwe-coin i:nth-child(1) {
+  transform: translateZ(calc(var(--rim) / 2));
+}
+.pwe-coin i:nth-child(2) {
+  transform: translateZ(calc(var(--rim) * 0.42));
+}
+.pwe-coin i:nth-child(3) {
+  transform: translateZ(calc(var(--rim) * 0.28));
+  background: #ffd977;
+}
+.pwe-coin i:nth-child(4) {
+  transform: translateZ(calc(var(--rim) * 0.14));
+}
+.pwe-coin i:nth-child(5) {
+  inset: 0 calc(50% - var(--rim) / 2);
+  border-radius: 1px;
+  background: linear-gradient(
+    90deg,
+    #8a560c,
+    #ffd977 30%,
+    #b97a18,
+    #ffd977 70%,
+    #8a560c
+  );
+  transform: rotateY(90deg);
+}
+.pwe-coin i:nth-child(6) {
+  transform: translateZ(calc(var(--rim) * -0.14));
+}
+.pwe-coin i:nth-child(7) {
+  transform: translateZ(calc(var(--rim) * -0.28));
+  background: #ffd977;
+}
+.pwe-coin i:nth-child(8) {
+  transform: translateZ(calc(var(--rim) * -0.42));
+}
+.pwe-coin i:nth-child(9) {
+  transform: translateZ(calc(var(--rim) / -2)) rotateY(180deg);
+}
+@keyframes pwe-coin-spin {
+  to {
+    transform: rotateY(360deg);
+  }
+}
+@keyframes pwe-coin-glint {
+  from {
+    background-position:
+      120% 0,
+      center;
+  }
+  to {
+    background-position:
+      -20% 0,
+      center;
+  }
+}
+/* People who ask their device for less motion get a slow turn, no glint. */
+@media (prefers-reduced-motion: reduce) {
+  .pwe-coin-spin {
+    animation-duration: 24s;
+  }
+  .pwe-coin i:first-child,
+  .pwe-coin i:last-child {
+    animation: none;
+  }
+}

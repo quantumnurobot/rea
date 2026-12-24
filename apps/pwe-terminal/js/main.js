@@ -83,6 +83,7 @@ import * as devTrader from "./devtrader.js";
 import * as walletTab from "./wallettab.js";
 import * as radarTab from "./radartab.js";
 import * as liveDesk from "./livedesk.js";
+import * as bundleDesk from "./bundle.js";
 import * as forexDesk from "./forexdesk.js";
 import { pickCoins } from "./wallets.js";
 import { COPY } from "./copylead.js";
@@ -161,16 +162,33 @@ import {
 } from "./solswap.js";
 
 const $ = (id) => document.getElementById(id);
+// 🔗 Docked in the Exchange, this page trades its own AutoBundle book beside a
+// Terminal in another tab, so what Auto does here is saved apart from there.
+const DOCK_KEYS = new Set([
+  "pwe.signals",
+  "pwe.scanMode",
+  "pwe.autoSince",
+  "pwe.chain",
+  "pwe.source",
+  "pwe.bundle.on",
+  "pwe.bundle.lead",
+]);
+const dockKey = (key) =>
+  bundleDesk.docked && DOCK_KEYS.has(key) ? `pwe.dock.${key.slice(4)}` : key;
 const store = {
   get(key, fallback) {
     try {
-      return JSON.parse(localStorage.getItem(key)) ?? fallback;
+      return (
+        JSON.parse(localStorage.getItem(dockKey(key))) ??
+        JSON.parse(localStorage.getItem(key)) ??
+        fallback
+      );
     } catch {
       return fallback;
     }
   },
   set(key, value) {
-    localStorage.setItem(key, JSON.stringify(value));
+    localStorage.setItem(dockKey(key), JSON.stringify(value));
   },
 };
 
@@ -551,6 +569,8 @@ const decOf = (token) =>
 const BOOKS = {
   "": { label: "📒 Original practice book", usd: null },
   pwe300: { label: "💵 PWE300 · $300", usd: 300 },
+  // 🔗 The AutoBundle page of the PWE3D Exchange trades this one.
+  autobundle: { label: "🔗 AutoBundle · $300", usd: 300 },
   // Eugenius (2026-12-19): a second $-sized book, $1,000 of SOL (and of ETH
   // on Base), kept apart from PWE300.
   qta1: { label: "🪙 QTA1 · $1,000", usd: 1000 },
@@ -1140,7 +1160,7 @@ function qualAlert(q) {
 // After an Auto buy: if another coin qualifies and a slot is free, move to it
 // in 2 s instead of waiting out the dwell.
 function secondFiring(bought) {
-  if (state.original) return;
+  if (state.original || bundleDesk.isOn()) return;
   const open = paper.holdings().filter((h) => h.amount > 0n).length;
   if (open >= autoMaxOpen()) return;
   const q = readyQualifiers().filter((x) => x.p.pool !== bought?.pool);
@@ -1480,6 +1500,7 @@ let hotBusy = false;
 let hotLast = { pool: "", at: 0 };
 async function hotTick() {
   if (!autoLive() || hotBusy) return;
+  if (bundleDesk.isOn()) return; // 🔗 follows its one coin
   if (highOnly()) return; // 🏔 never chases a pump or a new launch
   const now = Date.now();
   if (now < scan.pausedUntil) return;
@@ -1670,11 +1691,14 @@ async function scanStep() {
   scan.fireNext = null;
   const fireOk =
     fire &&
+    !bundleDesk.isOn() &&
     fire.pool !== state.selected?.pool &&
     !paper.tokenBalance(fire.token.address);
-  const starred = fireOk ? null : await nextWatched(now);
+  const starred = fireOk || bundleDesk.isOn() ? null : await nextWatched(now);
   if (frozen()) return renderScan(); // frozen while the queue was loading
-  const p = (fireOk && fire) || starred || back?.p || list[0];
+  const p = bundleDesk.isOn()
+    ? list[0]
+    : (fireOk && fire) || starred || back?.p || list[0];
   if (!p) {
     scan.next = now + 10_000;
     return renderScan();
@@ -1719,8 +1743,14 @@ function bindScan() {
   sel.addEventListener("change", showFeeds);
   sel.value = state.scanMode;
   sel.addEventListener("change", () => {
+    const was = state.scanMode;
     state.scanMode = sel.value;
     store.set("pwe.scanMode", state.scanMode);
+    // Picking 🔗 in this list creates AutoBundle; picking another list ends it.
+    if (was !== "bundle" && state.scanMode === "bundle")
+      setTimeout(() => bundleDesk.start(), 0);
+    else if (state.scanMode !== "bundle" && bundleDesk.isOn())
+      bundleDesk.stop({ auto: true, mode: state.scanMode });
     scan.next = 0;
     renderAgents();
   });
@@ -5951,6 +5981,7 @@ async function emaSweep() {
   const swing = primeOnly(); // 🔱 or for its band breaks
   const own = small || high || swing;
   if (!(state.emaBuy || own) || !autoLive() || emaSweepBusy) return;
+  if (bundleDesk.isOn()) return; // 🔗 follows its one coin
   if (own && scan.fireNext) return;
   if (scan.emaPending && Date.now() - scan.emaPending.at < 90_000) return;
   const open = paper.holdings().filter((h) => h.amount > 0n);
@@ -9848,6 +9879,84 @@ function initLive() {
   onSolChange(() => liveDesk.refresh());
 }
 window.pweLive = liveDesk.status;
+
+// ---------- 🔗 AutoBundle ----------
+registerScanSource("bundle", "🔗 AutoBundle (best original coin)", () =>
+  bundleDesk.candidates(),
+);
+// What Auto is doing with the coin AutoBundle follows.
+function bundleTerm(mint) {
+  const h = paper.holdings().find((e) => e.address === mint && e.amount > 0n);
+  const last = paper.closed().find((t) => t.token === mint && !t.partial);
+  const sel = state.selected?.token.address === mint ? state.selected : null;
+  const px =
+    (sel && Number(lastRows.at(-1)?.close || sel.priceUsd)) ||
+    lastPxMemo.get(mint) ||
+    null;
+  const units = h ? Number(h.amount) / 10 ** (h.decimals ?? 18) : 0;
+  const worth = px && units ? px * units : null;
+  return {
+    holding: !!h,
+    openedAt: h ? Date.parse(h.openedAt) || null : null,
+    costUsd: h?.costUsd ?? null,
+    pnlPct: worth && h.costUsd > 0 ? (worth / h.costUsd - 1) * 100 : null,
+    title: sel && lastStrat?.pool === sel.pool ? lastStrat.title : "",
+    closedAt: last ? Date.parse(last.closedAt) || 0 : 0,
+    closedPct: last?.pnlPct ?? null,
+    closedUsd: last?.pnlUsd ?? null,
+    closedWhy: last?.exitWhy || "",
+  };
+}
+function initBundle() {
+  // A new AutoBundle book opens before the SOL price is known; once it is, an
+  // untouched book is set to its real $300.
+  if (bundleDesk.docked)
+    prepareBook(state.book)
+      .then(() => {
+        const start = bookStart("pwe.paper.solana", "20");
+        if (!isSol() || paper.history().length || start === paper.startAmount())
+          return;
+        syncBook();
+        paper.reset(start);
+        loadPortfolio();
+      })
+      .catch(() => {});
+  if (state.scanMode === "bundle") state.scanMode = "strategy";
+  bundleDesk.init({
+    store,
+    esc,
+    toast,
+    notify,
+    isSim,
+    isSol,
+    isPweCoin,
+    frozen,
+    sim,
+    term: bundleTerm,
+    trending: async (duration) => {
+      const read = (n) => api.trendingPools(n, duration, api.PRIO.background);
+      const pools = await read(1).catch(() => dexscreener.trendingPools());
+      return pools.map((p) => p.token.address);
+    },
+    pairs: dexscreener.rawPairs,
+    search: dexscreener.rawSearch,
+    pool: async (k) =>
+      isSim()
+        ? sim.getPool(k.pool)
+        : ((await dexscreener.tokenPools(k.mint))[0] ?? null),
+    scanMode: () => state.scanMode,
+    setScanMode: setScanModeTo,
+    setAuto: (on) => setAutoFromLive(on),
+    scanNow: () => {
+      scan.fireNext = null;
+      scan.pausedUntil = 0;
+      scan.next = 0;
+      scanTick();
+    },
+    toSolana: () => $("chain").querySelector('[data-chain="solana"]').click(),
+  });
+}
+window.pweBundle = bundleDesk.status;
 window.pweForex = forexDesk.view;
 
 // ---------- 👑 Top holders ----------
@@ -14753,6 +14862,8 @@ async function practiceBuyNow(sizeEth, why = "Practice buy on signal", opts) {
   const pool = state.selected?.pool;
   const auto = String(why).startsWith("Auto");
   if (auto && frozen()) return;
+  // 🔗 While AutoBundle runs, Auto buys the coin it follows and no other.
+  if (auto && !bundleDesk.mayBuy(state.selected?.token.address)) return;
   // 🎒 PWE Small Fry picked: only its own dip buys, no chasing. Checked before
   // autoBuying, so a refused trigger can't block the dip buy next to it.
   const own = auto ? soloStrat() : "";
@@ -15328,6 +15439,7 @@ function bindSignals() {
     } else toast("🤖 Auto practice buying off", "soft");
     renderScan();
     save();
+    if (!on) bundleDesk.autoOff();
   };
   setAutoFromLive = (on) => on !== !!state.sig.auto && setAuto(on);
   $("sig-auto").addEventListener("change", () =>
@@ -17335,6 +17447,7 @@ async function start() {
   initWalletTab();
   initRadarTab();
   initLive();
+  initBundle();
   forexDesk.init({ store, esc, toast });
   every(2000, renderTrades);
   every(1000, tradeLampTick);
