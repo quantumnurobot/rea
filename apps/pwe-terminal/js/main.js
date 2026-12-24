@@ -145,6 +145,7 @@ import {
 import { executeSwap, quote } from "./swap.js";
 import * as lv from "./levels.js";
 import * as podcast from "./podcast.js";
+import * as starter from "./starter.js";
 import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js";
 import { spoken } from "./voice.js";
 import {
@@ -563,6 +564,8 @@ const BOOKS = {
   // 5 at once, each.
   pakwone: { label: "🧭 Pakwone · $5,000 · 5 trades", usd: 5000, split: 5 },
   deniseb: { label: "💼 Denise B · $5,000 · 5 trades", usd: 5000, split: 5 },
+  // 🌱 Only for people who came in through the four questions (start.html).
+  ...(starter.book ? { starter: starter.book } : {}),
 };
 // One-time: open Pakwone with 5 trades at once (other books kept as they are).
 if (!store.get("pwe.bookPak.v1", false)) {
@@ -9938,6 +9941,57 @@ function initLive() {
   onSolChange(() => liveDesk.refresh());
 }
 window.pweLive = liveDesk.status;
+
+// ---------- 🌱 Starter set-up ----------
+function initStarter() {
+  starter.init({
+    isSim,
+    notify,
+    book: () => state.book,
+    symbol: () => state.selected?.token.symbol,
+    autoOn: () => !!state.sig.auto,
+    setAuto: (on) => setAutoFromLive(on),
+    openLive: () => $("live-panel").hidden && $("live-btn").click(),
+    record: () => {
+      const books = journalBooks();
+      // Second buys still waiting count as money at risk.
+      const pending = Object.values(state.stops)
+        .filter((s) => s.addWei && books.includes(s.book))
+        .reduce((sum, s) => {
+          const h = paper
+            .holdingsFrom([s.book])
+            .find((e) => e.address === s.token);
+          const spent = h ? Number(h.costUsd) || 0 : 0;
+          return sum + spent * (s.prime ? 100 / primeOf(s).firstPct - 1 : 1);
+        }, 0);
+      return {
+        closed: paper.closedFrom(books),
+        open: paper.holdingsFrom(books).filter((h) => h.amount > 0n),
+        pending,
+      };
+    },
+    // The $1,000 book opens at SOL's live price. False: no price yet.
+    prepare: async () => {
+      if (!((await nativeUsdNow().catch(() => 0)) > 0)) return false;
+      const key = paper.bookKey();
+      await setBook(state.book, { quiet: true });
+      if (store.get(`pwe.bookStart.${key}`, null) === null) return false;
+      if (!paper.history().length) {
+        // Opened a moment ago at a rough price: open it again.
+        localStorage.removeItem(key);
+        paper.useBook("");
+        syncBook();
+        loadPortfolio();
+      }
+      return true;
+    },
+  });
+  // start.html looks for this lock: two open terminals share one set of
+  // settings and would write over each other.
+  navigator.locks
+    ?.request("pwe.terminal", { mode: "shared" }, () => new Promise(() => {}))
+    .catch(() => {});
+}
 window.pweForex = forexDesk.view;
 
 // ---------- 👑 Top holders ----------
@@ -15277,6 +15331,21 @@ async function practiceBuyOnce(
   }
   // ❄️ Frozen while the checks above were running.
   if (why.startsWith("Auto") && frozen()) return;
+  // 🌱 Starter: the daily loss stop shrinks the buy or skips it.
+  if (why.startsWith("Auto") && starter.roomUsd() !== null) {
+    // The exits rest while the page is hidden, so no new trade opens then.
+    if (document.hidden) return;
+    const px = await nativeUsdNow();
+    // 🏔 🔱 keep the other part for a second buy: leave room for it.
+    const parts = highOnly() ? 2 : primeOnly() ? 100 / primeCfg.firstPct : 1;
+    const most = starter.roomUsd() / parts;
+    if (!(px > 0) || most < 1) {
+      autoWhy.push({ t: Date.now(), why: "🌱 no room under the daily stop" });
+      return;
+    }
+    if (Number(sizeEth) * px > most)
+      sizeEth = String(+((most * 0.99) / px).toPrecision(3));
+  }
   if (!state.paper) setPractice(true);
   setSide("buy");
   $("amount").value = String(sizeEth);
@@ -15285,6 +15354,12 @@ async function practiceBuyOnce(
   await getQuote();
   if (why.startsWith("Auto") && frozen()) return;
   if (!state.quote) return toast("No quote for this trade right now", "error");
+  if (
+    why.startsWith("Auto") &&
+    starter.roomUsd() !== null &&
+    !(state.quote.amountInUsd <= starter.roomUsd())
+  )
+    return; // another buy took the room meanwhile
   toast(why, "info");
   const pool = state.selected;
   const spend = state.quote.amountIn;
@@ -17426,6 +17501,7 @@ async function start() {
   initWalletTab();
   initRadarTab();
   initLive();
+  initStarter();
   forexDesk.init({ store, esc, toast });
   every(2000, renderTrades);
   every(1000, tradeLampTick);
