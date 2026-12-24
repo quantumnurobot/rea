@@ -2778,7 +2778,7 @@
         </button>
       </div>
       <ul id="signals-list" class="signals-list"></ul>
-      <form id="signals-form" autocomplete="off">
+      <form id="signals-form" class="signals-form" autocomplete="off">
         <label
           >X server address
           <input
@@ -2790,14 +2790,6 @@
           >Access code (not your X key)
           <input id="sg-code" type="password" autocomplete="new-password"
         /></label>
-        <label
-          >J7 key
-          <input
-            id="sg-j7"
-            type="text"
-            placeholder="Empty slot: not used yet"
-            disabled
-        /></label>
         <div class="live-actions">
           <button class="btn small-btn" type="submit">Connect X</button>
           <button id="sg-off" class="btn small-btn" type="button" hidden>
@@ -2805,6 +2797,29 @@
           </button>
         </div>
         <p id="sg-msg" class="small" role="status"></p>
+      </form>
+      <form id="j7-form" class="signals-form" autocomplete="off">
+        <label
+          >J7 reader address
+          <input
+            id="sj-url"
+            type="url"
+            placeholder="https://pwe-j7-reader.….workers.dev"
+        /></label>
+        <label
+          >Access code (not your J7 key or login)
+          <input id="sj-code" type="password" autocomplete="new-password"
+        /></label>
+        <div class="live-actions">
+          <button class="btn small-btn" type="submit">Connect J7</button>
+          <button id="sj-stop" class="btn small-btn" type="button" hidden>
+            Stop reader
+          </button>
+          <button id="sj-off" class="btn small-btn" type="button" hidden>
+            Forget server
+          </button>
+        </div>
+        <p id="sj-msg" class="small" role="status"></p>
       </form>
       <small class="muted"
         >Flags only: they never buy, never change Auto's order and never

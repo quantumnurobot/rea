@@ -1,14 +1,9 @@
 // 📡 Signals: the read-only sources behind a coin's flags, in one panel.
-// DEX Screener is always on, X posts need your own server (xpulse.js), and J7
-// Tracker is a labelled empty slot. None of them can buy, sell or sign.
-//
-// J7 (docs.j7tracker.io, read 2026-12-24): it documents a feed of posts, but
-// only for a signed-in J7 user, it refuses requests from other websites, and
-// the feed's login token is also accepted by J7's trading calls. So this page
-// neither asks for nor stores a J7 key, and calls nothing at J7. A reader
-// would belong on a server, like the one for X.
+// DEX Screener is always on; X posts (xpulse.js) and J7 Tracker (j7.js) each
+// need your own small server. None of them can buy, sell or sign.
 
 import { esc } from "./format.js";
+import * as j7 from "./j7.js";
 import { connect, disconnect, xStatus } from "./xpulse.js";
 
 const $ = (id) => document.getElementById(id);
@@ -42,8 +37,12 @@ export function initSignals({ isSim, onChange }) {
   const box = $("signals-box");
   const paint = () => {
     const x = xLine(xStatus(), isSim());
+    const j = j7.j7Line();
     $("signals-btn").innerHTML =
-      `📡 Signals <small class="sg-state ${x.cls}">𝕏 ${esc(x.state.split(" ·")[0])}</small>`;
+      `📡 Signals <small class="sg-state ${x.cls}">𝕏 ${esc(x.state.split(" ·")[0])}</small>` +
+      (j.on
+        ? ` <small class="sg-state ${j.cls}">J7 ${esc(j.state.split(" ·")[0])}</small>`
+        : "");
     if (box.hidden) return;
     $("signals-list").innerHTML =
       row(
@@ -55,16 +54,21 @@ export function initSignals({ isSim, onChange }) {
       row("𝕏 X posts", esc(x.state), x.cls, esc(x.text)) +
       row(
         "J7 Tracker",
-        "planned · off",
-        "off",
-        "No public feed or alerts: J7's feed needs a J7 login and refuses other websites, so nothing is read from J7 here.",
+        esc(j.state),
+        j.cls,
+        `Counts the accounts J7 watches that posted a coin's contract address in the last hour. ${esc(j.text)}`,
       );
     $("sg-off").hidden = !xStatus().on;
+    $("sj-off").hidden = $("sj-stop").hidden = !j.on;
+    $("sj-stop").textContent = j7.j7Stopped() ? "Start reader" : "Stop reader";
   };
   const toggle = (open) => {
     box.hidden = !open;
     $("signals-btn").setAttribute("aria-expanded", String(open));
-    if (open) $("sg-url").value = xStatus().url;
+    if (open) {
+      $("sg-url").value = xStatus().url;
+      $("sj-url").value = j7.j7Server();
+    }
     paint();
   };
   $("signals-btn").addEventListener("click", () => toggle(box.hidden));
@@ -85,6 +89,32 @@ export function initSignals({ isSim, onChange }) {
     $("sg-msg").textContent = "X posts are off and the code is forgotten.";
     paint();
     onChange();
+  });
+  const changed = (msg) => {
+    if (msg) $("sj-msg").textContent = msg;
+    paint();
+    onChange();
+  };
+  $("j7-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const ok = j7.connect($("sj-url").value, $("sj-code").value.trim());
+    if (ok) $("sj-code").value = "";
+    changed(
+      ok
+        ? "Saved in this browser. The J7 line above shows whether it works."
+        : "Enter the server's https://….workers.dev address and your access code.",
+    );
+  });
+  $("sj-off").addEventListener("click", () => {
+    j7.disconnect();
+    $("sj-url").value = "";
+    changed(
+      "This page forgot the server. The server itself keeps running: use Stop reader first to stop it.",
+    );
+  });
+  $("sj-stop").addEventListener("click", async () => {
+    await j7.j7Switch(j7.j7Stopped());
+    changed();
   });
   paint();
   return paint;

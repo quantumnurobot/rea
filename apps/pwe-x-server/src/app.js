@@ -1,39 +1,14 @@
 // The HTTP side: GET /v1/coin (with the access code) and GET /health.
 
+import { checkCode, corsHeaders } from "./gate.js";
 import { readCoin } from "./x.js";
 
 const KEEP_MS = 10 * 60_000; // one reading per coin per 10 minutes
-const FAILS_PER_MIN = 20;
 const MAX_KEPT = 500;
 
 export const newState = () => ({ day: "", spent: 0, problem: "" });
 const clamp = (v, lo, hi, d) =>
   Math.min(hi, Math.max(lo, Number.isFinite(Number(v)) && v !== "" ? +v : d));
-
-export function corsHeaders(origin, allowed) {
-  const ok = String(allowed || "")
-    .split(",")
-    .map((s) => s.trim())
-    .includes(origin);
-  return ok
-    ? {
-        "Access-Control-Allow-Origin": origin,
-        "Access-Control-Allow-Headers": "Authorization",
-        "Access-Control-Allow-Methods": "GET",
-        "Access-Control-Max-Age": "86400",
-        Vary: "Origin",
-      }
-    : { Vary: "Origin" };
-}
-
-async function sameText(a, b) {
-  const hash = async (s) =>
-    new Uint8Array(
-      await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)),
-    );
-  const [x, y] = await Promise.all([hash(a), hash(b)]);
-  return x.reduce((d, v, i) => d | (v ^ y[i]), 0) === 0;
-}
 
 function coinFrom(q, now) {
   const mint = q.get("mint") || "";
@@ -71,19 +46,8 @@ export async function handle(req, ctx) {
   if (url.pathname !== "/v1/coin") return json({ error: "not_found" }, 404);
   if (!ready) return json({ error: "setup" }, 503);
 
-  const ip = req.headers.get("CF-Connecting-IP") || "?";
-  const f = ctx.fails.get(ip);
-  const recent = f && now - f.t < 60_000;
-  if (recent && f.n >= FAILS_PER_MIN) return json({ error: "slow_down" }, 429);
-  const code = (req.headers.get("Authorization") || "").replace(
-    /^Bearer\s+/i,
-    "",
-  );
-  if (!(await sameText(code, env.ACCESS_CODE))) {
-    if (ctx.fails.size > 5_000) ctx.fails.clear();
-    ctx.fails.set(ip, recent ? { t: f.t, n: f.n + 1 } : { t: now, n: 1 });
-    return json({ error: "code" }, 403);
-  }
+  const no = await checkCode(req, env.ACCESS_CODE, ctx.fails, now);
+  if (no) return json({ error: no }, no === "code" ? 403 : 429);
 
   const coin = coinFrom(url.searchParams, now);
   if (!coin) return json({ error: "coin" }, 400);

@@ -6215,6 +6215,9 @@ button.hold-lead {
   white-space: nowrap;
   color: var(--muted);
 }
+.j7f {
+  color: #7dd3fc;
+}
 .xf-early {
   color: #22e39a;
 }
@@ -6283,12 +6286,12 @@ button.hold-lead {
 .sg-state.bad {
   color: #f5c542;
 }
-#signals-form label {
+.signals-form label {
   display: block;
   margin: 8px 0;
   font-size: 13px;
 }
-#signals-form input {
+.signals-form input {
   display: block;
   width: 100%;
   margin-top: 3px;

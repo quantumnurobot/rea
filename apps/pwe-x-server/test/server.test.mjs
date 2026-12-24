@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { corsHeaders, handle, newState } from "../src/app.js";
+import { handle, newState } from "../src/app.js";
+import { corsHeaders } from "../src/gate.js";
 import {
   buildQuery,
   readCounts,
