@@ -6212,3 +6212,89 @@ button.hold-lead {
   padding-left: 0;
   list-style: none;
 }
+
+/* 📡 Signals panel and the 𝕏 posts flag */
+.xf {
+  font-style: normal;
+  font-size: 11px;
+  white-space: nowrap;
+  color: var(--muted);
+}
+.xf-early {
+  color: #22e39a;
+}
+.xf-spam {
+  color: #f2545b;
+}
+.xf-name,
+.xf-thin {
+  color: #f5c542;
+}
+.hype-facts .xf-facts {
+  grid-template-columns: 96px 1fr;
+}
+.hype-facts .xf-facts em {
+  grid-column: 1 / -1;
+}
+.feed-list .buzz {
+  white-space: nowrap;
+}
+.signals-box {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  z-index: 300;
+  width: min(420px, calc(100vw - 32px));
+  max-height: 80vh;
+  overflow: auto;
+  padding: 12px;
+  background: #0b1414;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 12px 40px #000a;
+}
+.signals-box[hidden] {
+  display: none;
+}
+.signals-list {
+  list-style: none;
+  margin: 8px 0;
+  padding: 0;
+}
+.signals-list li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid #1d3331;
+}
+.signals-list p {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 13px;
+}
+.sg-state {
+  font-style: normal;
+  font-size: 12px;
+  color: var(--muted);
+}
+.sg-state.on {
+  color: #22e39a;
+}
+.sg-state.sim {
+  color: #7dd3fc;
+}
+.sg-state.bad {
+  color: #f5c542;
+}
+#signals-form label {
+  display: block;
+  margin: 8px 0;
+  font-size: 13px;
+}
+#signals-form input {
+  display: block;
+  width: 100%;
+  margin-top: 3px;
+}

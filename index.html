@@ -6,10 +6,10 @@
     <title>PWE Terminal</title>
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' wss://pumpportal.fun https://api.geckoterminal.com https://api.dexscreener.com https://aggregator-api.kyberswap.com https://api.jup.ag https://api-v3.raydium.io https://base.blockscout.com https://api.rugcheck.xyz https://api.honeypot.is https://api.gopluslabs.io https://mainnet.base.org https://api.kraken.com https://api.hyperliquid.xyz https://api.coinbase.com https://api.frankfurter.dev"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' wss://pumpportal.fun https://api.geckoterminal.com https://api.dexscreener.com https://aggregator-api.kyberswap.com https://api.jup.ag https://api-v3.raydium.io https://base.blockscout.com https://api.rugcheck.xyz https://api.honeypot.is https://api.gopluslabs.io https://mainnet.base.org https://api.kraken.com https://api.hyperliquid.xyz https://api.coinbase.com https://api.frankfurter.dev https://*.workers.dev"
     />
     <link rel="icon" href="assets/favicon-bird.png" type="image/png" />
-    <link rel="stylesheet" href="css/terminal.css?v=a900b75" />
+    <link rel="stylesheet" href="css/terminal.css?v=d9c4326" />
   </head>
   <body>
     <header class="topbar">
@@ -379,6 +379,16 @@
             title="Show the 🔥 FOMO tab: coins the top FOMO traders hold"
             ><input id="fomo-on" type="checkbox" checked /> 🔥 FOMO</label
           >
+          <button
+            id="signals-btn"
+            class="btn small-btn"
+            type="button"
+            aria-expanded="false"
+            aria-controls="signals-box"
+            title="📡 Read-only signal sources: DEX Screener, X posts, J7 Tracker"
+          >
+            📡 Signals
+          </button>
           <label
             class="source"
             title="Where the pair list and token stats come from"
@@ -1667,9 +1677,9 @@
             <div id="hype-links" class="hype-links"></div>
             <small class="muted"
               >Sentiment is buyers vs sellers in trades (news can't be read
-              here). From buys, volume, crowd, momentum and linked socials. X
-              posts and likes need X's paid API and a server, so read them
-              yourself with the links above. Not advice.</small
+              here). From buys, volume, crowd, momentum and linked socials. The
+              𝕏 line is a separate flag: it never changes this score and never
+              buys. Not advice.</small
             >
           </aside>
           <aside
@@ -2751,6 +2761,58 @@
     <div id="toasts" class="toasts" aria-live="polite"></div>
 
     <script src="vendor/lightweight-charts.standalone.production.js"></script>
-    <script type="module" src="js/main.js?v=a900b75"></script>
+    <aside
+      id="signals-box"
+      class="signals-box"
+      aria-label="Signal sources"
+      hidden
+    >
+      <div class="hype-head">
+        <b>📡 Signals · read only</b>
+        <button
+          id="signals-x"
+          class="btn small-btn"
+          type="button"
+          title="Close"
+        >
+          ✕
+        </button>
+      </div>
+      <ul id="signals-list" class="signals-list"></ul>
+      <form id="signals-form" autocomplete="off">
+        <label
+          >X server address
+          <input
+            id="sg-url"
+            type="url"
+            placeholder="https://pwe-x-server.….workers.dev"
+        /></label>
+        <label
+          >Access code (not your X key)
+          <input id="sg-code" type="password" autocomplete="new-password"
+        /></label>
+        <label
+          >J7 key
+          <input
+            id="sg-j7"
+            type="text"
+            placeholder="Empty slot: not used yet"
+            disabled
+        /></label>
+        <div class="live-actions">
+          <button class="btn small-btn" type="submit">Connect X</button>
+          <button id="sg-off" class="btn small-btn" type="button" hidden>
+            Turn X off
+          </button>
+        </div>
+        <p id="sg-msg" class="small" role="status"></p>
+      </form>
+      <small class="muted"
+        >Flags only: they never buy, never change Auto's order and never
+        override the rug gate. Never paste an X, J7 or wallet key into this
+        page.</small
+      >
+    </aside>
+    <script type="module" src="js/main.js?v=d9c4326"></script>
   </body>
 </html>
