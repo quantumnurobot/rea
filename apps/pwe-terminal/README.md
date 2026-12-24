@@ -56,6 +56,22 @@ and no build step.
 - Every swap has a minimum-received limit from the slippage setting and a 20-minute deadline.
 - Token names and images from public APIs are escaped before display, and a Content Security Policy limits the page to the three services it uses.
 
+### 🔴 Live mode (Solana, off by default)
+
+Auto still trades the practice wallet. With **🔴 Live** on, each of its Solana buys is also offered to your own wallet (Phantom, Solflare, Backpack or another Wallet Standard wallet), much smaller, and the live trade then follows the practice trade out. You approve **every** buy and sell in the wallet; the page never sees a key.
+
+- **Off** at first, after every reload, when the wallet changes and in split-screen windows. One window at a time. Switching it on needs the 🛡 MEV guard and the rug gate on, 🏁 Begin off, and a tick that this is a separate small wallet.
+- **Wallet:** a wallet holding more than your limit (1 SOL, at most 2) is refused.
+- **Size:** the smallest of your max per trade (0.05 SOL, at most 0.25) scaled by Auto's own size cuts, a buy that moves the pool 1%, what is left of today's loss limit, and the balance. Under 0.01 SOL, or with an unreadable pool, there is no trade. A quote with over 2% impact, fees over 10% of the trade, or a loss of over 8% when sold straight back is refused. A coin new to the wallet costs about 0.002 SOL in account rent, so trades under about 0.02 SOL are refused for fees.
+- **Daily loss limit** (0.15 SOL, at most 1): today's losses plus everything in open live trades, counted as if it all went to zero, must fit under it. Wins don't add room. At the limit, live and Auto stop until tomorrow, also after a reload. Fees of repeated failed orders can add a little on top.
+- **⛔ KILL** (Shift+K): no more real buys and Auto off, at once. A buy already signed but not sent is thrown away. Open trades keep asking to be sold.
+- **Sells** ask when the practice trade sells, when the rug alarm fires, or at the live stop (−25%), with wider slippage each time. After three unanswered asks the strip shows **Sell**.
+- An order without a clear answer is checked against the wallet's balance and never sent twice.
+
+**If you don't approve a sell, the coin is not sold.** Browsers also slow hidden tabs down. Use it only while you watch the screen. Clearing this browser's data clears the day's count.
+
+In the launch simulator the same button is a **rehearsal** with a made-up wallet and the same rules. Rules: `js/livecap.js`, runner: `js/liveengine.js`, page: `js/livedesk.js`.
+
 ### 🎯 PWE AI Agents snipe (Auto scan mode, Base, practice only)
 
 The PWE AI Agents playbook (`apps/pwe-ai-agents/STRATEGY.md`) in the browser. Pick it in the Auto scan bar's mode menu and a panel opens above the strategy:

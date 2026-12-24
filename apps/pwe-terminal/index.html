@@ -99,7 +99,7 @@
           id="auto-btn"
           class="btn auto-btn"
           type="button"
-          title="Auto practice buys on new signals and Hummingbird darts. Practice wallet only, never a real wallet."
+          title="Auto practice buys on new signals and Hummingbird darts. Practice wallet, plus your own small wallet only while 🔴 Live is on."
           aria-pressed="false"
         >
           🤖 Auto <b>OFF</b>
@@ -113,6 +113,14 @@
           title="❄️ Freeze the screen to read it (Shift+F): Auto stops buying and changing coins and the lists hold still. Open trades keep their exits and rug alarm."
         >
           ❄️ Freeze
+        </button>
+        <button
+          id="live-btn"
+          class="btn live-btn"
+          type="button"
+          title="🔴 Live mode: Auto's buys can also ask your own small wallet for real SOL, inside your limits. Off until you switch it on, and off again after a reload. In the simulator it is a rehearsal with nothing real."
+        >
+          🔴 Live <b>OFF</b>
         </button>
         <button
           id="talk"
@@ -165,6 +173,105 @@
       <button id="freeze-off" class="btn small-btn freeze-btn on" type="button">
         ▶ Unfreeze
       </button>
+    </div>
+
+    <div id="live-bar" class="live-bar" role="status" hidden>
+      <b id="live-state"></b>
+      <span id="live-text"></span>
+      <span id="live-open" class="live-open"></span>
+      <b id="live-ask" class="live-ask" hidden></b>
+      <button id="live-yes" class="btn small-btn" type="button" hidden>
+        ✓ Approve
+      </button>
+      <button id="live-no" class="btn small-btn" type="button" hidden>
+        ✕ Decline
+      </button>
+      <button
+        id="live-kill"
+        class="btn live-kill"
+        type="button"
+        data-livekill
+        title="Stops all real buying and Auto at once (Shift+K). Open trades keep asking to be sold."
+      >
+        ⛔ KILL
+      </button>
+    </div>
+    <div
+      id="live-panel"
+      class="live-panel"
+      role="dialog"
+      aria-labelledby="live-title"
+      hidden
+    >
+      <div class="live-head">
+        <h2 id="live-title">🔴 Live mode</h2>
+        <button
+          id="live-close"
+          class="btn icon"
+          type="button"
+          aria-label="Close"
+        >
+          ✕
+        </button>
+      </div>
+      <p>
+        When Auto makes a practice buy, live mode asks your own wallet for the
+        same trade with real SOL, much smaller. You approve every buy and every
+        sell. <b>If you don't approve a sell, the coin is not sold</b>, even
+        when the rug alarm rings, so only use it while you watch.
+      </p>
+      <p>
+        <b>Wallet:</b> <span id="live-wallets"></span><br />
+        <span class="muted small"
+          >Use a new wallet with its own recovery phrase and little SOL. Never
+          type a phrase or key into any page.</span
+        >
+      </p>
+      <div class="live-limits">
+        <label
+          >Max per trade (SOL)
+          <input id="live-perTrade" type="number" step="0.01" /></label
+        ><label
+          >Daily loss limit (SOL)
+          <input id="live-dailyLoss" type="number" step="0.01" /></label
+        ><label
+          >Trades at once
+          <input id="live-maxOpen" type="number" step="1" /></label
+        ><label
+          >Stop-loss (%)
+          <input id="live-stopPct" type="number" step="1" /></label
+        ><label
+          >Most SOL the wallet may hold
+          <input id="live-walletMax" type="number" step="0.1"
+        /></label>
+      </div>
+      <p class="muted small">
+        A buy never moves the pool more than 1%, so thin pools get less or
+        nothing. Money in open trades counts against the daily limit as if it
+        were lost. At the limit, live and Auto stop until tomorrow. Limits are
+        locked while live is on.
+      </p>
+      <ul id="live-no-list" class="live-no"></ul>
+      <label class="live-ack"
+        ><input id="live-ack" type="checkbox" /> This is a separate small
+        wallet, and I can afford to lose everything in it.</label
+      >
+      <div class="live-actions">
+        <button id="live-on" class="btn live-kill" type="button" disabled>
+          Switch live ON
+        </button>
+        <button id="live-off" class="btn" type="button" hidden>
+          Switch live off
+        </button>
+        <button class="btn live-kill" type="button" data-livekill>
+          ⛔ KILL (Shift+K)
+        </button>
+      </div>
+      <ul id="live-log" class="live-log small"></ul>
+      <p class="muted small">
+        Most memecoins go to zero. Practice results don't predict live ones. Not
+        financial advice.
+      </p>
     </div>
 
     <div id="scan-bar" class="scan-bar" role="status" hidden>
