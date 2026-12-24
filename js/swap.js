@@ -1,14 +1,14 @@
 // Swaps through the KyberSwap aggregator API, which routes across Base DEXes
 // (Uniswap, Aerodrome and others). The wallet signs every transaction.
 
-import { API, BASE, NATIVE, TRADING } from "./config.js?v=a53cdac";
-import { encodeApprove, isAddress, toHexQuantity } from "./abi.js?v=a53cdac";
+import { API, BASE, NATIVE, TRADING } from "./config.js?v=a900b75";
+import { encodeApprove, isAddress, toHexQuantity } from "./abi.js?v=a900b75";
 import {
   sendTransaction,
   tokenAllowance,
   waitForReceipt,
   wallet,
-} from "./wallet.js?v=a53cdac";
+} from "./wallet.js?v=a900b75";
 
 const headers = { "x-client-id": API.kyberClientId };
 

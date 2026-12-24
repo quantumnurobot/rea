@@ -12,20 +12,20 @@ import {
   REFRESH_MS,
   RISK,
   TRADING,
-} from "./config.js?v=a53cdac";
-import * as api from "./api.js?v=a53cdac";
-import * as dexscreener from "./dexscreener.js?v=a53cdac";
-import { fomoFeed, fomoLine, stopFomo } from "./fomofeed.js?v=a53cdac";
-import * as paper from "./paper.js?v=a53cdac";
-import * as signals from "./signals.js?v=a53cdac";
-import { QuantumView } from "./quantum.js?v=a53cdac";
-import * as launch from "./launch.js?v=a53cdac";
-import * as sim from "./sim.js?v=a53cdac";
-import * as ct from "./charttypes.js?v=a53cdac";
-import * as strategy from "./strategy.js?v=a53cdac";
-import * as sophonics from "./sophonics.js?v=a53cdac";
-import { flipTest } from "./sophoflip.js?v=a53cdac";
-import { Bird, birdMomentum } from "./bird.js?v=a53cdac";
+} from "./config.js?v=a900b75";
+import * as api from "./api.js?v=a900b75";
+import * as dexscreener from "./dexscreener.js?v=a900b75";
+import { fomoFeed, fomoLine, stopFomo } from "./fomofeed.js?v=a900b75";
+import * as paper from "./paper.js?v=a900b75";
+import * as signals from "./signals.js?v=a900b75";
+import { QuantumView } from "./quantum.js?v=a900b75";
+import * as launch from "./launch.js?v=a900b75";
+import * as sim from "./sim.js?v=a900b75";
+import * as ct from "./charttypes.js?v=a900b75";
+import * as strategy from "./strategy.js?v=a900b75";
+import * as sophonics from "./sophonics.js?v=a900b75";
+import { flipTest } from "./sophoflip.js?v=a900b75";
+import { Bird, birdMomentum } from "./bird.js?v=a900b75";
 import {
   shadeColors,
   momentumSeries,
@@ -38,57 +38,58 @@ import {
   SHADE_SELL_MIN,
   GREEN,
   RED,
-} from "./shades.js?v=a53cdac";
-import * as upnext from "./upnext.js?v=a53cdac";
-import { isSlowTf, savedLock, tfTag } from "./chartlock.js?v=a53cdac";
-import * as draw from "./draw.js?v=a53cdac";
-import * as pat from "./patterns.js?v=a53cdac";
-import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=a53cdac";
-import * as hotkeys from "./hotkeys.js?v=a53cdac";
+} from "./shades.js?v=a900b75";
+import * as upnext from "./upnext.js?v=a900b75";
+import { isSlowTf, savedLock, tfTag } from "./chartlock.js?v=a900b75";
+import * as draw from "./draw.js?v=a900b75";
+import * as pat from "./patterns.js?v=a900b75";
+import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=a900b75";
+import * as hotkeys from "./hotkeys.js?v=a900b75";
 import {
   isFreezeKey,
   frozenFor,
   frozenText,
   holdState,
   readHidden,
-} from "./freeze.js?v=a53cdac";
-import { initSplits } from "./splits.js?v=a53cdac";
-import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=a53cdac";
-import "./proscan.js?v=a53cdac";
-import "./tradecard.js?v=a53cdac";
-import * as agents from "./agents.js?v=a53cdac";
-import * as rug from "./rugguard.js?v=a53cdac";
-import * as erp from "./erp.js?v=a53cdac";
-import { Chart3D } from "./chart3d.js?v=a53cdac";
+} from "./freeze.js?v=a900b75";
+import { initSplits } from "./splits.js?v=a900b75";
+import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=a900b75";
+import "./proscan.js?v=a900b75";
+import "./tradecard.js?v=a900b75";
+import * as agents from "./agents.js?v=a900b75";
+import * as rug from "./rugguard.js?v=a900b75";
+import * as erp from "./erp.js?v=a900b75";
+import { Chart3D } from "./chart3d.js?v=a900b75";
 import {
   buildReport,
   reportHtml,
   analyzeHours,
   analysisText,
   entryType,
-} from "./report.js?v=a53cdac";
-import * as pak from "./pakwone.js?v=a53cdac";
-import { pickStrategy } from "./stratpick.js?v=a53cdac";
-import * as smallport from "./smallport.js?v=a53cdac";
-import * as highcap from "./highcap.js?v=a53cdac";
-import * as prime from "./primeswing.js?v=a53cdac";
-import * as mev from "./mev.js?v=a53cdac";
-import * as top from "./toppicks.js?v=a53cdac";
-import * as sky from "./skydive.js?v=a53cdac";
-import * as vcmd from "./voicecmd.js?v=a53cdac";
-import * as mood from "./mood.js?v=a53cdac";
-import * as research from "./research.js?v=a53cdac";
-import * as hold from "./holders.js?v=a53cdac";
-import * as devTrader from "./devtrader.js?v=a53cdac";
-import * as walletTab from "./wallettab.js?v=a53cdac";
-import * as radarTab from "./radartab.js?v=a53cdac";
-import * as forexDesk from "./forexdesk.js?v=a53cdac";
-import { pickCoins } from "./wallets.js?v=a53cdac";
-import { COPY } from "./copylead.js?v=a53cdac";
-import { allPros } from "./propicks.js?v=a53cdac";
-import { fomoPros, loadFomo } from "./fomo.js?v=a53cdac";
-import * as strategies from "./strategies.js?v=a53cdac";
-import { sounds, isMuted, setMuted, onMuteChange } from "./sound.js?v=a53cdac";
+} from "./report.js?v=a900b75";
+import * as pak from "./pakwone.js?v=a900b75";
+import { pickStrategy } from "./stratpick.js?v=a900b75";
+import * as smallport from "./smallport.js?v=a900b75";
+import * as highcap from "./highcap.js?v=a900b75";
+import * as prime from "./primeswing.js?v=a900b75";
+import * as mev from "./mev.js?v=a900b75";
+import * as top from "./toppicks.js?v=a900b75";
+import * as sky from "./skydive.js?v=a900b75";
+import * as vcmd from "./voicecmd.js?v=a900b75";
+import * as mood from "./mood.js?v=a900b75";
+import * as research from "./research.js?v=a900b75";
+import * as hold from "./holders.js?v=a900b75";
+import * as devTrader from "./devtrader.js?v=a900b75";
+import * as walletTab from "./wallettab.js?v=a900b75";
+import * as radarTab from "./radartab.js?v=a900b75";
+import * as liveDesk from "./livedesk.js?v=a900b75";
+import * as forexDesk from "./forexdesk.js?v=a900b75";
+import { pickCoins } from "./wallets.js?v=a900b75";
+import { COPY } from "./copylead.js?v=a900b75";
+import { allPros } from "./propicks.js?v=a900b75";
+import { fomoPros, loadFomo } from "./fomo.js?v=a900b75";
+import * as strategies from "./strategies.js?v=a900b75";
+import { sounds, isMuted, setMuted, onMuteChange } from "./sound.js?v=a900b75";
 import {
   say,
   setVoice,
@@ -99,22 +100,22 @@ import {
   voiceScore,
   setVoiceName,
   sample as sampleVoice,
-} from "./voice.js?v=a53cdac";
-import * as fx from "./sessions.js?v=a53cdac";
-import * as sbox from "./sessionbox.js?v=a53cdac";
-import * as devw from "./devwatch.js?v=a53cdac";
-import * as fibm from "./fib.js?v=a53cdac";
-import * as scalpm from "./scalpi.js?v=a53cdac";
-import * as pp from "./pumpportal.js?v=a53cdac";
-import * as hype from "./hype.js?v=a53cdac";
-import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=a53cdac";
+} from "./voice.js?v=a900b75";
+import * as fx from "./sessions.js?v=a900b75";
+import * as sbox from "./sessionbox.js?v=a900b75";
+import * as devw from "./devwatch.js?v=a900b75";
+import * as fibm from "./fib.js?v=a900b75";
+import * as scalpm from "./scalpi.js?v=a900b75";
+import * as pp from "./pumpportal.js?v=a900b75";
+import * as hype from "./hype.js?v=a900b75";
+import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=a900b75";
 import {
   formatUnits,
   isAddress,
   minOut,
   parseUnits,
   percentOf,
-} from "./abi.js?v=a53cdac";
+} from "./abi.js?v=a900b75";
 import {
   esc,
   fmtAge,
@@ -125,7 +126,7 @@ import {
   pctClass,
   safeImageUrl,
   shortAddr,
-} from "./format.js?v=a53cdac";
+} from "./format.js?v=a900b75";
 import {
   connect,
   disconnect,
@@ -137,12 +138,12 @@ import {
   tokenDecimals,
   wallet,
   rpc,
-} from "./wallet.js?v=a53cdac";
-import { executeSwap, quote } from "./swap.js?v=a53cdac";
-import * as lv from "./levels.js?v=a53cdac";
-import * as podcast from "./podcast.js?v=a53cdac";
-import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=a53cdac";
-import { spoken } from "./voice.js?v=a53cdac";
+} from "./wallet.js?v=a900b75";
+import { executeSwap, quote } from "./swap.js?v=a900b75";
+import * as lv from "./levels.js?v=a900b75";
+import * as podcast from "./podcast.js?v=a900b75";
+import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=a900b75";
+import { spoken } from "./voice.js?v=a900b75";
 import {
   connectSol,
   disconnectSol,
@@ -150,14 +151,14 @@ import {
   listSolWallets,
   onSolChange,
   solWallet,
-} from "./solwallet.js?v=a53cdac";
+} from "./solwallet.js?v=a900b75";
 import {
   executeSol,
   getJupKey,
   holdingsSol,
   quoteSol,
   setJupKey,
-} from "./solswap.js?v=a53cdac";
+} from "./solswap.js?v=a900b75";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -9800,6 +9801,61 @@ function initRadarTab() {
     $(id).addEventListener("click", radarTab.hide);
 }
 window.pweRadar = radarTab.status;
+
+// ---------- 🔴 Live mode ----------
+// Auto trades the practice wallet as always. With live on, each of its Solana
+// buys is offered to his own wallet too (liveengine.js), which then follows the
+// practice trade out.
+let setAutoFromLive = () => {};
+function initLive() {
+  liveDesk.init({
+    store,
+    esc,
+    toast,
+    notify,
+    isSim,
+    setAuto: (on) => setAutoFromLive(on),
+    ctx: () => ({
+      onChain: isSol(),
+      split: !!SPLIT_BOOK,
+      mevGuard: !!state.mevGuard,
+      rugGate: !!state.rug.on,
+      begin: !!state.begin,
+    }),
+    bookKey: () => paper.bookKey(),
+    twin: (t) => {
+      const h = paper.holdingsFrom([t.book]).find((e) => e.address === t.token);
+      return h ? { amount: h.amount, openedAt: h.openedAt } : null;
+    },
+    marks: async (open) => {
+      const pools = await (isSim() ? sim : dexscreener).getPools(
+        open.map((t) => t.pool),
+      );
+      return Object.fromEntries(
+        pools
+          .filter((p) => p?.token)
+          .map((p) => [
+            p.token.address,
+            { px: Number(p.priceUsd), liq: p.liquidity ?? undefined },
+          ]),
+      );
+    },
+    // Only a real rug: liquidity pulled or a dump inside a minute.
+    alarm: (pos) =>
+      rug.rugAlarm(pos, Date.now(), {
+        ...state.rug,
+        retracePct: Infinity,
+        pakDropPct: Infinity,
+      }),
+    solUsd,
+    fee: () => state.mevFee,
+    slippageBps: () => state.slippageBps,
+    buyBps: (p, sol) =>
+      mevFor(p, "buy", sol * (solUsdCache.v || 0)).slippageBps,
+  });
+  onSolChange(() => liveDesk.refresh());
+}
+window.pweLive = liveDesk.status;
 window.pweForex = forexDesk.view;
 
 // ---------- 👑 Top holders ----------
@@ -11114,6 +11170,11 @@ function bindFullpage() {
     if (e.shiftKey && (e.key === "S" || e.key === "s")) {
       e.preventDefault();
       return void sellNow();
+    }
+    // ⛔ Shift+K = the live kill switch.
+    if (e.shiftKey && (e.key === "K" || e.key === "k")) {
+      e.preventDefault();
+      return liveDesk.kill();
     }
     // ❄️ Shift+F = freeze / unfreeze.
     if (e.shiftKey && (e.key === "F" || e.key === "f")) {
@@ -15164,8 +15225,12 @@ async function practiceBuyOnce(
     why: why.slice(0, 120),
   });
   emit("buy", { pool, reason: why });
-  if (why.startsWith("Auto") && paper.tokenBalance(pool.token.address))
+  if (why.startsWith("Auto") && paper.tokenBalance(pool.token.address)) {
+    // 🔴 The same trade for his own wallet, when live is on. Not awaited: he
+    // may take seconds to approve, and Auto goes on meanwhile.
+    liveDesk.follow(pool, Number(sizeEth) / Number(tradeSize()));
     secondFiring(pool);
+  }
 }
 
 function bindSignals() {
@@ -15261,7 +15326,9 @@ function bindSignals() {
       scan.pausedUntil = 0;
       scan.next = Date.now() + 3000;
       notify(
-        "🤖 Auto on: scanning the screener for setups. Practice wallet only, nothing real is traded.",
+        liveDesk.isOn() && !liveDesk.isRehearsal()
+          ? "🤖 Auto on: scanning the screener for setups. 🔴 Live is ON: its buys also ask your wallet for real SOL."
+          : "🤖 Auto on: scanning the screener for setups. Practice wallet only, nothing real is traded.",
         "signal",
       );
       setTimeout(stratAutoTick, 1500);
@@ -15270,6 +15337,7 @@ function bindSignals() {
     renderScan();
     save();
   };
+  setAutoFromLive = (on) => on !== !!state.sig.auto && setAuto(on);
   $("sig-auto").addEventListener("change", () =>
     setAuto($("sig-auto").checked),
   );
@@ -17287,6 +17355,7 @@ async function start() {
   initDevTrader();
   initWalletTab();
   initRadarTab();
+  initLive();
   forexDesk.init({ store, esc, toast });
   every(2000, renderTrades);
   every(1000, tradeLampTick);
