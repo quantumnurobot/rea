@@ -6207,3 +6207,145 @@ button.hold-lead {
   padding-left: 0;
   list-style: none;
 }
+
+/* 📱 Phones and tablets: the page never scrolls sideways, the five edge tabs
+   become a bottom bar, and chart, trades and Buy sit close together. */
+@media (max-width: 1200px) {
+  .topbar,
+  .top-actions {
+    flex-wrap: wrap;
+  }
+  .top-actions {
+    gap: 8px;
+    margin-left: 0;
+  }
+  .layout > * {
+    min-width: 0;
+  }
+  .trades-wrap {
+    flex: none;
+    height: 260px;
+  }
+}
+@media (max-width: 760px) {
+  body {
+    padding-bottom: 60px;
+  }
+  .topbar {
+    position: static;
+    gap: 8px 10px;
+    padding: 8px 10px;
+  }
+  .topbar .search {
+    order: 3;
+    flex: 1 0 100%;
+    max-width: none;
+  }
+  .top-actions {
+    order: 4;
+    width: 100%;
+  }
+  .top-actions .btn {
+    min-height: 44px;
+  }
+  #connect {
+    flex: 1 1 100%;
+  }
+  #tf {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  #tf button {
+    flex: none;
+    min-height: 34px;
+  }
+  .rug-set {
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .feed {
+    max-height: 56vh;
+  }
+  /* Token, check, age, market cap and 5m; the rest is in the token view. */
+  .feed .feed-head,
+  .feed .row {
+    grid-template-columns: minmax(0, 2.2fr) 0.8fr 0.7fr 0.9fr 0.9fr;
+  }
+  .feed :is(.feed-head, .row) > span:nth-child(4):nth-last-child(5),
+  .feed :is(.feed-head, .row) > span:nth-child(6):nth-last-child(3),
+  .feed :is(.feed-head, .row) > span:nth-child(8):last-child {
+    display: none;
+  }
+  .chart-area.view-split:not(.fullpage) {
+    flex: none;
+    grid-template-rows: 340px 240px;
+  }
+  .chart-area.view-split:not(.fullpage) > .gutter {
+    display: none;
+  }
+  .trades-tab {
+    top: auto;
+    right: auto;
+    bottom: 0;
+    left: calc(var(--slot, 0) * 20vw);
+    width: 20vw;
+    height: 52px;
+    padding: 4px 2px;
+    writing-mode: horizontal-tb;
+    text-align: center;
+    border: 0;
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+    background: #0b1414;
+    font-size: 11px;
+    line-height: 1.35;
+  }
+  .wt-tab {
+    --slot: 1;
+  }
+  #trades-tab {
+    --slot: 2;
+  }
+  .creator-tab {
+    --slot: 3;
+  }
+  .dt-tab {
+    --slot: 4;
+  }
+  .trades-panel {
+    top: 8px;
+    right: 8px;
+    width: calc(100vw - 16px);
+    max-height: calc(100vh - 76px);
+  }
+  .toasts {
+    left: 12px;
+    right: 12px;
+    bottom: 64px;
+  }
+  .toast {
+    max-width: none;
+  }
+}
+/* Wider screens: the edge tabs get their own strip instead of covering Buy.
+   On desktop it comes out of the side column, so the chart keeps its width. */
+@media (min-width: 761px) and (max-width: 1200px) {
+  .layout {
+    padding-right: 36px;
+  }
+}
+@media (min-width: 1201px) {
+  .side {
+    padding-right: 26px;
+  }
+}
+/* The buttons, with P&L showing, still fit a 1440px laptop. */
+@media (min-width: 1201px) and (max-width: 1500px) {
+  .topbar .search {
+    min-width: 110px;
+  }
+  .top-actions .btn {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+}
