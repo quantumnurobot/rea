@@ -1,0 +1,15 @@
+name = "pwe-j7-reader"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+# Pages that may read this server from a browser.
+ALLOWED_ORIGINS = "https://quantumnurobot.github.io"
+
+[[durable_objects.bindings]]
+name = "READER"
+class_name = "Reader"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Reader"]
