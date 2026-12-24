@@ -899,6 +899,31 @@ export async function tokenPrices(tokens) {
   return out;
 }
 
+// Made-up X posts for a made-up coin, in the shape xpulse.js reads. Picked at
+// random on purpose: tied to how the coin turns out, practice would teach that
+// hype predicts the price.
+export function xRead(token) {
+  const c = loadSession().byToken.get(token);
+  if (!c) return null;
+  const rnd = mulberry32(c.seed ^ 0x2545f491);
+  const r = rnd();
+  const n = Math.round(20 + rnd() * 60);
+  const sample = { posts: 10, authors: 9, copies: 0, weak: 2, named: 3 };
+  const read = (h1, m10, s = null, beforePerH = 0) => ({
+    h1,
+    m10,
+    prev50: h1 - m10,
+    beforePerH,
+    sample: s,
+  });
+  if (r < 0.35) return read(0, 0);
+  if (r < 0.55) return read(1 + Math.floor(rnd() * 4), 0);
+  if (r < 0.7) return read(n, Math.round(n * 0.1), sample);
+  if (r < 0.85) return read(n, n - 5, { ...sample, copies: 7, weak: 6 });
+  if (r < 0.9) return read(n, 5, sample, n);
+  return read(n, Math.round(n * 0.6), sample);
+}
+
 // Where a held simulated coin stands: "live", "ended" (its 2 hours are over,
 // so the price never moves again) or "gone" (it was in an earlier session).
 export function coinState(token) {

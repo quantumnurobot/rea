@@ -312,6 +312,7 @@ export function applyTrade({
       riskPct: h.tag?.riskPct ?? null,
       pattern: h.tag?.pattern || null,
       entryWhy: h.tag?.why || null,
+      x: h.tag?.x || null,
       exitWhy: why || null,
     });
     b.closed = b.closed.slice(0, 300);
