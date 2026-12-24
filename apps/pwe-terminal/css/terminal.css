@@ -6207,3 +6207,115 @@ button.hold-lead {
   padding-left: 0;
   list-style: none;
 }
+
+/* 🔗 AutoBundle: the strip under the bars and its panel */
+.bundle-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 6px 14px;
+  border-bottom: 1px solid var(--gold-deep);
+  background: #1a1505;
+  color: #fdeebf;
+  padding-right: 44px;
+}
+.bundle-panel .live-limits > label {
+  min-width: 0;
+}
+.bundle-panel :is(select, input) {
+  width: 100%;
+  min-width: 0;
+}
+#bundle-btn {
+  white-space: nowrap;
+}
+@media (min-width: 1201px) and (max-width: 1800px) {
+  .top-actions {
+    gap: 6px;
+  }
+  .top-actions .btn {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+  .topbar .search {
+    min-width: 110px;
+  }
+}
+.bundle-bar[hidden] {
+  display: none;
+}
+#bundle-stop {
+  margin-left: auto;
+}
+.bundle-panel {
+  border-color: var(--gold-deep);
+}
+.bundle-go {
+  border-color: var(--gold);
+  background: var(--gold);
+  color: #1c1300;
+  font-weight: 700;
+}
+.bundle-go.on {
+  border-color: #ef4444;
+  background: #b91c1c;
+  color: #fff;
+}
+.bd-badge {
+  padding: 1px 8px;
+  border: 1px solid currentColor;
+  border-radius: 99px;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.bd-badge.ok {
+  color: #4ade80;
+}
+.bd-badge.bad {
+  color: #fca5a5;
+}
+.bd-badge.warn {
+  color: #fcd34d;
+}
+.bundle-list {
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+.bundle-list > li {
+  padding: 7px 8px;
+  border-top: 1px solid var(--line);
+}
+.bundle-list > li.mine {
+  background: #1a1505;
+}
+.bundle-list > li > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.bundle-list > li > div > small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bundle-list small,
+.bundle-list summary {
+  color: var(--muted);
+}
+.bundle-list details ul {
+  margin: 4px 0;
+  padding-left: 4px;
+  list-style: none;
+}
+.bd-score {
+  margin-left: auto;
+  color: var(--gold);
+  font-weight: 700;
+}
+/* Docked in the Exchange: Solana only, and no live wallet. */
+.docked :is(#chain, #live-btn) {
+  display: none;
+}

@@ -10,18 +10,15 @@
     />
     <link rel="icon" href="assets/favicon-bird.png" type="image/png" />
     <link rel="stylesheet" href="css/terminal.css" />
+    <link rel="stylesheet" href="css/coin.css" />
   </head>
   <body>
     <header class="topbar">
-      <a class="brand" href="./" aria-label="PWE Terminal home">
-        <span class="bird-wrap" aria-hidden="true"
-          ><img
-            class="bird"
-            src="assets/hummingbird.png"
-            alt=""
-            width="44"
-            height="34"
-        /></span>
+      <a class="brand" href="./index.html" aria-label="PWE Terminal home">
+        <span class="pwe-coin" aria-hidden="true"
+          ><span class="pwe-coin-spin"
+            ><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span
+        ></span>
         <span class="brand-name">PWE <b>Terminal</b></span>
         <span class="chain-pill" id="chain-pill" hidden>Base</span>
       </a>
@@ -105,6 +102,15 @@
           🤖 Auto <b>OFF</b>
         </button>
         <button
+          id="bundle-btn"
+          class="btn auto-btn"
+          type="button"
+          aria-pressed="false"
+          title="🔗 AutoBundle: finds the best coin that isn't a copy of another coin, then Auto follows that one coin. Practice wallet."
+        >
+          🔗 AutoBundle <b>OFF</b>
+        </button>
+        <button
           id="freeze-btn"
           class="btn freeze-btn"
           type="button"
@@ -173,6 +179,77 @@
       <button id="freeze-off" class="btn small-btn freeze-btn on" type="button">
         ▶ Unfreeze
       </button>
+    </div>
+
+    <div id="bundle-bar" class="bundle-bar" role="status" hidden>
+      <b>🔗 <span id="bundle-name-out">AutoBundle</span></b>
+      <span id="bundle-text"></span>
+      <span id="bundle-orig" class="bd-badge ok" hidden></span>
+      <button id="bundle-more" class="link small" type="button">Details</button>
+      <button id="bundle-stop" class="btn small-btn" type="button">
+        ■ Stop
+      </button>
+    </div>
+    <div
+      id="bundle-panel"
+      class="live-panel bundle-panel"
+      role="dialog"
+      aria-labelledby="bundle-title"
+      hidden
+    >
+      <div class="live-head">
+        <h2 id="bundle-title">🔗 AutoBundle</h2>
+        <button
+          id="bundle-close"
+          class="btn icon"
+          type="button"
+          aria-label="Close"
+        >
+          ✕
+        </button>
+      </div>
+      <p>
+        AutoBundle reads the trending Solana coins, drops the copies, and picks
+        the strongest original coin that is moving up. Auto then follows that
+        one coin with your strategy, and moves to the next when the trade
+        closes. It uses the practice wallet.
+      </p>
+      <div class="live-limits">
+        <label
+          >Name
+          <input id="bundle-name" type="text" maxlength="24" /></label
+        ><label
+          >Style
+          <select id="bundle-style"></select></label
+        ><label
+          >Originality needed: <b id="bundle-min-out">75</b>
+          <input
+            id="bundle-min"
+            type="range"
+            min="50"
+            max="100"
+            step="5" /></label
+        ><label
+          >Least liquidity ($)
+          <input id="bundle-liq" type="number" min="5000" step="5000"
+        /></label>
+      </div>
+      <div class="live-actions">
+        <button id="bundle-go" class="btn bundle-go" type="button">
+          Create AutoBundle
+        </button>
+        <button id="bundle-look" class="btn" type="button">Check coins</button>
+        <button id="bundle-next" class="btn" type="button" disabled>
+          Skip this coin
+        </button>
+      </div>
+      <p id="bundle-step" class="small"></p>
+      <ul id="bundle-list" class="bundle-list"></ul>
+      <p class="muted small">
+        No filter can prove a coin is original. This one looks at who used the
+        name first, borrowed names and shared links, and skips a coin when it
+        can't tell. Most memecoins go to zero. Not financial advice.
+      </p>
     </div>
 
     <div id="live-bar" class="live-bar" role="status" hidden>

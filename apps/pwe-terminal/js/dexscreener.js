@@ -235,3 +235,18 @@ export async function getPools(poolAddresses) {
 export async function getPool(poolAddress) {
   return (await getPools([poolAddress]))[0] || null;
 }
+
+// 🔗 AutoBundle reads every pool of a coin, on any chain, as DEX Screener
+// lists them. Ten coins a call: with more, a coin's smaller pools are cut off.
+export async function rawPairs(addresses) {
+  const out = [];
+  for (let i = 0; i < addresses.length; i += 10) {
+    const part = addresses.slice(i, i + 10).join(",");
+    out.push(...((await ds(`/tokens/v1/${chain()}/${part}`)) || []));
+  }
+  return out;
+}
+export async function rawSearch(query) {
+  const q = encodeURIComponent(query.trim());
+  return (await ds(`/latest/dex/search?q=${q}`))?.pairs || [];
+}
