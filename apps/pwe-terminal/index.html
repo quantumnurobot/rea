@@ -1446,6 +1446,45 @@
                 terminal is open</label
               >
               <small id="wt-state" class="muted"></small>
+              <label class="check"
+                ><input id="wt-auto" type="checkbox" /> Follow the top five by
+                themselves, on paper</label
+              >
+              <div id="wt-top-box" class="wt-top">
+                <h4>
+                  ⭐ My top five followers
+                  <button
+                    id="wt-back"
+                    class="btn small-btn"
+                    type="button"
+                    hidden
+                  >
+                    Put back
+                  </button>
+                </h4>
+                <div class="dt-scroll">
+                  <table class="trades-table">
+                    <thead>
+                      <tr>
+                        <th>Trader</th>
+                        <th>Profit seen</th>
+                        <th>Coins won</th>
+                        <th title="$50 a copy, fees and price impact included">
+                          Your paper copies
+                        </th>
+                        <th></th>
+                      </tr>
+                    </thead>
+                    <tbody id="wt-top"></tbody>
+                  </table>
+                </div>
+                <small class="muted"
+                  >The five most profitable traders on the list below, followed
+                  for you. Wallets that pass the checks come first. Places are
+                  given out again every 10 minutes.</small
+                >
+              </div>
+              <h4>All traders on the list</h4>
               <div class="dt-scroll">
                 <table class="trades-table">
                   <thead>
