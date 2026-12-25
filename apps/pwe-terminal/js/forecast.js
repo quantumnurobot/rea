@@ -149,8 +149,9 @@ export const forecastLine = (f) =>
     ? `▲ ${share(f.up)} · ▼ ${share(f.down)} · 💥 ${share(f.rug)} · ${f.confidence}`
     : "";
 
-// One number for Auto's order: up chances for, down against, a crash double.
-export const edgeOf = (f) => f.up - f.down - 2 * f.rug;
+// One number for Auto's order among coins at the same stage. Down is left out:
+// ordering by it as well picked coins that hardly moved at all.
+export const edgeOf = (f) => f.up - f.rug;
 // A crash chance clear enough, and trusted enough, for Auto to stay away.
 export const avoid = (f, model) =>
   !!f && f.confidence !== "low" && f.rug >= (model?.rugCut ?? 1);

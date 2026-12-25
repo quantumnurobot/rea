@@ -274,12 +274,11 @@ function orders(scored) {
   const rules = {
     "as recorded (random)": (x) => hash(x.r.pool + x.r.at),
     "early stage now     ": (x) => -x.st.rank * 1e3 + x.st.score,
-    "edge up-down-2rug   ": (x) => edgeOf(x.f),
-    "up - rug            ": (x) => x.f.up - x.f.rug,
+    "up - rug            ": (x) => edgeOf(x.f),
     "up - down - rug     ": (x) => x.f.up - x.f.down - x.f.rug,
     "up only             ": (x) => x.f.up,
     "up / (rug + down)   ": (x) => x.f.up / (x.f.rug + x.f.down + 0.02),
-    "stage, then up-rug  ": (x) => -x.st.rank * 1e3 + (x.f.up - x.f.rug),
+    "stage, then up-rug  ": (x) => -x.st.rank * 1e3 + edgeOf(x.f),
     "stage, then ratio   ": (x) =>
       -x.st.rank * 1e3 + x.f.up / (x.f.rug + x.f.down + 0.02),
   };
@@ -315,7 +314,7 @@ function orders(scored) {
         return [...r]
           .sort((a, b) => rule(b) - rule(a))
           .filter((x) => !seen.has(x.r.pool) && seen.add(x.r.pool))
-          .slice(0, 10);
+          .slice(0, Number(arg("top", 10)));
       });
       const avg =
         g.reduce((a, x) => a + Math.min(1, x.r.move), 0) / (g.length || 1);
