@@ -2,7 +2,7 @@
 // what Auto is doing, today's result, the daily stop and one Stop button.
 // onboard.js holds the rules; start.html asks the questions.
 
-import * as ob from "./onboard.js?v=6d58026";
+import * as ob from "./onboard.js?v=bc3d39e";
 
 const $ = (id) => document.getElementById(id);
 let x = null; // ctx from main.js

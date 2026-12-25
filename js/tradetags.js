@@ -5,8 +5,8 @@
 // candle has no room left, its dot keeps the rest (point at it to read them).
 // Public trade data, information only: nothing here buys, sells or blocks.
 
-import { shortWallet } from "./holders.js?v=6d58026";
-import { esc, fmtAge, fmtAmount, fmtPrice, fmtUsd } from "./format.js?v=6d58026";
+import { shortWallet } from "./holders.js?v=bc3d39e";
+import { esc, fmtAge, fmtAmount, fmtPrice, fmtUsd } from "./format.js?v=bc3d39e";
 
 export const TAG_H = 17; // height of a row of tags
 const GAP = 9; // from the candle to the first row
@@ -16,8 +16,13 @@ const MAX = 60; // newest trades that get a tag
 // trades: [{ time (ISO or ms), kind, usd, amount, wallet, tx, id, priceUsd }]
 // bars: the candles on screen, oldest first ({ time } in seconds; Renko bricks
 // carry their source candle's time in src).
+// wallets: false leaves the address (and name) off the tags.
 // -> newest first: [{ ...trade, at, buy, bar (index), text }]
-export function chartTrades(trades, bars, { max = MAX, nameOf } = {}) {
+export function chartTrades(
+  trades,
+  bars,
+  { max = MAX, nameOf, wallets = true } = {},
+) {
   if (!bars.length) return [];
   const start = bars.map((b) => b.src ?? b.time);
   const seen = new Set();
@@ -40,7 +45,7 @@ export function chartTrades(trades, bars, { max = MAX, nameOf } = {}) {
     const who =
       nameOf?.(t.wallet) ||
       (t.wallet ? shortWallet(t.wallet) : "wallet unknown");
-    t.text = `${who} ${t.buy ? "BUY" : "SELL"}${t.usd > 0 ? ` ${fmtUsd(t.usd)}` : ""}`;
+    t.text = `${wallets ? `${who} ` : ""}${t.buy ? "BUY" : "SELL"}${t.usd > 0 ? ` ${fmtUsd(t.usd)}` : ""}`;
   }
   return out;
 }

@@ -8,7 +8,7 @@
 // that fails and breaks the floor), rugs (liquidity pulled in seconds) and
 // duds (no push). Quality of the published profile varies, and some rugs
 // look polished, so the scorecard is not a guarantee.
-import { sandwichRisk } from "./mev.js?v=6d58026";
+import { sandwichRisk } from "./mev.js?v=bc3d39e";
 
 const KEY = "pwe.sim";
 // 🎯 Realistic mode (default on): a launch mix closer to real memecoin
@@ -550,6 +550,27 @@ function build(coin) {
   return coin.data;
 }
 
+// A price path on its own, outside any session, for the 💰 sell plan demo:
+// one of your coins, so no rug, slow rug or bundle dump among them.
+const DEMO_MIX = [
+  ["runner", 0.2],
+  ["pullback", 0.25],
+  ["fakeout", 0.3],
+  ["dud", 0.25],
+];
+export function demoPath(seed) {
+  const rnd = mulberry32(seed ^ 0x51f15e);
+  const type = weighted(rnd, DEMO_MIX);
+  const coin = {
+    type,
+    seed: (rnd() * 2 ** 31) | 0,
+    p0: 1,
+    liq0: 1000,
+    data: null,
+  };
+  return { type, price: build(coin).price };
+}
+
 const idxNow = (coin, now = nowSec()) =>
   Math.max(0, Math.min(LIFE, now - coin.launch));
 
@@ -743,6 +764,17 @@ export async function ohlcv(pool, label) {
     cur.volume += d.vol[i];
   }
   return rows.slice(-300);
+}
+
+// Every price of a coin since it launched, one a second, up to now.
+export function priceLine(pool) {
+  const c = loadSession().byPool.get(pool);
+  if (!c) return null;
+  return {
+    start: c.launch,
+    price: Array.from(build(c).price.slice(0, idxNow(c) + 1)),
+    liquidity: c.liq0,
+  };
 }
 
 export async function trades(pool) {
