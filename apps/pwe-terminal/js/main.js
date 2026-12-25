@@ -147,6 +147,8 @@ import { executeSwap, quote } from "./swap.js";
 import * as lv from "./levels.js";
 import { axiomUrl } from "./axiom.js";
 import * as early from "./early.js";
+import { SPEEDS, demoWallet, poolFor, waveStrategy } from "./sellplan.js";
+import { initSellDemo } from "./selldemo.js";
 import * as podcast from "./podcast.js";
 import * as starter from "./starter.js";
 import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js";
@@ -315,6 +317,10 @@ const state = {
   ),
   // 👥 A tag on every buyer and seller, 2D and 3D (Eugenius, 2026-12-25).
   tradeTags: store.get("pwe.tradeTags", true),
+  // 👛 Wallet address on simulated buys and sells (Eugenius, 2026-12-25)
+  simWallets: store.get("pwe.simWallets", true),
+  waveBack: store.get("pwe.wave.back", 38.2),
+  waveStep: store.get("pwe.wave.step", 2),
   // 🔓 Gates released (Eugenius, 2026-12-21: "hardgate release ... yes hard
   // block fix it"): the buy checks become advice; Auto still buys. The PWE
   // coin rule, slots, rugged coins and the rug gate (safety check) stay.
@@ -2176,6 +2182,9 @@ function bindTfFloat() {
       `<button type="button" data-holderpics class="${state.holderPics ? "active" : ""}" aria-pressed="${state.holderPics}" title="👑 Top holders: thumbnails of the coin's biggest wallets on the chart, on the buy side while they hold or buy and on the sell side once they sell. Click a thumbnail for the wallet's profile: what it holds, the market caps and the themes. Shows wallets, never trades">👑 Holders</button>` +
       `<button type="button" data-holdertrades class="${state.holderTrades ? "active" : ""}" aria-pressed="${state.holderTrades}" title="🏷 Holder trades: marks each candle where one of the top holders bought (under it) or sold (over it), with the wallet and the amount. Click a mark for the wallet's profile. Information only">🏷 Holder trades</button>` +
       `<button type="button" data-tradetags class="${state.tradeTags ? "active" : ""}" aria-pressed="${state.tradeTags}" title="👥 Trade tags: a tag on every buyer (under the candle) and seller (over it) with the wallet, BUY or SELL and the amount, on the 2D and the 3D chart. Click one to open the trade in the explorer. Information only">👥 Trade tags</button>` +
+      (isSim()
+        ? `<button type="button" data-simwallets class="${state.simWallets ? "active" : ""}" aria-pressed="${state.simWallets}" title="👛 Wallet address on the simulated buys and sells: on the 2D and 3D chart's trade tags, the full-wave orders and the wave demo. Off leaves BUY or SELL and the amount">👛 Wallet address</button>`
+        : "") +
       `<button type="button" data-callbuy class="${state.callBuy ? "active" : ""}" aria-pressed="${state.callBuy}" title="📣 PWE CALL +3 buy: Auto buys a GR coin when the PWE CALL card reads LONG +3 or higher (Renko check and safety check stay). −3 or lower never buys. Practice only">📣 +3</button>` +
       `<a class="tf-link" href="split.html${isSim() ? "?sim=1" : ""}" title="⧉ Split screen: Pakwone and Denise B auto-trading side by side (opens in this tab; each half trades only its own book)">⧉ 2 accounts</a>` +
       `<button type="button" data-ggok class="${state.ggOk ? "active" : ""}" aria-pressed="${state.ggOk}" title="🟢 GG too: a green coin side (GR or GG) counts as long for Auto. RG and RR never buy. Off = GR only">🟢 GR+GG</button>` +
@@ -2389,6 +2398,12 @@ function bindTfFloat() {
         "👥 Trade tags on: every buyer and seller has a tag with the wallet and the amount",
         "👥 Trade tags off",
       ],
+      [
+        "simwallets",
+        "simWallets",
+        "👛 Wallet addresses show on the simulated buys and sells",
+        "👛 Wallet addresses hidden on the simulated buys and sells",
+      ],
     ])
       if (e.target.closest(`[data-${attr}]`)) {
         state[key] = !state[key];
@@ -2399,6 +2414,7 @@ function bindTfFloat() {
         }
         if (key === "holderPics" || key === "holderTrades") renderHolders();
         if (key === "tradeTags") tradeTagsChanged();
+        if (key === "simWallets") simWalletsChanged();
         if (key === "mevGuard") mevChanged();
         return toast(state[key] ? on : off, "soft");
       }
@@ -5756,6 +5772,20 @@ const STRAT_FOLDER = [
         what: "Buys the 50% pullback after wave 1, aiming for wave 3.",
       },
       {
+        pick: "elliott",
+        mode: "quick",
+        name: "⚡ Elliott · full wave, quick (simulated)",
+        since: "Dec 25",
+        what: "Reads 2 to 5 second moves. Sells wave 1, buys the 38.2% or 50% pullback, sells wave 3 at 161.8% or by the trailing stop. A wave takes about 1 minute, 5 at most. Uses a made-up holder's coins in the simulator: your practice balance and Auto are not touched.",
+      },
+      {
+        pick: "elliott",
+        mode: "swing",
+        name: "🌊 Elliott · full wave, long swing (simulated)",
+        since: "Dec 25",
+        what: "The same plan on waves of 1 to 5 minutes, stretched to 15 at most. Simulator only.",
+      },
+      {
         pick: "breakout",
         name: "📏 PWE ATR Breakout",
         since: "earlier",
@@ -5899,6 +5929,13 @@ const STRAT_FOLDER = [
         name: "👥 Trade tags (information only)",
         since: "Dec 25",
         what: "Puts a tag on every buyer and seller on the 2D and the 3D chart: the wallet, BUY or SELL, and the dollar amount. Buys sit under the candle in green, sells over it in red, up to the newest 60 trades we can read. Where a candle has no room left its dot gets a yellow ring; point at it to read the rest. Click a tag to open that trade in the explorer.",
+      },
+      {
+        btn: "simwallets",
+        on: () => state.simWallets,
+        name: "👛 Wallet address on simulated trades (simulator only)",
+        since: "Dec 25",
+        what: "Shows or hides the wallet address on the simulated buys and sells: the chart's trade tags, the full-wave orders and the wave demo.",
       },
       {
         btn: "rugonly",
@@ -8850,6 +8887,7 @@ async function loadTrades() {
     tradesIn();
     feedQuantum();
     const list = all.slice(0, 40);
+    hideSimWallets();
     $("trades").innerHTML = list.length
       ? list
           .map(
@@ -9028,7 +9066,7 @@ function tradeMarkers(rows) {
 const stratMarks = new Map(); // pool -> [{ ts, text }]
 function stratBuyMarkers(rows) {
   const p = state.selected;
-  const list = p && stratMarks.get(p.pool);
+  const list = p && [...(stratMarks.get(p.pool) || []), ...waveMarks(p)];
   if (!list?.length || !rows.length) return [];
   const out = [];
   for (const m of list) {
@@ -9045,6 +9083,60 @@ function stratBuyMarkers(rows) {
     });
   }
   return out;
+}
+
+// 🌊 Full wave (Eugenius, 2026-12-25): the Elliott strategy's simulated cycle.
+// It sells wave 1, buys the pullback and sells wave 3 with its own made-up
+// coins, so your practice balance and Auto are not touched. Simulator only.
+const WAVE_SHARE = 5; // % of the supply the made-up holder starts with
+const waveMode = () =>
+  state.strategy === "elliott" && !!SPEEDS[state.elliottMode];
+let waveLast = { pool: "", orders: [] };
+const waveMarks = (p) =>
+  waveMode() && waveLast.pool === p.pool
+    ? waveLast.orders.slice(-30).map((o) => ({
+        ts: o.ts,
+        text: `${state.simWallets ? `${hold.shortWallet(demoWallet(p.token.symbol))} ` : ""}${o.text}`,
+        sell: o.side === "sell",
+      }))
+    : [];
+function waveRun(p) {
+  const line = p.sim ? sim.priceLine(p.pool) : null;
+  if (!line) {
+    waveLast = { pool: "", orders: [] };
+    return {
+      name: strategies.STRATEGIES.elliott.label,
+      phase: "scout",
+      title: "🌊 Full wave runs on simulated coins only",
+      note: "Pick the simulator as the data source, or open the wave demo below. Nothing is bought or sold here.",
+      steps: [],
+      plan: null,
+      buy: false,
+      sell: null,
+    };
+  }
+  const r = waveStrategy({
+    price: line.price,
+    start: line.start,
+    speed: state.elliottMode,
+    back: state.waveBack,
+    step: state.waveStep,
+    pool: poolFor(line.price[0], line.liquidity, WAVE_SHARE),
+  });
+  // Say it once, and only for an order that has just happened.
+  const o = r.orders.at(-1);
+  const key = o && `${p.pool}:wave:${state.elliottMode}:${o.ts}`;
+  if (o && Date.now() / 1000 - o.ts < 15 && !state.announced.has(key)) {
+    state.announced.add(key);
+    notify(
+      `🌊 Simulated ${o.text.toLowerCase()} on ${p.token.symbol}: ${fmtUsd(o.usd)} at ${fmtPrice(o.px)}`,
+      "signal",
+    );
+  }
+  waveLast = { pool: p.pool, orders: r.orders };
+  if (r.run)
+    r.note += ` Made-up holder: ${fmtUsd(r.run.proceeds)} taken in, ${Math.round((r.run.left / poolFor(line.price[0], line.liquidity, WAVE_SHARE).holding) * 100)}% of the coins left.`;
+  return r;
 }
 
 let lastFlashes = []; // on the candles Auto reads
@@ -10603,6 +10695,7 @@ function tagData() {
   return {
     trades: tradesSeen(p),
     nameOf: (w) => holdNames.get(w)?.name,
+    wallets: !p.sim || state.simWallets,
     // A top holder's tag carries its thumbnail and opens its profile.
     tagOf: (t) =>
       byWallet.has((t.wallet || "").toLowerCase())
@@ -10672,6 +10765,18 @@ function tradeTagsChanged() {
   paintTradeTags();
   paintHolderMarks();
   render3d();
+}
+const hideSimWallets = () =>
+  $("trades").classList.toggle(
+    "no-wallets",
+    !!state.selected?.sim && !state.simWallets,
+  );
+function simWalletsChanged() {
+  hideSimWallets();
+  paintTradeTags();
+  render3d();
+  if (waveMode()) runSignals(chartRows);
+  sellDemo?.refresh();
 }
 function initTradeTags() {
   tagLayer = new TagLayer($("trade-tags"));
@@ -12699,6 +12804,7 @@ function runStrategy() {
   lastPlan = null;
   const eng = engine();
   const sopho = runSophonics(eng);
+  $("wave-demo-open").hidden = state.strategy !== "elliott";
   if (!on || !p) {
     emit("strategy", { pool: p, result: null, fixed: !!eng.fixed });
     showCall("scout", sopho, eng);
@@ -12726,7 +12832,9 @@ function runStrategy() {
   };
   const r =
     state.strategy === "elliott"
-      ? strategies.elliottWave({ ...common, mode: state.elliottMode })
+      ? waveMode()
+        ? waveRun(p)
+        : strategies.elliottWave({ ...common, mode: state.elliottMode })
       : state.strategy === "breakout"
         ? strategies.atrBreakout(common)
         : state.strategy === "micro"
@@ -12784,7 +12892,8 @@ function runStrategy() {
   $("strat-buy").hidden = !r.buy;
   $("strat-buy").textContent =
     `${S.label.split(" ")[0]} Practice buy ${tradeSize()} ${nativeSym()} (${BL})`;
-  drawWaveNumbers(r.plan?.waves, eng.onChart);
+  if (waveMode()) drawFullWave(r);
+  else drawWaveNumbers(r.plan?.waves, eng.onChart);
   // 🌊 End of wave 1: SELL mark on the chart, once per signal; an open
   // practice trade on this coin closes through the first-wave exit.
   if (r.sell) {
@@ -12865,6 +12974,92 @@ function runStrategy() {
   }
 }
 
+// The full wave's numbers and levels on the chart.
+function drawFullWave(r) {
+  if (!candles || !chartRows.length) return;
+  const snap = (t) => chartRows.findLast((b) => b.time <= t)?.time;
+  const wm = (r.waves || [])
+    .map((w) => ({
+      time: snap(w.time),
+      position: w.low ? "belowBar" : "aboveBar",
+      color: "#60a5fa",
+      shape: "circle",
+      text: `(${w.n})`,
+    }))
+    .filter((w) => w.time !== undefined);
+  candles.setMarkers(mapMarkers([...baseMarkers, ...wm]));
+  if (!state.stratOverlay) return;
+  const look = {
+    buy: ["#22c55e", `🌊 Buy ${state.waveBack}%`],
+    target: ["#f472b6", "🌊 Wave 3 target"],
+    stop: ["#f5c04a", "🌊 Trailing stop"],
+  };
+  stratLines = (r.lines || []).map((l) =>
+    candles.createPriceLine({
+      price: l.price,
+      color: look[l.kind][0],
+      lineWidth: 1,
+      lineStyle: 2,
+      axisLabelVisible: true,
+      title: look[l.kind][1],
+    }),
+  );
+}
+
+let sellDemo = null;
+function bindWave() {
+  const back = $("wave-back");
+  const step = $("wave-step");
+  back.value = String(state.waveBack);
+  step.value = String(state.waveStep);
+  back.addEventListener("change", () => {
+    state.waveBack = Number(back.value);
+    store.set("pwe.wave.back", state.waveBack);
+    runSignals(chartRows);
+  });
+  step.addEventListener("change", () => {
+    state.waveStep = Number(step.value);
+    store.set("pwe.wave.step", state.waveStep);
+    runSignals(chartRows);
+  });
+  const show = () => {
+    back.hidden = !waveMode();
+    step.hidden = !waveMode() || state.elliottMode !== "quick";
+  };
+  $("elliott-mode").addEventListener("change", () => {
+    show();
+    runSignals(chartRows);
+  });
+  $("strategy").addEventListener("change", show);
+  show();
+  sellDemo = initSellDemo($("wave-demo"), {
+    store,
+    wallet: {
+      on: () => state.simWallets,
+      toggle: () => {
+        const b = document.querySelector("#tf-float [data-simwallets]");
+        if (b) return b.click();
+        state.simWallets = !state.simWallets;
+        store.set("pwe.simWallets", state.simWallets);
+        simWalletsChanged();
+      },
+    },
+  });
+  $("wave-demo-open").addEventListener("click", () =>
+    sellDemo.open({
+      plan: "wave",
+      ...(waveMode()
+        ? {
+            speed: state.elliottMode,
+            back: state.waveBack,
+            step: state.waveStep,
+          }
+        : {}),
+    }),
+  );
+  $("sell-demo-open").addEventListener("click", () => sellDemo.open());
+}
+
 function bindStrategy() {
   $("renko-trend").addEventListener("click", () => {
     state.renkoTrend = !state.renkoTrend;
@@ -12888,6 +13083,7 @@ function bindStrategy() {
     runStrategy();
   });
   $("strategy").value = state.strategy;
+  setTimeout(bindWave, 0); // after the handler below has set the strategy
   $("strategy").addEventListener("change", () => {
     state.strategy = $("strategy").value;
     store.set("pwe.strategy", state.strategy);
