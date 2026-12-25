@@ -37,7 +37,7 @@ try {
       localStorage.setItem(k, JSON.stringify(v));
   });
   await page.goto(`http://127.0.0.1:${port}/?sim=1`);
-  await page.waitForSelector("#feed-list .row .chain-tag");
+  await page.waitForSelector("#feed-list li");
 
   await page.click("[data-folder='strats']");
   const row = page.locator(".sf-row", { hasText: "Prime Swing Pro" });
@@ -63,7 +63,7 @@ try {
   assert.equal(await field("tpShare").inputValue(), "90");
   assert.match(await panel.locator(".prime-note").textContent(), /2 settings/);
   await page.reload();
-  await page.waitForSelector("#feed-list .row .chain-tag");
+  await page.waitForSelector("#feed-list li");
   await page.click("[data-folder='strats']");
   await panel.locator("summary").click();
   assert.equal(await field("tpMinPct", 2).inputValue(), "30");

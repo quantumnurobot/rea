@@ -126,6 +126,8 @@ await page.route(/^https:|^wss:/, (r) => {
 await page.goto(`http://127.0.0.1:${port}/`);
 await page.evaluate(() => {
   localStorage.clear();
+  // These checks read the whole New pairs list, not the 🌱 Early one.
+  localStorage.setItem("pwe.early", "false");
   localStorage.setItem("pwe.hype.read", "false");
   localStorage.setItem("pwe.chain", '"solana"');
   localStorage.setItem("pwe.chainSol.v1", "true");

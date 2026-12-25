@@ -81,7 +81,7 @@ async function open(flags = {}) {
     },
   );
   await page.goto(`http://127.0.0.1:${port}/?sim=1`);
-  await page.waitForSelector("#feed-list .row .chain-tag");
+  await page.waitForSelector("#feed-list li");
   return page;
 }
 const books = (page) =>
@@ -156,7 +156,7 @@ async function highCapInSim() {
     localStorage.setItem("pwe.stratAuto", JSON.stringify(true)),
   );
   await page.reload();
-  await page.waitForSelector("#feed-list .row .chain-tag");
+  await page.waitForSelector("#feed-list li");
   if (
     !(await page.evaluate(() => document.body.classList.contains("scanning")))
   )

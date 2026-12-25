@@ -66,7 +66,7 @@ async function open({
   );
   if (init) await page.addInitScript(init);
   await page.goto(`${URL0}/${sim ? "?sim=1" : ""}`);
-  if (sim) await page.waitForSelector("#feed-list .row .chain-tag");
+  if (sim) await page.waitForSelector("#feed-list li");
   await page.waitForFunction(() => window.pweLive?.());
   return page;
 }
@@ -107,7 +107,7 @@ async function controls() {
   const other = await page.context().newPage();
   await other.route(/^https:|^wss:/, (r) => r.abort());
   await other.goto(`${URL0}/?sim=1`);
-  await other.waitForSelector("#feed-list .row .chain-tag");
+  await other.waitForSelector("#feed-list li");
   await other.click("#live-btn");
   await other.check("#live-ack");
   await other.click("#live-on");

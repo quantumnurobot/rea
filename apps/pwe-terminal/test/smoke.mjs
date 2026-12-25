@@ -429,6 +429,8 @@ async function main() {
     }
     if (localStorage.getItem("pwe.hype.read") == null)
       localStorage.setItem("pwe.hype.read", "false");
+    // These checks read the whole New pairs list, not the 🌱 Early one.
+    localStorage.setItem("pwe.early", "false");
     localStorage.setItem("pwe.popout", "false");
     localStorage.setItem("pwe.autoTf", JSON.stringify("2m"));
     localStorage.setItem("pwe.tfLock", JSON.stringify(""));

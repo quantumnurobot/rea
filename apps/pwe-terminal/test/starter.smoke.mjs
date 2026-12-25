@@ -224,7 +224,7 @@ async function realAndLeave() {
 // Without the questions the terminal is as it was; the two other pages work.
 async function pages() {
   const page = await open("/?sim=1");
-  await page.waitForSelector("#feed-list .row .chain-tag");
+  await page.waitForSelector("#feed-list li");
   assert.equal(await page.isHidden("#starter"), true);
   assert.equal(await page.isHidden("#starter-open"), true);
   assert.equal(

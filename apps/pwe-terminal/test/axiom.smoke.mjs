@@ -66,6 +66,8 @@ try {
   );
   await page.addInitScript(() => {
     if (localStorage.getItem("pwe.chain")) return;
+    // These checks read the whole New pairs list, not the 🌱 Early one.
+    localStorage.setItem("pwe.early", "false");
     localStorage.setItem("pwe.chain", '"solana"');
     localStorage.setItem("pwe.chainSol.v1", "true");
     localStorage.setItem("pwe.trades.open", "true");
