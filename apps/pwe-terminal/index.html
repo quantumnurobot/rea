@@ -1679,6 +1679,7 @@
             </div>
           </aside>
           <div id="holder-marks" class="holder-marks"></div>
+          <div id="trade-tags" class="trade-tags"></div>
           <div
             id="holders-strip"
             class="holders-strip"
@@ -1863,6 +1864,15 @@
               <button
                 type="button"
                 class="btn small-btn"
+                data-c3="tags"
+                aria-pressed="true"
+                title="Show or hide the tag on each buyer and seller"
+              >
+                👥 Trade tags
+              </button>
+              <button
+                type="button"
+                class="btn small-btn"
                 data-c3="back"
                 title="Back to the 2D chart"
               >
@@ -1881,6 +1891,7 @@
                 >Same data as the 2D chart. Practice view, not advice.</small
               >
             </div>
+            <div class="trade-tags"></div>
             <p class="c3-msg small muted" hidden></p>
           </div>
           <div id="erp-view" class="erp-view">
