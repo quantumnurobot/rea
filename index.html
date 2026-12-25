@@ -9,7 +9,7 @@
       content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' wss://pumpportal.fun https://api.geckoterminal.com https://api.dexscreener.com https://aggregator-api.kyberswap.com https://api.jup.ag https://api-v3.raydium.io https://base.blockscout.com https://api.rugcheck.xyz https://api.honeypot.is https://api.gopluslabs.io https://mainnet.base.org https://api.kraken.com https://api.hyperliquid.xyz https://api.coinbase.com https://api.frankfurter.dev https://*.workers.dev"
     />
     <link rel="icon" href="assets/favicon-bird.png" type="image/png" />
-    <link rel="stylesheet" href="css/terminal.css?v=5821376" />
+    <link rel="stylesheet" href="css/terminal.css?v=c956157" />
   </head>
   <body>
     <header class="topbar">
@@ -396,9 +396,15 @@
     <main class="layout">
       <section class="panel feed" aria-label="Pairs">
         <nav class="tabs" role="tablist">
-          <button class="tab active" data-feed="new" role="tab">
-            New pairs
+          <button
+            class="tab active"
+            data-feed="early"
+            role="tab"
+            title="Coins that just started rising, and pre-launch coins with more buyers than sellers. Checked every 10 seconds. What they have done so far, not a forecast"
+          >
+            🌱 Early
           </button>
+          <button class="tab" data-feed="new" role="tab">New pairs</button>
           <button class="tab" data-feed="trending" role="tab">Trending</button>
           <button
             class="tab"
@@ -445,6 +451,12 @@
           /></label>
           <label class="check"
             ><input id="f-hide-flat" type="checkbox" /> Hide idle</label
+          >
+          <label
+            class="check"
+            title="Leaves dead and falling coins out of the lists and out of Auto's queue, and puts coins that just started rising or are in pre-launch first. Every buy check still runs"
+            ><input id="early-on" type="checkbox" checked /> 🌱 Hide
+            falling</label
           >
           <label
             class="check"
@@ -2911,6 +2923,6 @@
         page.</small
       >
     </aside>
-    <script type="module" src="js/main.js?v=5821376"></script>
+    <script type="module" src="js/main.js?v=c956157"></script>
   </body>
 </html>

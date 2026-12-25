@@ -12,20 +12,20 @@ import {
   REFRESH_MS,
   RISK,
   TRADING,
-} from "./config.js?v=5821376";
-import * as api from "./api.js?v=5821376";
-import * as dexscreener from "./dexscreener.js?v=5821376";
-import { fomoFeed, fomoLine, stopFomo } from "./fomofeed.js?v=5821376";
-import * as paper from "./paper.js?v=5821376";
-import * as signals from "./signals.js?v=5821376";
-import { QuantumView } from "./quantum.js?v=5821376";
-import * as launch from "./launch.js?v=5821376";
-import * as sim from "./sim.js?v=5821376";
-import * as ct from "./charttypes.js?v=5821376";
-import * as strategy from "./strategy.js?v=5821376";
-import * as sophonics from "./sophonics.js?v=5821376";
-import { flipTest } from "./sophoflip.js?v=5821376";
-import { Bird, birdMomentum } from "./bird.js?v=5821376";
+} from "./config.js?v=c956157";
+import * as api from "./api.js?v=c956157";
+import * as dexscreener from "./dexscreener.js?v=c956157";
+import { fomoFeed, fomoLine, stopFomo } from "./fomofeed.js?v=c956157";
+import * as paper from "./paper.js?v=c956157";
+import * as signals from "./signals.js?v=c956157";
+import { QuantumView } from "./quantum.js?v=c956157";
+import * as launch from "./launch.js?v=c956157";
+import * as sim from "./sim.js?v=c956157";
+import * as ct from "./charttypes.js?v=c956157";
+import * as strategy from "./strategy.js?v=c956157";
+import * as sophonics from "./sophonics.js?v=c956157";
+import { flipTest } from "./sophoflip.js?v=c956157";
+import { Bird, birdMomentum } from "./bird.js?v=c956157";
 import {
   shadeColors,
   momentumSeries,
@@ -38,59 +38,59 @@ import {
   SHADE_SELL_MIN,
   GREEN,
   RED,
-} from "./shades.js?v=5821376";
-import * as upnext from "./upnext.js?v=5821376";
-import { isSlowTf, savedLock, tfTag } from "./chartlock.js?v=5821376";
-import * as draw from "./draw.js?v=5821376";
-import * as pat from "./patterns.js?v=5821376";
-import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=5821376";
-import * as hotkeys from "./hotkeys.js?v=5821376";
+} from "./shades.js?v=c956157";
+import * as upnext from "./upnext.js?v=c956157";
+import { isSlowTf, savedLock, tfTag } from "./chartlock.js?v=c956157";
+import * as draw from "./draw.js?v=c956157";
+import * as pat from "./patterns.js?v=c956157";
+import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=c956157";
+import * as hotkeys from "./hotkeys.js?v=c956157";
 import {
   isFreezeKey,
   frozenFor,
   frozenText,
   holdState,
   readHidden,
-} from "./freeze.js?v=5821376";
-import { initSplits } from "./splits.js?v=5821376";
-import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=5821376";
-import "./proscan.js?v=5821376";
-import "./tradecard.js?v=5821376";
-import * as agents from "./agents.js?v=5821376";
-import * as rug from "./rugguard.js?v=5821376";
-import * as erp from "./erp.js?v=5821376";
-import { Chart3D } from "./chart3d.js?v=5821376";
+} from "./freeze.js?v=c956157";
+import { initSplits } from "./splits.js?v=c956157";
+import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=c956157";
+import "./proscan.js?v=c956157";
+import "./tradecard.js?v=c956157";
+import * as agents from "./agents.js?v=c956157";
+import * as rug from "./rugguard.js?v=c956157";
+import * as erp from "./erp.js?v=c956157";
+import { Chart3D } from "./chart3d.js?v=c956157";
 import {
   buildReport,
   reportHtml,
   analyzeHours,
   analysisText,
   entryType,
-} from "./report.js?v=5821376";
-import * as pak from "./pakwone.js?v=5821376";
-import { pickStrategy } from "./stratpick.js?v=5821376";
-import * as smallport from "./smallport.js?v=5821376";
-import * as highcap from "./highcap.js?v=5821376";
-import * as prime from "./primeswing.js?v=5821376";
-import * as mev from "./mev.js?v=5821376";
-import * as top from "./toppicks.js?v=5821376";
-import * as sky from "./skydive.js?v=5821376";
-import * as vcmd from "./voicecmd.js?v=5821376";
-import * as mood from "./mood.js?v=5821376";
-import * as research from "./research.js?v=5821376";
-import * as hold from "./holders.js?v=5821376";
-import { chartTrades, TagLayer } from "./tradetags.js?v=5821376";
-import * as devTrader from "./devtrader.js?v=5821376";
-import * as walletTab from "./wallettab.js?v=5821376";
-import * as radarTab from "./radartab.js?v=5821376";
-import * as liveDesk from "./livedesk.js?v=5821376";
-import * as forexDesk from "./forexdesk.js?v=5821376";
-import { pickCoins } from "./wallets.js?v=5821376";
-import { COPY } from "./copylead.js?v=5821376";
-import { allPros } from "./propicks.js?v=5821376";
-import { fomoPros, loadFomo } from "./fomo.js?v=5821376";
-import * as strategies from "./strategies.js?v=5821376";
-import { sounds, isMuted, setMuted, onMuteChange } from "./sound.js?v=5821376";
+} from "./report.js?v=c956157";
+import * as pak from "./pakwone.js?v=c956157";
+import { pickStrategy } from "./stratpick.js?v=c956157";
+import * as smallport from "./smallport.js?v=c956157";
+import * as highcap from "./highcap.js?v=c956157";
+import * as prime from "./primeswing.js?v=c956157";
+import * as mev from "./mev.js?v=c956157";
+import * as top from "./toppicks.js?v=c956157";
+import * as sky from "./skydive.js?v=c956157";
+import * as vcmd from "./voicecmd.js?v=c956157";
+import * as mood from "./mood.js?v=c956157";
+import * as research from "./research.js?v=c956157";
+import * as hold from "./holders.js?v=c956157";
+import { chartTrades, TagLayer } from "./tradetags.js?v=c956157";
+import * as devTrader from "./devtrader.js?v=c956157";
+import * as walletTab from "./wallettab.js?v=c956157";
+import * as radarTab from "./radartab.js?v=c956157";
+import * as liveDesk from "./livedesk.js?v=c956157";
+import * as forexDesk from "./forexdesk.js?v=c956157";
+import { pickCoins } from "./wallets.js?v=c956157";
+import { COPY } from "./copylead.js?v=c956157";
+import { allPros } from "./propicks.js?v=c956157";
+import { fomoPros, loadFomo } from "./fomo.js?v=c956157";
+import * as strategies from "./strategies.js?v=c956157";
+import { sounds, isMuted, setMuted, onMuteChange } from "./sound.js?v=c956157";
 import {
   say,
   setVoice,
@@ -101,25 +101,25 @@ import {
   voiceScore,
   setVoiceName,
   sample as sampleVoice,
-} from "./voice.js?v=5821376";
-import * as fx from "./sessions.js?v=5821376";
-import * as sbox from "./sessionbox.js?v=5821376";
-import * as devw from "./devwatch.js?v=5821376";
-import * as fibm from "./fib.js?v=5821376";
-import * as scalpm from "./scalpi.js?v=5821376";
-import * as pp from "./pumpportal.js?v=5821376";
-import * as hype from "./hype.js?v=5821376";
-import * as xp from "./xpulse.js?v=5821376";
-import * as j7 from "./j7.js?v=5821376";
-import { initSignals } from "./signalspanel.js?v=5821376";
-import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=5821376";
+} from "./voice.js?v=c956157";
+import * as fx from "./sessions.js?v=c956157";
+import * as sbox from "./sessionbox.js?v=c956157";
+import * as devw from "./devwatch.js?v=c956157";
+import * as fibm from "./fib.js?v=c956157";
+import * as scalpm from "./scalpi.js?v=c956157";
+import * as pp from "./pumpportal.js?v=c956157";
+import * as hype from "./hype.js?v=c956157";
+import * as xp from "./xpulse.js?v=c956157";
+import * as j7 from "./j7.js?v=c956157";
+import { initSignals } from "./signalspanel.js?v=c956157";
+import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=c956157";
 import {
   formatUnits,
   isAddress,
   minOut,
   parseUnits,
   percentOf,
-} from "./abi.js?v=5821376";
+} from "./abi.js?v=c956157";
 import {
   esc,
   fmtAge,
@@ -130,7 +130,7 @@ import {
   pctClass,
   safeImageUrl,
   shortAddr,
-} from "./format.js?v=5821376";
+} from "./format.js?v=c956157";
 import {
   connect,
   disconnect,
@@ -142,14 +142,15 @@ import {
   tokenDecimals,
   wallet,
   rpc,
-} from "./wallet.js?v=5821376";
-import { executeSwap, quote } from "./swap.js?v=5821376";
-import * as lv from "./levels.js?v=5821376";
-import { axiomUrl } from "./axiom.js?v=5821376";
-import * as podcast from "./podcast.js?v=5821376";
-import * as starter from "./starter.js?v=5821376";
-import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=5821376";
-import { spoken } from "./voice.js?v=5821376";
+} from "./wallet.js?v=c956157";
+import { executeSwap, quote } from "./swap.js?v=c956157";
+import * as lv from "./levels.js?v=c956157";
+import { axiomUrl } from "./axiom.js?v=c956157";
+import * as early from "./early.js?v=c956157";
+import * as podcast from "./podcast.js?v=c956157";
+import * as starter from "./starter.js?v=c956157";
+import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=c956157";
+import { spoken } from "./voice.js?v=c956157";
 import {
   connectSol,
   disconnectSol,
@@ -157,14 +158,14 @@ import {
   listSolWallets,
   onSolChange,
   solWallet,
-} from "./solwallet.js?v=5821376";
+} from "./solwallet.js?v=c956157";
 import {
   executeSol,
   getJupKey,
   holdingsSol,
   quoteSol,
   setJupKey,
-} from "./solswap.js?v=5821376";
+} from "./solswap.js?v=c956157";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -237,7 +238,7 @@ const state = {
     learned: [],
   }),
   researchAtEntry: store.get("pwe.research.entries", {}),
-  feed: "new",
+  feed: store.get("pwe.early", true) ? "early" : "new",
   tradeBuf: new Map(), // trade id -> trade, for 5-second candles
   sig: {
     ...signals.DEFAULTS,
@@ -1044,6 +1045,7 @@ function scanCandidates(pools = state.feedPools) {
         liqOk(p) &&
         // 🏔 High-Cap Dip looks at big, older coins, rising or not.
         (highOnly() ? highFit(p).ok : (p.change?.m5 ?? 0) > 0) &&
+        !autoLate(p) &&
         !autoJunk(p) &&
         !held.has(p.token.address),
     )
@@ -1054,6 +1056,181 @@ function scanCandidates(pools = state.feedPools) {
         (b.change?.m5 ?? 0) - (a.change?.m5 ?? 0),
     );
 }
+
+// 🌱 Early coins (Eugenius, 2026-12-25: "the coins listed are already down, so
+// we are too late"): js/early.js says where each coin is in its run. The lists
+// and Auto put coins that just started rising or are in pre-launch first and
+// leave dead and falling ones out. It only chooses what to look at: every buy
+// check, the rug gate and the caps run afterwards, unchanged.
+state.early = store.get("pwe.early", true);
+const priceTrack = new early.PriceTrack();
+const earlyLast = new Map(); // pool -> its newest numbers from any list
+function earlySee(pools) {
+  const now = Date.now();
+  for (const p of pools) {
+    if (!p?.pool || p.placeholder) continue;
+    priceTrack.see(p, now);
+    earlyLast.delete(p.pool);
+    earlyLast.set(p.pool, p);
+  }
+  for (const k of earlyLast.keys()) {
+    if (earlyLast.size <= 400) break;
+    earlyLast.delete(k);
+  }
+}
+const stageFor = (p) =>
+  early.stageOf(earlyLast.get(p.pool) || p, priceTrack.read(p.pool));
+// Dead and falling coins and ones whose run is behind them, which Auto skips
+// (the lists still show coins that already ran, further down). 🏔 High-Cap Dip buys dips on
+// purpose, so it keeps its own rule.
+const autoLate = (p) => {
+  if (!state.early || highOnly() || p.pweSim || p.pweWatch) return false;
+  const s = stageFor(p);
+  return s.out || s.key === "ran";
+};
+const isHeld = (p) => paper.tokenBalance(p.token.address) > 0n;
+// Auto's order: just rising, then off the floor, then the rest; the Pakwone
+// long code decides inside each group. Coins checked in the last 90 s wait.
+function autoOrder(list) {
+  if (!state.early || highOnly()) return list;
+  const now = Date.now();
+  return list
+    .filter((p) => !autoLate(p))
+    .map((p, i) => {
+      const s = stageFor(p);
+      return {
+        p,
+        i,
+        s,
+        armed: p.agentSnipe?.armed ? 0 : 1,
+        seen: now - (scan.seen.get(p.pool) || 0) < 90_000 ? 1 : 0,
+        code: longOk(pakFor(p)?.code) ? 0 : 1,
+      };
+    })
+    .sort(
+      (a, b) =>
+        a.armed - b.armed ||
+        a.seen - b.seen ||
+        a.s.rank - b.s.rank ||
+        a.code - b.code ||
+        b.s.score - a.s.score ||
+        a.i - b.i,
+    )
+    .map((x) => x.p);
+}
+// The 🌱 tab: rising coins, and pre-launch ones with more buyers than sellers.
+function earlyShown(p) {
+  if (p.pweSim) return true;
+  if (!liqOk(p) || autoJunk(p)) return false;
+  const s = stageFor(p);
+  const t = p.txns?.m5 || {};
+  return (
+    s.key === "rising" ||
+    s.key === "floor" ||
+    (s.pre && s.key === "quiet" && (t.buys || 0) > (t.sells || 0))
+  );
+}
+
+// Coins are followed from the moment a list first shows them, because a brand
+// new coin has no rise to see yet: new pools, the 5-minute trending list, DEX
+// Screener's latest and boosted coins and pump.fun's launches. Their numbers
+// then come from DEX Screener, which allows far more calls than GeckoTerminal.
+const EARLY_KEEP_MS = 30 * 60_000;
+const EARLY_MAX = 120; // 4 DEX Screener calls a pass
+const earlyWatch = new Map(); // token -> { at first seen, p from its list }
+let earlySrcAt = 0;
+let earlyPools = { key: "", at: 0, list: [] };
+let earlyJob = null;
+function earlyNote(token, p = null) {
+  if (!token) return;
+  const had = earlyWatch.get(token);
+  if (!had) earlyWatch.set(token, { at: Date.now(), p, seen: Date.now() });
+  else if (p) Object.assign(had, { p, seen: Date.now() });
+}
+function earlySources() {
+  if (Date.now() - earlySrcAt < 60_000) return [];
+  earlySrcAt = Date.now();
+  const chain = CHAIN.key;
+  return [
+    () => sharedFeed("early-new", () => api.newPools()),
+    () => sharedFeed("early-5m", () => api.trendingPools(1, "5m")),
+    () => dexscreener.newPools(),
+    () => dexscreener.trendingPools(),
+  ].map((fn) =>
+    fn()
+      .then((l) => {
+        if (chain !== CHAIN.key) return;
+        for (const p of l) earlyNote(p.token?.address, p);
+      })
+      .catch(() => {}),
+  );
+}
+async function earlyRead() {
+  const key = CHAIN.key;
+  if (earlyPools.key !== key) {
+    earlyPools = { key, at: 0, list: [] };
+    earlyWatch.clear();
+    earlySrcAt = 0;
+  }
+  const jobs = earlySources();
+  // The first pass waits for one source; later ones never wait.
+  if (!earlyWatch.size) await Promise.race(jobs);
+  if (!earlyWatch.size) await Promise.all(jobs);
+  if (isSol()) for (const c of pumpNew) earlyNote(c.mint);
+  const now = Date.now();
+  for (const [t, { at }] of earlyWatch)
+    if (now - at > EARLY_KEEP_MS) earlyWatch.delete(t);
+  // Too many: coins that aren't rising go first, oldest first.
+  if (earlyWatch.size > EARLY_MAX) {
+    const up = new Set(
+      earlyPools.list
+        .filter((p) => stageFor(p).key === "rising")
+        .map((p) => p.token.address),
+    );
+    for (const t of [...earlyWatch.keys()]) {
+      if (earlyWatch.size <= EARLY_MAX) break;
+      if (!up.has(t)) earlyWatch.delete(t);
+    }
+  }
+  const list = await dexscreener
+    .bestPairs([...earlyWatch.keys()])
+    .catch(() => []);
+  if (key !== CHAIN.key) return [];
+  // DEX Screener lists a coin about a minute after launch; until then (or
+  // when it doesn't answer) the numbers of the list that showed the coin do.
+  const got = new Set(list.map((p) => p.token.address));
+  for (const [t, w] of earlyWatch)
+    if (w.p && !got.has(t) && now - w.seen < 3 * 60_000) list.push(w.p);
+  const born = new Map(pumpNew.map((c) => [c.mint, c]));
+  for (const p of list) {
+    const c = born.get(p.token.address);
+    if (!c) continue;
+    p.createdAt ||= new Date(c.at).toISOString();
+    p.devAddr ||= c.trader;
+  }
+  earlySee(list);
+  earlyPools = { key, at: Date.now(), list };
+  return list;
+}
+async function earlyCoins() {
+  if (isSim()) {
+    const list = await sim.newPools();
+    earlySee(list);
+    return list;
+  }
+  if (earlyPools.key === CHAIN.key && Date.now() - earlyPools.at < 8_000)
+    return earlyPools.list;
+  earlyJob ||= earlyRead().finally(() => (earlyJob = null));
+  return earlyJob;
+}
+// Auto never waits for a slow read: it takes the last one instead.
+const earlyForAuto = () =>
+  Promise.race([
+    earlyCoins(),
+    new Promise((r) => setTimeout(() => r(earlyPools.list), 3000)),
+  ]).catch(() => []);
+window.pweStages = () =>
+  [...earlyLast.values()].map((p) => ({ sym: p.token.symbol, ...stageFor(p) }));
 
 function scanPause(why, ms = 120_000) {
   if (!state.sig.auto) return;
@@ -1101,7 +1278,8 @@ function readyQualifiers() {
     !held.has(p.token.address) &&
     !autoJunk(p) &&
     !p.pweWatch &&
-    !isPweCoin(p.token.address);
+    !isPweCoin(p.token.address) &&
+    !(state.early && !highOnly() && stageFor(p).rank > early.STAGES.floor.rank);
   const out = new Map();
   const now = Date.now();
   for (const w of scan.watch.values())
@@ -1335,6 +1513,8 @@ registerScanSource("strategy", "Strategy scan", async () => {
   const byPool = new Map();
   for (const k of keys)
     for (const p of await feedPools(k)) byPool.set(p.pool, p);
+  if (state.early && !highOnly())
+    for (const p of await earlyForAuto()) byPool.set(p.pool, p);
   const all = [...byPool.values()];
   const pumpHot = await pumpPools().catch(() => []);
   // 📣 High-buzz coins are looked at first.
@@ -1382,6 +1562,9 @@ async function scanQueue() {
         return 0;
       });
     }
+    // 🌱 Early coins come before the survey's order.
+    if (["strategy", "agents", "pump"].includes(state.scanMode))
+      out.splice(0, out.length, ...autoOrder(out));
     // 🚀 PWE launch practice (Eugenius: "let pwe coins autotrade" in the
     // simulator): the simulated PWE launches go to the front of the queue.
     // Simulated coins only; real PWE coins stay watch-only.
@@ -1521,7 +1704,12 @@ async function hotTick() {
   if (state.scanMode === "agents") return;
   hotBusy = true;
   try {
-    const q = isSim() ? await scanQueue() : scan.lastQueue || [];
+    // 🌱 The queue is built afresh, so a rise is seen while Auto is still
+    // waiting on another coin.
+    const q =
+      isSim() || (state.early && state.scanMode === "strategy")
+        ? await scanQueue()
+        : scan.lastQueue || [];
     if (frozen()) return;
     let best = null;
     for (const p of q) {
@@ -1534,17 +1722,32 @@ async function hotTick() {
       // 🧱 Floor bounce (his "floor and ceiling is the runs we are looking
       // for, scan fast via the floor level"): fell hard this hour and the
       // last 5 minutes turned up = wave 0 off the floor.
-      const floor = h1 <= -20 && m5 >= 2;
-      if (!(m5 >= HOT_MIN_M5 || floor)) continue;
+      const st = state.early ? stageFor(p) : null;
+      const floor = st ? st.key === "floor" : h1 <= -20 && m5 >= 2;
+      if (st ? st.key !== "rising" && !floor : !(m5 >= HOT_MIN_M5 || floor))
+        continue;
       if (state.pakAlways && !longOk(pakFor(p)?.code)) continue;
       // Floor bounces rank first (earliest in the run), then the biggest push.
-      const score = (floor ? 1000 : 0) + m5;
+      // 🌱 With early coins on, a fresh start beats both.
+      const score = st
+        ? (floor ? 0 : st.pre ? 500 : 1000) + st.score
+        : (floor ? 1000 : 0) + m5;
       if (!best || score > best.score) best = { ...p, score, floor };
     }
     if (!best) return;
     // Stay on a coin on screen that is itself hot and GR.
     const cur = state.selected;
+    // 🌱 A coin that is itself just rising gets one normal look first.
     if (
+      state.early &&
+      cur &&
+      now - (scan.seen.get(cur.pool) || 0) < SCAN_DWELL() &&
+      stageFor(cur).key === "rising" &&
+      (!state.pakAlways || longOk(pakFor(cur)?.code))
+    )
+      return;
+    if (
+      !state.early &&
       cur &&
       !best.floor &&
       Number(cur.change?.m5) >= Number(best.change.m5) &&
@@ -1557,7 +1760,7 @@ async function hotTick() {
     toast(
       best.floor
         ? `🧱 Floor bounce: ${best.token.symbol} ${Number(best.change.h1).toFixed(0)}% this hour, +${Number(best.change.m5).toFixed(1)}% in 5 min (GR). Checking wave 0 now`
-        : `🔥 Hot jump: ${best.token.symbol} +${Number(best.change.m5).toFixed(1)}% in 5 min (GR), checking it now`,
+        : `${state.early ? "🌱 Just rising" : "🔥 Hot jump"}: ${best.token.symbol} +${Number(best.change.m5).toFixed(1)}% in 5 min (GR), checking it now`,
       "info",
     );
     scanTick();
@@ -1627,6 +1830,7 @@ async function scanStep() {
       !rugged.has(p.token?.address) &&
       !p.pweWatch &&
       !autoJunk(p) &&
+      !autoLate(p) &&
       p.pool !== state.selected?.pool &&
       liqOk(p) &&
       (!highOnly() || highFit(p).ok);
@@ -1674,6 +1878,7 @@ async function scanStep() {
     (w) =>
       w.p.pool !== state.selected?.pool &&
       now - (scan.seen.get(w.p.pool) || 0) >= gap &&
+      !autoLate(w.p) &&
       !paper.tokenBalance(w.p.token.address),
   );
   // 🔥 Second firing: the next qualifier goes first.
@@ -1683,7 +1888,14 @@ async function scanStep() {
     fire &&
     fire.pool !== state.selected?.pool &&
     !paper.tokenBalance(fire.token.address);
-  const starred = fireOk ? null : await nextWatched(now);
+  // Looking a watched name up can sit in the market-data line for half a
+  // minute; Auto moves on after 2 s and visits it once the answer is in.
+  const starred = fireOk
+    ? null
+    : await Promise.race([
+        nextWatched(now),
+        new Promise((r) => setTimeout(() => r(null), 2000)),
+      ]);
   if (frozen()) return renderScan(); // frozen while the queue was loading
   const p = (fireOk && fire) || starred || back?.p || list[0];
   if (!p) {
@@ -4004,10 +4216,18 @@ function feedRow(p) {
   const watched = state.watch.some((w) => w.pool === p.pool);
   const active = state.selected?.pool === p.pool ? " active" : "";
   const tx1h = (p.txns.h1.buys || 0) + (p.txns.h1.sells || 0);
+  const s = stageFor(p);
+  // Short, because the row is narrow: 🥚 marks a pre-launch coin.
+  const stageText = !s.pre
+    ? `${s.icon} ${s.label}`
+    : s.key === "quiet"
+      ? "🥚 Pre-launch"
+      : `🥚${s.icon} ${s.label}`;
+  const stage = `<i class="stage ${s.pre && !s.out ? "pre" : s.key}" title="${esc(`${s.pre ? "Pre-launch: still on its launchpad's bonding curve, before the open market. " : ""}${s.why}. What it has done so far, not a forecast`)}">${stageText}</i>`;
   return `<li class="row${active}" data-pool="${esc(p.pool)}" tabindex="0">
     <span class="tok">
       ${img ? `<img src="${esc(img)}" alt="" loading="lazy" />` : `<i class="ph">${esc(p.token.symbol.slice(0, 2))}</i>`}
-      <span><b>${p.pweFeatured ? "⭐ " : p.pweSim ? "🚀 " : ""}${esc(p.token.symbol)}</b><small>${p.pweFeatured ? "Main attraction · PWE launch (sim) · " : p.pweSim ? "PWE launch (sim) · " : ""}${esc(p.token.name || p.name)} · ${esc(p.pair.symbol)}</small></span>
+      <span><b>${p.pweFeatured ? "⭐ " : p.pweSim ? "🚀 " : ""}${esc(p.token.symbol)}</b><small>${p.pweFeatured ? "Main attraction · PWE launch (sim) · " : p.pweSim ? "PWE launch (sim) · " : ""}${stage}${esc(p.token.name || p.name)} · ${esc(p.pair.symbol)}</small></span>
       <button class="star${watched ? " on" : ""}" data-star="${esc(p.pool)}" title="Watchlist" aria-label="Toggle watchlist">★</button>
     </span>
     <span class="rb-cell" data-rb="${esc(p.token.address)}">${researchBadge(p.token.address)}</span>
@@ -4024,7 +4244,21 @@ function feedRow(p) {
 function renderFeed() {
   const minLiq = parseFloat($("f-minliq").value) || 0;
   const hideFlat = $("f-hide-flat").checked;
-  const rows = state.feedPools.filter((p) => {
+  const onEarly = state.feed === "early";
+  const tidy = onEarly || (state.early && EARLY_FEEDS.includes(state.feed));
+  const kept = tidy
+    ? early.earlyFirst(
+        onEarly
+          ? state.feedPools.filter((p) => isHeld(p) || earlyShown(p))
+          : state.feedPools,
+        stageFor,
+        (p) => p.pweSim || isHeld(p),
+      )
+    : { list: state.feedPools, hidden: 0 };
+  const hidden = onEarly
+    ? state.feedPools.length - kept.list.length
+    : kept.hidden;
+  const rows = kept.list.filter((p) => {
     if (p.placeholder) return true;
     if (minLiq && (p.liquidity || 0) < minLiq) return false;
     if (hideFlat && !((p.txns.h24.buys || 0) + (p.txns.h24.sells || 0)))
@@ -4042,7 +4276,25 @@ function renderFeed() {
             : feedRow(p),
         )
         .join("")
-    : `<li class="muted small pad">${state.feed === "watch" ? "Star a pair to add it here." : "No pairs match."}</li>`;
+    : `<li class="muted small pad">${state.feed === "watch" ? "Star a pair to add it here." : onEarly ? (state.feedPools.length ? "No coin is just starting to rise right now. This list checks again every 10 seconds." : "Looking for coins that just started rising…") : "No pairs match."}</li>`;
+  if (hidden)
+    $("feed-list").insertAdjacentHTML(
+      "beforeend",
+      onEarly
+        ? `<li class="muted small pad">Following ${hidden} more coin${hidden === 1 ? "" : "s"} that ${hidden === 1 ? "is" : "are"} falling, quiet, too small or already ran.</li>`
+        : `<li class="muted small pad">🔻 ${hidden} falling or dead coin${hidden === 1 ? "" : "s"} hidden. <button class="link small" type="button" data-early-off>Show them</button></li>`,
+    );
+}
+// Lists the 🌱 switch tidies. Search, Watchlist and PWE coins are his own
+// choice of coins, so they always show everything.
+const EARLY_FEEDS = ["new", "trending", "launch", "fomo"];
+function setEarly(on) {
+  state.early = on;
+  store.set("pwe.early", on);
+  $("early-on").checked = on;
+  scan.next = 0;
+  renderFeed();
+  renderTop();
 }
 
 // ↕ Sort the coin list by any column header (desc → asc → off).
@@ -4125,7 +4377,11 @@ const ago = (t) => {
 };
 function paintFeedAge() {
   const el = $("feed-status");
-  if (!el || !feedAt || !["new", "trending", "watch"].includes(state.feed))
+  if (
+    !el ||
+    !feedAt ||
+    !["early", "new", "trending", "watch"].includes(state.feed)
+  )
     return;
   const live = !isSim();
   const last = Math.max(feedAt, rowsAt);
@@ -4187,6 +4443,7 @@ const ROW_FIELDS = [
 ];
 let rowsBusy = false;
 async function refreshFeedRows() {
+  if (state.feed === "early") return loadFeed({ quiet: true });
   if (frozen() || isSim() || rowsBusy || state.source !== "gecko") return;
   if (!["new", "trending", "watch"].includes(state.feed)) return;
   const want = state.feedPools.filter((p) => !p.placeholder && p.pool);
@@ -4205,6 +4462,7 @@ async function refreshFeedRows() {
       for (const k of ROW_FIELDS) if (f[k] != null) p[k] = f[k];
       n++;
     }
+    earlySee(state.feedPools);
     if (!n) return;
     rowsAt = Date.now();
     renderFeed();
@@ -4221,7 +4479,8 @@ async function loadFeed({ quiet = false } = {}) {
     let pools;
     let status = "";
     const t0 = Date.now();
-    if (state.feed === "new")
+    if (state.feed === "early") pools = await earlyCoins();
+    else if (state.feed === "new")
       pools = await sharedFeed("new", () => market().newPools());
     else if (state.feed === "trending")
       pools = await sharedFeed("trending", () => market().trendingPools());
@@ -4233,6 +4492,7 @@ async function loadFeed({ quiet = false } = {}) {
     else return; // search results stay until the user picks another tab
     if (mine !== feedToken || (quiet && frozen())) return;
     state.feedPools = pools;
+    if (state.feed !== "early") earlySee(pools);
     renderFeed();
     if (feedAt < t0) feedAt = Date.now();
     if (status) $("feed-status").textContent = status;
@@ -9474,7 +9734,7 @@ async function topTick(pools) {
   topAlertCheck();
 }
 function topAlertCheck() {
-  const lead = lastTop?.list?.[0];
+  const lead = lastTop?.list?.find((x) => !autoLate(x.p));
   if (!lead) return;
   if (topSeen.pool === lead.p.pool) topSeen.ticks += 1;
   else Object.assign(topSeen, { pool: lead.p.pool, ticks: 1 });
@@ -9535,7 +9795,7 @@ function renderTop() {
   const max = Math.max(1, ...t.list.map((x) => Math.abs(x.score)));
   const li = (x, i) =>
     `<li data-pool="${esc(x.p.pool)}" title="${esc(x.reasons.join("\n"))}"><span class="top-rank">${i + 1}</span><b>${esc(x.p.token.symbol)}</b> <span class="muted">${esc(x.category.label)} ${xCell(x.p)}</span><span class="top-bar"><i style="width:${Math.max(4, (Math.max(0, x.score) / max) * 100)}%"></i></span><span class="top-score">${x.score.toFixed(1)}</span><small class="top-why">${x.reasons.map(esc).join(" · ")}</small></li>`;
-  const ups = t.list.filter((x) => x.score > 0).slice(0, 5);
+  const ups = t.list.filter((x) => x.score > 0 && !autoLate(x.p)).slice(0, 5);
   box.innerHTML = ups.length
     ? ups.map(li).join("")
     : `<li class="muted">No coin scores above zero right now.</li>`;
@@ -17478,7 +17738,10 @@ function bind() {
     toast("🎮 New 2-hour simulator session started", "soft");
   });
 
+  $("early-on").checked = state.early;
+  $("early-on").addEventListener("change", (e) => setEarly(e.target.checked));
   const pick = (e) => {
+    if (e.target.closest("[data-early-off]")) return setEarly(false);
     const star = e.target.closest("[data-star]");
     if (star) {
       e.stopPropagation();
