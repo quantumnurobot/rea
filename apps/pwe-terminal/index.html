@@ -395,9 +395,15 @@
     <main class="layout">
       <section class="panel feed" aria-label="Pairs">
         <nav class="tabs" role="tablist">
-          <button class="tab active" data-feed="new" role="tab">
-            New pairs
+          <button
+            class="tab active"
+            data-feed="early"
+            role="tab"
+            title="Coins that just started rising, and pre-launch coins with more buyers than sellers. Checked every 10 seconds. What they have done so far, not a forecast"
+          >
+            🌱 Early
           </button>
+          <button class="tab" data-feed="new" role="tab">New pairs</button>
           <button class="tab" data-feed="trending" role="tab">Trending</button>
           <button
             class="tab"
@@ -444,6 +450,12 @@
           /></label>
           <label class="check"
             ><input id="f-hide-flat" type="checkbox" /> Hide idle</label
+          >
+          <label
+            class="check"
+            title="Leaves dead and falling coins out of the lists and out of Auto's queue, and puts coins that just started rising or are in pre-launch first. Every buy check still runs"
+            ><input id="early-on" type="checkbox" checked /> 🌱 Hide
+            falling</label
           >
           <label
             class="check"

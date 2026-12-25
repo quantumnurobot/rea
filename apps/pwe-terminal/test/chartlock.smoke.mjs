@@ -22,6 +22,8 @@ async function open(flags = {}) {
   await page.route(/^https:|^wss:/, (r) => r.abort());
   await page.goto(`http://127.0.0.1:${port}/`);
   await page.evaluate((f) => {
+    // These checks read the whole New pairs list, not the 🌱 Early one.
+    localStorage.setItem("pwe.early", "false");
     localStorage.setItem("pwe.sim.realistic", "false");
     for (const [k, v] of Object.entries(f))
       localStorage.setItem(k, JSON.stringify(v));

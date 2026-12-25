@@ -35,6 +35,8 @@ async function simulator() {
   const page = await newPage();
   await page.goto(base);
   await page.evaluate(() => {
+    // These checks read the whole New pairs list, not the 🌱 Early one.
+    localStorage.setItem("pwe.early", "false");
     localStorage.setItem("pwe.sim.realistic", "false");
     localStorage.setItem("pwe.paperMode", "true");
   });
@@ -166,6 +168,7 @@ async function live() {
   });
   await page.goto(base);
   await page.evaluate(() => {
+    localStorage.setItem("pwe.early", "false");
     localStorage.setItem("pwe.source", '"dexscreener"');
     localStorage.setItem("pwe.chain", '"solana"');
   });

@@ -241,6 +241,21 @@ input:focus {
   align-items: center;
   gap: 5px;
 }
+.stage {
+  font-style: normal;
+  margin-right: 5px;
+}
+.stage.rising,
+.stage.floor {
+  color: var(--teal);
+}
+.stage.pre {
+  color: var(--gold);
+}
+.stage.falling,
+.stage.dead {
+  color: var(--red);
+}
 .feed-filters #feed-status {
   margin-left: auto;
 }
