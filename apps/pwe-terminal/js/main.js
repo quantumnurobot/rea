@@ -79,6 +79,7 @@ import * as vcmd from "./voicecmd.js";
 import * as mood from "./mood.js";
 import * as research from "./research.js";
 import * as hold from "./holders.js";
+import { chartTrades, TagLayer } from "./tradetags.js";
 import * as devTrader from "./devtrader.js";
 import * as walletTab from "./wallettab.js";
 import * as radarTab from "./radartab.js";
@@ -311,6 +312,8 @@ const state = {
     "pwe.holderTrades",
     store.get("pwe.holderPics", true),
   ),
+  // 👥 A tag on every buyer and seller, 2D and 3D (Eugenius, 2026-12-25).
+  tradeTags: store.get("pwe.tradeTags", true),
   // 🔓 Gates released (Eugenius, 2026-12-21: "hardgate release ... yes hard
   // block fix it"): the buy checks become advice; Auto still buys. The PWE
   // coin rule, slots, rugged coins and the rug gate (safety check) stay.
@@ -1960,6 +1963,7 @@ function bindTfFloat() {
       `<button type="button" data-earlywatch class="${state.earlyWatch ? "active" : ""}" aria-pressed="${state.earlyWatch}" title="🐾 Early-wallet watch: tells you when wallets that bought in the coin's launch second (often the dev team's side wallets or snipers) start selling. Watches the coin on screen and your open practice trades. Alert only: it never sells">🐾 Early</button>` +
       `<button type="button" data-holderpics class="${state.holderPics ? "active" : ""}" aria-pressed="${state.holderPics}" title="👑 Top holders: thumbnails of the coin's biggest wallets on the chart, on the buy side while they hold or buy and on the sell side once they sell. Click a thumbnail for the wallet's profile: what it holds, the market caps and the themes. Shows wallets, never trades">👑 Holders</button>` +
       `<button type="button" data-holdertrades class="${state.holderTrades ? "active" : ""}" aria-pressed="${state.holderTrades}" title="🏷 Holder trades: marks each candle where one of the top holders bought (under it) or sold (over it), with the wallet and the amount. Click a mark for the wallet's profile. Information only">🏷 Holder trades</button>` +
+      `<button type="button" data-tradetags class="${state.tradeTags ? "active" : ""}" aria-pressed="${state.tradeTags}" title="👥 Trade tags: a tag on every buyer (under the candle) and seller (over it) with the wallet, BUY or SELL and the amount, on the 2D and the 3D chart. Click one to open the trade in the explorer. Information only">👥 Trade tags</button>` +
       `<button type="button" data-callbuy class="${state.callBuy ? "active" : ""}" aria-pressed="${state.callBuy}" title="📣 PWE CALL +3 buy: Auto buys a GR coin when the PWE CALL card reads LONG +3 or higher (Renko check and safety check stay). −3 or lower never buys. Practice only">📣 +3</button>` +
       `<a class="tf-link" href="split.html${isSim() ? "?sim=1" : ""}" title="⧉ Split screen: Pakwone and Denise B auto-trading side by side (opens in this tab; each half trades only its own book)">⧉ 2 accounts</a>` +
       `<button type="button" data-ggok class="${state.ggOk ? "active" : ""}" aria-pressed="${state.ggOk}" title="🟢 GG too: a green coin side (GR or GG) counts as long for Auto. RG and RR never buy. Off = GR only">🟢 GR+GG</button>` +
@@ -2167,6 +2171,12 @@ function bindTfFloat() {
         "🏷 Holder trades on: the candles show which top holder bought or sold, and how much",
         "🏷 Holder trades off",
       ],
+      [
+        "tradetags",
+        "tradeTags",
+        "👥 Trade tags on: every buyer and seller has a tag with the wallet and the amount",
+        "👥 Trade tags off",
+      ],
     ])
       if (e.target.closest(`[data-${attr}]`)) {
         state[key] = !state[key];
@@ -2176,6 +2186,7 @@ function bindTfFloat() {
           b.setAttribute("aria-pressed", String(state[key]));
         }
         if (key === "holderPics" || key === "holderTrades") renderHolders();
+        if (key === "tradeTags") tradeTagsChanged();
         if (key === "mevGuard") mevChanged();
         return toast(state[key] ? on : off, "soft");
       }
@@ -5620,7 +5631,14 @@ const STRAT_FOLDER = [
         on: () => state.holderTrades,
         name: "🏷 Holder trades on the candles (information only)",
         since: "Dec 23",
-        what: "Marks the candles where a top holder traded: buys under the candle in green, sells over it in red, with the wallet and the dollar amount. Where marks would overlap, only the thumbnail shows; point at it to read it. It shows the newest 16 of the trades we can read, so a holder who traded earlier has no mark.",
+        what: "Marks the candles where a top holder traded: buys under the candle in green, sells over it in red, with the wallet and the dollar amount. Where marks would overlap, only the thumbnail shows; point at it to read it. It shows the newest 16 of the trades we can read, so a holder who traded earlier has no mark. While 👥 Trade tags is on, the holders' thumbnails sit inside those tags instead.",
+      },
+      {
+        btn: "tradetags",
+        on: () => state.tradeTags,
+        name: "👥 Trade tags (information only)",
+        since: "Dec 25",
+        what: "Puts a tag on every buyer and seller on the 2D and the 3D chart: the wallet, BUY or SELL, and the dollar amount. Buys sit under the candle in green, sells over it in red, up to the newest 60 trades we can read. Where a candle has no room left its dot gets a yellow ring; point at it to read the rest. Click a tag to open that trade in the explorer.",
       },
       {
         btn: "rugonly",
@@ -8384,6 +8402,7 @@ function bindChartMouse() {
   chart.timeScale().subscribeVisibleLogicalRangeChange(() => {
     placeLiveBtn();
     paintHolderMarks();
+    paintTradeTags();
   });
   // Auto-scale comes back on its own 10 s after you stop dragging the price.
   setInterval(() => {
@@ -10164,8 +10183,13 @@ function holdersNow() {
   const p = state.selected;
   const list = p && holdLists.get(p.token.address)?.list;
   if (!list) return null;
+  return hold.sides(list.holders, tradesSeen(p));
+}
+// Every trade of the coin on screen we have, from the trades feed and from the
+// pump.fun stream (the same trade can be in both).
+function tradesSeen(p) {
   const stream = pumpStats.get(p.token.address)?.trades || [];
-  return hold.sides(list.holders, [
+  return [
     ...state.tradeBuf.values(),
     ...stream.map((t) => ({
       time: t.at,
@@ -10174,7 +10198,7 @@ function holdersNow() {
       wallet: t.who,
       tx: t.tx,
     })),
-  ]);
+  ];
 }
 const holderName = (h) =>
   holdNames.get(h.wallet)?.name || h.label || hold.shortWallet(h.wallet);
@@ -10236,6 +10260,7 @@ function paintHolderMarks(rows = holdersNow()) {
   const bars = shownRenko || chartRows;
   if (
     !state.holderTrades ||
+    state.tradeTags || // the tags below show them
     !rows ||
     !candles ||
     !bars.length ||
@@ -10298,6 +10323,110 @@ function paintHolderMarks(rows = holdersNow()) {
     })
     .join("");
   setMarks(el, html);
+}
+// ---------- 👥 Trade tags ----------
+// Every buyer and seller on the candles, not only the top holders.
+let tagLayer = null;
+let tagFrame = 0;
+// What both charts need to tag the coin on screen; trades is null when off.
+function tagData() {
+  const p = state.selected;
+  if (!state.tradeTags || !p) return { trades: null };
+  const byWallet = new Map(
+    (state.holderTrades ? holdersNow() || [] : []).map((h) => [
+      h.wallet.toLowerCase(),
+      h,
+    ]),
+  );
+  return {
+    trades: tradesSeen(p),
+    nameOf: (w) => holdNames.get(w)?.name,
+    // A top holder's tag carries its thumbnail and opens its profile.
+    tagOf: (t) =>
+      byWallet.has((t.wallet || "").toLowerCase())
+        ? { ...t, thumb: hold.thumb(t.wallet) }
+        : t,
+    tagLink: (t) =>
+      p.sim
+        ? ""
+        : t.tx
+          ? `${CHAIN.explorer}/tx/${encodeURIComponent(t.tx)}`
+          : t.wallet
+            ? `${CHAIN.explorer}/${CHAIN.key === "solana" ? "account" : "address"}/${encodeURIComponent(t.wallet)}`
+            : "",
+  };
+}
+function paintTradeTags() {
+  if (tagLayer && !tagFrame) tagFrame = requestAnimationFrame(drawTradeTags);
+}
+function drawTradeTags() {
+  tagFrame = 0;
+  const chartEl = $("chart");
+  const bars = shownRenko || chartRows;
+  const d = tagData();
+  if (!d.trades || !candles || !bars.length || chartEl.offsetParent === null)
+    return tagLayer.clear();
+  const a = $("chart-area").getBoundingClientRect();
+  const c = chartEl.getBoundingClientRect();
+  // The layer covers the candles only, not the price and time scales.
+  const width = chart.timeScale().width();
+  const height = c.height - chart.timeScale().height();
+  Object.assign(tagLayer.el.style, {
+    inset: "auto",
+    left: `${c.left - a.left}px`,
+    top: `${c.top - a.top}px`,
+    width: `${width}px`,
+    height: `${height}px`,
+  });
+  tagLayer.set(chartTrades(d.trades, bars, d).map(d.tagOf), d.tagLink);
+  // Stay off the cards that float over the chart.
+  const keep = [];
+  for (const el of $("chart-area").children) {
+    if (el === chartEl || el === tagLayer.el || el.offsetParent === null)
+      continue;
+    const r = el.getBoundingClientRect();
+    if (!r.width || r.width * r.height > c.width * c.height * 0.4) continue;
+    keep.push({
+      left: r.left - c.left,
+      top: r.top - c.top,
+      width: r.width,
+      height: r.height,
+    });
+  }
+  const at = (t) => {
+    const b = bars[t.bar];
+    const x = chart.timeScale().timeToCoordinate(b.time);
+    const y = candles.priceToCoordinate(t.buy ? b.low : b.high);
+    return Number.isFinite(x) && Number.isFinite(y) && x !== null && y !== null
+      ? { x, y }
+      : null;
+  };
+  tagLayer.place(at, { width, height, keep });
+}
+function tradeTagsChanged() {
+  document
+    .querySelector("#chart3d [data-c3='tags']")
+    .setAttribute("aria-pressed", String(state.tradeTags));
+  paintTradeTags();
+  paintHolderMarks();
+  render3d();
+}
+function initTradeTags() {
+  tagLayer = new TagLayer($("trade-tags"));
+  for (const el of document.querySelectorAll(".trade-tags"))
+    el.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-holder]");
+      if (!b) return;
+      e.preventDefault();
+      openHolders(b.dataset.holder);
+    });
+  document
+    .querySelector("#chart3d [data-c3='tags']")
+    .addEventListener("click", () =>
+      document.querySelector("#tf-float [data-tradetags]").click(),
+    );
+  tradeTagsChanged();
+  every(1_000, paintTradeTags);
 }
 function holderCard(h, token) {
   const pr = holdWallets.get(holdKey(h.wallet));
@@ -11228,6 +11357,7 @@ function render3d() {
     plan,
     planFrom,
     markers: baseMarkers,
+    ...tagData(),
     symbol: p?.token?.symbol || "",
     tf: state.tf,
     price: rows.at(-1)?.close,
@@ -17629,6 +17759,7 @@ async function start() {
       $("view").querySelector(`[data-view="${back}"]`)?.click();
     });
   every(2000, render3d);
+  initTradeTags();
   every(1500, autoFitTick);
   every(30_000, stratAutoTick);
   window.addEventListener("pwe:select", () => setTimeout(render3d, 300));
