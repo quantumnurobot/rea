@@ -174,6 +174,27 @@ export function judge(w, cfg = TRACK) {
   return r;
 }
 
+// A wallet's page on Solscan; `trades` opens its list of swaps there. Solscan's
+// data API needs a paid key that may not sit in a web page or be relayed to
+// users, so the app links to Solscan and shows only what it read itself.
+export const solscan = (wallet, trades = false) =>
+  `https://solscan.io/account/${encodeURIComponent(wallet)}${trades ? "#defiactivities" : ""}`;
+
+// The coins a wallet traded last, newest first, with the profit seen on each.
+export function recent(book, wallet, n = 6) {
+  return Object.entries(book.wallets[wallet]?.coins || {})
+    .map(([token, p]) => ({
+      token,
+      symbol: book.coins[token]?.symbol || `${token.slice(0, 4)}…`,
+      buys: p.buys,
+      sells: p.sells,
+      at: p.at,
+      pnl: p.sold - p.unseen > 0 ? p.pnl : null, // null: nothing closed yet
+    }))
+    .sort((a, b) => b.at - a.at)
+    .slice(0, n);
+}
+
 // Ranked wallets first, then the promising ones, each by profit seen.
 export function ranking(book, cfg = TRACK) {
   const order = { ranked: 0, early: 1 };
@@ -181,6 +202,25 @@ export function ranking(book, cfg = TRACK) {
     .map(([wallet, w]) => ({ wallet, ...judge(w, cfg) }))
     .filter((r) => r.state !== "out")
     .sort((a, b) => order[a.state] - order[b.state] || b.pnl - a.pnl);
+}
+
+// The top five to follow by themselves (Eugenius, 2026-12-25): the first five
+// of the ranking, without the ones he removed. The list moves with every
+// reading, so places change at most every `everyMs`; until then a free place is
+// filled and the rest stay.
+export const TOP = { size: 5, everyMs: 10 * 60_000 };
+export function topFive(rows, now = [], { skip = [], renew = true } = {}) {
+  const off = new Set(skip);
+  const can = rows.filter((r) => !off.has(r.wallet));
+  const had = new Set(now);
+  const first = renew ? [] : can.filter((r) => had.has(r.wallet));
+  const kept = new Set(first.map((r) => r.wallet));
+  const pick = new Set(
+    [...first, ...can.filter((r) => !kept.has(r.wallet))]
+      .slice(0, TOP.size)
+      .map((r) => r.wallet),
+  );
+  return can.filter((r) => pick.has(r.wallet)); // best first
 }
 
 // Drops old records, and the least useful wallets when there are too many.

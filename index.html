@@ -9,7 +9,7 @@
       content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' wss://pumpportal.fun https://api.geckoterminal.com https://api.dexscreener.com https://aggregator-api.kyberswap.com https://api.jup.ag https://api-v3.raydium.io https://base.blockscout.com https://api.rugcheck.xyz https://api.honeypot.is https://api.gopluslabs.io https://mainnet.base.org https://api.kraken.com https://api.hyperliquid.xyz https://api.coinbase.com https://api.frankfurter.dev https://*.workers.dev"
     />
     <link rel="icon" href="assets/favicon-bird.png" type="image/png" />
-    <link rel="stylesheet" href="css/terminal.css?v=c956157" />
+    <link rel="stylesheet" href="css/terminal.css?v=6d58026" />
   </head>
   <body>
     <header class="topbar">
@@ -1447,6 +1447,45 @@
                 terminal is open</label
               >
               <small id="wt-state" class="muted"></small>
+              <label class="check"
+                ><input id="wt-auto" type="checkbox" /> Follow the top five by
+                themselves, on paper</label
+              >
+              <div id="wt-top-box" class="wt-top">
+                <h4>
+                  ⭐ My top five followers
+                  <button
+                    id="wt-back"
+                    class="btn small-btn"
+                    type="button"
+                    hidden
+                  >
+                    Put back
+                  </button>
+                </h4>
+                <div class="dt-scroll">
+                  <table class="trades-table">
+                    <thead>
+                      <tr>
+                        <th>Trader</th>
+                        <th>Profit seen</th>
+                        <th>Coins won</th>
+                        <th title="$50 a copy, fees and price impact included">
+                          Your paper copies
+                        </th>
+                        <th></th>
+                      </tr>
+                    </thead>
+                    <tbody id="wt-top"></tbody>
+                  </table>
+                </div>
+                <small class="muted"
+                  >The five most profitable traders on the list below, followed
+                  for you. Wallets that pass the checks come first. Places are
+                  given out again every 10 minutes.</small
+                >
+              </div>
+              <h4>All traders on the list</h4>
               <div class="dt-scroll">
                 <table class="trades-table">
                   <thead>
@@ -2923,6 +2962,6 @@
         page.</small
       >
     </aside>
-    <script type="module" src="js/main.js?v=c956157"></script>
+    <script type="module" src="js/main.js?v=6d58026"></script>
   </body>
 </html>

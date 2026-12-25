@@ -4,13 +4,15 @@
 // coins are never copied or auto-traded, and nothing here signs or deploys.
 // main.js passes in what it needs through init(ctx).
 
-import * as copy from "./copylead.js?v=c956157";
-import * as desk from "./devdesk.js?v=c956157";
+import * as copy from "./copylead.js?v=6d58026";
+import * as desk from "./devdesk.js?v=6d58026";
+import { solscan } from "./wallets.js?v=6d58026";
 
 const COPIES_KEPT = 400; // closed copies kept per book
 const $ = (id) => document.getElementById(id);
 let x = null; // ctx
-let leaders = [];
+let leaders = []; // the ones he picked, at most 5
+let auto = []; // the 🏅 top five, followed by themselves
 let on = true;
 let act = true;
 let open = false;
@@ -28,10 +30,12 @@ let calc = { volume: 100_000, cap: 100_000 };
 
 const kind = () => (x.isSim() ? "sim" : "live");
 const book = () => copies[kind()];
-const active = () => (x.isSim() ? copy.SIM_LEADERS : leaders);
+const isMine = (wallet) => leaders.some((l) => l.wallet === wallet);
+const followed = () => [...leaders, ...auto.filter((l) => !isMine(l.wallet))];
+const active = () => (x.isSim() ? copy.SIM_LEADERS : followed());
 const running = () => on && (x.isSim() || x.isSol());
 const nameOf = (w) =>
-  [...leaders, ...copy.SIM_LEADERS].find((l) => l.wallet === w)?.name || "?";
+  [...followed(), ...copy.SIM_LEADERS].find((l) => l.wallet === w)?.name || "?";
 const money = (v) => `${v < 0 ? "−" : "+"}$${Math.abs(v).toFixed(2)}`;
 const pct = (v) => `${v < 0 ? "−" : "+"}${Math.abs(v).toFixed(0)}%`;
 
@@ -101,6 +105,7 @@ async function leaderSells(l, snap) {
 }
 
 async function leaderBuys(l, prev, next, d, mode) {
+  if (l.leaving) return; // out of the top five: only its sales matter now
   // The dearest coins matter; a wallet can be sent hundreds of dust coins.
   const ask = [...d.bought.slice(0, 20), ...d.sold.slice(0, 10)].map(
     (c) => c.address,
@@ -199,6 +204,40 @@ function askSell(id, t, why) {
   });
 }
 
+// ---------- the 🏅 top five ----------
+// Open paper copies or practice trades of this wallet, simulator left out.
+const hasOpen = (wallet) =>
+  copies.live.some((c) => !c.closedAt && c.wallet === wallet) ||
+  Object.values(trades).some(
+    (t) => t.wallet === wallet && t.chain === "solana",
+  );
+let autoWant = []; // [{ name, wallet }]
+export function setAuto(want) {
+  autoWant = want;
+  const next = copy.nextAuto(auto, want, hasOpen);
+  if (JSON.stringify(next) === JSON.stringify(auto)) return;
+  const on = (list) => new Set(list.map((l) => l.wallet));
+  const [was, is] = [on(auto), on(next)];
+  for (const l of next)
+    if (!was.has(l.wallet)) note(`${l.name} joined your top five`);
+  for (const l of auto)
+    if (!is.has(l.wallet)) {
+      if (!isMine(l.wallet)) snaps.delete(l.wallet);
+      note(`${l.name} left your top five`);
+    }
+  auto = next;
+  x.store.set("pwe.lead.auto", auto);
+  render();
+}
+// How the copies of one followed wallet do, for the 🏅 tab.
+export const recordOf = (wallet) => ({
+  ...copy.score(copies.live, wallet),
+  on,
+  proof: copy.COPY.proof,
+  error: errors.get(wallet) || "",
+  read: snaps.has(wallet),
+});
+
 async function markCopies() {
   const mode = kind();
   const openNow = book().filter((c) => !c.closedAt);
@@ -265,6 +304,7 @@ async function tick() {
     const n = x.isSim() ? active().length : 1;
     for (let i = 0; i < n; i++) await readNext();
     await markCopies();
+    if (auto.some((l) => l.leaving)) setAuto(autoWant); // may be free to go
   } catch (e) {
     console.warn("Developer + Trader:", e);
   } finally {
@@ -293,11 +333,11 @@ function renderTrader() {
     const err = !sim && errors.get(l.wallet);
     const luck = s.net > 0 && s.netExBest <= 0;
     return (
-      `<tr><td><b>${e(l.name)}</b><small>${sim ? "simulated" : err ? e(err) : snaps.has(l.wallet) ? "reading" : "first reading soon"}</small></td>` +
+      `<tr><td>${sim ? `<b>${e(l.name)}</b>` : `<a href="${e(solscan(l.wallet))}" target="_blank" rel="noopener" title="Open on Solscan: ${e(l.wallet)}"><b>${e(l.name)}</b> ↗</a>`}${l.auto ? ` <span class="muted">${l.leaving ? "left the top five" : "🏅 top five"}</span>` : ""}<small>${sim ? "simulated" : err ? e(err) : snaps.has(l.wallet) ? "reading" : "first reading soon"}</small></td>` +
       `<td>${record(s)}</td><td>${s.n ? `${s.wins} of ${s.n}` : "–"}</td>` +
       `<td class="${s.n ? (s.net < 0 ? "stop" : "tp") : ""}">${s.n ? money(s.net) : "–"}${luck ? `<small>one lucky copy</small>` : ""}</td>` +
       `<td>${s.open}</td>` +
-      `<td>${sim ? "" : `<button type="button" class="btn small-btn" data-dtdrop="${e(l.wallet)}" aria-label="Stop following ${e(l.name)}">✕</button>`}</td></tr>`
+      `<td>${sim || l.auto ? "" : `<button type="button" class="btn small-btn" data-dtdrop="${e(l.wallet)}" aria-label="Stop following ${e(l.name)}">✕</button>`}</td></tr>`
     );
   });
   paint(
@@ -380,7 +420,7 @@ function renderDesk() {
   const bad = desk.walletProblems({
     coins: [...coins.values()],
     trading: x.tradingWallets(),
-    leaders: leaders.map((l) => l.wallet),
+    leaders: followed().map((l) => l.wallet),
   });
   paint(
     "dt-line",
@@ -425,7 +465,8 @@ function setOpen(v) {
 let addLeader = () => "still loading, try again";
 // For the 🏅 wallet tracker: "" when it is followed now, else the reason.
 export const follow = (name, wallet) => addLeader(name, wallet);
-export const follows = (wallet) => leaders.some((l) => l.wallet === wallet);
+export const follows = (wallet) =>
+  isMine(wallet) || auto.some((l) => l.wallet === wallet && !l.leaving);
 export const hide = () => open && setOpen(false);
 export const isOn = () => on;
 export function setOn(v) {
@@ -455,6 +496,8 @@ export async function init(ctx) {
     sim: x.store.get("pwe.lead.copies.sim", []),
   };
   trades = x.store.get("pwe.lead.trades", {});
+  auto = x.store.get("pwe.lead.auto", []);
+  autoWant = auto.filter((l) => !l.leaving);
   deskState = { ...deskState, ...x.store.get("pwe.desk", {}) };
   $("dt-on").checked = on;
   $("dt-act").checked = act;
@@ -493,6 +536,8 @@ export async function init(ctx) {
     const b = e.target.closest("[data-dtdrop]");
     if (!b) return;
     leaders = leaders.filter((l) => l.wallet !== b.dataset.dtdrop);
+    // Still in the top five: it stays followed, with its copies.
+    if (auto.some((l) => l.wallet === b.dataset.dtdrop)) return saveLeaders();
     snaps.delete(b.dataset.dtdrop);
     // Its open paper copies can't be followed any more.
     copies.live = copies.live.filter(

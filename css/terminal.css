@@ -4469,6 +4469,34 @@ body.rug-alarm::after {
   margin: 14px 0 4px;
   font-size: 12px;
 }
+.wt-top {
+  margin: 8px 0;
+  padding: 0 10px;
+  border: 1px solid rgb(245 192 74 / 45%);
+  border-radius: 8px;
+}
+.wt-top h4 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 26px;
+  margin-top: 6px;
+  color: #f5c04a;
+  font-size: 13px;
+}
+.wt-body .wt-do {
+  white-space: nowrap;
+}
+.wt-look td {
+  text-align: left;
+  white-space: normal;
+}
+.wt-look .tp {
+  color: #22e39a;
+}
+.wt-top .wt-free td {
+  color: var(--muted);
+}
 .wt-body textarea {
   width: 100%;
   box-sizing: border-box;
