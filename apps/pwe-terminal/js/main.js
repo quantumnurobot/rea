@@ -8854,9 +8854,9 @@ async function loadTrades() {
       ? list
           .map(
             (t) => `<li class="${t.kind === "buy" ? "up" : "down"}">
-        <span>${fmtAge(t.time)}</span><span>${t.kind === "buy" ? "Buy" : "Sell"}</span>
+        <span><a href="${CHAIN.explorer}/tx/${esc(t.tx)}" target="_blank" rel="noopener" title="Open this trade">${fmtAge(t.time)}</a></span><span>${t.kind === "buy" ? "Buy" : "Sell"}</span>
         <span>${fmtUsd(t.usd)}</span><span>${fmtAmount(t.amount)}</span>
-        <a href="${CHAIN.explorer}/tx/${esc(t.tx)}" target="_blank" rel="noopener">${esc(shortAddr(t.wallet))}</a></li>`,
+        <a href="${CHAIN.explorer}/${CHAIN.key === "solana" ? "account" : "address"}/${esc(t.wallet)}" target="_blank" rel="noopener" title="Open this wallet">${esc(shortAddr(t.wallet))}</a></li>`,
           )
           .join("")
       : `<li class="muted small">No trades yet.</li>`;
@@ -10145,6 +10145,8 @@ function initWalletTab() {
     },
     follow: devTrader.follow,
     follows: devTrader.follows,
+    setAuto: devTrader.setAuto,
+    recordOf: devTrader.recordOf,
     closeOthers: () => {
       setTradesOpen(false);
       setCreatorOpen(false);
