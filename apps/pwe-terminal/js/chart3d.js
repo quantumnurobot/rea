@@ -7,6 +7,8 @@
 // It shows the same data as the 2D chart; it adds no signals of its own.
 // three.js loads only the first time the 3D view opens.
 
+import { chartTrades, TagLayer } from "./tradetags.js";
+
 const H = 12; // scene height of the price range
 const STEP = 0.62; // x distance between candles
 export const MAX_CANDLES = 120;
@@ -132,6 +134,9 @@ export class Chart3D {
     this.auto = true;
     this.view = { theta: -0.45, phi: 1.28, r: 0 };
     this.hud = el.querySelector(".c3-hud");
+    const tags = el.querySelector(".trade-tags");
+    this.tags = tags ? new TagLayer(tags) : null;
+    this.tagsAt = 0; // last time the tags were laid out
   }
 
   async load() {
@@ -294,6 +299,39 @@ export class Chart3D {
     const pulse = 0.55 + 0.35 * Math.sin(performance.now() / 380);
     if (this.glow) this.glow.material.opacity = pulse;
     this.renderer.render(this.scene, this.camera);
+    this.drawTags();
+  }
+
+  // 👥 The buyer and seller tags follow their candles on every frame and are
+  // laid out again a few times a second, as the scene turns.
+  drawTags() {
+    if (!this.tags) return;
+    const w = this.el.clientWidth;
+    const h = this.el.clientHeight;
+    const v = new this.T.Vector3();
+    const at = (t) => {
+      const c = this.candles?.[t.bar];
+      if (!c) return null;
+      v.set(c.x, t.buy ? c.low : c.high, 0).project(this.camera);
+      if (v.z > 1) return null;
+      return { x: ((v.x + 1) / 2) * w, y: ((1 - v.y) / 2) * h };
+    };
+    const now = performance.now();
+    if (now - this.tagsAt < 400) return this.tags.move(at);
+    this.tagsAt = now;
+    const { offsetLeft, offsetTop, offsetWidth, offsetHeight } = this.hud;
+    this.tags.place(at, {
+      width: w,
+      height: h,
+      keep: [
+        {
+          left: offsetLeft,
+          top: offsetTop,
+          width: offsetWidth,
+          height: offsetHeight,
+        },
+      ],
+    });
   }
 
   // 🐦 The hummingbird: hovers by the latest candle with fast wingbeats and
@@ -427,7 +465,8 @@ export class Chart3D {
     b.visible = true;
   }
 
-  // data: { rows, colors, plan, markers, symbol, strategy, price, tf, momentum }
+  // data: { rows, colors, plan, markers, symbol, strategy, price, tf, momentum,
+  //   trades (null = no tags), nameOf, tagOf, tagLink }
   update(data) {
     const rows = (data.rows || []).slice(-MAX_CANDLES);
     const colors = (data.colors || []).slice(-MAX_CANDLES);
@@ -444,6 +483,14 @@ export class Chart3D {
     ].join("|");
     const fresh = !this.data || this.data.symbol !== data.symbol;
     this.data = { ...data, rows, colors };
+    if (data.trades)
+      this.tags?.set(
+        chartTrades(data.trades, rows, { nameOf: data.nameOf }).map(
+          data.tagOf || ((t) => t),
+        ),
+        data.tagLink,
+      );
+    else this.tags?.clear();
     this.renderHud();
     if (sig === this.sig) return;
     this.sig = sig;

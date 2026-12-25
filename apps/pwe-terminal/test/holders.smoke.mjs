@@ -130,6 +130,8 @@ await page.evaluate(() => {
   localStorage.setItem("pwe.chain", '"solana"');
   localStorage.setItem("pwe.chainSol.v1", "true");
   localStorage.setItem("pwe.source", '"gecko"');
+  // 👥 Trade tags replace these marks while they are on (tradetags.smoke.mjs).
+  localStorage.setItem("pwe.tradeTags", "false");
 });
 await page.reload();
 await page.waitForSelector("#feed-list .row", { timeout: 30_000 });
