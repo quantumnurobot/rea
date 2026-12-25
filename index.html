@@ -9,7 +9,7 @@
       content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' wss://pumpportal.fun https://api.geckoterminal.com https://api.dexscreener.com https://aggregator-api.kyberswap.com https://api.jup.ag https://api-v3.raydium.io https://base.blockscout.com https://api.rugcheck.xyz https://api.honeypot.is https://api.gopluslabs.io https://mainnet.base.org https://api.kraken.com https://api.hyperliquid.xyz https://api.coinbase.com https://api.frankfurter.dev https://*.workers.dev"
     />
     <link rel="icon" href="assets/favicon-bird.png" type="image/png" />
-    <link rel="stylesheet" href="css/terminal.css?v=73dc6a0" />
+    <link rel="stylesheet" href="css/terminal.css?v=5821376" />
   </head>
   <body>
     <header class="topbar">
@@ -1680,6 +1680,7 @@
             </div>
           </aside>
           <div id="holder-marks" class="holder-marks"></div>
+          <div id="trade-tags" class="trade-tags"></div>
           <div
             id="holders-strip"
             class="holders-strip"
@@ -1864,6 +1865,15 @@
               <button
                 type="button"
                 class="btn small-btn"
+                data-c3="tags"
+                aria-pressed="true"
+                title="Show or hide the tag on each buyer and seller"
+              >
+                👥 Trade tags
+              </button>
+              <button
+                type="button"
+                class="btn small-btn"
                 data-c3="back"
                 title="Back to the 2D chart"
               >
@@ -1882,6 +1892,7 @@
                 >Same data as the 2D chart. Practice view, not advice.</small
               >
             </div>
+            <div class="trade-tags"></div>
             <p class="c3-msg small muted" hidden></p>
           </div>
           <div id="erp-view" class="erp-view">
@@ -2900,6 +2911,6 @@
         page.</small
       >
     </aside>
-    <script type="module" src="js/main.js?v=73dc6a0"></script>
+    <script type="module" src="js/main.js?v=5821376"></script>
   </body>
 </html>

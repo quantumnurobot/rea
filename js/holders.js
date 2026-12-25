@@ -10,8 +10,8 @@
 // never filled in. Wallets have no profile pictures, so each thumbnail is a
 // pattern drawn from the address (the same wallet always looks the same).
 
-import { API } from "./config.js?v=73dc6a0";
-import { category } from "./toppicks.js?v=73dc6a0";
+import { API } from "./config.js?v=5821376";
+import { category } from "./toppicks.js?v=5821376";
 
 export const RUGCHECK = "https://api.rugcheck.xyz/v1";
 export const BLOCKSCOUT = "https://base.blockscout.com/api/v2";

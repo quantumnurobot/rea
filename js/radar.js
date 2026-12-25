@@ -5,7 +5,7 @@
 // It is a partial view: smaller holders and older trades are not in it.
 // Pure functions, unit tested. For study and practice, not advice.
 
-import { TRACK, addTrades, judge, newBook } from "./wallets.js?v=73dc6a0";
+import { TRACK, addTrades, judge, newBook } from "./wallets.js?v=5821376";
 
 export const RADAR = {
   maxCoins: 12,
