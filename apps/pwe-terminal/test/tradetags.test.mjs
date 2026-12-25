@@ -120,3 +120,11 @@ test("a tag keeps its row while the chart moves", () => {
   const [b] = placeTags([spot("b", 310, 200)], { ...box, prev });
   assert.equal(b.row, a[1].row);
 });
+
+test("with addresses hidden a tag keeps the side and the amount only", () => {
+  const L = chartTrades([T({ id: "a" })], bars, {
+    wallets: false,
+    nameOf: () => "Known name",
+  });
+  assert.equal(L[0].text, "BUY $50.00");
+});

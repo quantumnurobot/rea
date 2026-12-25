@@ -95,6 +95,12 @@ Shows which wallet holds the most of the coin on screen, with thumbnails of the 
 
 **👥 Trade tags** (chart toolbar and the 3D panel, on by default) put a tag on every buyer and seller on the 2D and the 3D chart: the wallet, BUY or SELL, and the dollar amount, for the newest 60 trades. Buys sit under the candle, sells over it. A dot with a yellow ring has more trades than there was room for: point at it to read them. A click opens the trade in the explorer. A top holder's tag carries its thumbnail and opens its profile instead, so the separate holder marks rest while the tags are on. Information only.
 
+**👛 Wallet address** (chart toolbar in the simulator, and in the wave demo; on by default) shows or hides the wallet address on simulated buys and sells: the trade tags on both charts, the trades list, the full-wave orders and the wave demo. Real trades are not affected.
+
+**🌊 Full wave** (Elliott strategy, simulator only) sells wave 0 to 1 when it turns, buys the 38.2% or 50% pullback, and sells wave 2 to 3 at 161.8% of wave 1 or by a trailing stop. ⚡ Quick reads 2, 3 or 5 second moves: a wave takes about 1 minute and is given up after 5. 🌊 Long swing takes waves of 1 to 5 minutes, stretched to 15 at most. It trades a made-up holder's coins, so the practice balance, Auto and any wallet stay untouched. `js/sellplan.js` holds the rules.
+
+**💰 Sell demo** (🛠 Creator tab, or "Open the wave demo" on the Elliott card) plays the same waves, or take-profit steps with a trailing stop, on a chart of made-up prices for your PWE coins. It caps every sale at 5% of the coins in the pool, waits between sales, shows how far your orders move the price, and never touches liquidity. "Textbook example" is drawn to show the plan; "Try it on 200 random coins" shows how often it works on ordinary made-up coins, next to holding and selling all at once.
+
 Limits: thumbnails are drawn from the address, because wallets have no photos. Pools, lockers and program accounts are left out and counted. Coins without a pool, or with under $1K liquidity, don't count towards a wallet's value, and at most 90 coins per wallet are priced (on Base, only the first page of the wallet's tokens). Wallets are read one every 4 seconds, after 6 seconds on a coin, so Auto's fast scanning doesn't use up Jupiter's shared limit. One person can own many wallets.
 
 ### 📡 Signals (read-only sources, information only)

@@ -485,9 +485,7 @@ export class Chart3D {
     this.data = { ...data, rows, colors };
     if (data.trades)
       this.tags?.set(
-        chartTrades(data.trades, rows, { nameOf: data.nameOf }).map(
-          data.tagOf || ((t) => t),
-        ),
+        chartTrades(data.trades, rows, data).map(data.tagOf || ((t) => t)),
         data.tagLink,
       );
     else this.tags?.clear();

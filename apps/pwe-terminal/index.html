@@ -633,6 +633,29 @@
           >
             <option value="w1">🌊 Buy at 0 · SELL end of wave 1</option>
             <option value="w3">🌊 Buy wave 3 (50% pullback)</option>
+            <option value="quick">⚡ Full wave, quick · simulated</option>
+            <option value="swing">🌊 Full wave, long swing · simulated</option>
+          </select>
+          <select
+            id="wave-back"
+            class="small"
+            aria-label="Pullback that places the simulated buy"
+            title="Full wave: how far wave 1 must pull back before the simulated buy"
+            hidden
+          >
+            <option value="38.2">Buy at 38.2%</option>
+            <option value="50">Buy at 50%</option>
+          </select>
+          <select
+            id="wave-step"
+            class="small"
+            aria-label="Size of the moves the quick wave reads"
+            title="Quick full wave: seconds in one move"
+            hidden
+          >
+            <option value="2">2 s moves</option>
+            <option value="3">3 s moves</option>
+            <option value="5">5 s moves</option>
           </select>
           <label
             class="small"
@@ -1166,6 +1189,14 @@
               <span class="small muted"
                 >watch and alert only, never auto-bought</span
               >
+              <button
+                id="sell-demo-open"
+                class="btn small-btn"
+                type="button"
+                title="Try selling your PWE coins with waves, take-profit steps and a trailing stop, on made-up prices"
+              >
+                💰 Sell demo
+              </button>
               <button
                 id="creator-hide"
                 class="btn small-btn"
@@ -2271,6 +2302,14 @@
             🐦 Practice buy (Dart)
           </button>
           <ol id="strat-steps" class="strat-steps"></ol>
+          <button
+            id="wave-demo-open"
+            class="btn small-btn wide"
+            type="button"
+            hidden
+          >
+            🌊 Open the wave demo (simulated)
+          </button>
           <details class="small">
             <summary>How it works</summary>
             <p>
@@ -2755,6 +2794,211 @@
         >TradingView Lightweight Charts</a
       >.
     </footer>
+
+    <div
+      id="wave-demo"
+      class="modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="wd-heading"
+      hidden
+    >
+      <div class="modal-card wd-card">
+        <div class="wd-top">
+          <h3 id="wd-heading">🌊 Wave demo: selling your PWE coins</h3>
+          <b class="wd-sim">SIMULATED</b>
+          <button
+            id="wd-close"
+            class="btn small-btn"
+            type="button"
+            title="Close"
+          >
+            ✕
+          </button>
+        </div>
+        <p class="small muted">
+          Made-up prices only. No wallet, no real order, and the made-up coins
+          contain no rug pulls.
+        </p>
+        <div class="wd-row">
+          <label class="small"
+            >Coin
+            <select id="wd-coin"></select
+          ></label>
+          <label class="small" title="Your share of all coins"
+            >You hold
+            <input id="wd-share" type="number" min="0.1" max="20" step="0.5" />%
+            of the supply</label
+          >
+          <button type="button" class="btn small-btn" data-wd="plan:wave">
+            🌊 Elliott wave
+          </button>
+          <button type="button" class="btn small-btn" data-wd="plan:steps">
+            🪜 Take-profit steps
+          </button>
+          <button
+            id="wd-wallet"
+            type="button"
+            class="btn small-btn"
+            title="Show or hide the wallet address on simulated buys and sells, here and on the simulator chart"
+          >
+            👛 Wallet address on
+          </button>
+        </div>
+        <div class="wd-row" data-only="wave">
+          <button type="button" class="btn small-btn" data-wd="speed:quick">
+            ⚡ Quick
+          </button>
+          <button type="button" class="btn small-btn" data-wd="speed:swing">
+            🌊 Long swing
+          </button>
+          <span class="wd-row" data-only="wave quick"
+            ><small class="muted">moves</small>
+            <button type="button" class="btn small-btn" data-wd="step:2">
+              2 s
+            </button>
+            <button type="button" class="btn small-btn" data-wd="step:3">
+              3 s
+            </button>
+            <button type="button" class="btn small-btn" data-wd="step:5">
+              5 s
+            </button></span
+          >
+          <small class="muted">buy the pullback at</small>
+          <button type="button" class="btn small-btn" data-wd="back:38.2">
+            38.2%
+          </button>
+          <button type="button" class="btn small-btn" data-wd="back:50">
+            50%
+          </button>
+          <small id="wd-speednote" class="muted"></small>
+        </div>
+        <div class="wd-row small" data-only="steps">
+          <label
+            >TP1 +<input id="wd-gain0" data-stepset type="number" min="1" />%
+            sell
+            <input
+              id="wd-pct0"
+              data-stepset
+              type="number"
+              min="1"
+              max="100"
+            />%</label
+          >
+          <label
+            >TP2 +<input id="wd-gain1" data-stepset type="number" min="1" />%
+            sell
+            <input
+              id="wd-pct1"
+              data-stepset
+              type="number"
+              min="1"
+              max="100"
+            />%</label
+          >
+          <label
+            >TP3 +<input id="wd-gain2" data-stepset type="number" min="1" />%
+            sell
+            <input
+              id="wd-pct2"
+              data-stepset
+              type="number"
+              min="1"
+              max="100"
+            />%</label
+          >
+          <label
+            >Trail
+            <input id="wd-trail" data-stepset type="number" min="1" max="90" />%
+            under the top, once up
+            <input
+              id="wd-trailfrom"
+              data-stepset
+              type="number"
+              min="0"
+            />%</label
+          >
+        </div>
+        <div class="wd-row">
+          <button
+            type="button"
+            class="btn small-btn"
+            data-wd="path:lesson"
+            title="Clean waves drawn to show the plan"
+          >
+            📘 Textbook example
+          </button>
+          <button
+            type="button"
+            class="btn small-btn"
+            data-wd="path:random"
+            title="A coin from the simulator: it may rise, fake out or die"
+          >
+            🎲 Random made-up coin
+          </button>
+          <button id="wd-another" type="button" class="btn small-btn">
+            Another one
+          </button>
+        </div>
+        <canvas
+          id="wd-chart"
+          role="img"
+          aria-label="Made-up price with the simulated orders on it"
+        ></canvas>
+        <div class="wd-row">
+          <button id="wd-play" type="button" class="btn small-btn">
+            ▶ Play
+          </button>
+          <button id="wd-next" type="button" class="btn small-btn">
+            ⏭ Next order
+          </button>
+          <label class="small"
+            >Speed
+            <select id="wd-rate">
+              <option value="1">1× real time</option>
+              <option value="10" selected>10×</option>
+              <option value="60">60×</option>
+            </select></label
+          >
+          <input
+            id="wd-scrub"
+            type="range"
+            min="0"
+            step="1"
+            aria-label="Time"
+          />
+          <small id="wd-time" class="muted"></small>
+        </div>
+        <div class="wd-cols">
+          <div>
+            <b id="wd-title"></b>
+            <p id="wd-note" class="small muted"></p>
+            <ol id="wd-steps" class="strat-steps"></ol>
+            <div id="wd-nums" class="wd-nums"></div>
+          </div>
+          <div class="wd-orders">
+            <b>Simulated orders</b>
+            <table class="wd-table">
+              <tbody id="wd-orders"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="wd-row">
+          <button id="wd-scorebtn" type="button" class="btn small-btn">
+            📊 Try it on 200 random coins
+          </button>
+          <button
+            id="wd-best"
+            type="button"
+            class="btn small-btn"
+            data-only="steps"
+          >
+            🔎 Find the best settings
+          </button>
+        </div>
+        <div id="wd-score" class="small" aria-live="polite"></div>
+      </div>
+    </div>
 
     <div id="wallet-picker" class="modal" hidden>
       <div class="modal-card">
