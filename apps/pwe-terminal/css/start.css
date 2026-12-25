@@ -47,6 +47,14 @@ a {
 .top a {
   margin-left: auto;
 }
+.top .home {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: 0;
+  color: inherit;
+  text-decoration: none;
+}
 main {
   flex: 1;
   padding: 24px 0 40px;

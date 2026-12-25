@@ -148,9 +148,21 @@ notice and press one button; curious ones, and anyone who skips, get
 If the site moves, make `assets/invite-qr.svg` again and change the address in
 `invite.html` and `js/invite.js`.
 
+### 📲 The all-in-one app
+
+`app.html` is the one link to share. It holds the sign-up (`start.html`), the
+terminal, the explainer, three videos and its own QR code, and it can be saved
+to a phone or computer (`app.webmanifest`). Signing up means the four
+questions; no name or email is collected. There is no service worker, so a
+deploy reaches everyone on the next load.
+
+If the site moves, change the address in `app.html`, `app.webmanifest` and
+`js/app.js`, and make `assets/app-qr.svg`, `assets/app-share-card.png` and
+`assets/app-preview.png` again.
+
 ## Live site
 
-Published on GitHub Pages at https://quantumnurobot.github.io/rea/ from the `gh-pages` branch, which holds a copy of `index.html`, `css/`, `js/`, `assets/`, `data/` and `vendor/` from this folder. To update it, copy those into the `gh-pages` branch and push.
+Published on GitHub Pages at https://quantumnurobot.github.io/rea/ from the `gh-pages` branch, which holds a copy of the `.html` pages, `app.webmanifest`, `css/`, `js/`, `assets/`, `data/` and `vendor/` from this folder. To update it, copy those into the `gh-pages` branch and push.
 
 ## Run it
 
