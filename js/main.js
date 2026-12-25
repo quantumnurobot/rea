@@ -12,20 +12,20 @@ import {
   REFRESH_MS,
   RISK,
   TRADING,
-} from "./config.js?v=a911427";
-import * as api from "./api.js?v=a911427";
-import * as dexscreener from "./dexscreener.js?v=a911427";
-import { fomoFeed, fomoLine, stopFomo } from "./fomofeed.js?v=a911427";
-import * as paper from "./paper.js?v=a911427";
-import * as signals from "./signals.js?v=a911427";
-import { QuantumView } from "./quantum.js?v=a911427";
-import * as launch from "./launch.js?v=a911427";
-import * as sim from "./sim.js?v=a911427";
-import * as ct from "./charttypes.js?v=a911427";
-import * as strategy from "./strategy.js?v=a911427";
-import * as sophonics from "./sophonics.js?v=a911427";
-import { flipTest } from "./sophoflip.js?v=a911427";
-import { Bird, birdMomentum } from "./bird.js?v=a911427";
+} from "./config.js?v=73dc6a0";
+import * as api from "./api.js?v=73dc6a0";
+import * as dexscreener from "./dexscreener.js?v=73dc6a0";
+import { fomoFeed, fomoLine, stopFomo } from "./fomofeed.js?v=73dc6a0";
+import * as paper from "./paper.js?v=73dc6a0";
+import * as signals from "./signals.js?v=73dc6a0";
+import { QuantumView } from "./quantum.js?v=73dc6a0";
+import * as launch from "./launch.js?v=73dc6a0";
+import * as sim from "./sim.js?v=73dc6a0";
+import * as ct from "./charttypes.js?v=73dc6a0";
+import * as strategy from "./strategy.js?v=73dc6a0";
+import * as sophonics from "./sophonics.js?v=73dc6a0";
+import { flipTest } from "./sophoflip.js?v=73dc6a0";
+import { Bird, birdMomentum } from "./bird.js?v=73dc6a0";
 import {
   shadeColors,
   momentumSeries,
@@ -38,58 +38,58 @@ import {
   SHADE_SELL_MIN,
   GREEN,
   RED,
-} from "./shades.js?v=a911427";
-import * as upnext from "./upnext.js?v=a911427";
-import { isSlowTf, savedLock, tfTag } from "./chartlock.js?v=a911427";
-import * as draw from "./draw.js?v=a911427";
-import * as pat from "./patterns.js?v=a911427";
-import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=a911427";
-import * as hotkeys from "./hotkeys.js?v=a911427";
+} from "./shades.js?v=73dc6a0";
+import * as upnext from "./upnext.js?v=73dc6a0";
+import { isSlowTf, savedLock, tfTag } from "./chartlock.js?v=73dc6a0";
+import * as draw from "./draw.js?v=73dc6a0";
+import * as pat from "./patterns.js?v=73dc6a0";
+import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=73dc6a0";
+import * as hotkeys from "./hotkeys.js?v=73dc6a0";
 import {
   isFreezeKey,
   frozenFor,
   frozenText,
   holdState,
   readHidden,
-} from "./freeze.js?v=a911427";
-import { initSplits } from "./splits.js?v=a911427";
-import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=a911427";
-import "./proscan.js?v=a911427";
-import "./tradecard.js?v=a911427";
-import * as agents from "./agents.js?v=a911427";
-import * as rug from "./rugguard.js?v=a911427";
-import * as erp from "./erp.js?v=a911427";
-import { Chart3D } from "./chart3d.js?v=a911427";
+} from "./freeze.js?v=73dc6a0";
+import { initSplits } from "./splits.js?v=73dc6a0";
+import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=73dc6a0";
+import "./proscan.js?v=73dc6a0";
+import "./tradecard.js?v=73dc6a0";
+import * as agents from "./agents.js?v=73dc6a0";
+import * as rug from "./rugguard.js?v=73dc6a0";
+import * as erp from "./erp.js?v=73dc6a0";
+import { Chart3D } from "./chart3d.js?v=73dc6a0";
 import {
   buildReport,
   reportHtml,
   analyzeHours,
   analysisText,
   entryType,
-} from "./report.js?v=a911427";
-import * as pak from "./pakwone.js?v=a911427";
-import { pickStrategy } from "./stratpick.js?v=a911427";
-import * as smallport from "./smallport.js?v=a911427";
-import * as highcap from "./highcap.js?v=a911427";
-import * as prime from "./primeswing.js?v=a911427";
-import * as mev from "./mev.js?v=a911427";
-import * as top from "./toppicks.js?v=a911427";
-import * as sky from "./skydive.js?v=a911427";
-import * as vcmd from "./voicecmd.js?v=a911427";
-import * as mood from "./mood.js?v=a911427";
-import * as research from "./research.js?v=a911427";
-import * as hold from "./holders.js?v=a911427";
-import * as devTrader from "./devtrader.js?v=a911427";
-import * as walletTab from "./wallettab.js?v=a911427";
-import * as radarTab from "./radartab.js?v=a911427";
-import * as liveDesk from "./livedesk.js?v=a911427";
-import * as forexDesk from "./forexdesk.js?v=a911427";
-import { pickCoins } from "./wallets.js?v=a911427";
-import { COPY } from "./copylead.js?v=a911427";
-import { allPros } from "./propicks.js?v=a911427";
-import { fomoPros, loadFomo } from "./fomo.js?v=a911427";
-import * as strategies from "./strategies.js?v=a911427";
-import { sounds, isMuted, setMuted, onMuteChange } from "./sound.js?v=a911427";
+} from "./report.js?v=73dc6a0";
+import * as pak from "./pakwone.js?v=73dc6a0";
+import { pickStrategy } from "./stratpick.js?v=73dc6a0";
+import * as smallport from "./smallport.js?v=73dc6a0";
+import * as highcap from "./highcap.js?v=73dc6a0";
+import * as prime from "./primeswing.js?v=73dc6a0";
+import * as mev from "./mev.js?v=73dc6a0";
+import * as top from "./toppicks.js?v=73dc6a0";
+import * as sky from "./skydive.js?v=73dc6a0";
+import * as vcmd from "./voicecmd.js?v=73dc6a0";
+import * as mood from "./mood.js?v=73dc6a0";
+import * as research from "./research.js?v=73dc6a0";
+import * as hold from "./holders.js?v=73dc6a0";
+import * as devTrader from "./devtrader.js?v=73dc6a0";
+import * as walletTab from "./wallettab.js?v=73dc6a0";
+import * as radarTab from "./radartab.js?v=73dc6a0";
+import * as liveDesk from "./livedesk.js?v=73dc6a0";
+import * as forexDesk from "./forexdesk.js?v=73dc6a0";
+import { pickCoins } from "./wallets.js?v=73dc6a0";
+import { COPY } from "./copylead.js?v=73dc6a0";
+import { allPros } from "./propicks.js?v=73dc6a0";
+import { fomoPros, loadFomo } from "./fomo.js?v=73dc6a0";
+import * as strategies from "./strategies.js?v=73dc6a0";
+import { sounds, isMuted, setMuted, onMuteChange } from "./sound.js?v=73dc6a0";
 import {
   say,
   setVoice,
@@ -100,25 +100,25 @@ import {
   voiceScore,
   setVoiceName,
   sample as sampleVoice,
-} from "./voice.js?v=a911427";
-import * as fx from "./sessions.js?v=a911427";
-import * as sbox from "./sessionbox.js?v=a911427";
-import * as devw from "./devwatch.js?v=a911427";
-import * as fibm from "./fib.js?v=a911427";
-import * as scalpm from "./scalpi.js?v=a911427";
-import * as pp from "./pumpportal.js?v=a911427";
-import * as hype from "./hype.js?v=a911427";
-import * as xp from "./xpulse.js?v=a911427";
-import * as j7 from "./j7.js?v=a911427";
-import { initSignals } from "./signalspanel.js?v=a911427";
-import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=a911427";
+} from "./voice.js?v=73dc6a0";
+import * as fx from "./sessions.js?v=73dc6a0";
+import * as sbox from "./sessionbox.js?v=73dc6a0";
+import * as devw from "./devwatch.js?v=73dc6a0";
+import * as fibm from "./fib.js?v=73dc6a0";
+import * as scalpm from "./scalpi.js?v=73dc6a0";
+import * as pp from "./pumpportal.js?v=73dc6a0";
+import * as hype from "./hype.js?v=73dc6a0";
+import * as xp from "./xpulse.js?v=73dc6a0";
+import * as j7 from "./j7.js?v=73dc6a0";
+import { initSignals } from "./signalspanel.js?v=73dc6a0";
+import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=73dc6a0";
 import {
   formatUnits,
   isAddress,
   minOut,
   parseUnits,
   percentOf,
-} from "./abi.js?v=a911427";
+} from "./abi.js?v=73dc6a0";
 import {
   esc,
   fmtAge,
@@ -129,7 +129,7 @@ import {
   pctClass,
   safeImageUrl,
   shortAddr,
-} from "./format.js?v=a911427";
+} from "./format.js?v=73dc6a0";
 import {
   connect,
   disconnect,
@@ -141,13 +141,14 @@ import {
   tokenDecimals,
   wallet,
   rpc,
-} from "./wallet.js?v=a911427";
-import { executeSwap, quote } from "./swap.js?v=a911427";
-import * as lv from "./levels.js?v=a911427";
-import * as podcast from "./podcast.js?v=a911427";
-import * as starter from "./starter.js?v=a911427";
-import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=a911427";
-import { spoken } from "./voice.js?v=a911427";
+} from "./wallet.js?v=73dc6a0";
+import { executeSwap, quote } from "./swap.js?v=73dc6a0";
+import * as lv from "./levels.js?v=73dc6a0";
+import { axiomUrl } from "./axiom.js?v=73dc6a0";
+import * as podcast from "./podcast.js?v=73dc6a0";
+import * as starter from "./starter.js?v=73dc6a0";
+import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=73dc6a0";
+import { spoken } from "./voice.js?v=73dc6a0";
 import {
   connectSol,
   disconnectSol,
@@ -155,14 +156,14 @@ import {
   listSolWallets,
   onSolChange,
   solWallet,
-} from "./solwallet.js?v=a911427";
+} from "./solwallet.js?v=73dc6a0";
 import {
   executeSol,
   getJupKey,
   holdingsSol,
   quoteSol,
   setJupKey,
-} from "./solswap.js?v=a911427";
+} from "./solswap.js?v=73dc6a0";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -315,6 +316,7 @@ const state = {
   // coin rule, slots, rugged coins and the rug gate (safety check) stay.
   gatesOff: store.get("pwe.gatesOff", true),
   rulesCheck: store.get("pwe.rulesCheck", true), // 🧭 pre-buy rules check
+  axiom: store.get("pwe.axiom", true), // 🔺 Axiom links (Solana, link only)
   flowBuy: store.get("pwe.flowBuy", true), // ⚡ buy on live order flow
   selfTune: store.get("pwe.selfTune", true), // 🧠 pause losing entry types
   maxLoss: store.get("pwe.maxLoss", true), // 🛑 stop-loss fires under rug-only
@@ -1950,6 +1952,7 @@ function bindTfFloat() {
       `<button type="button" data-highhold class="${state.highHold ? "active" : ""}" aria-pressed="${state.highHold}" title="🏔 High-Cap hold: new High-Cap Dip trades are held the channel's way: half sold at +150%, the rest out at the entry price, stop at −35%, and the 🚨 rug alarm. Off = your ⏱ seconds exits close them like every other trade. Practice only">🏔 High-Cap hold</button>` +
       `<button type="button" data-capsize class="${state.capSize ? "active" : ""}" aria-pressed="${state.capSize}" title="🎒 PWE Small Fry sizing by market cap: Auto buys a quarter of the normal size under $50K market cap (half when the coin's story is strong), half from $50K to $100K, and full size from $100K. The 🏁 Begin preset keeps its own size. Practice only">🎒 Small Fry size</button>` +
       `<button type="button" data-selftune class="${state.selfTune ? "active" : ""}" aria-pressed="${state.selfTune}" title="🧠 Self-tune: an Auto entry type (⚡ Flow, 🎯 snipe, 📣 CALL, 🌊 wave 0…) with 4+ trades, under 40% wins and a loss in the last 3 h is paused until it recovers. Click ⏱ 3 h in the Practice journal to see the numbers. Practice only">🧠 Tune</button>` +
+      `<button type="button" data-axiom class="${state.axiom ? "active" : ""}" aria-pressed="${state.axiom}" title="🔺 Axiom links: shows a button that opens the Solana coin on axiom.trade in a new tab, by the coin's name and in the 📊 Trades table. A link only: no wallet is connected and Auto never trades there">🔺 Axiom</button>` +
       `<button type="button" data-flowbuy class="${state.flowBuy ? "active" : ""}" aria-pressed="${state.flowBuy}" title="⚡ Flow buy: with Auto on, buys the coin on screen as soon as the live order flow is strong (15+ buys and 1.5× more buys than sells in 5 min with a +3% to +150% move, or on pump.fun 4+ buys from 3+ wallets in 60 s), without waiting for candles. Sell mode, slots and the safety check still apply. Practice only">⚡ Flow</button>` +
       `<button type="button" data-rulescheck class="${state.rulesCheck ? "active" : ""}" aria-pressed="${state.rulesCheck}" title="🧭 Rules check: when a coin opens, a notification reads your rules on it (👍 passes / ⏳ wait / ⛔ skip) with the reasons, before you buy. A reading of your rules, not advice">🧭 Check</button>` +
       `<button type="button" data-gatesoff class="${state.gatesOff ? "active" : ""}" aria-pressed="${state.gatesOff}" title="🔓 Gates released: Renko, Mid green, patterns, Fib, candle color, BUY-only, GR-only, ✅ Confirmed, bundle, research, dev-buying and the scorecard review no longer stop an Auto buy; they show as advice. The safety check (rug gate), PWE-coin rule, slots and rugged coins still block. Practice only">🔓 Gates off</button>` +
@@ -2187,6 +2190,22 @@ function bindTfFloat() {
         state.selfTune
           ? "🧠 Self-tune on: entry types losing in the last 3 h pause"
           : "🧠 Self-tune off",
+        "soft",
+      );
+    }
+    if (e.target.closest("[data-axiom]")) {
+      state.axiom = !state.axiom;
+      store.set("pwe.axiom", state.axiom);
+      for (const b of document.querySelectorAll("[data-axiom]")) {
+        b.classList.toggle("active", state.axiom);
+        b.setAttribute("aria-pressed", String(state.axiom));
+      }
+      renderHead();
+      renderTrades();
+      return toast(
+        state.axiom
+          ? "🔺 Axiom links on: Solana coins open on Axiom in a new tab"
+          : "🔺 Axiom links off",
         "soft",
       );
     }
@@ -4369,6 +4388,13 @@ function toggleWatch(poolAddr) {
 }
 
 // ---------- selected token ----------
+// 🔺 Opens the coin on Axiom in a new tab; empty when off or not on Solana.
+function axiomLink(coin, symbol, label) {
+  const url = state.axiom ? axiomUrl(coin) : null;
+  return url
+    ? `<a class="axiom-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer" title="Open ${esc(symbol)} on Axiom in a new tab" aria-label="Open ${esc(symbol)} on Axiom">${label}</a>`
+    : "";
+}
 function renderHead() {
   const p = state.selected;
   if (!p) return;
@@ -4387,7 +4413,8 @@ function renderHead() {
               ? `<span class="sim-tag">${p.pweFeatured ? "⭐ MAIN ATTRACTION · " : ""}${p.pweSim ? "🚀 PWE LAUNCH PRACTICE · " : ""}SIMULATED · ${p.chain === "solana" ? "Solana" : "Base"}</span>`
               : `<a href="${CHAIN.explorer}/token/${esc(p.token.address)}" target="_blank" rel="noopener">${CHAIN.key === "solana" ? "Solscan" : "Basescan"}</a>
           <a href="https://www.geckoterminal.com/${CHAIN.geckoNetwork}/pools/${esc(p.pool)}" target="_blank" rel="noopener">GeckoTerminal</a>
-          <a href="https://dexscreener.com/${CHAIN.dexscreenerChain}/${esc(p.pool)}" target="_blank" rel="noopener">DEX Screener</a>`
+          <a href="https://dexscreener.com/${CHAIN.dexscreenerChain}/${esc(p.pool)}" target="_blank" rel="noopener">DEX Screener</a>
+          ${axiomLink({ chain: CHAIN.key, pool: p.pool, token: p.token.address, sim: p.sim }, p.token.symbol, "🔺 Axiom")}`
           }
           <span class="muted">${esc(p.dex)} · ${esc(p.token.symbol)}/${esc(p.pair.symbol)}</span>
         </div>
@@ -7290,6 +7317,7 @@ let tradesOpen = store.get("pwe.trades.open", false);
 let tradesFilter = store.get("pwe.trades.filter", "all");
 let tradesFade = store.get("pwe.trades.fade", true);
 let tradesIdleAt = Date.now();
+let tradesPressAt = 0; // a link is being clicked: hold the redraw
 function setTradesOpen(on) {
   tradesOpen = on;
   store.set("pwe.trades.open", on);
@@ -7324,6 +7352,16 @@ function openTradeRows() {
       tps: s?.tps || [],
       tpHit: s?.tpHit || 0,
       fib: !!s?.fib,
+      axiom: axiomLink(
+        {
+          chain: h.book.includes(".solana") ? "solana" : "base",
+          pool: s?.pool,
+          token: h.address,
+          sim: h.book.includes(".sim."),
+        },
+        h.symbol || s?.symbol || "?",
+        "🔺 Axiom",
+      ),
       holders: holdersOf(h.address),
       sel: sel?.token?.address === h.address,
     });
@@ -7368,6 +7406,7 @@ function renderTrades() {
   if (!tradesOpen) return;
   $("trades-panel").classList.toggle("frozen", !tradesFollow);
   if (!tradesFollow && $("trades-body").children.length) return;
+  if (Date.now() - tradesPressAt < 700) return;
   const shown = rows.filter((r) =>
     tradesFilter === "auto"
       ? r.via === "auto"
@@ -7394,7 +7433,7 @@ function renderTrades() {
           };
           return (
             `<tr class="${r.sel ? "sel" : ""}">` +
-            `<td><b>${esc(r.symbol)}</b><small>${r.via === "auto" ? "🤖 Auto" : "✋ Manual"}${r.fib ? " · 📐" : ""}</small></td>` +
+            `<td><b>${esc(r.symbol)}</b><small>${r.via === "auto" ? "🤖 Auto" : "✋ Manual"}${r.fib ? " · 📐" : ""}${r.axiom ? ` · ${r.axiom}` : ""}</small></td>` +
             `<td>${r.holders == null ? (holdersMemo.has(r.h.address) ? "–" : "…") : `👥 ${r.holders.toLocaleString()}`}</td>` +
             `<td class="${pctClass(r.pnl ?? 0)}"><b>${r.pnl == null ? "…" : signedUsd(r.pnl)}</b>${pc(r.pct)}</td>` +
             `<td>${esc(fmtPrice(r.entry))}</td>` +
@@ -7613,6 +7652,9 @@ function initTrades() {
   grip.addEventListener("dblclick", () => {
     store.set("pwe.trades.pos", null);
     place(null);
+  });
+  $("trades-body").addEventListener("pointerdown", (e) => {
+    if (e.target.closest("a")) tradesPressAt = Date.now();
   });
   $("trades-panel").addEventListener("mousemove", wake);
   $("trades-panel").addEventListener("focusin", wake);
