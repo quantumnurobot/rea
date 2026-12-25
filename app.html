@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>PWE App</title>
+    <meta
+      name="description"
+      content="PWE Terminal, practice Auto, videos and sign-up in one app. Starts with practice money."
+    />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'"
+    />
+    <meta name="theme-color" content="#071010" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="PWE App: practice memecoin trading" />
+    <meta
+      property="og:description"
+      content="Four questions to sign up. Starts with practice money. Not proven to make money."
+    />
+    <meta
+      property="og:url"
+      content="https://quantumnurobot.github.io/rea/app.html"
+    />
+    <meta
+      property="og:image"
+      content="https://quantumnurobot.github.io/rea/assets/app-preview.png"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="manifest" href="app.webmanifest" />
+    <link rel="apple-touch-icon" href="assets/app-icon-192.png" />
+    <link rel="icon" href="assets/favicon-bird.png" type="image/png" />
+    <link rel="stylesheet" href="css/start.css?v=a911427" />
+    <link rel="stylesheet" href="css/app.css?v=a911427" />
+  </head>
+  <body>
+    <header class="top">
+      <img src="assets/hummingbird.png" alt="" width="44" height="34" />
+      <span>PWE <b>App</b></span>
+      <a href="how.html">How it works</a>
+    </header>
+    <main>
+      <section id="home">
+        <h1>Practice memecoin trading, all in one app</h1>
+        <p class="lead">
+          PWE Auto looks for memecoins, checks them for warning signs, and buys
+          and sells by itself with practice money.
+        </p>
+        <a class="go" id="sign-up" href="start.html">Sign up free</a>
+        <p class="fine">
+          Four questions, about a minute. No email, password or wallet needed.
+        </p>
+      </section>
+
+      <section class="risk">
+        <h2>Before you start</h2>
+        <p>
+          Auto is not proven to make money. In our simulator tests on December
+          23, 2026, 16 of 57 practice trades made money and 41 did not. Most
+          memecoins go to zero.
+        </p>
+      </section>
+
+      <section id="inside">
+        <h2>What's inside</h2>
+        <div class="options">
+          <a class="option" href="start.html">
+            <b>PWE Auto</b>
+            <span>
+              Your four answers pick the settings. A daily stop limits the loss.
+            </span>
+          </a>
+          <a class="option" href="./">
+            <b>PWE Terminal</b>
+            <span>
+              Live coins, charts and 3D view, rug checks, wallet tracking, the
+              Signals panel and a forex practice desk. Best on a computer.
+            </span>
+          </a>
+          <a class="option" href="how.html">
+            <b>How it works</b>
+            <span>What Auto does, what stops it, and common questions.</span>
+          </a>
+        </div>
+      </section>
+
+      <section id="videos">
+        <h2>Videos</h2>
+        <p>
+          Every trade in them is practice money on simulated coins or a made-up
+          example.
+        </p>
+        <h3>PWE Auto, hands free</h3>
+        <video
+          controls
+          playsinline
+          preload="none"
+          poster="assets/pwe-auto-video.jpg"
+          src="assets/pwe-auto-video.mp4"
+        ></video>
+        <p class="fine">
+          3 minutes. The winning trades were picked because they won. Futures
+          and indices are planned, not built.
+        </p>
+        <h3>By hand or automatic</h3>
+        <video
+          controls
+          playsinline
+          preload="none"
+          poster="assets/pwe-hand-vs-auto.jpg"
+          src="assets/pwe-hand-vs-auto.mp4"
+        ></video>
+        <p class="fine">
+          4 minutes. The same 193 simulated trades both ways. Both sides lost
+          money; Auto lost less.
+        </p>
+        <h3>The signals bundle</h3>
+        <video
+          controls
+          playsinline
+          preload="none"
+          poster="assets/pwe-signals.jpg"
+          src="assets/pwe-signals.mp4"
+        ></video>
+        <p class="fine">
+          4 minutes. DEX Screener works right away. X and J7 stay off until you
+          connect your own.
+        </p>
+      </section>
+
+      <section id="save">
+        <h2>Save the app</h2>
+        <p id="installed" hidden>The app is saved on this device.</p>
+        <button type="button" id="install" class="go" hidden>
+          Save to this device
+        </button>
+        <ul id="install-help">
+          <li><b>iPhone or iPad:</b> tap Share, then "Add to Home Screen".</li>
+          <li>
+            <b>Android:</b> open the browser menu, then "Install app" or "Add to
+            Home screen".
+          </li>
+          <li>
+            <b>Computer:</b> in Chrome or Edge, use the install icon in the
+            address bar.
+          </li>
+        </ul>
+        <p class="fine">
+          It needs the internet. Auto pauses, including selling, when you close
+          it, switch away or lock your phone.
+        </p>
+      </section>
+
+      <section id="share">
+        <h2>Share it</h2>
+        <p>
+          Anyone with the link or the code can open the app and sign up by
+          themselves.
+        </p>
+        <div class="card">
+          <h3>PWE App</h3>
+          <p>Four questions. Starts with practice money.</p>
+          <img
+            src="assets/app-qr.svg"
+            alt="QR code that opens the PWE App"
+            width="450"
+            height="450"
+          />
+          <p><b>quantumnurobot.github.io/rea/app.html</b></p>
+          <p>Not proven to make money. Memecoins can go to zero.</p>
+        </div>
+        <div class="row">
+          <button type="button" id="share-link" class="plain" hidden>
+            Share the link
+          </button>
+          <button type="button" id="copy-link" class="plain">
+            Copy the link
+          </button>
+          <a
+            class="plain"
+            href="assets/app-share-card.png"
+            download="pwe-app-share-card.png"
+            >Save the picture</a
+          >
+        </div>
+        <p id="said" class="fine" role="status"></p>
+      </section>
+    </main>
+    <footer>
+      PWE is software, not financial advice. Your answers stay in this browser.
+      We never ask for your wallet key or recovery phrase.
+    </footer>
+    <nav class="tabs" aria-label="App">
+      <a href="#home">Home</a>
+      <a href="#videos">Videos</a>
+      <a href="./">Terminal</a>
+      <a href="#share">Share</a>
+    </nav>
+    <script type="module" src="js/app.js?v=a911427"></script>
+  </body>
+</html>
