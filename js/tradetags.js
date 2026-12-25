@@ -5,8 +5,8 @@
 // candle has no room left, its dot keeps the rest (point at it to read them).
 // Public trade data, information only: nothing here buys, sells or blocks.
 
-import { shortWallet } from "./holders.js?v=bc3d39e";
-import { esc, fmtAge, fmtAmount, fmtPrice, fmtUsd } from "./format.js?v=bc3d39e";
+import { shortWallet } from "./holders.js?v=ae360d2";
+import { esc, fmtAge, fmtAmount, fmtPrice, fmtUsd } from "./format.js?v=ae360d2";
 
 export const TAG_H = 17; // height of a row of tags
 const GAP = 9; // from the candle to the first row

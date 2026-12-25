@@ -12,20 +12,20 @@ import {
   REFRESH_MS,
   RISK,
   TRADING,
-} from "./config.js?v=bc3d39e";
-import * as api from "./api.js?v=bc3d39e";
-import * as dexscreener from "./dexscreener.js?v=bc3d39e";
-import { fomoFeed, fomoLine, stopFomo } from "./fomofeed.js?v=bc3d39e";
-import * as paper from "./paper.js?v=bc3d39e";
-import * as signals from "./signals.js?v=bc3d39e";
-import { QuantumView } from "./quantum.js?v=bc3d39e";
-import * as launch from "./launch.js?v=bc3d39e";
-import * as sim from "./sim.js?v=bc3d39e";
-import * as ct from "./charttypes.js?v=bc3d39e";
-import * as strategy from "./strategy.js?v=bc3d39e";
-import * as sophonics from "./sophonics.js?v=bc3d39e";
-import { flipTest } from "./sophoflip.js?v=bc3d39e";
-import { Bird, birdMomentum } from "./bird.js?v=bc3d39e";
+} from "./config.js?v=ae360d2";
+import * as api from "./api.js?v=ae360d2";
+import * as dexscreener from "./dexscreener.js?v=ae360d2";
+import { fomoFeed, fomoLine, stopFomo } from "./fomofeed.js?v=ae360d2";
+import * as paper from "./paper.js?v=ae360d2";
+import * as signals from "./signals.js?v=ae360d2";
+import { QuantumView } from "./quantum.js?v=ae360d2";
+import * as launch from "./launch.js?v=ae360d2";
+import * as sim from "./sim.js?v=ae360d2";
+import * as ct from "./charttypes.js?v=ae360d2";
+import * as strategy from "./strategy.js?v=ae360d2";
+import * as sophonics from "./sophonics.js?v=ae360d2";
+import { flipTest } from "./sophoflip.js?v=ae360d2";
+import { Bird, birdMomentum } from "./bird.js?v=ae360d2";
 import {
   shadeColors,
   momentumSeries,
@@ -38,59 +38,59 @@ import {
   SHADE_SELL_MIN,
   GREEN,
   RED,
-} from "./shades.js?v=bc3d39e";
-import * as upnext from "./upnext.js?v=bc3d39e";
-import { isSlowTf, savedLock, tfTag } from "./chartlock.js?v=bc3d39e";
-import * as draw from "./draw.js?v=bc3d39e";
-import * as pat from "./patterns.js?v=bc3d39e";
-import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=bc3d39e";
-import * as hotkeys from "./hotkeys.js?v=bc3d39e";
+} from "./shades.js?v=ae360d2";
+import * as upnext from "./upnext.js?v=ae360d2";
+import { isSlowTf, savedLock, tfTag } from "./chartlock.js?v=ae360d2";
+import * as draw from "./draw.js?v=ae360d2";
+import * as pat from "./patterns.js?v=ae360d2";
+import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=ae360d2";
+import * as hotkeys from "./hotkeys.js?v=ae360d2";
 import {
   isFreezeKey,
   frozenFor,
   frozenText,
   holdState,
   readHidden,
-} from "./freeze.js?v=bc3d39e";
-import { initSplits } from "./splits.js?v=bc3d39e";
-import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=bc3d39e";
-import "./proscan.js?v=bc3d39e";
-import "./tradecard.js?v=bc3d39e";
-import * as agents from "./agents.js?v=bc3d39e";
-import * as rug from "./rugguard.js?v=bc3d39e";
-import * as erp from "./erp.js?v=bc3d39e";
-import { Chart3D } from "./chart3d.js?v=bc3d39e";
+} from "./freeze.js?v=ae360d2";
+import { initSplits } from "./splits.js?v=ae360d2";
+import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=ae360d2";
+import "./proscan.js?v=ae360d2";
+import "./tradecard.js?v=ae360d2";
+import * as agents from "./agents.js?v=ae360d2";
+import * as rug from "./rugguard.js?v=ae360d2";
+import * as erp from "./erp.js?v=ae360d2";
+import { Chart3D } from "./chart3d.js?v=ae360d2";
 import {
   buildReport,
   reportHtml,
   analyzeHours,
   analysisText,
   entryType,
-} from "./report.js?v=bc3d39e";
-import * as pak from "./pakwone.js?v=bc3d39e";
-import { pickStrategy } from "./stratpick.js?v=bc3d39e";
-import * as smallport from "./smallport.js?v=bc3d39e";
-import * as highcap from "./highcap.js?v=bc3d39e";
-import * as prime from "./primeswing.js?v=bc3d39e";
-import * as mev from "./mev.js?v=bc3d39e";
-import * as top from "./toppicks.js?v=bc3d39e";
-import * as sky from "./skydive.js?v=bc3d39e";
-import * as vcmd from "./voicecmd.js?v=bc3d39e";
-import * as mood from "./mood.js?v=bc3d39e";
-import * as research from "./research.js?v=bc3d39e";
-import * as hold from "./holders.js?v=bc3d39e";
-import { chartTrades, TagLayer } from "./tradetags.js?v=bc3d39e";
-import * as devTrader from "./devtrader.js?v=bc3d39e";
-import * as walletTab from "./wallettab.js?v=bc3d39e";
-import * as radarTab from "./radartab.js?v=bc3d39e";
-import * as liveDesk from "./livedesk.js?v=bc3d39e";
-import * as forexDesk from "./forexdesk.js?v=bc3d39e";
-import { pickCoins } from "./wallets.js?v=bc3d39e";
-import { COPY } from "./copylead.js?v=bc3d39e";
-import { allPros } from "./propicks.js?v=bc3d39e";
-import { fomoPros, loadFomo } from "./fomo.js?v=bc3d39e";
-import * as strategies from "./strategies.js?v=bc3d39e";
-import { sounds, isMuted, setMuted, onMuteChange } from "./sound.js?v=bc3d39e";
+} from "./report.js?v=ae360d2";
+import * as pak from "./pakwone.js?v=ae360d2";
+import { pickStrategy } from "./stratpick.js?v=ae360d2";
+import * as smallport from "./smallport.js?v=ae360d2";
+import * as highcap from "./highcap.js?v=ae360d2";
+import * as prime from "./primeswing.js?v=ae360d2";
+import * as mev from "./mev.js?v=ae360d2";
+import * as top from "./toppicks.js?v=ae360d2";
+import * as sky from "./skydive.js?v=ae360d2";
+import * as vcmd from "./voicecmd.js?v=ae360d2";
+import * as mood from "./mood.js?v=ae360d2";
+import * as research from "./research.js?v=ae360d2";
+import * as hold from "./holders.js?v=ae360d2";
+import { chartTrades, TagLayer } from "./tradetags.js?v=ae360d2";
+import * as devTrader from "./devtrader.js?v=ae360d2";
+import * as walletTab from "./wallettab.js?v=ae360d2";
+import * as radarTab from "./radartab.js?v=ae360d2";
+import * as liveDesk from "./livedesk.js?v=ae360d2";
+import * as forexDesk from "./forexdesk.js?v=ae360d2";
+import { pickCoins } from "./wallets.js?v=ae360d2";
+import { COPY } from "./copylead.js?v=ae360d2";
+import { allPros } from "./propicks.js?v=ae360d2";
+import { fomoPros, loadFomo } from "./fomo.js?v=ae360d2";
+import * as strategies from "./strategies.js?v=ae360d2";
+import { sounds, isMuted, setMuted, onMuteChange } from "./sound.js?v=ae360d2";
 import {
   say,
   setVoice,
@@ -101,25 +101,25 @@ import {
   voiceScore,
   setVoiceName,
   sample as sampleVoice,
-} from "./voice.js?v=bc3d39e";
-import * as fx from "./sessions.js?v=bc3d39e";
-import * as sbox from "./sessionbox.js?v=bc3d39e";
-import * as devw from "./devwatch.js?v=bc3d39e";
-import * as fibm from "./fib.js?v=bc3d39e";
-import * as scalpm from "./scalpi.js?v=bc3d39e";
-import * as pp from "./pumpportal.js?v=bc3d39e";
-import * as hype from "./hype.js?v=bc3d39e";
-import * as xp from "./xpulse.js?v=bc3d39e";
-import * as j7 from "./j7.js?v=bc3d39e";
-import { initSignals } from "./signalspanel.js?v=bc3d39e";
-import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=bc3d39e";
+} from "./voice.js?v=ae360d2";
+import * as fx from "./sessions.js?v=ae360d2";
+import * as sbox from "./sessionbox.js?v=ae360d2";
+import * as devw from "./devwatch.js?v=ae360d2";
+import * as fibm from "./fib.js?v=ae360d2";
+import * as scalpm from "./scalpi.js?v=ae360d2";
+import * as pp from "./pumpportal.js?v=ae360d2";
+import * as hype from "./hype.js?v=ae360d2";
+import * as xp from "./xpulse.js?v=ae360d2";
+import * as j7 from "./j7.js?v=ae360d2";
+import { initSignals } from "./signalspanel.js?v=ae360d2";
+import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=ae360d2";
 import {
   formatUnits,
   isAddress,
   minOut,
   parseUnits,
   percentOf,
-} from "./abi.js?v=bc3d39e";
+} from "./abi.js?v=ae360d2";
 import {
   esc,
   fmtAge,
@@ -130,7 +130,7 @@ import {
   pctClass,
   safeImageUrl,
   shortAddr,
-} from "./format.js?v=bc3d39e";
+} from "./format.js?v=ae360d2";
 import {
   connect,
   disconnect,
@@ -142,17 +142,19 @@ import {
   tokenDecimals,
   wallet,
   rpc,
-} from "./wallet.js?v=bc3d39e";
-import { executeSwap, quote } from "./swap.js?v=bc3d39e";
-import * as lv from "./levels.js?v=bc3d39e";
-import { axiomUrl } from "./axiom.js?v=bc3d39e";
-import * as early from "./early.js?v=bc3d39e";
-import { SPEEDS, demoWallet, poolFor, waveStrategy } from "./sellplan.js?v=bc3d39e";
-import { initSellDemo } from "./selldemo.js?v=bc3d39e";
-import * as podcast from "./podcast.js?v=bc3d39e";
-import * as starter from "./starter.js?v=bc3d39e";
-import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=bc3d39e";
-import { spoken } from "./voice.js?v=bc3d39e";
+} from "./wallet.js?v=ae360d2";
+import { executeSwap, quote } from "./swap.js?v=ae360d2";
+import * as lv from "./levels.js?v=ae360d2";
+import { axiomUrl } from "./axiom.js?v=ae360d2";
+import * as early from "./early.js?v=ae360d2";
+import * as fc from "./forecast.js?v=ae360d2";
+import * as fcModel from "./forecast-model.js?v=ae360d2";
+import { SPEEDS, demoWallet, poolFor, waveStrategy } from "./sellplan.js?v=ae360d2";
+import { initSellDemo } from "./selldemo.js?v=ae360d2";
+import * as podcast from "./podcast.js?v=ae360d2";
+import * as starter from "./starter.js?v=ae360d2";
+import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=ae360d2";
+import { spoken } from "./voice.js?v=ae360d2";
 import {
   connectSol,
   disconnectSol,
@@ -160,14 +162,14 @@ import {
   listSolWallets,
   onSolChange,
   solWallet,
-} from "./solwallet.js?v=bc3d39e";
+} from "./solwallet.js?v=ae360d2";
 import {
   executeSol,
   getJupKey,
   holdingsSol,
   quoteSol,
   setJupKey,
-} from "./solswap.js?v=bc3d39e";
+} from "./solswap.js?v=ae360d2";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -1083,7 +1085,101 @@ function earlySee(pools) {
     if (earlyLast.size <= 400) break;
     earlyLast.delete(k);
   }
+  forecastSee(pools, now);
 }
+
+// 🔮 Forecast (Eugenius, 2026-12-25: "for each coin, show forward-looking
+// probabilities ... with a confidence level, and let Auto use them when
+// ranking and choosing coins"). js/forecast.js does the sums. Auto skips coins
+// with a high crash chance and orders the rest by it; it opens no gate: the
+// rug check, the caps and every buy check still run.
+state.forecast = store.get("pwe.forecast", true);
+const fcLogs = Object.fromEntries(
+  ["real", "sim"].map((k) => [
+    k,
+    new fc.ForecastLog(store.get(`pwe.forecast.log.${k}`, null)),
+  ]),
+);
+const fcKind = (p) => (p.sim ? "sim" : "real");
+const fcOnSol = (p) => p.sim || CHAIN.key === "solana";
+function forecastFor(p) {
+  if (!state.forecast || !p || p.placeholder) return null;
+  const k = fcKind(p);
+  return fc.forecast(earlyLast.get(p.pool) || p, {
+    model: fcModel[k],
+    track: priceTrack.read(p.pool),
+    live: fcLogs[k].stats(),
+    foreign: !fcOnSol(p),
+  });
+}
+const forecastAvoid = (p) =>
+  !highOnly() && fc.avoid(forecastFor(p), fcModel[fcKind(p)]);
+// Every reading also settles older forecasts and starts a new one.
+let fcSaveAt = 0;
+function forecastSee(pools, now = Date.now()) {
+  if (!state.forecast) return;
+  for (const p of pools) {
+    if (!p?.pool || p.placeholder || !fcOnSol(p)) continue;
+    const k = fcKind(p);
+    fcLogs[k].see(p, now);
+    fcLogs[k].note(p, forecastFor(p), fcModel[k].base, now);
+  }
+  if (now - fcSaveAt < 15_000) return;
+  fcSaveAt = now;
+  for (const k in fcLogs) store.set(`pwe.forecast.log.${k}`, fcLogs[k]);
+}
+// Coins that dropped off the lists (often the ones that died) are looked up
+// when their ten minutes are over, so the score isn't made of survivors only.
+async function forecastSettle() {
+  if (!state.forecast || document.hidden || frozen()) return;
+  const k = isSim() ? "sim" : "real";
+  if (k === "real" && CHAIN.key !== "solana") return;
+  const due = fcLogs[k].due().slice(0, 30);
+  if (!due.length) return;
+  const list = await (isSim() ? sim : dexscreener)
+    .getPools(due)
+    .catch(() => []);
+  for (const p of list) fcLogs[k].see(p);
+}
+const fcWhat = (p, f) =>
+  `Chances for the next 10 minutes: up 5% or more ${Math.round(f.up * 100)}%, about flat ${Math.round(f.flat * 100)}%, down 5% or more ${Math.round(f.down * 100)}%, crash or rug (half the price or the liquidity gone) ${Math.round(f.rug * 100)}%. Confidence ${f.confidence}: ${f.why}. From how ${p.sim ? "simulated" : "recorded"} coins with similar numbers did; not a promise about this one`;
+const forecastChip = (p) => {
+  const f = forecastFor(p);
+  return f
+    ? `<span class="fc-line ${f.confidence}${fc.avoid(f, fcModel[fcKind(p)]) ? " bad" : ""}" title="${esc(fcWhat(p, f))}">🔮 ${fc.forecastLine(f)}</span>`
+    : "";
+};
+function forecastCard(p) {
+  if (!state.forecast) return "";
+  const f = forecastFor(p);
+  if (!f)
+    return `<div class="fc-card"><small>🔮 Next 10 min</small><b class="muted">No trades in 5 min</b></div>`;
+  const bar = [
+    ["up", f.up],
+    ["flat", f.flat],
+    ["down", f.down],
+    ["rug", f.rug],
+  ]
+    .map(([k, v]) => `<i class="${k}" style="flex-grow:${v.toFixed(3)}"></i>`)
+    .join("");
+  const log = fcLogs[fcKind(p)].stats();
+  return `<div class="fc-card" title="${esc(fcWhat(p, f))}">
+      <small>🔮 Next 10 min · confidence <b class="${f.confidence}">${f.confidence}</b></small>
+      <span class="fc-bar">${bar}</span>
+      <span class="fc-nums"><b class="up">▲ up ${Math.round(f.up * 100)}%</b><span>flat ${Math.round(f.flat * 100)}%</span><b class="down">▼ down ${Math.round(f.down * 100)}%</b><b class="rug">💥 crash ${Math.round(f.rug * 100)}%</b></span>
+      <small>${log.n ? `Checked here: ${log.n} earlier forecasts, ${log.skill > 0 ? `${Math.round(log.skill * 100)}% closer than the averages` : "no better than the averages"}` : "None of its forecasts here has run its 10 minutes yet"}</small>
+    </div>`;
+}
+window.pweForecast = () => ({
+  real: fcLogs.real.stats(),
+  sim: fcLogs.sim.stats(),
+  queue: autoOrder([...earlyLast.values()]).map((p) => p.token.symbol),
+  coins: [...earlyLast.values()].map((p) => ({
+    sym: p.token.symbol,
+    ...forecastFor(p),
+    avoid: forecastAvoid(p),
+  })),
+});
 const stageFor = (p) =>
   early.stageOf(earlyLast.get(p.pool) || p, priceTrack.read(p.pool));
 // Dead and falling coins and ones whose run is behind them, which Auto skips
@@ -1098,12 +1194,14 @@ const isHeld = (p) => paper.tokenBalance(p.token.address) > 0n;
 // Auto's order: just rising, then off the floor, then the rest; the Pakwone
 // long code decides inside each group. Coins checked in the last 90 s wait.
 function autoOrder(list) {
-  if (!state.early || highOnly()) return list;
+  if (highOnly()) return list;
+  if (!state.early) return list.filter((p) => !forecastAvoid(p));
   const now = Date.now();
   return list
-    .filter((p) => !autoLate(p))
+    .filter((p) => !autoLate(p) && !forecastAvoid(p))
     .map((p, i) => {
       const s = stageFor(p);
+      const f = forecastFor(p);
       return {
         p,
         i,
@@ -1111,6 +1209,7 @@ function autoOrder(list) {
         armed: p.agentSnipe?.armed ? 0 : 1,
         seen: now - (scan.seen.get(p.pool) || 0) < 90_000 ? 1 : 0,
         code: longOk(pakFor(p)?.code) ? 0 : 1,
+        edge: f && f.confidence !== "low" ? fc.edgeOf(f) : 0,
       };
     })
     .sort(
@@ -1119,6 +1218,7 @@ function autoOrder(list) {
         a.seen - b.seen ||
         a.s.rank - b.s.rank ||
         a.code - b.code ||
+        b.edge - a.edge ||
         b.s.score - a.s.score ||
         a.i - b.i,
     )
@@ -1733,6 +1833,7 @@ async function hotTick() {
       if (st ? st.key !== "rising" && !floor : !(m5 >= HOT_MIN_M5 || floor))
         continue;
       if (state.pakAlways && !longOk(pakFor(p)?.code)) continue;
+      if (forecastAvoid(p)) continue;
       // Floor bounces rank first (earliest in the run), then the biggest push.
       // 🌱 With early coins on, a fresh start beats both.
       const score = st
@@ -2051,7 +2152,7 @@ async function renderUpnext() {
       ];
       const m5 = p.change?.m5;
       const top = `<span class="un-n">${i + 1}</span><b>${esc(p.token.symbol)}</b><i class="un-tag ${r.level}">${tag}</i>`;
-      const bottom = `<span class="${pctClass(m5)}">${m5 === undefined || m5 === null ? "–" : fmtPct(m5)} 5m</span><span class="muted">liq ${fmtUsd(p.liquidity ?? 0)}</span><span class="muted">${fmtAge(p.createdAt)}</span>${researchBadge(p.token.address)}${xBadge(p)}`;
+      const bottom = `<span class="${pctClass(m5)}">${m5 === undefined || m5 === null ? "–" : fmtPct(m5)} 5m</span><span class="muted">liq ${fmtUsd(p.liquidity ?? 0)}</span><span class="muted">${fmtAge(p.createdAt)}</span>${researchBadge(p.token.address)}${xBadge(p)}${forecastChip(p)}`;
       let li = keep.get(p.pool);
       if (!li) {
         li = document.createElement("li");
@@ -2181,6 +2282,7 @@ function bindTfFloat() {
       `<button type="button" data-earlywatch class="${state.earlyWatch ? "active" : ""}" aria-pressed="${state.earlyWatch}" title="🐾 Early-wallet watch: tells you when wallets that bought in the coin's launch second (often the dev team's side wallets or snipers) start selling. Watches the coin on screen and your open practice trades. Alert only: it never sells">🐾 Early</button>` +
       `<button type="button" data-holderpics class="${state.holderPics ? "active" : ""}" aria-pressed="${state.holderPics}" title="👑 Top holders: thumbnails of the coin's biggest wallets on the chart, on the buy side while they hold or buy and on the sell side once they sell. Click a thumbnail for the wallet's profile: what it holds, the market caps and the themes. Shows wallets, never trades">👑 Holders</button>` +
       `<button type="button" data-holdertrades class="${state.holderTrades ? "active" : ""}" aria-pressed="${state.holderTrades}" title="🏷 Holder trades: marks each candle where one of the top holders bought (under it) or sold (over it), with the wallet and the amount. Click a mark for the wallet's profile. Information only">🏷 Holder trades</button>` +
+      `<button type="button" data-forecast class="${state.forecast ? "active" : ""}" aria-pressed="${state.forecast}" title="🔮 Forecast: each coin's chances for the next 10 minutes (up, down, crash) with a confidence level. While it is on, Auto skips coins with a high crash chance and orders the rest by the forecast. All other checks stay. Not a promise">🔮 Forecast</button>` +
       `<button type="button" data-tradetags class="${state.tradeTags ? "active" : ""}" aria-pressed="${state.tradeTags}" title="👥 Trade tags: a tag on every buyer (under the candle) and seller (over it) with the wallet, BUY or SELL and the amount, on the 2D and the 3D chart. Click one to open the trade in the explorer. Information only">👥 Trade tags</button>` +
       (isSim()
         ? `<button type="button" data-simwallets class="${state.simWallets ? "active" : ""}" aria-pressed="${state.simWallets}" title="👛 Wallet address on the simulated buys and sells: on the 2D and 3D chart's trade tags, the full-wave orders and the wave demo. Off leaves BUY or SELL and the amount">👛 Wallet address</button>`
@@ -2399,6 +2501,12 @@ function bindTfFloat() {
         "👥 Trade tags off",
       ],
       [
+        "forecast",
+        "forecast",
+        "🔮 Forecast on: chances for the next 10 minutes on every coin, and Auto uses them",
+        "🔮 Forecast off: Auto orders coins without it",
+      ],
+      [
         "simwallets",
         "simWallets",
         "👛 Wallet addresses show on the simulated buys and sells",
@@ -2415,6 +2523,12 @@ function bindTfFloat() {
         if (key === "holderPics" || key === "holderTrades") renderHolders();
         if (key === "tradeTags") tradeTagsChanged();
         if (key === "simWallets") simWalletsChanged();
+        if (key === "forecast") {
+          scan.next = 0;
+          renderFeed();
+          renderHead();
+          renderUpnext();
+        }
         if (key === "mevGuard") mevChanged();
         return toast(state[key] ? on : off, "soft");
       }
@@ -4254,6 +4368,7 @@ function feedRow(p) {
     <span class="${pctClass(p.change.m5)}">${fmtPct(p.change.m5)}</span>
     <span class="${pctClass(p.change.h1)}">${fmtPct(p.change.h1)}</span>
     ${p.fomo ? `<span class="fomo-line" title="${esc(`Held by ${p.fomo.names.join(", ")}`)}">${esc(fomoLine(p.fomo))}</span>` : ""}
+    ${forecastChip(p)}
   </li>`;
 }
 
@@ -4717,6 +4832,7 @@ function renderHead() {
       <div><small>5m · 1h · 6h</small><b><span class="${pctClass(p.change.m5)}">${fmtPct(p.change.m5)}</span> · <span class="${pctClass(
         p.change.h1,
       )}">${fmtPct(p.change.h1)}</span> · <span class="${pctClass(p.change.h6)}">${fmtPct(p.change.h6)}</span></b></div>
+      ${forecastCard(p)}
     </div>`;
 
   const warnings = [];
@@ -5937,6 +6053,13 @@ const STRAT_FOLDER = [
         name: "👥 Trade tags (information only)",
         since: "Dec 25",
         what: "Puts a tag on every buyer and seller on the 2D and the 3D chart: the wallet, BUY or SELL, and the dollar amount. Buys sit under the candle in green, sells over it in red, up to the newest 60 trades we can read. Where a candle has no room left its dot gets a yellow ring; point at it to read the rest. Click a tag to open that trade in the explorer.",
+      },
+      {
+        btn: "forecast",
+        on: () => state.forecast,
+        name: "🔮 Forecast (Auto uses it)",
+        since: "Dec 25",
+        what: "Shows each coin's chance of being up 5%+, down 5%+ or crashed ten minutes from now, with a confidence level. Learned from recorded Solana coins and tested on coins it had not seen. Auto skips coins whose crash chance is high and orders the rest by the forecast; the rug gate, the caps and every buy check still run. It checks its own forecasts here, and the confidence drops when they do no better than the averages. Coins on Base always show low confidence, and Auto ignores low ones.",
       },
       {
         btn: "simwallets",
@@ -15569,6 +15692,14 @@ async function practiceBuyOnce(
       return;
     }
     if (!state.paper) setPractice(true);
+    if (forecastAvoid(state.selected)) {
+      const f = forecastFor(state.selected);
+      autoWhy.push({
+        t: Date.now(),
+        why: `🔮 ${state.selected.token.symbol} left alone: ${Math.round(f.rug * 100)}% crash chance in the next 10 minutes (${f.confidence} confidence)`,
+      });
+      return;
+    }
     if (rugged.has(state.selected.token.address)) return; // rugged earlier
     const open = paper.holdings().filter((h) => h.amount > 0n);
     if (open.some((h) => h.address === state.selected.token.address)) return; // already holding this coin
@@ -18244,6 +18375,7 @@ async function start() {
   initTradeTags();
   every(1500, autoFitTick);
   every(30_000, stratAutoTick);
+  every(20_000, forecastSettle);
   window.addEventListener("pwe:select", () => setTimeout(render3d, 300));
   quantum = new QuantumView($("quantum"));
   quantum.start();
