@@ -9,7 +9,7 @@ const MAX_GAP_MS = 7000;
 let gapMs = MIN_GAP_MS; // grows after each rate-limit reply, shrinks back on success
 let lastCall = 0;
 let coolUntil = 0; // after a 429, pause all calls briefly
-const waiting = []; // { prio, seq, fn, resolve, reject }
+const waiting = []; // { prio, seq, fn, resolve, reject, label, keeps }
 let seq = 0;
 let pumping = false;
 
@@ -19,7 +19,21 @@ let pumping = false;
 export const PRIO = { chart: 0, normal: 1, background: 2 };
 const MAX_BACKGROUND_WAITING = 3;
 
+// A request only the coin on screen needs passes `keep`. Once no caller wants
+// it any more (Auto moved to another coin) it leaves the line unsent, so the
+// next coin's chart and trades don't wait behind coins nobody looks at.
+function dropUnwanted() {
+  for (let i = waiting.length - 1; i >= 0; i--) {
+    const { keeps } = waiting[i];
+    if (!keeps || keeps.some((k) => k())) continue;
+    const [job] = waiting.splice(i, 1);
+    sameWaiting.delete(job.label);
+    job.reject(new ApiError("No longer needed", 0));
+  }
+}
+
 export function apiQueueStats() {
+  dropUnwanted();
   return {
     waiting: waiting.length,
     gapMs,
@@ -47,6 +61,8 @@ async function pump() {
     while (waiting.length) {
       const wait = Math.max(lastCall + gapMs, coolUntil) - Date.now();
       if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+      dropUnwanted();
+      if (!waiting.length) break;
       waiting.sort((a, b) => a.prio - b.prio || a.seq - b.seq);
       const job = waiting.shift();
       lastCall = Date.now();
@@ -63,7 +79,8 @@ async function pump() {
 
 // Spaces calls out so the terminal stays under the free rate limit,
 // most important first.
-function throttled(fn, prio = PRIO.normal, label = "") {
+function throttled(fn, prio = PRIO.normal, label = "", keep = null) {
+  dropUnwanted();
   if (
     prio >= PRIO.background &&
     waiting.filter((j) => j.prio >= PRIO.background).length >=
@@ -71,7 +88,15 @@ function throttled(fn, prio = PRIO.normal, label = "") {
   )
     return Promise.reject(new ApiError("Market data busy, skipped", 429));
   return new Promise((resolve, reject) => {
-    waiting.push({ prio, seq: seq++, fn, resolve, reject, label });
+    waiting.push({
+      prio,
+      seq: seq++,
+      fn,
+      resolve,
+      reject,
+      label,
+      keeps: keep && [keep],
+    });
     pump();
   });
 }
@@ -100,24 +125,26 @@ async function geckoFetch(path) {
 // The same request already waiting in line is shared, not queued twice
 // (pollers for the open coin would otherwise stack copies up).
 const sameWaiting = new Map(); // path -> promise of the Response
-function geckoQueued(path, prio) {
+function geckoQueued(path, prio, keep) {
   const had = sameWaiting.get(path);
   if (had) {
     const job = waiting.find((j) => j.label === path);
     if (job && prio < job.prio) job.prio = prio;
+    // Someone who always wants the answer keeps it in line for good.
+    if (job?.keeps) job.keeps = keep ? [...job.keeps, keep] : null;
     return had;
   }
-  const pr = throttled(() => geckoRead(path), prio, path).finally(() =>
-    sameWaiting.delete(path),
-  );
+  const pr = throttled(() => geckoRead(path), prio, path, keep).finally(() => {
+    if (sameWaiting.get(path) === pr) sameWaiting.delete(path);
+  });
   sameWaiting.set(path, pr);
   return pr;
 }
 
-async function gecko(path, retry = true, prio = PRIO.normal) {
-  const res = await geckoQueued(path, prio);
+async function gecko(path, retry = true, prio = PRIO.normal, keep = null) {
+  const res = await geckoQueued(path, prio, keep);
   if (!res) {
-    if (retry && prio < PRIO.background) return gecko(path, false, prio);
+    if (retry && prio < PRIO.background) return gecko(path, false, prio, keep);
     throw new ApiError("Market data busy, retrying shortly", 429);
   }
   return readGecko(res);
@@ -222,9 +249,17 @@ export async function newPools(page = 1) {
   );
 }
 
-export async function trendingPools(page = 1) {
+export async function trendingPools(
+  page = 1,
+  duration = "",
+  prio = PRIO.normal,
+) {
   return normalizeList(
-    await gecko(`/networks/${net()}/trending_pools?${INCLUDE}&page=${page}`),
+    await gecko(
+      `/networks/${net()}/trending_pools?${INCLUDE}&page=${page}${duration ? `&duration=${duration}` : ""}`,
+      true,
+      prio,
+    ),
   );
 }
 
@@ -279,12 +314,14 @@ export async function ohlcv(
   label,
   side = "base",
   prio = PRIO.chart,
+  keep = null,
 ) {
   const { tf, aggregate, merge = 1 } = TIMEFRAMES[label] || TIMEFRAMES["5m"];
   const json = await gecko(
     `/networks/${net()}/pools/${poolAddress}/ohlcv/${tf}?aggregate=${aggregate}&limit=300&currency=usd&token=${side}`,
     true,
     prio,
+    keep,
   );
   const rows = json?.data?.attributes?.ohlcv_list || [];
   const out = rows
@@ -345,8 +382,18 @@ export async function tokenDecimals(tokenAddress) {
   return d;
 }
 
-export async function trades(poolAddress, tokenAddress) {
-  const json = await gecko(`/networks/${net()}/pools/${poolAddress}/trades`);
+// minUsd leaves smaller trades out, so the 300 newest reach further back.
+export async function trades(
+  poolAddress,
+  tokenAddress,
+  { minUsd = 0, prio = PRIO.normal, keep = null } = {},
+) {
+  const json = await gecko(
+    `/networks/${net()}/pools/${poolAddress}/trades${minUsd ? `?trade_volume_in_usd_greater_than=${minUsd}` : ""}`,
+    true,
+    prio,
+    keep,
+  );
   const list = Array.isArray(json?.data) ? json.data : [];
   return list.map((t) => {
     const a = t.attributes || {};

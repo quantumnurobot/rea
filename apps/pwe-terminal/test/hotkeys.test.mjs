@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { resolveTyped } from "../js/hotkeys.js";
+import { CHART_TFS, isSlowTf, savedLock, tfTag } from "../js/chartlock.js";
 
 const tfs = [
   "1s",
@@ -37,4 +39,33 @@ test("coins by first letters: exact symbol first, then most liquidity", () => {
   assert.equal(resolveTyped("eu", { coins }).pool, "c");
   assert.equal(resolveTyped("zz", { coins }).kind, "none");
   assert.equal(resolveTyped("f", { coins }).kind, "full");
+});
+
+// 🔒 Chart timeframe lock
+test("the saved lock keeps any timeframe, off, and falls back to 1s", () => {
+  for (const tf of CHART_TFS) assert.equal(savedLock(tf), tf);
+  assert.equal(savedLock(""), "");
+  for (const bad of ["7m", null, undefined, true, 5])
+    assert.equal(savedLock(bad), "1s");
+});
+
+test("the list matches the timeframe buttons on the page", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const buttons = [...html.matchAll(/data-tf="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(buttons, CHART_TFS);
+});
+
+test("Auto trades from 1s-5m charts only", () => {
+  assert.deepEqual(CHART_TFS.filter(isSlowTf), [
+    "15m",
+    "30m",
+    "1h",
+    "4h",
+    "1d",
+  ]);
+});
+
+test("the tag says the timeframe and the lock", () => {
+  assert.equal(tfTag({ tf: "5m", tfLock: "5m" }), "🔒 5m");
+  assert.equal(tfTag({ tf: "30s", tfLock: "" }), "30s");
 });

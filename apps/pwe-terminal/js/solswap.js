@@ -55,7 +55,15 @@ const num = (x) =>
   x === undefined || x === null || x === "" ? null : Number(x);
 
 // side "buy": SOL -> token; "sell": token -> SOL. amountIn is raw (BigInt).
-export async function quoteSol({ side, token, amountIn, slippageBps, taker }) {
+// fees (optional): { priorityFeeLamports, jitoTipLamports, broadcastFeeType }.
+export async function quoteSol({
+  side,
+  token,
+  amountIn,
+  slippageBps,
+  taker,
+  fees = null,
+}) {
   const params = new URLSearchParams({
     inputMint: side === "buy" ? SOLANA.nativeMint : token,
     outputMint: side === "buy" ? token : SOLANA.nativeMint,
@@ -63,6 +71,14 @@ export async function quoteSol({ side, token, amountIn, slippageBps, taker }) {
     slippageBps: String(slippageBps),
   });
   if (taker) params.set("taker", taker);
+  if (fees) {
+    if (fees.priorityFeeLamports > 0)
+      params.set("priorityFeeLamports", String(fees.priorityFeeLamports));
+    if (fees.jitoTipLamports > 0)
+      params.set("jitoTipLamports", String(fees.jitoTipLamports));
+    if (fees.priorityFeeLamports > 0 || fees.jitoTipLamports > 0)
+      params.set("broadcastFeeType", fees.broadcastFeeType);
+  }
   const o = await jup(`/swap/v2/order?${params}`);
   if (o.errorMessage && !o.outAmount) throw new Error(o.errorMessage);
   const impact = num(o.priceImpactPct ?? o.priceImpact);
@@ -81,33 +97,67 @@ export async function quoteSol({ side, token, amountIn, slippageBps, taker }) {
           ? Math.abs(impact) * 100
           : Math.abs(impact),
     gasUsd: null,
+    // Priority fee and tip together, as Jupiter built them in.
+    feeLamports: num(o.prioritizationFeeLamports),
   };
 }
 
 // Signs the order's transaction in the wallet and sends it through Jupiter.
-export async function executeSol(q, onStatus = () => {}) {
+// signMs (optional): give up when the wallet hasn't answered by then.
+// beforeSend (optional): last check after signing; if it throws, the signed
+// transaction is thrown away. An error with `sent` set may still have landed.
+export async function executeSol(
+  q,
+  onStatus = () => {},
+  { signMs = 0, beforeSend = null } = {},
+) {
   let o = q.order;
   if (!o?.transaction)
     throw new Error("Get a fresh quote with your wallet connected");
   onStatus("Confirm the swap in your wallet…");
-  const signed = await signSolTransaction(b64ToBytes(o.transaction));
+  const signing = signSolTransaction(b64ToBytes(o.transaction));
+  let timer;
+  const signed = await (signMs
+    ? Promise.race([
+        signing,
+        new Promise((_, no) => {
+          timer = setTimeout(
+            () => no(new Error("The wallet wasn't approved in time")),
+            signMs,
+          );
+        }),
+      ]).finally(() => clearTimeout(timer))
+    : signing);
+  beforeSend?.();
   onStatus("Sending…");
-  const r = await jup("/swap/v2/execute", {
-    method: "POST",
-    body: JSON.stringify({
-      signedTransaction: bytesToB64(signed),
-      requestId: o.requestId,
-      ...(o.lastValidBlockHeight
-        ? { lastValidBlockHeight: o.lastValidBlockHeight }
-        : {}),
-    }),
-  });
+  let r;
+  try {
+    r = await jup("/swap/v2/execute", {
+      method: "POST",
+      body: JSON.stringify({
+        signedTransaction: bytesToB64(signed),
+        requestId: o.requestId,
+        ...(o.lastValidBlockHeight
+          ? { lastValidBlockHeight: o.lastValidBlockHeight }
+          : {}),
+      }),
+    });
+  } catch (err) {
+    err.sent = true;
+    throw err;
+  }
   if (r.status !== "Success") {
     const err = new Error(r.error || "Swap failed");
     err.hash = r.signature;
+    err.sent = true;
     throw err;
   }
-  return { hash: r.signature };
+  return {
+    hash: r.signature,
+    // What really left and reached the wallet; null when Jupiter leaves it out.
+    amountIn: r.totalInputAmount ? BigInt(r.totalInputAmount) : null,
+    amountOut: r.totalOutputAmount ? BigInt(r.totalOutputAmount) : null,
+  };
 }
 
 // Wallet balances: SOL and every token, keyed by mint.
