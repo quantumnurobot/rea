@@ -11,8 +11,8 @@
 //
 // A holder may be about to sell: this lists who holds what, not what to buy.
 
-import { fmtAge, fomoAgeMs, fomoPros, loadFomo } from "./fomo.js?v=c1dd6ba";
-import { holdingPairs, mintsToLookUp, walletBalances } from "./propicks.js?v=c1dd6ba";
+import { fmtAge, fomoAgeMs, fomoPros, loadFomo } from "./fomo.js?v=6147350";
+import { holdingPairs, mintsToLookUp, walletBalances } from "./propicks.js?v=6147350";
 
 const STORE_NEW = "pwe.fomo.new";
 const NEW_KEEP_MS = 6 * 3600_000; // how long a new holding stays marked
