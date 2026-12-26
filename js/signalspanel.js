@@ -2,9 +2,9 @@
 // DEX Screener is always on; X posts (xpulse.js) and J7 Tracker (j7.js) each
 // need your own small server. None of them can buy, sell or sign.
 
-import { esc } from "./format.js?v=2b8606b";
-import * as j7 from "./j7.js?v=2b8606b";
-import { connect, disconnect, xStatus } from "./xpulse.js?v=2b8606b";
+import { esc } from "./format.js?v=7b89194";
+import * as j7 from "./j7.js?v=7b89194";
+import { connect, disconnect, xStatus } from "./xpulse.js?v=7b89194";
 
 const $ = (id) => document.getElementById(id);
 const row = (name, state, cls, text) =>

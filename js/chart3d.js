@@ -7,7 +7,7 @@
 // It shows the same data as the 2D chart; it adds no signals of its own.
 // three.js loads only the first time the 3D view opens.
 
-import { chartTrades, TagLayer } from "./tradetags.js?v=2b8606b";
+import { chartTrades, TagLayer } from "./tradetags.js?v=7b89194";
 
 const H = 12; // scene height of the price range
 const STEP = 0.62; // x distance between candles
@@ -34,8 +34,16 @@ export function priceScale(prices, height = H) {
   };
 }
 
+// 🟢 Buy zone only (Eugenius, 2026-12-26: "Hide the sell portion completely
+// and show only the buy zoning"): the levels and marks that are about buying.
+const BUY_LEVELS = ["mid", "entry", "low"];
+const hasZone = (plan) => plan?.entry > 0 && plan.stop > 0 && plan.tp1 > 0;
+// Sells, tops and "YOU SELL" all sit above their candle; buys sit below.
+export const buyMarks = (markers) =>
+  markers.filter((m) => m.position !== "aboveBar");
+
 // The plan's levels, top to bottom, with the colors the 2D overlay uses.
-export function planLevels(plan) {
+export function planLevels(plan, { buyOnly = false } = {}) {
   if (!plan) return [];
   const near = (a, b) => Math.abs(a - b) <= Math.abs(b) * 1e-6;
   const mid = (plan.high + plan.low) / 2;
@@ -48,7 +56,14 @@ export function planLevels(plan) {
     { key: "entry", label: "ENTRY", price: plan.entry, color: "#2dd4bf" },
     { key: "stop", label: "Stop", price: plan.stop, color: "#f2545b" },
     { key: "low", label: "Floor", price: plan.low, color: "#22e39a" },
-  ].filter((l) => Number.isFinite(l.price) && l.price > 0);
+  ].filter(
+    (l) =>
+      Number.isFinite(l.price) &&
+      l.price > 0 &&
+      (!buyOnly || BUY_LEVELS.includes(l.key)),
+  );
+  if (buyOnly && hasZone(plan))
+    out.find((l) => l.key === "entry").label = "🟢 BUY ZONE · Entry";
   // Merge levels that sit on the same price (e.g. TP2 = ceiling).
   const merged = [];
   for (const l of out) {
@@ -466,7 +481,7 @@ export class Chart3D {
   }
 
   // data: { rows, colors, plan, markers, symbol, strategy, price, tf, momentum,
-  //   trades (null = no tags), nameOf, tagOf, tagLink }
+  //   trades (null = no tags), nameOf, tagOf, tagLink, buyOnly }
   update(data) {
     const rows = (data.rows || []).slice(-MAX_CANDLES);
     const colors = (data.colors || []).slice(-MAX_CANDLES);
@@ -480,12 +495,19 @@ export class Chart3D {
       p ? [p.entry, p.stop, p.tp1, p.tp2, p.tp3, p.high, p.low].join() : "",
       (data.markers || []).length,
       data.strategy,
+      data.buyOnly,
     ].join("|");
     const fresh = !this.data || this.data.symbol !== data.symbol;
     this.data = { ...data, rows, colors };
     if (data.trades)
       this.tags?.set(
-        chartTrades(data.trades, rows, data).map(data.tagOf || ((t) => t)),
+        chartTrades(
+          data.buyOnly
+            ? data.trades.filter((t) => t.kind === "buy")
+            : data.trades,
+          rows,
+          data,
+        ).map(data.tagOf || ((t) => t)),
         data.tagLink,
       );
     else this.tags?.clear();
@@ -549,12 +571,16 @@ export class Chart3D {
   build() {
     const T = this.T;
     this.clear();
-    const { rows, colors, plan, markers = [], price } = this.data;
+    const { rows, colors, plan, price, buyOnly } = this.data;
+    const markers = buyOnly
+      ? buyMarks(this.data.markers || [])
+      : this.data.markers || [];
     if (!rows.length) return;
-    const levels = planLevels(plan);
+    const levels = planLevels(plan, { buyOnly });
     const scale = priceScale([
       ...rows.flatMap((r) => [r.high, r.low]),
       ...levels.map((l) => l.price),
+      hasZone(plan) ? plan.tp1 : null, // the top of the green box
       price,
     ]);
     const C = layoutCandles(rows, scale, colors);
@@ -677,7 +703,7 @@ export class Chart3D {
         [hi, "Watching · range high", "#f5c04a"],
         [(hi + lo) / 2, "Watching · 50%", "#94a3b8"],
         [lo, "Watching · range low", "#22e39a"],
-      ]) {
+      ].slice(buyOnly ? 1 : 0)) {
         const y = scale.y(v);
         const ln = new T.Line(
           new T.BufferGeometry().setFromPoints([
@@ -699,9 +725,10 @@ export class Chart3D {
       }
     }
     // Risk (entry → stop) and reward (entry → TP1) boxes, like a position tool.
-    if (plan && plan.entry > 0 && plan.stop > 0 && plan.tp1 > 0) {
+    // With buy zone only, the green one stays and the red one goes.
+    if (hasZone(plan)) {
       const ye = scale.y(plan.entry);
-      const zone = (y2, color) =>
+      const zone = (y2, color, opacity = 0.12) =>
         box(
           STEP * 10,
           Math.abs(y2 - ye),
@@ -709,15 +736,15 @@ export class Chart3D {
           new T.MeshBasicMaterial({
             color,
             transparent: true,
-            opacity: 0.12,
+            opacity,
             depthWrite: false,
           }),
           x1 - STEP * 5,
           (y2 + ye) / 2,
           0,
         );
-      zone(scale.y(plan.stop), "#f2545b");
-      zone(scale.y(plan.tp1), "#22e39a");
+      if (!buyOnly) zone(scale.y(plan.stop), "#f2545b");
+      zone(scale.y(plan.tp1), "#22e39a", buyOnly ? 0.28 : 0.12);
     }
 
     // Signal and practice-trade markers on their candles.
