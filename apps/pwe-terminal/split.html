@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PWE Terminal · 2 accounts</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #070b11;
+        color: #e6edf3;
+        font: 600 14px system-ui, sans-serif;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        height: 34px;
+        padding: 0 12px;
+        border-bottom: 1px solid #1e2836;
+      }
+      header a {
+        color: #2dd4bf;
+      }
+      header small {
+        color: #8b95a5;
+        font-weight: 500;
+      }
+      main {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 4px;
+        height: calc(100% - 35px);
+      }
+      section {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+      }
+      section h2 {
+        margin: 0;
+        padding: 4px 10px;
+        font-size: 14px;
+        background: #0d1420;
+      }
+      iframe {
+        flex: 1;
+        width: 100%;
+        border: 0;
+      }
+      @media (max-width: 900px) {
+        main {
+          grid-template-columns: 1fr;
+          grid-template-rows: 1fr 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <b>⧉ PWE Terminal · 2 accounts</b>
+      <small>Each half auto-trades its own $5,000 practice book · practice only, not advice</small>
+      <a href="./" id="back">← one terminal</a>
+    </header>
+    <main>
+      <section>
+        <h2>🧭 Pakwone</h2>
+        <iframe id="a" title="Pakwone account"></iframe>
+      </section>
+      <section>
+        <h2>💼 Denise B</h2>
+        <iframe id="b" title="Denise B account"></iframe>
+      </section>
+    </main>
+    <script>
+      // Both halves are the same terminal, each on its own practice book.
+      const sim = /[?&]sim(=1)?\b/.test(location.search) ? "&sim=1" : "";
+      document.getElementById("a").src = `./?book=pakwone&auto=1&view=chart${sim}`;
+      // Start the second half a little later so the two don't hit the data
+      // feed at the same moment.
+      setTimeout(() => {
+        document.getElementById("b").src = `./?book=deniseb&auto=1&view=chart${sim}`;
+      }, 2500);
+      if (sim) document.getElementById("back").href = "./?sim=1";
+    </script>
+  </body>
+</html>

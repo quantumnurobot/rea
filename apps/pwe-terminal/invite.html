@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Share the PWE invite</title>
+    <meta name="robots" content="noindex" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'"
+    />
+    <link rel="icon" href="assets/favicon-bird.png" type="image/png" />
+    <link rel="stylesheet" href="css/start.css" />
+  </head>
+  <body>
+    <header class="top">
+      <a class="home" href="app.html">
+        <img src="assets/hummingbird.png" alt="" width="44" height="34" />
+        <span>PWE <b>App</b></span>
+      </a>
+      <a href="how.html">How it works</a>
+    </header>
+    <main>
+      <h1>Share the invite</h1>
+      <p>
+        Show or print this card, or send the link. People set themselves up from
+        there.
+      </p>
+      <div class="card">
+        <h2>Try PWE Auto</h2>
+        <p>Four questions. Starts with practice money.</p>
+        <img
+          src="assets/invite-qr.svg"
+          alt="QR code that opens the PWE invite page"
+          width="450"
+          height="450"
+        />
+        <p><b>quantumnurobot.github.io/rea/start.html</b></p>
+        <p>Not proven to make money. Memecoins can go to zero.</p>
+      </div>
+      <button type="button" id="print" class="plain">Print the card</button>
+      <button type="button" id="copy-link" class="plain">Copy the link</button>
+
+      <h2>A reply you can paste</h2>
+      <p>
+        For anyone who still writes to you. Nothing is sent from here: copy it
+        and paste it yourself.
+      </p>
+      <label for="reply">Reply text</label>
+      <textarea id="reply" readonly>
+Thanks for your interest in PWE Auto. You can set it up yourself in about a minute:
+
+https://quantumnurobot.github.io/rea/start.html
+
+If you are serious, answer four short questions and it starts with practice money, so nothing real is at risk. If you are only curious, the same page has a 3-minute video. How it works and the common questions are here:
+
+https://quantumnurobot.github.io/rea/how.html
+
+Please know that it isn't proven to make money, and memecoins can go to zero. I will never ask for your wallet key or recovery phrase.</textarea>
+      <button type="button" id="copy-reply" class="plain">
+        Copy the reply
+      </button>
+    </main>
+    <footer>This page sends nothing and collects nothing.</footer>
+    <script type="module" src="js/invite.js"></script>
+  </body>
+</html>
