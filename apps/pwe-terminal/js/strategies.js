@@ -235,7 +235,7 @@ export function elliottWave1({
       trailPct: 20,
     };
     const waves = [{ n: "0", time: win[lo].time, price: L, low: true }];
-    if (peakRise >= cfg.endMinPct)
+    if (pk >= 0 && peakRise >= cfg.endMinPct)
       waves.push({ n: "1", time: after[pk].time, price: H1, low: false });
     plan.waves = waves;
   }

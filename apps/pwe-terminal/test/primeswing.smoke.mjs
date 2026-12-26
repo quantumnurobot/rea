@@ -30,6 +30,7 @@ try {
       "pwe.hype.read": false,
       "pwe.popout": false,
       "pwe.stratAuto": false,
+      "pwe.stratAuto.v2": true,
       "pwe.scanMode": "strategy",
       "pwe.maxOpen.v2": true,
       "pwe.maxOpen": 5,

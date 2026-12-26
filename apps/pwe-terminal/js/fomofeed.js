@@ -112,12 +112,40 @@ export function fomoLine(f, now = Date.now()) {
   return `🔥 ${f.names.slice(0, 3).join(", ")}${more} · ${usd(f.usd)}${fresh}${f.rank ? ` · FOMO #${f.rank}` : ""}`;
 }
 
+// The tab's status line. Reads are spaced and sometimes refused, so it says how
+// old the newest one is, and says so plainly when nothing comes in.
+const STALLED_MS = 5 * 60_000;
+export function fomoStatus({
+  coins,
+  read,
+  total,
+  lastAt,
+  error = "",
+  list,
+  now = Date.now(),
+}) {
+  if (error && !lastAt)
+    return `⚠️ No FOMO data coming in: ${error}. Still trying · ${list}`;
+  const ago = now - lastAt;
+  if (error && ago > STALLED_MS)
+    return `⚠️ FOMO data stopped ${Math.round(ago / 60_000)} min ago: ${error}. Still trying · ${list}`;
+  if (read < total)
+    return `Reading FOMO wallets: ${read} of ${total} (about ${Math.ceil(((total - read) * READ_GAP_MS) / 1000)} s left) · ${list}`;
+  const age =
+    ago < 60_000
+      ? `${Math.max(1, Math.round(ago / 1000))} s`
+      : `${Math.round(ago / 60_000)} min`;
+  return `🟢 ${coins} coins held by ${total} top FOMO traders · last wallet read ${age} ago, each re-read every 3 min · ${list}`;
+}
+
 // ---- live reader ----------------------------------------------------------
 
 const wallets = new Map(); // name -> { at, balances }
 const pairs = new Map(); // mint -> { at, pair | null }
 let reading = false;
 let askedAt = 0;
+let lastAt = 0; // newest wallet read that worked
+let error = ""; // why the newest read failed, "" when it worked
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const readMarks = () => {
@@ -154,7 +182,8 @@ async function readWallets(traders, onRead) {
       const had = wallets.get(due.name);
       try {
         const balances = await walletBalances(due.wallets[0]);
-        const at = Date.now();
+        const at = (lastAt = Date.now());
+        error = "";
         const marks = keepRecent(readMarks(), at);
         // After a long pause a "new" coin could be hours old: baseline again.
         const prev = had && at - had.at < 3 * WALLET_TTL_MS && had.balances;
@@ -167,7 +196,10 @@ async function readWallets(traders, onRead) {
           (t) => Date.now() - (wallets.get(t.name)?.at ?? 0) > WALLET_TTL_MS,
         );
         if (!left || (!had && wallets.size % 4 === 1)) onRead?.();
-      } catch {
+      } catch (err) {
+        const first = !error;
+        error = err.message;
+        if (first && !lastAt) onRead?.();
         gap = LIMIT_WAIT_MS;
       }
       await wait(gap);
@@ -216,9 +248,13 @@ export async function fomoFeed(onRead) {
   const list = `trader list ${fmtAge(fomoAgeMs(snap))}`;
   return {
     pools,
-    status:
-      n < traders.length
-        ? `Reading FOMO wallets: ${n} of ${traders.length} (about ${Math.ceil(((traders.length - n) * READ_GAP_MS) / 1000)} s left) · ${list}`
-        : `${pools.length} coins held by ${n} top FOMO traders, wallets re-read every 3 min · ${list}`,
+    status: fomoStatus({
+      coins: pools.length,
+      read: n,
+      total: traders.length,
+      lastAt,
+      error,
+      list,
+    }),
   };
 }
