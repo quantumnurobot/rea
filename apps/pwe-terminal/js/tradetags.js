@@ -6,18 +6,37 @@
 // Public trade data, information only: nothing here buys, sells or blocks.
 
 import { shortWallet } from "./holders.js";
-import { esc, fmtAge, fmtAmount, fmtPrice, fmtUsd } from "./format.js";
+import {
+  esc,
+  fmtAge,
+  fmtAmount,
+  fmtPrice,
+  fmtUsd,
+  safeImageUrl,
+} from "./format.js";
 
 export const TAG_H = 17; // height of a row of tags
 const GAP = 9; // from the candle to the first row
 const ROWS = 16; // rows tried on each side of a candle
-const MAX = 60; // newest trades that get a tag
+const MAX = 60; // trades that get a tag
+
+// The coin's picture on its tags: its own logo, or a badge with its first
+// letter when it has none (simulated coins never have one).
+export function coinPic(token) {
+  const own = safeImageUrl(token?.image);
+  if (own) return own;
+  const letter =
+    (token?.symbol || "").match(/[\p{L}\p{N}]/u)?.[0].toUpperCase() || "?";
+  return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><circle cx="10" cy="10" r="10" fill="#fbbf24"/><text x="10" y="15" font-family="sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#0b1414">${letter}</text></svg>`)}`;
+}
 
 // trades: [{ time (ISO or ms), kind, usd, amount, wallet, tx, id, priceUsd }]
 // bars: the candles on screen, oldest first ({ time } in seconds; Renko bricks
 // carry their source candle's time in src).
 // wallets: false leaves the address (and name) off the tags.
-// -> newest first: [{ ...trade, at, buy, bar (index), text }]
+// The newest trade of every candle comes first, then the second newest of each
+// and so on, so one busy candle can't take all the tags.
+// -> [{ ...trade, at, buy, bar (index), text }]
 export function chartTrades(
   trades,
   bars,
@@ -37,17 +56,21 @@ export function chartTrades(
     out.push({ ...t, id, at, buy: t.kind === "buy" });
   }
   out.sort((a, b) => b.at - a.at);
-  out.length = Math.min(out.length, max);
   let bar = bars.length - 1; // both run from new to old
+  let turn = 0; // how many newer trades its candle has
   for (const t of out) {
-    while (bar > 0 && start[bar] > t.at / 1000) bar--;
+    while (bar > 0 && start[bar] > t.at / 1000) {
+      bar--;
+      turn = 0;
+    }
     t.bar = bar;
+    t.turn = turn++;
     const who =
       nameOf?.(t.wallet) ||
       (t.wallet ? shortWallet(t.wallet) : "wallet unknown");
     t.text = `${wallets ? `${who} ` : ""}${t.buy ? "BUY" : "SELL"}${t.usd > 0 ? ` ${fmtUsd(t.usd)}` : ""}`;
   }
-  return out;
+  return out.sort((a, b) => a.turn - b.turn || b.at - a.at).slice(0, max);
 }
 
 // spots: [{ id, x, y, buy, width }], most important first; x, y is the end of
@@ -84,7 +107,8 @@ export function placeTags(spots, { width, height, keep = [], prev } = {}) {
   });
 }
 
-const tagWidth = (t) => Math.ceil(t.text.length * 6.3) + (t.thumb ? 26 : 12);
+const tagWidth = (t) =>
+  Math.ceil(t.text.length * 6.3) + 12 + (t.coin ? 14 : 0) + (t.thumb ? 14 : 0);
 const describe = (t) =>
   `${t.text} · ${fmtAmount(t.amount)} coins${t.priceUsd > 0 ? ` at ${fmtPrice(t.priceUsd)}` : ""} · ${fmtAge(new Date(t.at).toISOString())} ago`;
 
@@ -93,6 +117,8 @@ const describe = (t) =>
 export class TagLayer {
   constructor(el) {
     this.el = el;
+    // A logo that won't load leaves the tag without a broken picture.
+    el.addEventListener("error", (e) => (e.target.hidden = true), true);
     this.tags = [];
     this.nodes = new Map(); // id -> element
     this.dots = new Map(); // "bar:side" -> element
@@ -118,7 +144,7 @@ export class TagLayer {
         this.nodes.set(t.id, n);
         this.el.append(n);
       }
-      const html = `${t.thumb ? `<img src="${esc(t.thumb)}" alt="" />` : ""}<span>${esc(t.text)}</span><i></i>`;
+      const html = `${t.coin ? `<img class="coin" src="${esc(t.coin)}" alt="" />` : ""}${t.thumb ? `<img src="${esc(t.thumb)}" alt="" />` : ""}<span>${esc(t.text)}</span><i></i>`;
       if (n.dataset.html !== html) {
         n.dataset.html = html;
         n.innerHTML = html;

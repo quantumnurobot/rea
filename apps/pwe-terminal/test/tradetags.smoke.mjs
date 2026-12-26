@@ -149,6 +149,7 @@ const read = (sel) =>
         href: e.href,
         r: e.getBoundingClientRect(),
         holder: !!e.dataset.holder,
+        coin: !!e.querySelector("img.coin"),
       }));
     let hits = 0;
     l.forEach(({ r: a }, i) =>
@@ -186,6 +187,10 @@ const check = async (sel, name) => {
   assert.ok(tags.some((t) => /BUY/.test(t.text)));
   assert.ok(tags.some((t) => /SELL/.test(t.text)));
   assert.ok(tags.every((t) => /\/tx\//.test(t.href)));
+  assert.ok(
+    tags.every((t) => t.coin),
+    `${name}: the coin's picture is on every tag`,
+  );
   assert.equal(hits, 0, `${name}: tags cover each other`);
   console.log(`${name}: ${tags.length} tags`);
 };

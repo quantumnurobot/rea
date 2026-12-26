@@ -79,7 +79,7 @@ import * as vcmd from "./voicecmd.js";
 import * as mood from "./mood.js";
 import * as research from "./research.js";
 import * as hold from "./holders.js";
-import { chartTrades, TagLayer } from "./tradetags.js";
+import { chartTrades, coinPic, TagLayer } from "./tradetags.js";
 import * as devTrader from "./devtrader.js";
 import * as walletTab from "./wallettab.js";
 import * as radarTab from "./radartab.js";
@@ -2522,7 +2522,13 @@ function bindTfFloat() {
           b.setAttribute("aria-pressed", String(state[key]));
         }
         if (key === "holderPics" || key === "holderTrades") renderHolders();
-        if (key === "tradeTags") tradeTagsChanged();
+        if (key === "tradeTags") {
+          // Off means no trade tags at all, so the holder marks that rest
+          // under them don't come back in their place (2026-12-26).
+          if (!state.tradeTags && state.holderTrades)
+            document.querySelector("#tf-float [data-holdertrades]").click();
+          tradeTagsChanged();
+        }
         if (key === "simWallets") simWalletsChanged();
         if (key === "forecast") {
           scan.next = 0;
@@ -10680,6 +10686,11 @@ function tradesSeen(p) {
 }
 const holderName = (h) =>
   holdNames.get(h.wallet)?.name || h.label || hold.shortWallet(h.wallet);
+// On the chart a simulated holder has no address while 👛 is off.
+const chartHolder = (h, other = "") =>
+  state.selected?.sim && !state.simWallets
+    ? holdNames.get(h.wallet)?.name || h.label || other
+    : holderName(h);
 const pctText = (v) => `${v >= 10 ? v.toFixed(1) : v.toFixed(2)}%`;
 function holderTip(h) {
   const pr = holdWallets.get(holdKey(h.wallet));
@@ -10687,7 +10698,7 @@ function holderTip(h) {
     h.state === "holding"
       ? "no trade seen, still holding"
       : `${h.state} (${[h.buyUsd > 0 && `bought ${fmtUsd(h.buyUsd)}`, h.sellUsd > 0 && `sold ${fmtUsd(h.sellUsd)}`].filter(Boolean).join(", ") || "recent trade"})`;
-  return `#${h.rank} ${holderName(h)} · holds ${pctText(h.pct)} · ${did}${pr?.held ? ` · ${pr.tier.icon} wallet ${fmtUsd(pr.valueUsd)}` : ""}. Click for the profile`;
+  return `#${h.rank} ${chartHolder(h, "holder")} · holds ${pctText(h.pct)} · ${did}${pr?.held ? ` · ${pr.tier.icon} wallet ${fmtUsd(pr.valueUsd)}` : ""}. Click for the profile`;
 }
 function holderPic(h, extra = "", lead = "") {
   const pr = holdWallets.get(holdKey(h.wallet));
@@ -10714,7 +10725,7 @@ function renderHolders() {
       return `<div class="hold-side ${k}"><b>${label}</b>${l.map((h) => holderPic(h)).join("") || "<span>none</span>"}</div>`;
     };
     html =
-      `<button type="button" class="hold-lead" data-holdopen title="Open the holder profiles">👑 ${esc(holderName(rows[0]))} holds the most: ${pctText(rows[0].pct)}${got.sim ? " · simulated" : ""}</button>` +
+      `<button type="button" class="hold-lead" data-holdopen title="Open the holder profiles">👑 ${esc(chartHolder(rows[0], "Top holder"))} holds the most: ${pctText(rows[0].pct)}${got.sim ? " · simulated" : ""}</button>` +
       side("sell", "SELL side") +
       side("buy", "BUY side") +
       `<button type="button" class="hold-sw ${state.holderTrades ? "on" : ""}" data-holdertrades aria-pressed="${state.holderTrades}" title="🏷 Show or hide the holders' buys and sells on the candles">🏷 Trades ${state.holderTrades ? "ON" : "OFF"}</button>`;
@@ -10778,7 +10789,8 @@ function paintHolderMarks(rows = holdersNow()) {
     stack.set(slot, n + 1);
     const top = buy ? y + 8 + n * 20 : y - 28 - n * 20;
     if (top < 0 || top > height - 20) continue;
-    const text = `${holderName(h)} ${buy ? "BUY" : "SELL"}${usd > 0 ? ` ${fmtUsd(usd)}` : ""}`;
+    const text =
+      `${chartHolder(h)} ${buy ? "BUY" : "SELL"}${usd > 0 ? ` ${fmtUsd(usd)}` : ""}`.trim();
     spots.push({ h, buy, text, left: x - 10, top });
   }
   const labels = hold.placeLabels(spots, w);
@@ -10816,15 +10828,17 @@ function tagData() {
       h,
     ]),
   );
+  const coin = coinPic(p.token);
   return {
     trades: tradesSeen(p),
     nameOf: (w) => holdNames.get(w)?.name,
     wallets: !p.sim || state.simWallets,
-    // A top holder's tag carries its thumbnail and opens its profile.
+    // Every tag carries the coin's picture. A top holder's also has the
+    // wallet's thumbnail and opens its profile.
     tagOf: (t) =>
       byWallet.has((t.wallet || "").toLowerCase())
-        ? { ...t, thumb: hold.thumb(t.wallet) }
-        : t,
+        ? { ...t, coin, thumb: hold.thumb(t.wallet) }
+        : { ...t, coin },
     tagLink: (t) =>
       p.sim
         ? ""
@@ -10898,6 +10912,7 @@ const hideSimWallets = () =>
 function simWalletsChanged() {
   hideSimWallets();
   paintTradeTags();
+  renderHolders();
   render3d();
   if (waveMode()) runSignals(chartRows);
   sellDemo?.refresh();

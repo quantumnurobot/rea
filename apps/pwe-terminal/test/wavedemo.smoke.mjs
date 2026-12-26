@@ -132,6 +132,33 @@ try {
     "addresses are back",
   );
 
+  // The top holders' line and marks follow the wallet switch too, and
+  // switching the trade tags off leaves no other trade tags behind.
+  const strip = () => page.textContent("#holders-strip .hold-lead");
+  const press = (k) =>
+    page.evaluate(
+      (k) => document.querySelector(`#tf-float [data-${k}]`).click(),
+      k,
+    );
+  assert.match(await strip(), /…/, "holder line: address shown");
+  await press("simwallets");
+  assert.doesNotMatch(await strip(), /…/, "holder line: address hidden");
+  await press("tradetags");
+  await page.waitForTimeout(1200);
+  assert.equal(
+    await page.locator(".trade-tag:visible, #holder-marks > *").count(),
+    0,
+    "trade tags off: nothing left on the chart",
+  );
+  await press("holdertrades");
+  await page.waitForFunction(() => {
+    const t = document.querySelector("#holder-marks").textContent;
+    return /BUY|SELL/.test(t) && !t.includes("…");
+  });
+  await press("holdertrades");
+  await press("tradetags");
+  await press("simwallets");
+
   // 4. Take-profit steps, a random coin, the scores and the search.
   await page.evaluate(() => document.querySelector("#wave-demo-open").click());
   await page.click('[data-wd="speed:swing"]');
