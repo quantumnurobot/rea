@@ -327,6 +327,8 @@ const state = {
     store.get("pwe.holderTrades", store.get("pwe.holderPics", true)),
   // 👥 A tag on every buyer and seller, 2D and 3D (Eugenius, 2026-12-25).
   tradeTags: store.get("pwe.tradeTags", true),
+  // 🟢 Buy zone only on the turning views, 3D and Quantum (Eugenius, 2026-12-26)
+  buyOnly: store.get("pwe.buyOnly", true),
   // 👛 Wallet address on simulated buys and sells (Eugenius, 2026-12-25)
   simWallets: store.get("pwe.simWallets", true),
   // 🎯 One coin: Auto doesn't move the chart off it (Eugenius, 2026-12-26)
@@ -9079,12 +9081,14 @@ async function minuteRows(p) {
         .ohlcv(p.pool, "1m", p.side, api.PRIO.chart, whileOpen(p))
         .catch((e) => {
           // Left the line because another coin opened: read again on return.
-          if (e.status === 0) got.at = 0;
+          // Refused: read again soon, or the chart stays blank for 30 s.
+          got.at = e.status === 0 ? 0 : Date.now() - 27_000;
           return null;
         })) || [];
   }
   return secFallback.pool === p.pool ? secFallback.rows : [];
 }
+let blankTimer = 0; // reads a blank chart again soon
 async function loadChart({ quiet = false } = {}) {
   const p = state.selected;
   if (!p) return;
@@ -9174,10 +9178,18 @@ async function loadChart({ quiet = false } = {}) {
     showLivePrice(rows);
     runSignals(rows);
     drawStopLine();
+    if (!rows.length) retryBlank();
   } catch (err) {
     if (state.selected?.pool !== p.pool || state.tf !== tf) return;
     $("chart-status").textContent = err.message;
+    retryBlank();
   }
+}
+// A blank chart asks again after 5 s instead of waiting for the 30 s refresh.
+function retryBlank() {
+  clearTimeout(blankTimer);
+  if (!isSim())
+    blankTimer = setTimeout(() => loadChart({ quiet: true }), 5_000);
 }
 // New live trades: a seconds chart is built from them, and under a slow chart
 // Auto's 1s candles are.
@@ -12159,6 +12171,7 @@ function render3d() {
     planFrom,
     markers: baseMarkers,
     ...tagData(),
+    buyOnly: state.buyOnly,
     symbol: p?.token?.symbol || "",
     tf: state.tf,
     price: rows.at(-1)?.close,
@@ -18937,6 +18950,20 @@ async function start() {
   window.addEventListener("pwe:select", () => setTimeout(render3d, 300));
   quantum = new QuantumView($("quantum"));
   quantum.start();
+  const buyBtns = document.querySelectorAll("[data-buyonly]");
+  const paintBuyOnly = () => {
+    for (const b of buyBtns)
+      b.setAttribute("aria-pressed", String(state.buyOnly));
+    quantum.setBuyOnly(state.buyOnly);
+    render3d();
+  };
+  for (const b of buyBtns)
+    b.addEventListener("click", () => {
+      state.buyOnly = !state.buyOnly;
+      store.set("pwe.buyOnly", state.buyOnly);
+      paintBuyOnly();
+    });
+  paintBuyOnly();
   const setView = (v) => {
     const keep = [...$("chart-area").classList].filter((c) =>
       ["fullpage", "short", "has-draw"].includes(c),

@@ -128,6 +128,8 @@ await page.evaluate(() => {
   localStorage.clear();
   // These checks read the whole New pairs list, not the 🌱 Early one.
   localStorage.setItem("pwe.early", "false");
+  // Seller tags in 3D show with 🟢 Buy zone only off.
+  localStorage.setItem("pwe.buyOnly", "false");
   localStorage.setItem("pwe.hype.read", "false");
   localStorage.setItem("pwe.chain", '"solana"');
   localStorage.setItem("pwe.chainSol.v1", "true");

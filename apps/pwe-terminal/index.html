@@ -1136,6 +1136,16 @@
             aria-label="Quantum node view of live buy and sell flow"
           ></canvas>
           <button
+            type="button"
+            class="btn small-btn q-buyonly"
+            aria-label="Buy zone only"
+            data-buyonly
+            aria-pressed="true"
+            title="Show only the buy zone and buys here. The stop loss, targets and sells are hidden from this picture, but they keep working"
+          >
+            🟢 Buy
+          </button>
+          <button
             id="plan-tab"
             class="plan-tab"
             type="button"
@@ -1953,6 +1963,15 @@
                 title="Slowly turn the scene"
               >
                 ⟳ Spin
+              </button>
+              <button
+                type="button"
+                class="btn small-btn"
+                data-buyonly
+                aria-pressed="true"
+                title="Show only the buy zone and buys here. The stop loss, targets and sells are hidden from this picture, but they keep working"
+              >
+                🟢 Buy zone only
               </button>
               <button
                 type="button"
