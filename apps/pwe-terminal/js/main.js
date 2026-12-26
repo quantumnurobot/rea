@@ -326,6 +326,8 @@ const state = {
     store.get("pwe.holderTrades", store.get("pwe.holderPics", true)),
   // 👥 A tag on every buyer and seller, 2D and 3D (Eugenius, 2026-12-25).
   tradeTags: store.get("pwe.tradeTags", true),
+  // 🟢 Buy zone only on the turning views, 3D and Quantum (Eugenius, 2026-12-26)
+  buyOnly: store.get("pwe.buyOnly", true),
   // 👛 Wallet address on simulated buys and sells (Eugenius, 2026-12-25)
   simWallets: store.get("pwe.simWallets", true),
   // 🎯 One coin: Auto doesn't move the chart off it (Eugenius, 2026-12-26)
@@ -12079,6 +12081,7 @@ function render3d() {
     planFrom,
     markers: baseMarkers,
     ...tagData(),
+    buyOnly: state.buyOnly,
     symbol: p?.token?.symbol || "",
     tf: state.tf,
     price: rows.at(-1)?.close,
@@ -18729,6 +18732,20 @@ async function start() {
   window.addEventListener("pwe:select", () => setTimeout(render3d, 300));
   quantum = new QuantumView($("quantum"));
   quantum.start();
+  const buyBtns = document.querySelectorAll("[data-buyonly]");
+  const paintBuyOnly = () => {
+    for (const b of buyBtns)
+      b.setAttribute("aria-pressed", String(state.buyOnly));
+    quantum.setBuyOnly(state.buyOnly);
+    render3d();
+  };
+  for (const b of buyBtns)
+    b.addEventListener("click", () => {
+      state.buyOnly = !state.buyOnly;
+      store.set("pwe.buyOnly", state.buyOnly);
+      paintBuyOnly();
+    });
+  paintBuyOnly();
   const setView = (v) => {
     const keep = [...$("chart-area").classList].filter((c) =>
       ["fullpage", "short", "has-draw"].includes(c),

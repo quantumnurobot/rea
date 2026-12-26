@@ -1,6 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { priceScale, planLevels, layoutCandles } from "../js/chart3d.js";
+import {
+  buyMarks,
+  priceScale,
+  planLevels,
+  layoutCandles,
+} from "../js/chart3d.js";
 
 test("priceScale is log: a 2x move is the same height anywhere", () => {
   const s = priceScale([1, 2, 4], 10);
@@ -47,4 +52,34 @@ test("layoutCandles centers on x and sizes depth by volume", () => {
   assert.equal(C[0].tower, 3);
   assert.equal(C[0].up, true);
   assert.equal(C[1].up, false);
+});
+
+test("buy zone only keeps the entry, 50% and floor, and drops every sell", () => {
+  const plan = {
+    high: 2,
+    low: 1,
+    entry: 1.4,
+    stop: 1.2,
+    tp1: 1.8,
+    tp2: 2,
+    tp3: 2.6,
+  };
+  const L = planLevels(plan, { buyOnly: true });
+  assert.deepEqual(
+    L.map((l) => l.key),
+    ["mid", "entry", "low"],
+  );
+  assert.match(L[1].label, /BUY ZONE/);
+  // No stop means the plan doesn't pay: no zone to show.
+  const bad = planLevels({ ...plan, stop: null }, { buyOnly: true });
+  assert.ok(!bad.some((l) => /BUY ZONE/.test(l.label)));
+  assert.equal(planLevels(plan).length, 7);
+  const marks = buyMarks([
+    { position: "belowBar", text: "YOU BUY" },
+    { position: "aboveBar", text: "YOU SELL" },
+  ]);
+  assert.deepEqual(
+    marks.map((m) => m.text),
+    ["YOU BUY"],
+  );
 });
