@@ -6,7 +6,7 @@
 // x = { now, load, save, limits, ctx, twin, marks, desk, say, onStop, onChange }
 // desk = { balance(), held(), quoteBuy(), quoteBack(), buy(), sell() }
 
-import * as cap from "./livecap.js?v=0c729d9";
+import * as cap from "./livecap.js?v=f5c39bd";
 
 export function createLive(x) {
   let on = false;

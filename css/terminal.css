@@ -6492,6 +6492,13 @@ button.hold-lead {
   height: 11px;
   border-radius: 3px;
 }
+.trade-tag img.coin {
+  border-radius: 50%;
+  object-fit: cover;
+}
+.trade-tag img[hidden] {
+  display: none;
+}
 .trade-tag i {
   position: absolute;
   width: 1px;
