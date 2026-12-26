@@ -5557,12 +5557,30 @@ function railWanted() {
     a.classList.contains("view-candles") || a.classList.contains("fullpage");
   return solo && a.clientWidth >= 720;
 }
+// The status, P&L and order cards stand in a column on the 3D chart
+// (Eugenius, 2026-12-26: "as in the 2D chart"). They are the same cards.
+const DOCK_IDS = ["chart-badge", "chart-pnl", "quick-order"];
+function syncDock() {
+  const a = $("chart-area");
+  const dock = $("c3-dock");
+  const on = a.classList.contains("view-3d");
+  if (on === !!dock.childElementCount) return;
+  if (on) for (const id of DOCK_IDS) dock.append($(id));
+  else a.append(...dock.children);
+  renderChartStatus();
+  renderChartPnl();
+}
+// Views without room for the chart's cards.
+const noCards = (a) =>
+  a.classList.contains("view-quantum") ||
+  (a.classList.contains("view-erp") && !a.classList.contains("view-3d"));
 function syncRail() {
   const a = $("chart-area");
   const rail = $("chart-rail");
   if (!a || !rail) return;
   const on = railWanted();
-  if (on !== a.classList.contains("has-rail")) {
+  // A change of view drops the class but leaves the panel open.
+  if (on !== a.classList.contains("has-rail") || on === rail.hidden) {
     a.classList.toggle("has-rail", on);
     rail.hidden = !on;
     requestAnimationFrame(placeLivePrice);
@@ -5574,6 +5592,7 @@ function syncRail() {
       renderChartPnl();
     }
   }
+  syncDock();
 }
 
 // 📊 Levels & strength card (in the side panel) + PDH/PDL/PWH/PWL lines.
@@ -7552,10 +7571,7 @@ function renderChartStatus() {
   if (!el) return;
   const i = chartStatusInfo();
   const area = $("chart-area");
-  const off =
-    !state.selected ||
-    area.classList.contains("view-quantum") ||
-    area.classList.contains("view-erp");
+  const off = !state.selected || noCards(area);
   el.hidden = off;
   if (off) return;
   const t = i.trade;
@@ -8392,12 +8408,7 @@ function renderChartPnl() {
   const el = $("chart-pnl");
   if (!el) return;
   const area = $("chart-area");
-  const off =
-    !state.paper ||
-    !state.selected ||
-    !lastJournal ||
-    area.classList.contains("view-quantum") ||
-    area.classList.contains("view-erp");
+  const off = !state.paper || !state.selected || !lastJournal || noCards(area);
   el.hidden = off;
   if (off) return;
   const cls = (v) => (v > 0 ? "up" : v < 0 ? "down" : "");
@@ -8551,7 +8562,7 @@ function makeDraggable(el, key, redraw) {
   el.title = el.title || "Drag to move · double-click to reset";
   el.addEventListener("pointerdown", (e) => {
     if (e.button !== 0 || e.target.closest("button,select,input,a")) return;
-    if (el.closest("#chart-rail")) return; // docked in the ▥ side panel
+    if (el.closest("#chart-rail, #c3-dock")) return; // docked
     const a = $("chart-area").getBoundingClientRect();
     const r = el.getBoundingClientRect();
     const dx = e.clientX - r.left;
@@ -8708,7 +8719,7 @@ function renderChartStrat() {
 function placeChartStatus() {
   const el = $("chart-badge");
   const chartEl = $("chart");
-  if (!el || el.hidden || !chart) return;
+  if (!el || el.hidden || !chart || el.closest("#c3-dock")) return;
   el.style.right = "";
   el.style.bottom = "";
   if (dragPos("badge", el)) return;
@@ -12179,6 +12190,7 @@ function render3d() {
     markers: baseMarkers,
     ...tagData(),
     buyOnly: state.buyOnly,
+    buys: p ? tradesSeen(p).filter((t) => t.kind === "buy") : [],
     symbol: p?.token?.symbol || "",
     tf: state.tf,
     price: rows.at(-1)?.close,
@@ -12278,8 +12290,9 @@ function bindFullpage() {
       (c.height < 380 || c.width < 520);
     if (area.classList.contains("cramped") !== cramped) {
       area.classList.toggle("cramped", cramped);
-      $("chart-popout").hidden = !cramped;
     }
+    // Every time: a change of view drops the class but not the marker.
+    $("chart-popout").hidden = !cramped;
     if (cramped) {
       const a = area.getBoundingClientRect();
       const b = $("chart-popout");
@@ -18981,6 +18994,7 @@ async function start() {
       ...(v === "3d" ? ["view-erp", "view-3d"] : []),
       ...keep,
     ].join(" ");
+    syncRail();
     chart3d?.show(v === "3d");
     if (v !== "3d") store.set("pwe.view2d", v);
     if (v === "3d") render3d();

@@ -3504,6 +3504,68 @@ body.rug-alarm::after {
 .chart3d.grey {
   background: radial-gradient(ellipse at 50% 40%, #d2d6db 0%, #b4bac1 75%);
 }
+/* Status, P&L and order cards on the 3D chart, in a column on the right */
+.c3-dock {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 230px;
+  max-height: calc(100% - 16px);
+  overflow-y: auto;
+  pointer-events: none;
+}
+.fullpage .c3-dock {
+  top: 48px;
+  right: 40px;
+  max-height: calc(100% - 56px);
+}
+.c3-dock > * {
+  position: static !important;
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  width: 100% !important;
+  max-width: none !important;
+  transform: none !important;
+  pointer-events: auto;
+}
+.chart-area.view-3d .c3-dock > :not([hidden]) {
+  display: flex !important;
+}
+.c3-dock > .chart-badge {
+  align-items: flex-start;
+  text-align: left;
+  cursor: default;
+}
+.chart3d.compact .c3-dock > .quick-order {
+  order: -1; /* a low chart shows Buy first; the rest scrolls */
+}
+.chart3d.compact .c3-hud {
+  max-width: calc(100% - 262px);
+}
+.chart-area.view-3d:has(.chart3d.buy-only) .holders-strip {
+  display: none !important; /* it lists the sellers too */
+}
+/* On a phone the cards go along the bottom, Buy first. */
+@media (max-width: 760px) {
+  .chart3d .c3-dock {
+    top: auto;
+    bottom: 8px;
+    left: 8px;
+    right: 8px;
+    width: auto;
+    max-height: 36%;
+  }
+  .c3-dock > .quick-order {
+    order: -1;
+  }
+}
+.chart3d.buy-only .c3-dock :is(.ot-sell, .ot-sellrow, .qo-trades) {
+  display: none;
+}
 /* 🧭 Pakwone Code × JEV scan */
 .pak {
   margin-top: 8px;
