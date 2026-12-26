@@ -15,6 +15,7 @@ import {
 } from "./config.js";
 import * as api from "./api.js";
 import * as dexscreener from "./dexscreener.js";
+import { costOf, finishPlan, guidePlan, noiseOf } from "./planorder.js";
 import { fomoFeed, fomoLine, stopFomo } from "./fomofeed.js";
 import * as paper from "./paper.js";
 import * as signals from "./signals.js";
@@ -8713,7 +8714,7 @@ function planData() {
     .holdings()
     .find((x) => x.address === p.token.address && x.amount > 0n);
   const s = state.stops[stopId(paper.bookKey(), p.token.address)];
-  const plan = lastPlan?.pool === p.pool ? lastPlan.plan : null;
+  const plan = lastPlan?.pool === p.pool ? lastPlan.plan : guideNow();
   const d = { px, sym: p.token.symbol, pos: null, rows: [] };
   if (h) {
     const qty = Number(h.amount) / 10 ** h.decimals;
@@ -8752,16 +8753,28 @@ function planData() {
   if (entry) d.rows.push({ k: "Entry", v: entry });
   if (stopPx)
     d.rows.push({
-      k: stop?.trailing ? "Trail stop" : s?.tpHit ? "Stop (BE)" : "Stop",
+      k: stop?.trailing ? "Trail stop" : s?.tpHit ? "Stop (BE)" : "Stop loss",
       v: stopPx,
     });
+  // What the plan was checked for: the open trade's own levels, or the plan's.
+  d.check = s
+    ? entry && tps.length === 3 && !s.high
+      ? finishPlan({
+          entry,
+          tps,
+          chartStop: stopPx,
+          fixed: true,
+          costPct: planCost(p) * 0.4, // the buy's costs are in the entry
+        })
+      : null
+    : (plan?.check ?? null);
   for (const r of d.rows) r.to = pctTo(r.v);
-  if (entry && stopPx && tps[0] && entry > stopPx)
-    d.rr = (tps[0] - entry) / (entry - stopPx);
   d.source = s
     ? "open practice position"
     : plan
-      ? "strategy plan · no position"
+      ? plan.guide
+        ? "if you buy now · no position"
+        : "strategy plan · no position"
       : "";
   return d;
 }
@@ -8830,10 +8843,17 @@ function renderPlanPanel() {
         (d.guide
           ? `<small class="muted">TPs are a guide${d.guideR ? " (1R / 2R / 3R from the stop)" : " from the strategy plan"}: not sold automatically on this trade.</small><br>`
           : "") +
-        (d.rr
-          ? `<small class="muted">Reward:risk to TP1 ${d.rr.toFixed(2)} : 1</small>`
-          : "")
+        planCheckHtml(d.check)
       : `<p class="muted">No plan yet: pick a strategy, or open a practice trade.</p>`);
+}
+// 1 entry, 2 targets, 3 profit check, 4 stop loss: how the plan was made.
+function planCheckHtml(c) {
+  if (!c) return "";
+  const pay =
+    c.gainPct == null
+      ? ""
+      : ` ${c.gainPct >= 0 ? "+" : ""}${c.gainPct.toFixed(1)}% if all three targets are reached, after about ${c.costPct.toFixed(1)}% costs at your trade size`;
+  return `<ol class="plan-steps"><li>✅ Entry</li><li>✅ Targets 1, 2, 3</li><li>${c.ok ? "✅ Profitable:" : "❌ Not worth it:"}${c.ok ? pay : ` ${esc(c.why)}`}</li><li>${c.ok && c.stop ? `✅ Stop loss set last: risks ${c.riskPct.toFixed(1)}% for ${c.reward.toFixed(1)}x that` : "⏸ No stop loss: this plan shouldn't be traded"}</li></ol>`;
 }
 function placePlanPanel() {
   const box = $("plan-panel");
@@ -9705,7 +9725,8 @@ async function rebuyTick() {
 const LINE_KINDS = [
   ["trade", "🟢 Your trade: buy, stop/trail, TPs, target", true],
   ["fib", "📐 Fibonacci & geometry (0.786, ext, AB=CD, POC)", true],
-  ["plan", "🗺 Strategy plan: entry, stop, TP1-3, ceiling, floor", false],
+  ["order", "📋 Trade plan before a buy: entry, TP1-3, stop loss", true],
+  ["plan", "🗺 Strategy zones: ceiling, floor, 50%", false],
   ["levels", "📊 Day/week high & low (PDH, PDL, PWH, PWL)", false],
   ["scalpi", "⚡ Scalpi opening-range lines", false],
   ["ema", "〰 EMA 34 / 89", true],
@@ -9722,6 +9743,7 @@ const lineShown = (cat) => lineCats[cat] !== false;
 function lineCat(t) {
   if (/^(🟢 YOUR BUY|🎯 TARGET|🌺 TP|🌊 Wave-1 trail|🎯 Trail|🛑 Stop)/.test(t))
     return "trade";
+  if (t.startsWith("📋")) return "order";
   if (t.startsWith("📐")) return "fib";
   if (/^(PDH|PDL|PWH|PWL)$/.test(t)) return "levels";
   if (t.startsWith("⚡")) return "scalpi";
@@ -9936,34 +9958,118 @@ function drawStrategyOverlay(P, S) {
   const tag = S.label.split(" ")[0];
   const tp2IsCeiling = near(P.tp2, P.high);
   overlayRange = {
-    min: Math.min(P.low, P.stop),
+    min: Math.min(P.low, P.stop ?? P.low),
     max: Math.max(P.tp3, P.high),
   };
   return [
-    pl(P.tp3, "#ec4899", 1, 2, `${tag} TP3`),
-    pl(
-      P.tp2,
-      "#f472b6",
-      1,
-      2,
-      tp2IsCeiling ? `${tag} TP2 · Ceiling` : `${tag} TP2`,
-    ),
     tp2IsCeiling ? null : pl(P.high, "#f2545b", 1, 0, "Ceiling / resistance"),
-    pl(P.tp1, "#f9a8d4", 1, 2, `${tag} TP1`),
     near(P.entry, (P.high + P.low) / 2)
       ? null
       : pl((P.high + P.low) / 2, "#e6f2f0", 1, 1, "50% support / resistance"),
-    pl(
-      P.entry,
-      "#2dd4bf",
-      2,
-      0,
-      near(P.entry, (P.high + P.low) / 2) ? "▲ ENTRY · 50%" : "▲ ENTRY",
-    ),
-    pl(P.stop, "#f2545b", 1, 3, "Stop"),
+    ...planLines(P, tag),
     pl(P.low, "#22e39a", 1, 0, "Floor / support"),
   ].filter(Boolean);
 }
+// 📋 The trade plan's own lines, in the order it was made: entry, targets 1-3,
+// and the stop loss only when the plan pays. While a practice trade is open
+// its real lines (YOUR BUY, TP, Stop) show instead.
+function planLines(P, tag) {
+  const p = state.selected;
+  if (!candles || !p || paper.tokenBalance(p.token.address) > 0n) return [];
+  const pct = (v) =>
+    `${v >= P.entry ? "+" : "−"}${Math.abs((v / P.entry - 1) * 100).toFixed(1)}%`;
+  const line = (price, color, lineWidth, lineStyle, title) =>
+    price > 0
+      ? candles.createPriceLine({
+          price,
+          color,
+          lineWidth,
+          lineStyle,
+          axisLabelVisible: true,
+          title: `📋 ${tag} ${title}`.replace("  ", " "),
+        })
+      : null;
+  return [
+    line(P.entry, "#2dd4bf", 2, 0, "Entry"),
+    line(P.tp1, "#f9a8d4", 1, 2, `TP1 ${pct(P.tp1)}`),
+    line(P.tp2, "#f472b6", 1, 2, `TP2 ${pct(P.tp2)}`),
+    line(P.tp3, "#ec4899", 1, 2, `TP3 ${pct(P.tp3)}`),
+    P.stop ? line(P.stop, "#f2545b", 2, 2, `Stop loss ${pct(P.stop)}`) : null,
+  ].filter(Boolean);
+}
+
+// Strategies whose trades carry their own stop rule keep it.
+const OWN_STOP = ["highcap", "primeswing", "smallport"];
+
+// What one practice trade of the usual size costs in this coin's pool. Auto
+// buys less of small coins, so its cost is lower there.
+function planCost(p) {
+  const mult =
+    autoLive() && state.capSize && !state.begin
+      ? smallport.sizeByCap(capOf(p)).mult
+      : 1;
+  return costOf(Number(tradeSize()) * mult * (otUsd || 0), p.liquidity);
+}
+
+// Entry and targets come from the strategy; the profit check and the stop
+// loss are done after them, in that order (planorder.js).
+function orderPlan(plan, rows) {
+  const check = finishPlan({
+    entry: plan.entry,
+    tps: [plan.tp1, plan.tp2, plan.tp3],
+    chartStop: plan.stop,
+    capPct: state.stopCfg.stopPct,
+    noisePct: noiseOf(rows),
+    costPct: planCost(state.selected),
+    fixed: OWN_STOP.includes(state.strategy),
+  });
+  return { ...plan, stop: check.stop, check };
+}
+
+// The plan for buying now, for a coin whose strategy has no setup yet. Held
+// for a minute, so the levels don't chase every tick.
+let guide = null; // { pool, at, plan }
+const GUIDE_MS = 60_000;
+function guideNow() {
+  const p = state.selected;
+  if (!p || waveMode() || OWN_STOP.includes(state.strategy)) return null;
+  const rows = lastRows;
+  const px = Number(rows.at(-1)?.close);
+  if (!(px > 0) || rowsKey(rows) === oldRows) return null;
+  const g = guide?.pool === p.pool ? guide : null;
+  const used =
+    g?.plan && (px >= g.plan.tp1 || (g.plan.stop && px <= g.plan.stop));
+  if (!g || used || Date.now() - g.at > GUIDE_MS)
+    guide = {
+      pool: p.pool,
+      at: Date.now(),
+      plan: guidePlan(rows, {
+        price: px,
+        capPct: state.stopCfg.stopPct,
+        costPct: planCost(p),
+      }),
+    };
+  return guide.plan;
+}
+function drawGuide() {
+  if (!state.stratOverlay) return;
+  const g = guideNow();
+  if (!g?.check.ok) return;
+  overlayRange = { min: g.stop, max: g.tp1 };
+  stratLines.push(...planLines(g, ""));
+}
+
+// For tests and support: the plan on screen and its lines on the chart.
+window.pwePlan = () => ({
+  ...planData(),
+  lines: [...chartLines.values()]
+    .filter((v) => /^(📋|🛑|🌺|🟢 YOUR BUY)/.test(v.o.title || ""))
+    .map((v) => ({
+      title: v.o.title,
+      price: v.o.price,
+      shown: lineShown(v.cat),
+    })),
+});
 let refreshSigUi = () => {};
 let refreshStopUi = () => {};
 let bird = null;
@@ -13067,6 +13173,7 @@ function runStrategy() {
     // Memecoins fire in seconds (Eugenius, 2026-12-19): the slow 15m-1h
     // ladder no longer blocks Auto; it is shown for reading only.
     if (p && eng.fixed && last?.signal) maybeAutoBuy(last, eng.rows);
+    if (p) drawGuide();
     return;
   }
   const rows = eng.rows;
@@ -13161,17 +13268,23 @@ function runStrategy() {
       setTimeout(() => waveFast(), 0);
     }
   }
-  if (!r.plan) return;
-  lastPlan = { pool: p.pool, plan: r.plan };
-  const P = r.plan;
+  if (!r.plan) {
+    drawGuide();
+    return;
+  }
+  const P = orderPlan(r.plan, rows);
+  lastPlan = { pool: p.pool, plan: P };
   $("strat-plan").innerHTML = [
     ["Entry", P.entry],
-    ["Stop", P.stop],
     ["TP1", P.tp1],
     ["TP2", P.tp2],
     ["TP3", P.tp3],
+    ["Stop loss", P.stop],
   ]
-    .map(([k, v]) => `<div><small>${k}</small><b>${fmtPrice(v)}</b></div>`)
+    .map(
+      ([k, v]) =>
+        `<div><small>${k}</small><b>${v ? fmtPrice(v) : "none: doesn't pay"}</b></div>`,
+    )
     .join("")
     .concat(
       `<div class="entry-time"><small>Entry time</small><b>${
@@ -14506,6 +14619,7 @@ function tagBuy(p, extra) {
   } else if (
     state.strategy !== "custom" &&
     lastPlan?.pool === p.pool &&
+    lastPlan.plan.stop > 0 &&
     lastPlan.plan.stop < entry &&
     lastPlan.plan.tp1 > entry
   )
@@ -14581,6 +14695,7 @@ function addStop(p, extra = null) {
     state.strategy !== "custom" &&
     lastPlan?.pool === p.pool &&
     lastPlan.plan.tp1 > entry &&
+    lastPlan.plan.stop > 0 &&
     lastPlan.plan.stop < entry
       ? {
           tps: [lastPlan.plan.tp1, lastPlan.plan.tp2, lastPlan.plan.tp3],
@@ -14590,7 +14705,16 @@ function addStop(p, extra = null) {
       : !extra && entry > 0
         ? // No strategy plan that fits: TP1-TP3 at 1R / 2R / 3R from the
           // hard stop, so every practice trade scales out 25 / 25 / 50%.
+          // When the plan on the chart for buying now pays, the trade uses it.
           (() => {
+            const g =
+              state.selected?.pool === p.pool && !state.fib ? guideNow() : null;
+            if (g?.check.ok && g.tp1 > entry && g.stop < entry)
+              return {
+                tps: [g.tp1, g.tp2, g.tp3],
+                planStop: g.stop,
+                tpHit: state.stops[id]?.tpHit || 0,
+              };
             const r = entry * (state.stopCfg.stopPct / 100);
             return {
               tps: [entry + r, entry + 2 * r, entry + 3 * r],
@@ -14746,6 +14870,10 @@ function drawStopLine() {
   const s = state.stops[stopId(paper.bookKey(), p.token.address)];
   drawTpLines(s);
   if (!s) return;
+  // The trade's own lines take over from the plan made before the buy.
+  const planned = (l) => chartLines.get(l)?.o.title?.startsWith("📋");
+  for (const l of stratLines.filter(planned)) candles.removePriceLine(l);
+  stratLines = stratLines.filter((l) => chartLines.has(l));
   const { level, trailing } = stopLevels(s);
   // The trail line turns red as price comes within 1% of it (about to cross).
   const px = Number(lastRows[lastRows.length - 1]?.close);
@@ -14764,7 +14892,7 @@ function drawStopLine() {
         : `🎯 Trail stop ${state.stopCfg.trailPct}%`
       : s.hold && s.tpHit > 0
         ? "🏔 Rest out at entry"
-        : `🛑 Stop −${ownStopPct(s)}%`,
+        : `🛑 Stop loss ${level >= s.entry ? "at entry" : `−${((1 - level / s.entry) * 100).toFixed(1)}%`}`,
   });
 }
 
@@ -15886,6 +16014,20 @@ async function practiceBuyNow(sizeEth, why = "Practice buy on signal", opts) {
       why: active
         ? `🧭 only ${stratName(active)} may buy ${state.selected?.token.symbol ?? "–"}`
         : "🧠 still reading the market",
+    });
+    return;
+  }
+  // 📋 A strategy plan that doesn't pay after costs isn't bought.
+  const planned = lastPlan?.pool === state.selected?.pool && lastPlan?.plan;
+  if (
+    auto &&
+    owner &&
+    owner === state.strategy &&
+    planned?.check?.ok === false
+  ) {
+    autoWhy.push({
+      t: Date.now(),
+      why: `📋 ${state.selected?.token.symbol ?? "–"} plan not worth it: ${planned.check.why}`,
     });
     return;
   }
