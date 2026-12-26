@@ -71,3 +71,27 @@ test("the FOMO trending rank shows only while the snapshot is fresh", () => {
   assert.equal(at(T0 + 3600_000), 3);
   assert.equal(at(T0 + 13 * 3600_000), null);
 });
+
+test("the status line says when wallets were last read, and when reads fail", () => {
+  const now = 1e12;
+  const base = { coins: 0, read: 0, total: 13, list: "list", now };
+  assert.match(
+    f.fomoStatus({ ...base, lastAt: 0 }),
+    /^Reading FOMO wallets: 0 of 13/,
+  );
+  assert.match(
+    f.fomoStatus({ ...base, lastAt: 0, error: "Jupiter rate limit" }),
+    /^⚠️ No FOMO data coming in: Jupiter rate limit/,
+  );
+  const live = { ...base, coins: 40, read: 13, lastAt: now - 20_000 };
+  assert.match(
+    f.fomoStatus(live),
+    /^🟢 40 coins .* 13 top FOMO traders · last wallet read 20 s ago/,
+  );
+  // One refusal between good reads is normal; ten silent minutes are not.
+  assert.match(f.fomoStatus({ ...live, error: "x" }), /^🟢/);
+  assert.match(
+    f.fomoStatus({ ...live, lastAt: now - 10 * 60_000, error: "x" }),
+    /^⚠️ FOMO data stopped 10 min ago: x/,
+  );
+});

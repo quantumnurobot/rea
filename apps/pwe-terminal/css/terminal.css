@@ -3869,6 +3869,11 @@ body.rug-alarm::after {
   font-size: 14px;
   font-weight: 700;
 }
+.chart-strat .cst-market {
+  display: block;
+  color: #fbbf24;
+  font-size: 11px;
+}
 .chart-strat .cst-phase {
   display: block;
   margin: 2px 0 4px;
@@ -5647,7 +5652,10 @@ body.rug-alarm::after {
 /* Auto-pick chip sits right of the order ticket, not on it. */
 .chart-area .strat-auto-ll {
   left: 286px;
-  bottom: 34px;
+  bottom: 134px; /* over the top holders' strip */
+  z-index: 7;
+  max-width: 420px;
+  font-weight: 700;
 }
 
 /* ⏱ Last 3 h analysis box. */

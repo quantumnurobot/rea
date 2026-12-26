@@ -142,6 +142,7 @@ async function highCapInSim() {
     "pwe.scanMode": "strategy",
     "pwe.strategy": "highcap",
     "pwe.stratAuto": false,
+    "pwe.stratAuto.v2": true,
   });
   await page.click("#auto-btn");
   await page.waitForFunction(

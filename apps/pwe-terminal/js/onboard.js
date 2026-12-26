@@ -175,6 +175,7 @@ export function settingsFor(a, get) {
     "pwe.profile": null,
     "pwe.strategy": p.strategy,
     "pwe.stratAuto": false,
+    "pwe.stratAuto.v2": true,
     "pwe.scanMode": "strategy",
     "pwe.scanFeeds": p.feeds,
     "pwe.begin": false,

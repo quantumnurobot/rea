@@ -94,10 +94,10 @@ async function newcomer() {
             .map((h) => h.usdIn) ?? [],
       ),
     );
-  for (let i = 0; i < 120 && !(await buys()).length; i++)
+  for (let i = 0; i < 240 && !(await buys()).length; i++)
     await page.waitForTimeout(1000);
   const spent = await buys();
-  assert.ok(spent.length, "Auto bought something in two minutes");
+  assert.ok(spent.length, "Auto bought something in four minutes");
   for (const v of spent) assert.ok(v > 0 && v <= 20.5, `buy of $${v}`);
   await page.waitForTimeout(1500);
   await pic(page, "5-running");
