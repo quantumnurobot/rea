@@ -392,6 +392,16 @@
         <option value="fast">⏩ All nine, 6 min apart</option>
       </select>
     </div>
+    <details id="simw" class="simw" hidden>
+      <summary>🧪 Ten simulation wallets <span id="simw-sum"></span></summary>
+      <p class="muted small">
+        Each wallet starts with $1,000 of made-up SOL and trades 🏁 Begin on the
+        simulated PWE coins by itself. The only difference is the trade size.
+        Click a wallet to open its journal. Practice only: no keys, no real
+        money.
+      </p>
+      <div id="simw-list" class="simw-list"></div>
+    </details>
     <main class="layout">
       <section class="panel feed" aria-label="Pairs">
         <nav class="tabs" role="tablist">
@@ -479,6 +489,7 @@
             <select id="source">
               <option value="gecko">GeckoTerminal</option>
               <option value="dexscreener">DEX Screener</option>
+              <option value="pwe">🚀 PWE coins only (simulated)</option>
               <option value="sim">🎮 Simulated launches (practice)</option>
             </select></label
           >

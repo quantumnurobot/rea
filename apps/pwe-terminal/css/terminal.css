@@ -6702,3 +6702,51 @@ button.hold-lead {
 .fc-nums .rug {
   color: #f87171;
 }
+
+/* 🧪 Ten simulation wallets */
+.simw {
+  background: var(--panel, #0f1a1c);
+  border-bottom: 1px solid var(--line, #24403f);
+  padding: 6px 14px;
+  font-size: 12.5px;
+}
+.simw summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.simw summary span {
+  font-weight: 400;
+  margin-left: 8px;
+}
+.simw p {
+  margin: 4px 0 6px;
+}
+.simw-list {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+.simw-list button {
+  display: grid;
+  gap: 1px;
+  text-align: left;
+  font: inherit;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--line, #24403f);
+  border-radius: 8px;
+  padding: 5px 8px;
+  cursor: pointer;
+}
+.simw-list button:hover,
+.simw-list button.active {
+  border-color: var(--gold);
+}
+.simw-list i {
+  font-style: normal;
+}
+@media (max-width: 900px) {
+  .simw-list {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
