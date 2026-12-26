@@ -12,20 +12,21 @@ import {
   REFRESH_MS,
   RISK,
   TRADING,
-} from "./config.js?v=1c27d6d";
-import * as api from "./api.js?v=1c27d6d";
-import * as dexscreener from "./dexscreener.js?v=1c27d6d";
-import { fomoFeed, fomoLine, stopFomo } from "./fomofeed.js?v=1c27d6d";
-import * as paper from "./paper.js?v=1c27d6d";
-import * as signals from "./signals.js?v=1c27d6d";
-import { QuantumView } from "./quantum.js?v=1c27d6d";
-import * as launch from "./launch.js?v=1c27d6d";
-import * as sim from "./sim.js?v=1c27d6d";
-import * as ct from "./charttypes.js?v=1c27d6d";
-import * as strategy from "./strategy.js?v=1c27d6d";
-import * as sophonics from "./sophonics.js?v=1c27d6d";
-import { flipTest } from "./sophoflip.js?v=1c27d6d";
-import { Bird, birdMomentum } from "./bird.js?v=1c27d6d";
+} from "./config.js?v=2b8606b";
+import * as api from "./api.js?v=2b8606b";
+import * as dexscreener from "./dexscreener.js?v=2b8606b";
+import { costOf, finishPlan, guidePlan, noiseOf } from "./planorder.js?v=2b8606b";
+import { fomoFeed, fomoLine, stopFomo } from "./fomofeed.js?v=2b8606b";
+import * as paper from "./paper.js?v=2b8606b";
+import * as signals from "./signals.js?v=2b8606b";
+import { QuantumView } from "./quantum.js?v=2b8606b";
+import * as launch from "./launch.js?v=2b8606b";
+import * as sim from "./sim.js?v=2b8606b";
+import * as ct from "./charttypes.js?v=2b8606b";
+import * as strategy from "./strategy.js?v=2b8606b";
+import * as sophonics from "./sophonics.js?v=2b8606b";
+import { flipTest } from "./sophoflip.js?v=2b8606b";
+import { Bird, birdMomentum } from "./bird.js?v=2b8606b";
 import {
   shadeColors,
   momentumSeries,
@@ -38,60 +39,60 @@ import {
   SHADE_SELL_MIN,
   GREEN,
   RED,
-} from "./shades.js?v=1c27d6d";
-import * as upnext from "./upnext.js?v=1c27d6d";
-import { isSlowTf, savedLock, tfTag } from "./chartlock.js?v=1c27d6d";
-import * as draw from "./draw.js?v=1c27d6d";
-import * as pat from "./patterns.js?v=1c27d6d";
-import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=1c27d6d";
-import * as hotkeys from "./hotkeys.js?v=1c27d6d";
+} from "./shades.js?v=2b8606b";
+import * as upnext from "./upnext.js?v=2b8606b";
+import { isSlowTf, savedLock, tfTag } from "./chartlock.js?v=2b8606b";
+import * as draw from "./draw.js?v=2b8606b";
+import * as pat from "./patterns.js?v=2b8606b";
+import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=2b8606b";
+import * as hotkeys from "./hotkeys.js?v=2b8606b";
 import {
   isFreezeKey,
   frozenFor,
   frozenText,
   holdState,
   readHidden,
-} from "./freeze.js?v=1c27d6d";
-import { initSplits } from "./splits.js?v=1c27d6d";
-import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=1c27d6d";
-import "./proscan.js?v=1c27d6d";
-import "./tradecard.js?v=1c27d6d";
-import * as agents from "./agents.js?v=1c27d6d";
-import * as rug from "./rugguard.js?v=1c27d6d";
-import * as erp from "./erp.js?v=1c27d6d";
-import { Chart3D } from "./chart3d.js?v=1c27d6d";
+} from "./freeze.js?v=2b8606b";
+import { initSplits } from "./splits.js?v=2b8606b";
+import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=2b8606b";
+import "./proscan.js?v=2b8606b";
+import "./tradecard.js?v=2b8606b";
+import * as agents from "./agents.js?v=2b8606b";
+import * as rug from "./rugguard.js?v=2b8606b";
+import * as erp from "./erp.js?v=2b8606b";
+import { Chart3D } from "./chart3d.js?v=2b8606b";
 import {
   buildReport,
   reportHtml,
   analyzeHours,
   analysisText,
   entryType,
-} from "./report.js?v=1c27d6d";
-import * as pak from "./pakwone.js?v=1c27d6d";
-import { choose, ownerOf, readMarket } from "./autostrat.js?v=1c27d6d";
-import * as smallport from "./smallport.js?v=1c27d6d";
-import * as highcap from "./highcap.js?v=1c27d6d";
-import * as prime from "./primeswing.js?v=1c27d6d";
-import * as mev from "./mev.js?v=1c27d6d";
-import * as top from "./toppicks.js?v=1c27d6d";
-import * as sky from "./skydive.js?v=1c27d6d";
-import * as vcmd from "./voicecmd.js?v=1c27d6d";
-import * as mood from "./mood.js?v=1c27d6d";
-import * as research from "./research.js?v=1c27d6d";
-import * as hold from "./holders.js?v=1c27d6d";
-import { chartTrades, coinPic, TagLayer } from "./tradetags.js?v=1c27d6d";
-import { focusText, stayOn } from "./focus.js?v=1c27d6d";
-import * as devTrader from "./devtrader.js?v=1c27d6d";
-import * as walletTab from "./wallettab.js?v=1c27d6d";
-import * as radarTab from "./radartab.js?v=1c27d6d";
-import * as liveDesk from "./livedesk.js?v=1c27d6d";
-import * as forexDesk from "./forexdesk.js?v=1c27d6d";
-import { pickCoins } from "./wallets.js?v=1c27d6d";
-import { COPY } from "./copylead.js?v=1c27d6d";
-import { allPros } from "./propicks.js?v=1c27d6d";
-import { fomoPros, loadFomo } from "./fomo.js?v=1c27d6d";
-import * as strategies from "./strategies.js?v=1c27d6d";
-import { sounds, isMuted, setMuted, onMuteChange } from "./sound.js?v=1c27d6d";
+} from "./report.js?v=2b8606b";
+import * as pak from "./pakwone.js?v=2b8606b";
+import { choose, ownerOf, readMarket } from "./autostrat.js?v=2b8606b";
+import * as smallport from "./smallport.js?v=2b8606b";
+import * as highcap from "./highcap.js?v=2b8606b";
+import * as prime from "./primeswing.js?v=2b8606b";
+import * as mev from "./mev.js?v=2b8606b";
+import * as top from "./toppicks.js?v=2b8606b";
+import * as sky from "./skydive.js?v=2b8606b";
+import * as vcmd from "./voicecmd.js?v=2b8606b";
+import * as mood from "./mood.js?v=2b8606b";
+import * as research from "./research.js?v=2b8606b";
+import * as hold from "./holders.js?v=2b8606b";
+import { chartTrades, coinPic, TagLayer } from "./tradetags.js?v=2b8606b";
+import { focusText, stayOn } from "./focus.js?v=2b8606b";
+import * as devTrader from "./devtrader.js?v=2b8606b";
+import * as walletTab from "./wallettab.js?v=2b8606b";
+import * as radarTab from "./radartab.js?v=2b8606b";
+import * as liveDesk from "./livedesk.js?v=2b8606b";
+import * as forexDesk from "./forexdesk.js?v=2b8606b";
+import { pickCoins } from "./wallets.js?v=2b8606b";
+import { COPY } from "./copylead.js?v=2b8606b";
+import { allPros } from "./propicks.js?v=2b8606b";
+import { fomoPros, loadFomo } from "./fomo.js?v=2b8606b";
+import * as strategies from "./strategies.js?v=2b8606b";
+import { sounds, isMuted, setMuted, onMuteChange } from "./sound.js?v=2b8606b";
 import {
   say,
   setVoice,
@@ -102,25 +103,25 @@ import {
   voiceScore,
   setVoiceName,
   sample as sampleVoice,
-} from "./voice.js?v=1c27d6d";
-import * as fx from "./sessions.js?v=1c27d6d";
-import * as sbox from "./sessionbox.js?v=1c27d6d";
-import * as devw from "./devwatch.js?v=1c27d6d";
-import * as fibm from "./fib.js?v=1c27d6d";
-import * as scalpm from "./scalpi.js?v=1c27d6d";
-import * as pp from "./pumpportal.js?v=1c27d6d";
-import * as hype from "./hype.js?v=1c27d6d";
-import * as xp from "./xpulse.js?v=1c27d6d";
-import * as j7 from "./j7.js?v=1c27d6d";
-import { initSignals } from "./signalspanel.js?v=1c27d6d";
-import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=1c27d6d";
+} from "./voice.js?v=2b8606b";
+import * as fx from "./sessions.js?v=2b8606b";
+import * as sbox from "./sessionbox.js?v=2b8606b";
+import * as devw from "./devwatch.js?v=2b8606b";
+import * as fibm from "./fib.js?v=2b8606b";
+import * as scalpm from "./scalpi.js?v=2b8606b";
+import * as pp from "./pumpportal.js?v=2b8606b";
+import * as hype from "./hype.js?v=2b8606b";
+import * as xp from "./xpulse.js?v=2b8606b";
+import * as j7 from "./j7.js?v=2b8606b";
+import { initSignals } from "./signalspanel.js?v=2b8606b";
+import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=2b8606b";
 import {
   formatUnits,
   isAddress,
   minOut,
   parseUnits,
   percentOf,
-} from "./abi.js?v=1c27d6d";
+} from "./abi.js?v=2b8606b";
 import {
   esc,
   fmtAge,
@@ -131,7 +132,7 @@ import {
   pctClass,
   safeImageUrl,
   shortAddr,
-} from "./format.js?v=1c27d6d";
+} from "./format.js?v=2b8606b";
 import {
   connect,
   disconnect,
@@ -143,19 +144,19 @@ import {
   tokenDecimals,
   wallet,
   rpc,
-} from "./wallet.js?v=1c27d6d";
-import { executeSwap, quote } from "./swap.js?v=1c27d6d";
-import * as lv from "./levels.js?v=1c27d6d";
-import { axiomUrl } from "./axiom.js?v=1c27d6d";
-import * as early from "./early.js?v=1c27d6d";
-import * as fc from "./forecast.js?v=1c27d6d";
-import * as fcModel from "./forecast-model.js?v=1c27d6d";
-import { SPEEDS, demoWallet, poolFor, waveStrategy } from "./sellplan.js?v=1c27d6d";
-import { initSellDemo } from "./selldemo.js?v=1c27d6d";
-import * as podcast from "./podcast.js?v=1c27d6d";
-import * as starter from "./starter.js?v=1c27d6d";
-import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=1c27d6d";
-import { spoken } from "./voice.js?v=1c27d6d";
+} from "./wallet.js?v=2b8606b";
+import { executeSwap, quote } from "./swap.js?v=2b8606b";
+import * as lv from "./levels.js?v=2b8606b";
+import { axiomUrl } from "./axiom.js?v=2b8606b";
+import * as early from "./early.js?v=2b8606b";
+import * as fc from "./forecast.js?v=2b8606b";
+import * as fcModel from "./forecast-model.js?v=2b8606b";
+import { SPEEDS, demoWallet, poolFor, waveStrategy } from "./sellplan.js?v=2b8606b";
+import { initSellDemo } from "./selldemo.js?v=2b8606b";
+import * as podcast from "./podcast.js?v=2b8606b";
+import * as starter from "./starter.js?v=2b8606b";
+import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=2b8606b";
+import { spoken } from "./voice.js?v=2b8606b";
 import {
   connectSol,
   disconnectSol,
@@ -163,14 +164,14 @@ import {
   listSolWallets,
   onSolChange,
   solWallet,
-} from "./solwallet.js?v=1c27d6d";
+} from "./solwallet.js?v=2b8606b";
 import {
   executeSol,
   getJupKey,
   holdingsSol,
   quoteSol,
   setJupKey,
-} from "./solswap.js?v=1c27d6d";
+} from "./solswap.js?v=2b8606b";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -8721,7 +8722,7 @@ function planData() {
     .holdings()
     .find((x) => x.address === p.token.address && x.amount > 0n);
   const s = state.stops[stopId(paper.bookKey(), p.token.address)];
-  const plan = lastPlan?.pool === p.pool ? lastPlan.plan : null;
+  const plan = lastPlan?.pool === p.pool ? lastPlan.plan : guideNow();
   const d = { px, sym: p.token.symbol, pos: null, rows: [] };
   if (h) {
     const qty = Number(h.amount) / 10 ** h.decimals;
@@ -8760,16 +8761,28 @@ function planData() {
   if (entry) d.rows.push({ k: "Entry", v: entry });
   if (stopPx)
     d.rows.push({
-      k: stop?.trailing ? "Trail stop" : s?.tpHit ? "Stop (BE)" : "Stop",
+      k: stop?.trailing ? "Trail stop" : s?.tpHit ? "Stop (BE)" : "Stop loss",
       v: stopPx,
     });
+  // What the plan was checked for: the open trade's own levels, or the plan's.
+  d.check = s
+    ? entry && tps.length === 3 && !s.high
+      ? finishPlan({
+          entry,
+          tps,
+          chartStop: stopPx,
+          fixed: true,
+          costPct: planCost(p) * 0.4, // the buy's costs are in the entry
+        })
+      : null
+    : (plan?.check ?? null);
   for (const r of d.rows) r.to = pctTo(r.v);
-  if (entry && stopPx && tps[0] && entry > stopPx)
-    d.rr = (tps[0] - entry) / (entry - stopPx);
   d.source = s
     ? "open practice position"
     : plan
-      ? "strategy plan · no position"
+      ? plan.guide
+        ? "if you buy now · no position"
+        : "strategy plan · no position"
       : "";
   return d;
 }
@@ -8838,10 +8851,17 @@ function renderPlanPanel() {
         (d.guide
           ? `<small class="muted">TPs are a guide${d.guideR ? " (1R / 2R / 3R from the stop)" : " from the strategy plan"}: not sold automatically on this trade.</small><br>`
           : "") +
-        (d.rr
-          ? `<small class="muted">Reward:risk to TP1 ${d.rr.toFixed(2)} : 1</small>`
-          : "")
+        planCheckHtml(d.check)
       : `<p class="muted">No plan yet: pick a strategy, or open a practice trade.</p>`);
+}
+// 1 entry, 2 targets, 3 profit check, 4 stop loss: how the plan was made.
+function planCheckHtml(c) {
+  if (!c) return "";
+  const pay =
+    c.gainPct == null
+      ? ""
+      : ` ${c.gainPct >= 0 ? "+" : ""}${c.gainPct.toFixed(1)}% if all three targets are reached, after about ${c.costPct.toFixed(1)}% costs at your trade size`;
+  return `<ol class="plan-steps"><li>✅ Entry</li><li>✅ Targets 1, 2, 3</li><li>${c.ok ? "✅ Profitable:" : "❌ Not worth it:"}${c.ok ? pay : ` ${esc(c.why)}`}</li><li>${c.ok && c.stop ? `✅ Stop loss set last: risks ${c.riskPct.toFixed(1)}% for ${c.reward.toFixed(1)}x that` : "⏸ No stop loss: this plan shouldn't be traded"}</li></ol>`;
 }
 function placePlanPanel() {
   const box = $("plan-panel");
@@ -9713,7 +9733,8 @@ async function rebuyTick() {
 const LINE_KINDS = [
   ["trade", "🟢 Your trade: buy, stop/trail, TPs, target", true],
   ["fib", "📐 Fibonacci & geometry (0.786, ext, AB=CD, POC)", true],
-  ["plan", "🗺 Strategy plan: entry, stop, TP1-3, ceiling, floor", false],
+  ["order", "📋 Trade plan before a buy: entry, TP1-3, stop loss", true],
+  ["plan", "🗺 Strategy zones: ceiling, floor, 50%", false],
   ["levels", "📊 Day/week high & low (PDH, PDL, PWH, PWL)", false],
   ["scalpi", "⚡ Scalpi opening-range lines", false],
   ["ema", "〰 EMA 34 / 89", true],
@@ -9730,6 +9751,7 @@ const lineShown = (cat) => lineCats[cat] !== false;
 function lineCat(t) {
   if (/^(🟢 YOUR BUY|🎯 TARGET|🌺 TP|🌊 Wave-1 trail|🎯 Trail|🛑 Stop)/.test(t))
     return "trade";
+  if (t.startsWith("📋")) return "order";
   if (t.startsWith("📐")) return "fib";
   if (/^(PDH|PDL|PWH|PWL)$/.test(t)) return "levels";
   if (t.startsWith("⚡")) return "scalpi";
@@ -9944,34 +9966,118 @@ function drawStrategyOverlay(P, S) {
   const tag = S.label.split(" ")[0];
   const tp2IsCeiling = near(P.tp2, P.high);
   overlayRange = {
-    min: Math.min(P.low, P.stop),
+    min: Math.min(P.low, P.stop ?? P.low),
     max: Math.max(P.tp3, P.high),
   };
   return [
-    pl(P.tp3, "#ec4899", 1, 2, `${tag} TP3`),
-    pl(
-      P.tp2,
-      "#f472b6",
-      1,
-      2,
-      tp2IsCeiling ? `${tag} TP2 · Ceiling` : `${tag} TP2`,
-    ),
     tp2IsCeiling ? null : pl(P.high, "#f2545b", 1, 0, "Ceiling / resistance"),
-    pl(P.tp1, "#f9a8d4", 1, 2, `${tag} TP1`),
     near(P.entry, (P.high + P.low) / 2)
       ? null
       : pl((P.high + P.low) / 2, "#e6f2f0", 1, 1, "50% support / resistance"),
-    pl(
-      P.entry,
-      "#2dd4bf",
-      2,
-      0,
-      near(P.entry, (P.high + P.low) / 2) ? "▲ ENTRY · 50%" : "▲ ENTRY",
-    ),
-    pl(P.stop, "#f2545b", 1, 3, "Stop"),
+    ...planLines(P, tag),
     pl(P.low, "#22e39a", 1, 0, "Floor / support"),
   ].filter(Boolean);
 }
+// 📋 The trade plan's own lines, in the order it was made: entry, targets 1-3,
+// and the stop loss only when the plan pays. While a practice trade is open
+// its real lines (YOUR BUY, TP, Stop) show instead.
+function planLines(P, tag) {
+  const p = state.selected;
+  if (!candles || !p || paper.tokenBalance(p.token.address) > 0n) return [];
+  const pct = (v) =>
+    `${v >= P.entry ? "+" : "−"}${Math.abs((v / P.entry - 1) * 100).toFixed(1)}%`;
+  const line = (price, color, lineWidth, lineStyle, title) =>
+    price > 0
+      ? candles.createPriceLine({
+          price,
+          color,
+          lineWidth,
+          lineStyle,
+          axisLabelVisible: true,
+          title: `📋 ${tag} ${title}`.replace("  ", " "),
+        })
+      : null;
+  return [
+    line(P.entry, "#2dd4bf", 2, 0, "Entry"),
+    line(P.tp1, "#f9a8d4", 1, 2, `TP1 ${pct(P.tp1)}`),
+    line(P.tp2, "#f472b6", 1, 2, `TP2 ${pct(P.tp2)}`),
+    line(P.tp3, "#ec4899", 1, 2, `TP3 ${pct(P.tp3)}`),
+    P.stop ? line(P.stop, "#f2545b", 2, 2, `Stop loss ${pct(P.stop)}`) : null,
+  ].filter(Boolean);
+}
+
+// Strategies whose trades carry their own stop rule keep it.
+const OWN_STOP = ["highcap", "primeswing", "smallport"];
+
+// What one practice trade of the usual size costs in this coin's pool. Auto
+// buys less of small coins, so its cost is lower there.
+function planCost(p) {
+  const mult =
+    autoLive() && state.capSize && !state.begin
+      ? smallport.sizeByCap(capOf(p)).mult
+      : 1;
+  return costOf(Number(tradeSize()) * mult * (otUsd || 0), p.liquidity);
+}
+
+// Entry and targets come from the strategy; the profit check and the stop
+// loss are done after them, in that order (planorder.js).
+function orderPlan(plan, rows) {
+  const check = finishPlan({
+    entry: plan.entry,
+    tps: [plan.tp1, plan.tp2, plan.tp3],
+    chartStop: plan.stop,
+    capPct: state.stopCfg.stopPct,
+    noisePct: noiseOf(rows),
+    costPct: planCost(state.selected),
+    fixed: OWN_STOP.includes(state.strategy),
+  });
+  return { ...plan, stop: check.stop, check };
+}
+
+// The plan for buying now, for a coin whose strategy has no setup yet. Held
+// for a minute, so the levels don't chase every tick.
+let guide = null; // { pool, at, plan }
+const GUIDE_MS = 60_000;
+function guideNow() {
+  const p = state.selected;
+  if (!p || waveMode() || OWN_STOP.includes(state.strategy)) return null;
+  const rows = lastRows;
+  const px = Number(rows.at(-1)?.close);
+  if (!(px > 0) || rowsKey(rows) === oldRows) return null;
+  const g = guide?.pool === p.pool ? guide : null;
+  const used =
+    g?.plan && (px >= g.plan.tp1 || (g.plan.stop && px <= g.plan.stop));
+  if (!g || used || Date.now() - g.at > GUIDE_MS)
+    guide = {
+      pool: p.pool,
+      at: Date.now(),
+      plan: guidePlan(rows, {
+        price: px,
+        capPct: state.stopCfg.stopPct,
+        costPct: planCost(p),
+      }),
+    };
+  return guide.plan;
+}
+function drawGuide() {
+  if (!state.stratOverlay) return;
+  const g = guideNow();
+  if (!g?.check.ok) return;
+  overlayRange = { min: g.stop, max: g.tp1 };
+  stratLines.push(...planLines(g, ""));
+}
+
+// For tests and support: the plan on screen and its lines on the chart.
+window.pwePlan = () => ({
+  ...planData(),
+  lines: [...chartLines.values()]
+    .filter((v) => /^(📋|🛑|🌺|🟢 YOUR BUY)/.test(v.o.title || ""))
+    .map((v) => ({
+      title: v.o.title,
+      price: v.o.price,
+      shown: lineShown(v.cat),
+    })),
+});
 let refreshSigUi = () => {};
 let refreshStopUi = () => {};
 let bird = null;
@@ -13075,6 +13181,7 @@ function runStrategy() {
     // Memecoins fire in seconds (Eugenius, 2026-12-19): the slow 15m-1h
     // ladder no longer blocks Auto; it is shown for reading only.
     if (p && eng.fixed && last?.signal) maybeAutoBuy(last, eng.rows);
+    if (p) drawGuide();
     return;
   }
   const rows = eng.rows;
@@ -13169,17 +13276,23 @@ function runStrategy() {
       setTimeout(() => waveFast(), 0);
     }
   }
-  if (!r.plan) return;
-  lastPlan = { pool: p.pool, plan: r.plan };
-  const P = r.plan;
+  if (!r.plan) {
+    drawGuide();
+    return;
+  }
+  const P = orderPlan(r.plan, rows);
+  lastPlan = { pool: p.pool, plan: P };
   $("strat-plan").innerHTML = [
     ["Entry", P.entry],
-    ["Stop", P.stop],
     ["TP1", P.tp1],
     ["TP2", P.tp2],
     ["TP3", P.tp3],
+    ["Stop loss", P.stop],
   ]
-    .map(([k, v]) => `<div><small>${k}</small><b>${fmtPrice(v)}</b></div>`)
+    .map(
+      ([k, v]) =>
+        `<div><small>${k}</small><b>${v ? fmtPrice(v) : "none: doesn't pay"}</b></div>`,
+    )
     .join("")
     .concat(
       `<div class="entry-time"><small>Entry time</small><b>${
@@ -14514,6 +14627,7 @@ function tagBuy(p, extra) {
   } else if (
     state.strategy !== "custom" &&
     lastPlan?.pool === p.pool &&
+    lastPlan.plan.stop > 0 &&
     lastPlan.plan.stop < entry &&
     lastPlan.plan.tp1 > entry
   )
@@ -14589,6 +14703,7 @@ function addStop(p, extra = null) {
     state.strategy !== "custom" &&
     lastPlan?.pool === p.pool &&
     lastPlan.plan.tp1 > entry &&
+    lastPlan.plan.stop > 0 &&
     lastPlan.plan.stop < entry
       ? {
           tps: [lastPlan.plan.tp1, lastPlan.plan.tp2, lastPlan.plan.tp3],
@@ -14598,7 +14713,16 @@ function addStop(p, extra = null) {
       : !extra && entry > 0
         ? // No strategy plan that fits: TP1-TP3 at 1R / 2R / 3R from the
           // hard stop, so every practice trade scales out 25 / 25 / 50%.
+          // When the plan on the chart for buying now pays, the trade uses it.
           (() => {
+            const g =
+              state.selected?.pool === p.pool && !state.fib ? guideNow() : null;
+            if (g?.check.ok && g.tp1 > entry && g.stop < entry)
+              return {
+                tps: [g.tp1, g.tp2, g.tp3],
+                planStop: g.stop,
+                tpHit: state.stops[id]?.tpHit || 0,
+              };
             const r = entry * (state.stopCfg.stopPct / 100);
             return {
               tps: [entry + r, entry + 2 * r, entry + 3 * r],
@@ -14754,6 +14878,10 @@ function drawStopLine() {
   const s = state.stops[stopId(paper.bookKey(), p.token.address)];
   drawTpLines(s);
   if (!s) return;
+  // The trade's own lines take over from the plan made before the buy.
+  const planned = (l) => chartLines.get(l)?.o.title?.startsWith("📋");
+  for (const l of stratLines.filter(planned)) candles.removePriceLine(l);
+  stratLines = stratLines.filter((l) => chartLines.has(l));
   const { level, trailing } = stopLevels(s);
   // The trail line turns red as price comes within 1% of it (about to cross).
   const px = Number(lastRows[lastRows.length - 1]?.close);
@@ -14772,7 +14900,7 @@ function drawStopLine() {
         : `🎯 Trail stop ${state.stopCfg.trailPct}%`
       : s.hold && s.tpHit > 0
         ? "🏔 Rest out at entry"
-        : `🛑 Stop −${ownStopPct(s)}%`,
+        : `🛑 Stop loss ${level >= s.entry ? "at entry" : `−${((1 - level / s.entry) * 100).toFixed(1)}%`}`,
   });
 }
 
@@ -15894,6 +16022,20 @@ async function practiceBuyNow(sizeEth, why = "Practice buy on signal", opts) {
       why: active
         ? `🧭 only ${stratName(active)} may buy ${state.selected?.token.symbol ?? "–"}`
         : "🧠 still reading the market",
+    });
+    return;
+  }
+  // 📋 A strategy plan that doesn't pay after costs isn't bought.
+  const planned = lastPlan?.pool === state.selected?.pool && lastPlan?.plan;
+  if (
+    auto &&
+    owner &&
+    owner === state.strategy &&
+    planned?.check?.ok === false
+  ) {
+    autoWhy.push({
+      t: Date.now(),
+      why: `📋 ${state.selected?.token.symbol ?? "–"} plan not worth it: ${planned.check.why}`,
     });
     return;
   }

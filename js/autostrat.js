@@ -8,8 +8,8 @@
 // The fit comes from what each strategy waits for. It is not a forecast, and it
 // hasn't been shown to win more than another choice. Pure, unit tested.
 
-import { MICRO, STRATEGIES } from "./strategies.js?v=1c27d6d";
-import { SMALL_PORT, readDip } from "./smallport.js?v=1c27d6d";
+import { MICRO, STRATEGIES } from "./strategies.js?v=2b8606b";
+import { SMALL_PORT, readDip } from "./smallport.js?v=2b8606b";
 
 export const MIN_ROWS = 20;
 const LOOKBACK = 60; // candles read

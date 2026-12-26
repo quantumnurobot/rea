@@ -3003,6 +3003,13 @@ body.rug-alarm::after {
 .plan-pnl.none small {
   color: #94a3b8;
 }
+.plan-steps {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--muted, #9db3b0);
+}
 .plan-levels {
   width: 100%;
   margin: 6px 0 4px;

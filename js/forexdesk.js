@@ -2,9 +2,9 @@
 // keeps running underneath. You pick long or short; nothing here signals,
 // trades by itself or touches a wallet. Maths in forex.js, prices in
 // forexfeed.js.
-import * as fx from "./forex.js?v=1c27d6d";
-import * as feed from "./forexfeed.js?v=1c27d6d";
-import { marketOpen, status } from "./sessions.js?v=1c27d6d";
+import * as fx from "./forex.js?v=2b8606b";
+import * as feed from "./forexfeed.js?v=2b8606b";
+import { marketOpen, status } from "./sessions.js?v=2b8606b";
 
 const KEY = "pwe.forex.account";
 const VIEW = "pwe.forex.view";
