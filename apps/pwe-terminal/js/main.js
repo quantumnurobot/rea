@@ -2240,6 +2240,10 @@ function bindTfFloat() {
   const box = $("tf-float");
   const build = () => {
     box.innerHTML =
+      // First, so nobody has to scroll the row for it (Eugenius, 2026-12-26)
+      (isSim()
+        ? `<button type="button" data-simwallets class="${state.simWallets ? "active" : ""}" aria-pressed="${state.simWallets}" title="👛 Wallet address on the simulated buys and sells: on the 2D and 3D chart's trade tags, the full-wave orders and the wave demo. Off leaves BUY or SELL and the amount">👛 Wallet address</button>`
+        : "") +
       [...src.querySelectorAll("[data-tf]")]
         .map(
           (b) =>
@@ -2284,9 +2288,6 @@ function bindTfFloat() {
       `<button type="button" data-holdertrades class="${state.holderTrades ? "active" : ""}" aria-pressed="${state.holderTrades}" title="🏷 Holder trades: marks each candle where one of the top holders bought (under it) or sold (over it), with the wallet and the amount. Click a mark for the wallet's profile. Information only">🏷 Holder trades</button>` +
       `<button type="button" data-forecast class="${state.forecast ? "active" : ""}" aria-pressed="${state.forecast}" title="🔮 Forecast: each coin's chances for the next 10 minutes (up, down, crash) with a confidence level. While it is on, Auto skips coins with a high crash chance and orders the rest by the forecast. All other checks stay. Not a promise">🔮 Forecast</button>` +
       `<button type="button" data-tradetags class="${state.tradeTags ? "active" : ""}" aria-pressed="${state.tradeTags}" title="👥 Trade tags: a tag on every buyer (under the candle) and seller (over it) with the wallet, BUY or SELL and the amount, on the 2D and the 3D chart. Click one to open the trade in the explorer. Information only">👥 Trade tags</button>` +
-      (isSim()
-        ? `<button type="button" data-simwallets class="${state.simWallets ? "active" : ""}" aria-pressed="${state.simWallets}" title="👛 Wallet address on the simulated buys and sells: on the 2D and 3D chart's trade tags, the full-wave orders and the wave demo. Off leaves BUY or SELL and the amount">👛 Wallet address</button>`
-        : "") +
       `<button type="button" data-callbuy class="${state.callBuy ? "active" : ""}" aria-pressed="${state.callBuy}" title="📣 PWE CALL +3 buy: Auto buys a GR coin when the PWE CALL card reads LONG +3 or higher (Renko check and safety check stay). −3 or lower never buys. Practice only">📣 +3</button>` +
       `<a class="tf-link" href="split.html${isSim() ? "?sim=1" : ""}" title="⧉ Split screen: Pakwone and Denise B auto-trading side by side (opens in this tab; each half trades only its own book)">⧉ 2 accounts</a>` +
       `<button type="button" data-ggok class="${state.ggOk ? "active" : ""}" aria-pressed="${state.ggOk}" title="🟢 GG too: a green coin side (GR or GG) counts as long for Auto. RG and RR never buy. Off = GR only">🟢 GR+GG</button>` +
