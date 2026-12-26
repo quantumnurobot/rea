@@ -79,7 +79,7 @@ import * as vcmd from "./voicecmd.js";
 import * as mood from "./mood.js";
 import * as research from "./research.js";
 import * as hold from "./holders.js";
-import { chartTrades, TagLayer } from "./tradetags.js";
+import { chartTrades, coinPic, TagLayer } from "./tradetags.js";
 import * as devTrader from "./devtrader.js";
 import * as walletTab from "./wallettab.js";
 import * as radarTab from "./radartab.js";
@@ -10828,15 +10828,17 @@ function tagData() {
       h,
     ]),
   );
+  const coin = coinPic(p.token);
   return {
     trades: tradesSeen(p),
     nameOf: (w) => holdNames.get(w)?.name,
     wallets: !p.sim || state.simWallets,
-    // A top holder's tag carries its thumbnail and opens its profile.
+    // Every tag carries the coin's picture. A top holder's also has the
+    // wallet's thumbnail and opens its profile.
     tagOf: (t) =>
       byWallet.has((t.wallet || "").toLowerCase())
-        ? { ...t, thumb: hold.thumb(t.wallet) }
-        : t,
+        ? { ...t, coin, thumb: hold.thumb(t.wallet) }
+        : { ...t, coin },
     tagLink: (t) =>
       p.sim
         ? ""

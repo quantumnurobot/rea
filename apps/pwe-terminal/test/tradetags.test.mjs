@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { chartTrades, placeTags, TAG_H } from "../js/tradetags.js";
+import { chartTrades, coinPic, placeTags, TAG_H } from "../js/tradetags.js";
 
 const W1 = "7xKpAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA9fQz";
 const W2 = "0x1111111111111111111111111111111111112222";
@@ -127,4 +127,34 @@ test("with addresses hidden a tag keeps the side and the amount only", () => {
     nameOf: () => "Known name",
   });
   assert.equal(L[0].text, "BUY $50.00");
+});
+
+test("a busy last candle doesn't take every tag: each candle gets one first", () => {
+  const busy = Array.from({ length: 9 }, (_, i) =>
+    T({ id: `new${i}`, time: 111_000 + i }),
+  );
+  const L = chartTrades(
+    [...busy, T({ id: "mid", time: 106_000 }), T({ id: "old", time: 101_000 })],
+    bars,
+    { max: 4 },
+  );
+  assert.deepEqual(
+    L.map((t) => t.id),
+    ["new8", "mid", "old", "new7"],
+  );
+  assert.deepEqual(
+    L.map((t) => t.bar),
+    [2, 1, 0, 2],
+  );
+});
+
+test("the coin's picture: its own https logo, else its first letter", () => {
+  assert.equal(
+    coinPic({ symbol: "CAT", image: "https://x.io/c.png" }),
+    "https://x.io/c.png",
+  );
+  const drawn = coinPic({ symbol: "$cat", image: "javascript:alert(1)" });
+  assert.match(drawn, /^data:image\/svg/);
+  assert.match(decodeURIComponent(drawn), />C</);
+  assert.match(decodeURIComponent(coinPic({ symbol: "<" })), />\?</);
 });
