@@ -8,7 +8,7 @@
 // that fails and breaks the floor), rugs (liquidity pulled in seconds) and
 // duds (no push). Quality of the published profile varies, and some rugs
 // look polished, so the scorecard is not a guarantee.
-import { sandwichRisk } from "./mev.js?v=6147350";
+import { sandwichRisk } from "./mev.js?v=2aa1c48";
 
 const KEY = "pwe.sim";
 // 🎯 Realistic mode (default on): a launch mix closer to real memecoin
@@ -49,6 +49,25 @@ export function isPweLaunch() {
 export function setPweLaunch(on) {
   try {
     localStorage.setItem(PWE_KEY, JSON.stringify(!!on));
+  } catch {
+    /* private mode */
+  }
+  return restart();
+}
+// 🚀 PWE coins only (Eugenius, 2026-12-26: "trade only the PWE coins, as a
+// simulation only"): a session with the nine simulated PWE launches and no
+// other coin, all nine 6 minutes apart.
+const ONLY_KEY = "pwe.sim.pweOnly";
+export function isPweOnly() {
+  try {
+    return JSON.parse(localStorage.getItem(ONLY_KEY)) ?? false;
+  } catch {
+    return false;
+  }
+}
+export function setPweOnly(on) {
+  try {
+    localStorage.setItem(ONLY_KEY, JSON.stringify(!!on));
   } catch {
     /* private mode */
   }
@@ -96,7 +115,7 @@ function pweDay0() {
 }
 export function pweSchedule(now = Date.now()) {
   const d0 = pweDay0();
-  const daily = pwePace() === "daily";
+  const daily = pwePace() === "daily" && !isPweOnly();
   const days = Math.floor((now - d0) / 86_400_000);
   return PWE_SIM_COINS.map(([symbol, name], k) => ({
     symbol,
@@ -232,8 +251,9 @@ function loadSession() {
       start: now,
       seed: (Math.random() * 2 ** 31) | 0,
       realistic: isRealistic(),
-      pwe: isPweLaunch(),
-      pace: pwePace(),
+      pwe: isPweLaunch() || isPweOnly(),
+      only: isPweOnly(),
+      pace: isPweOnly() ? "fast" : pwePace(),
     };
   if (saved.realistic === undefined) saved.realistic = false;
   if (saved.pwe === undefined) saved.pwe = false;
@@ -255,6 +275,7 @@ export function info() {
     count: s.coins.length,
     realistic: !!s.realistic,
     pwe: !!s.pwe,
+    only: !!s.only,
     pace: s.pace || "daily",
   };
 }
@@ -295,7 +316,8 @@ function buildCoins() {
   const rnd = mulberry32(s.seed);
   const coins = [];
   const used = new Set();
-  for (let t = s.start - PRELOAD; t < s.start + SESSION;) {
+  const until = s.only ? -Infinity : s.start + SESSION;
+  for (let t = s.start - PRELOAD; t < until;) {
     const chain = rnd() < 0.55 ? "solana" : "base";
     let first, second, symbol;
     do {
@@ -929,6 +951,21 @@ export async function tokenPrices(tokens) {
     if (c && c.launch <= nowSec()) out[t] = build(c).price[idxNow(c)];
   }
   return out;
+}
+
+// One coin now, read at once (the 🧪 simulation wallets check every second).
+export function readCoin(token) {
+  const c = loadSession().byToken.get(token);
+  if (!c || c.launch > nowSec()) return null;
+  const i = idxNow(c);
+  return {
+    pool: c.pool,
+    symbol: c.symbol,
+    chain: c.chain,
+    price: build(c).price[i],
+    liquidity: liquidityAt(c, i),
+    launch: c.launch,
+  };
 }
 
 // Made-up X posts for a made-up coin, in the shape xpulse.js reads. Picked at
