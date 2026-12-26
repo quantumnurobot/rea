@@ -117,9 +117,15 @@ try {
     "2D tags",
   );
   await snap("addresses-off");
-  await page.evaluate(() =>
-    document.querySelector("#tf-float [data-simwallets]").click(),
+  // The switch comes first in the chart's button row: no sideways scrolling.
+  assert.ok(
+    await page.$eval("#tf-float", (f) => {
+      const b = f.firstElementChild;
+      return b.matches("[data-simwallets]") && f.scrollLeft === 0;
+    }),
+    "the wallet switch is the first button",
   );
+  await page.click("#tf-float [data-simwallets]");
   await page.waitForTimeout(1200);
   assert.ok(
     (await tags()).every((t) => /…/.test(t)),
