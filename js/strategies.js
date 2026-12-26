@@ -12,8 +12,8 @@
 //   while ATR expands (swings getting bigger). Stop 2×ATR below entry,
 //   targets +2, +4 and +6 ATR.
 
-import { atr } from "./signals.js?v=8c6ba1e";
-import { detect as detectPatterns } from "./patterns.js?v=8c6ba1e";
+import { atr } from "./signals.js?v=1c27d6d";
+import { detect as detectPatterns } from "./patterns.js?v=1c27d6d";
 
 export const STRATEGIES = {
   hummingbird: { label: "🐦 PWE Hummingbird Hover", buyLabel: "Dart" },
@@ -235,7 +235,7 @@ export function elliottWave1({
       trailPct: 20,
     };
     const waves = [{ n: "0", time: win[lo].time, price: L, low: true }];
-    if (peakRise >= cfg.endMinPct)
+    if (pk >= 0 && peakRise >= cfg.endMinPct)
       waves.push({ n: "1", time: after[pk].time, price: H1, low: false });
     plan.waves = waves;
   }
