@@ -313,10 +313,10 @@ const state = {
   // 👑 Top holders and their thumbnails on the chart (Eugenius, 2026-12-22).
   holderPics: store.get("pwe.holderPics", true),
   // 🏷 Their trades on the candles; starts like 👑 was left.
-  holderTrades: store.get(
-    "pwe.holderTrades",
-    store.get("pwe.holderPics", true),
-  ),
+  // Trade tags switched off before 2026-12-26 left these on: off once.
+  holderTrades:
+    (store.get("pwe.tradeTags", true) || store.get("pwe.tagsOff.v1", false)) &&
+    store.get("pwe.holderTrades", store.get("pwe.holderPics", true)),
   // 👥 A tag on every buyer and seller, 2D and 3D (Eugenius, 2026-12-25).
   tradeTags: store.get("pwe.tradeTags", true),
   // 👛 Wallet address on simulated buys and sells (Eugenius, 2026-12-25)
@@ -2244,6 +2244,7 @@ function bindTfFloat() {
       (isSim()
         ? `<button type="button" data-simwallets class="${state.simWallets ? "active" : ""}" aria-pressed="${state.simWallets}" title="👛 Wallet address on the simulated buys and sells: on the 2D and 3D chart's trade tags, the full-wave orders and the wave demo. Off leaves BUY or SELL and the amount">👛 Wallet address</button>`
         : "") +
+      `<button type="button" data-tradetags class="${state.tradeTags ? "active" : ""}" aria-pressed="${state.tradeTags}" title="👥 Trade tags: a tag on every buyer (under the candle) and seller (over it) with the wallet, BUY or SELL and the amount, on the 2D and the 3D chart. Click one to open the trade in the explorer. Information only">👥 Trade tags</button>` +
       [...src.querySelectorAll("[data-tf]")]
         .map(
           (b) =>
@@ -2287,7 +2288,6 @@ function bindTfFloat() {
       `<button type="button" data-holderpics class="${state.holderPics ? "active" : ""}" aria-pressed="${state.holderPics}" title="👑 Top holders: thumbnails of the coin's biggest wallets on the chart, on the buy side while they hold or buy and on the sell side once they sell. Click a thumbnail for the wallet's profile: what it holds, the market caps and the themes. Shows wallets, never trades">👑 Holders</button>` +
       `<button type="button" data-holdertrades class="${state.holderTrades ? "active" : ""}" aria-pressed="${state.holderTrades}" title="🏷 Holder trades: marks each candle where one of the top holders bought (under it) or sold (over it), with the wallet and the amount. Click a mark for the wallet's profile. Information only">🏷 Holder trades</button>` +
       `<button type="button" data-forecast class="${state.forecast ? "active" : ""}" aria-pressed="${state.forecast}" title="🔮 Forecast: each coin's chances for the next 10 minutes (up, down, crash) with a confidence level. While it is on, Auto skips coins with a high crash chance and orders the rest by the forecast. All other checks stay. Not a promise">🔮 Forecast</button>` +
-      `<button type="button" data-tradetags class="${state.tradeTags ? "active" : ""}" aria-pressed="${state.tradeTags}" title="👥 Trade tags: a tag on every buyer (under the candle) and seller (over it) with the wallet, BUY or SELL and the amount, on the 2D and the 3D chart. Click one to open the trade in the explorer. Information only">👥 Trade tags</button>` +
       `<button type="button" data-callbuy class="${state.callBuy ? "active" : ""}" aria-pressed="${state.callBuy}" title="📣 PWE CALL +3 buy: Auto buys a GR coin when the PWE CALL card reads LONG +3 or higher (Renko check and safety check stay). −3 or lower never buys. Practice only">📣 +3</button>` +
       `<a class="tf-link" href="split.html${isSim() ? "?sim=1" : ""}" title="⧉ Split screen: Pakwone and Denise B auto-trading side by side (opens in this tab; each half trades only its own book)">⧉ 2 accounts</a>` +
       `<button type="button" data-ggok class="${state.ggOk ? "active" : ""}" aria-pressed="${state.ggOk}" title="🟢 GG too: a green coin side (GR or GG) counts as long for Auto. RG and RR never buy. Off = GR only">🟢 GR+GG</button>` +
@@ -2511,7 +2511,7 @@ function bindTfFloat() {
         "simwallets",
         "simWallets",
         "👛 Wallet addresses show on the simulated buys and sells",
-        "👛 Wallet addresses hidden on the simulated buys and sells",
+        "👛 Wallet addresses hidden. To remove the whole tag, use 👥 Trade tags next to it",
       ],
     ])
       if (e.target.closest(`[data-${attr}]`)) {
@@ -10918,6 +10918,8 @@ function simWalletsChanged() {
   sellDemo?.refresh();
 }
 function initTradeTags() {
+  store.set("pwe.holderTrades", state.holderTrades);
+  store.set("pwe.tagsOff.v1", true);
   tagLayer = new TagLayer($("trade-tags"));
   for (const el of document.querySelectorAll(".trade-tags"))
     el.addEventListener("click", (e) => {

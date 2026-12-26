@@ -211,6 +211,28 @@ assert.equal(
 );
 await flip();
 await wait("#chart3d");
+// Tags switched off before 2026-12-26 left the holder marks on: a reload puts
+// those away too, once. Both ways the tag switch is at the front of the row.
+await page.evaluate(() => {
+  localStorage.setItem("pwe.tradeTags", "false");
+  localStorage.setItem("pwe.holderTrades", "true");
+  localStorage.removeItem("pwe.tagsOff.v1");
+});
+await page.reload();
+const holderSwitch = () =>
+  page.getAttribute("#tf-float [data-holdertrades]", "aria-pressed");
+assert.equal(await holderSwitch(), "false", "holder marks went off too");
+assert.ok(
+  await page.$eval("#tf-float", (f) =>
+    f.firstElementChild.matches("[data-tradetags]"),
+  ),
+  "the tag switch is the first button",
+);
+await page.evaluate(() =>
+  document.querySelector("#tf-float [data-holdertrades]").click(),
+);
+await page.reload();
+assert.equal(await holderSwitch(), "true", "🏷 on its own is remembered");
 assert.deepEqual(errors, []);
 await browser.close();
 server.close();

@@ -132,6 +132,7 @@ await page.evaluate(() => {
   localStorage.setItem("pwe.source", '"gecko"');
   // 👥 Trade tags replace these marks while they are on (tradetags.smoke.mjs).
   localStorage.setItem("pwe.tradeTags", "false");
+  localStorage.setItem("pwe.tagsOff.v1", "true"); // 🏷 stays its own switch
 });
 await page.reload();
 await page.waitForSelector("#feed-list .row", { timeout: 30_000 });
