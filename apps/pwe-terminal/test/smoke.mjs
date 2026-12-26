@@ -1269,7 +1269,7 @@ async function main() {
     /practice wallet only/,
   );
   await page.click("#scan-stop");
-  assert.match(await page.locator("#scan-text").innerText(), /paused/);
+  assert.match(await page.locator("#scan-text").innerText(), /🎯 staying on/);
   await page.click("#auto-btn");
   assert.ok(
     await page.locator("#scan-bar").isHidden(),
