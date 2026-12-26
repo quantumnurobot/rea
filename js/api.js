@@ -1,7 +1,7 @@
 // Market data from the public GeckoTerminal API (no key; the free tier allows a few calls a minute, so calls are spaced out).
 
-import { API, CHAIN, QUOTE_TOKENS, normAddr } from "./config.js?v=7b89194";
-import { num } from "./format.js?v=7b89194";
+import { API, CHAIN, QUOTE_TOKENS, normAddr } from "./config.js?v=c1dd6ba";
+import { num } from "./format.js?v=c1dd6ba";
 
 const INCLUDE = "include=base_token,quote_token,dex";
 const MIN_GAP_MS = 2100;
@@ -9,6 +9,11 @@ const MAX_GAP_MS = 7000;
 let gapMs = MIN_GAP_MS; // grows after each rate-limit reply, shrinks back on success
 let lastCall = 0;
 let coolUntil = 0; // after a 429, pause all calls briefly
+// Measured 2026-12-26: GeckoTerminal answers again about 1.5 s after a
+// refusal. A 20 s pause left the chart blank, so only repeated refusals wait
+// that long.
+export const COOL_MS = [3_000, 6_000, 12_000, 20_000];
+let refused = 0; // refusals in a row
 const waiting = []; // { prio, seq, fn, resolve, reject, label, keeps }
 let seq = 0;
 let pumping = false;
@@ -46,12 +51,13 @@ export function apiQueueStats() {
 }
 
 function noteRateLimit() {
-  coolUntil = Date.now() + 20_000;
+  coolUntil = Date.now() + COOL_MS[Math.min(refused++, COOL_MS.length - 1)];
   gapMs = Math.min(MAX_GAP_MS, gapMs + 1500);
 }
 
 function noteOk() {
-  gapMs = Math.max(MIN_GAP_MS, gapMs - 100);
+  refused = 0;
+  gapMs = Math.max(MIN_GAP_MS, gapMs - 500);
 }
 
 async function pump() {
