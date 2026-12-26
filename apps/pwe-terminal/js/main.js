@@ -1849,7 +1849,9 @@ async function hotTick() {
       (p) =>
         p.pool !== state.selected?.pool &&
         !paper.tokenBalance(p.token.address) &&
-        now - (scan.seen.get(p.pool) || 0) > 60_000,
+        now - (scan.seen.get(p.pool) || 0) > 60_000 &&
+        (!state.begin ||
+          now - Date.parse(p.createdAt) <= scoutMaxMin() * 60_000),
     );
     if (jump) {
       scan.fireNext =
@@ -3849,6 +3851,11 @@ function agentsLog(kind, text) {
   if (kind === "block") autoWhy.push({ t: Date.now(), why: text });
   renderAgents();
 }
+// 🏁 Begin's two minutes, or less if you set less.
+const scoutMaxMin = () =>
+  state.begin
+    ? Math.min(state.agents.scoutMaxAgeMin, agents.BEGIN_MAX_AGE_MIN)
+    : state.agents.scoutMaxAgeMin;
 const agentsBase = () =>
   isSim() || CHAIN.key === "base" || CHAIN.key === "solana";
 
@@ -3908,7 +3915,7 @@ registerScanSource(
       }
     agentStats.armedPools = out.length;
     if (!out.length && state.agents.scout) {
-      const maxMs = state.agents.scoutMaxAgeMin * 60_000;
+      const maxMs = scoutMaxMin() * 60_000;
       const all = await scoutPools();
       agentStats.seen = all.length;
       const fresh = all.filter(
@@ -3925,7 +3932,7 @@ registerScanSource(
           !agentsSkip(p.token.address),
       );
       if (!fresh.length)
-        agentStats.lastReason = `no pool under ${state.agents.scoutMaxAgeMin} min old from the sources that answered`;
+        agentStats.lastReason = `no pool under ${scoutMaxMin()} min old from the sources that answered`;
       else if (!ok.length)
         agentStats.lastReason = `all ${fresh.length} fresh pools already checked or under $${state.agents.scoutMinLiqUsd} liquidity`;
       ok.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
@@ -4118,7 +4125,7 @@ function renderAgentsStatus() {
       ? `<b class="down">⛔ ${esc(blockers.join(" · "))}</b>`
       : `<b class="up">● running</b> · next look in ${Math.max(0, Math.round((scan.next - now) / 1000))} s`,
     A.lastScan
-      ? `Last check ${Math.round((now - A.lastScan) / 1000)} s ago (${A.ms} ms) · ${A.seen} pools seen · ${A.fresh} under ${state.agents.scoutMaxAgeMin} min · ${A.armedPools} armed · guard ${A.passed} passed / ${A.blocked} blocked`
+      ? `Last check ${Math.round((now - A.lastScan) / 1000)} s ago (${A.ms} ms) · ${A.seen} pools seen · ${A.fresh} under ${scoutMaxMin()} min · ${A.armedPools} armed · guard ${A.passed} passed / ${A.blocked} blocked`
       : "No check yet",
     A.lastReason ? `Last skip: ${esc(A.lastReason)}` : "",
     rugLast
@@ -6021,7 +6028,7 @@ const STRAT_FOLDER = [
         on: () => state.begin,
         name: "🏁 Begin strategy",
         since: "Dec 21",
-        what: "🎯 AI Agents mode with the Launch Scout paper-sniping fresh launches (under 30 minutes old, $3,000+ in the pool). While it is on, no other strategy or trigger buys. Each trade closes on the agents playbook (take profit, drawdown from the top, stop-loss, max hold time) or a rug alarm. Keeps the guard, rug gate, rug-watch, 📦 bundle check and 👨‍💻 dev-sell exit. Runs in the simulator, on Solana and on Base. Click again to put your settings back.",
+        what: "🎯 AI Agents mode with the Launch Scout paper-sniping fresh launches (under 2 minutes old, $3,000+ in the pool). While it is on, no other strategy or trigger buys. Each trade closes on the agents playbook (take profit, drawdown from the top, stop-loss, max hold time) or a rug alarm. Keeps the guard, rug gate, rug-watch, 📦 bundle check and 👨‍💻 dev-sell exit. Runs in the simulator, on Solana and on Base. Click again to put your settings back.",
       },
     ],
   },

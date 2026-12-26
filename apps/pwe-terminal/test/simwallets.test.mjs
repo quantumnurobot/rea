@@ -74,8 +74,14 @@ test("the wallets trade a whole round side by side, by Begin's rules", async () 
   session(2);
   const w = make();
   const coins = new Set(sim.pweLaunches().map((c) => c.token));
+  const born = new Map(sim.pweLaunches().map((c) => [c.token, c.launch]));
   for (let i = 0; i < 7200 && !(i % 30 === 0 && w.done()); i++) {
     await w.tick();
+    for (const o of Object.values(w.state.open))
+      assert.ok(
+        o.openedAt / 1000 - born.get(o.token) <= 120,
+        "bought in the first two minutes",
+      );
     now += 1000;
   }
   assert.ok(w.done(), "a round ends");

@@ -2,8 +2,8 @@
 // size and the delay between a launch and the buy do to the result. The coins
 // and their price paths are made up, so this compares settings with each other;
 // it says nothing about real profit.
-// node tools/begin-sim.mjs [sessions 100] [seed 1] [delay seconds 0] [max coin age min 30]
-const [sessions = 100, seed = 1, delay = 0, maxAge = 30] = process.argv
+// node tools/begin-sim.mjs [sessions 100] [seed 1] [delay seconds 0] [max coin age min 2]
+const [sessions = 100, seed = 1, delay = 0, maxAge = 2] = process.argv
   .slice(2)
   .map(Number);
 const mem = new Map();

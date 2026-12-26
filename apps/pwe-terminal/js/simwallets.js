@@ -5,12 +5,17 @@
 // differ in one thing, the dollars per trade, so the list shows what trade size
 // does to the result. No keys, no addresses, nothing leaves the browser.
 //
-// The rules are Begin's: a launch under 30 minutes old, one try per coin, no
+// The rules are Begin's: a launch under 2 minutes old, one try per coin, no
 // bundled launch; out at take profit, drawdown, stop-loss, the time limit, a
 // rug alarm or a dev sell. Every fill pays the simulator's fees, delay and
 // price impact, as if the wallet were alone in the pool.
 
-import { AGENT_DEFAULTS, SNIPE_WHY, decideExit } from "./agents.js";
+import {
+  AGENT_DEFAULTS,
+  BEGIN_MAX_AGE_MIN,
+  SNIPE_WHY,
+  decideExit,
+} from "./agents.js";
 import { devSoldSince, launchBundle } from "./devwatch.js";
 import { RUG_DEFAULTS, rugAlarm } from "./rugguard.js";
 
@@ -39,7 +44,7 @@ export function createWallets({
   withBook,
   paper,
   state = blankState(),
-  cfg = AGENT_DEFAULTS,
+  cfg = { ...AGENT_DEFAULTS, scoutMaxAgeMin: BEGIN_MAX_AGE_MIN },
   rugCfg = RUG_DEFAULTS,
   wallets = WALLETS,
   now = Date.now,
