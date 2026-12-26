@@ -22,6 +22,7 @@ import * as signals from "./signals.js";
 import { QuantumView } from "./quantum.js";
 import * as launch from "./launch.js";
 import * as sim from "./sim.js";
+import * as simWallets from "./simwallets.js";
 import * as ct from "./charttypes.js";
 import * as strategy from "./strategy.js";
 import * as sophonics from "./sophonics.js";
@@ -433,8 +434,9 @@ const state = {
   // sticks across page opens; ?sim=1 (or picking it in the menu) still opens practice.
   source: (() => {
     const s = store.get("pwe.source", "gecko");
-    return s === "sim" ? "gecko" : s;
-  })(), // "gecko" | "dexscreener" | "sim" (this visit only)
+    // 🚀 PWE coins only stays until another source is picked.
+    return s === "sim" && !sim.isPweOnly() ? "gecko" : s;
+  })(), // "gecko" | "dexscreener" | "sim" (this visit only, but see above)
   feedPools: [],
   selected: null,
   // 🔒 Timeframe lock: the page opens on the timeframe he picked last (1s at
@@ -591,7 +593,17 @@ const BOOKS = {
   deniseb: { label: "💼 Denise B · $5,000 · 5 trades", usd: 5000, split: 5 },
   // 🌱 Only for people who came in through the four questions (start.html).
   ...(starter.book ? { starter: starter.book } : {}),
+  // 🧪 Ten simulation wallets that trade by themselves, side by side.
+  ...Object.fromEntries(
+    simWallets.WALLETS.map((w) => [
+      w.id,
+      { label: w.label, usd: simWallets.START_USD },
+    ]),
+  ),
 };
+// This browser has used the terminal before (read before the line below
+// marks it): the one-time switches in beginOnce are for these browsers.
+const RETURNING = store.get("pwe.bookPak.v1", false);
 // One-time: open Pakwone with 5 trades at once (other books kept as they are).
 if (!store.get("pwe.bookPak.v1", false)) {
   store.set("pwe.book", "pakwone");
@@ -623,6 +635,7 @@ function wipeAllBooks() {
     store.set("pwe.stops", {});
     store.set("pwe.rugwatch", {});
     store.set("pwe.journal.backup", null);
+    store.set("pwe.simWallets", null);
   } catch {
     /* private mode */
   }
@@ -720,7 +733,8 @@ async function prepareBook(name) {
   }
 }
 async function setBook(name, { quiet = false } = {}) {
-  await prepareBook(name);
+  // 🧪 A simulation wallet needs no live prices, so it opens at once.
+  if (!simWallets.isWallet(name)) await prepareBook(name);
   state.book = name;
   if (!SPLIT_BOOK) store.set("pwe.book", name);
   syncBook();
@@ -1071,7 +1085,8 @@ window.pweFocus = () => ({
 // and fake-looking pools (huge "liquidity" with almost no volume, or a
 // 5-minute move over 10,000%, which is a broken price, not a pump).
 function autoJunk(p) {
-  if (p.pweWatch) return false;
+  // 🚀 Simulated PWE launches have no website or socials to check.
+  if (p.pweWatch || p.pweSim) return false;
   if (researchVerdict(p.token?.address)?.verdict === "gibberish") return true;
   const liq = p.liquidity ?? 0;
   const vol = p.volume?.h24 ?? p.volume?.h1 ?? 0;
@@ -1515,6 +1530,7 @@ function renderScan() {
     text = `${p ? `checking ${p.token.symbol}` : "starting"} · ${scanCandidates().length} coins in the queue · next in ${left} s · ${open}/${autoMaxOpen()} positions open${open >= autoMaxOpen() ? " (full: looking only, no new buys)" : ""}`;
   if (isSim() && highHunt())
     text = `🏔 High-Cap Dip can't buy in the simulator: it needs coins 3+ hours old and simulated ones live 2 hours. Pick another strategy · ${text}`;
+  if (state.begin) text = `🏁 Begin only · ${text}`;
   const junk = state.feedPools.filter(
     (x) => !x.placeholder && autoJunk(x),
   ).length;
@@ -1833,7 +1849,9 @@ async function hotTick() {
       (p) =>
         p.pool !== state.selected?.pool &&
         !paper.tokenBalance(p.token.address) &&
-        now - (scan.seen.get(p.pool) || 0) > 60_000,
+        now - (scan.seen.get(p.pool) || 0) > 60_000 &&
+        (!state.begin ||
+          now - Date.parse(p.createdAt) <= scoutMaxMin() * 60_000),
     );
     if (jump) {
       scan.fireNext =
@@ -1978,12 +1996,19 @@ async function scanStep() {
     (p) =>
       p.pool !== state.selected?.pool &&
       !rugged.has(p.token?.address) &&
-      !(p.token?.address && paper.tokenBalance(p.token.address) > 0n),
+      !(p.token?.address && paper.tokenBalance(p.token.address) > 0n) &&
+      // 🏁 Begin buys launch snipes only, so it doesn't spend its turn (30 s a
+      // coin with 🎯 One coin on) on coins that it can't buy.
+      (!state.begin || p.agentSnipe),
   );
   // Quiet market: nothing rising, so look at the other listed coins anyway
   // (least recently checked first) instead of sitting on one coin.
   // When this list is all junk (new Base pairs often are), Trending is read too.
-  if (!list.length && ["strategy", "agents"].includes(state.scanMode)) {
+  if (
+    !list.length &&
+    !state.begin &&
+    ["strategy", "agents"].includes(state.scanMode)
+  ) {
     const ok = (p) =>
       !p.placeholder &&
       !(p.token?.address && paper.tokenBalance(p.token.address) > 0n) &&
@@ -2008,7 +2033,8 @@ async function scanStep() {
     );
   }
   if (!list.length && !scan.fireNext) {
-    scan.next = now + 10_000;
+    // A simulated launch is looked for every 2 s: no request limit there.
+    scan.next = now + (isSim() && state.begin ? 2_000 : 10_000);
     return renderScan();
   }
   // Why the coin we are leaving wasn't bought: its strategy step.
@@ -2036,6 +2062,7 @@ async function scanStep() {
   for (const [k, w] of scan.watch) if (now > w.until) scan.watch.delete(k);
   const back = [...scan.watch.values()].find(
     (w) =>
+      !state.begin &&
       w.p.pool !== state.selected?.pool &&
       now - (scan.seen.get(w.p.pool) || 0) >= gap &&
       !autoLate(w.p) &&
@@ -2050,12 +2077,13 @@ async function scanStep() {
     !paper.tokenBalance(fire.token.address);
   // Looking a watched name up can sit in the market-data line for half a
   // minute; Auto moves on after 2 s and visits it once the answer is in.
-  const starred = fireOk
-    ? null
-    : await Promise.race([
-        nextWatched(now),
-        new Promise((r) => setTimeout(() => r(null), 2000)),
-      ]);
+  const starred =
+    fireOk || state.begin
+      ? null
+      : await Promise.race([
+          nextWatched(now),
+          new Promise((r) => setTimeout(() => r(null), 2000)),
+        ]);
   if (frozen()) return renderScan(); // frozen while the queue was loading
   const p = (fireOk && fire) || starred || back?.p || list[0];
   if (!p) {
@@ -2074,7 +2102,20 @@ async function scanStep() {
       if (state.selected?.pool === p.pool && !lastRows.length) runStrategy();
     }, 2000);
   renderScan();
-  if (p.agentSnipe) agentSnipe(p);
+  if (p.agentSnipe)
+    agentSnipe(p).then(() => {
+      // 🏁 Decided and not bought: on to the next launch at once. A coin that
+      // was bought, or that you picked, keeps the chart (🎯 One coin).
+      if (
+        !state.begin ||
+        state.selected?.pool !== p.pool ||
+        scan.pick === p.pool ||
+        paper.tokenBalance(p.token.address) > 0n
+      )
+        return;
+      scan.freed = p.pool;
+      scan.next = Date.now();
+    });
 }
 
 function bindScan() {
@@ -2108,6 +2149,11 @@ function bindScan() {
     // 🎯 Asking for another way to hunt lets Auto leave the coin on screen.
     scan.freed = state.selected?.pool || "";
     renderAgents();
+    if (state.begin && state.scanMode !== "agents")
+      toast(
+        "🏁 Begin is on, so only its launch snipes buy. Turn 🏁 Begin off to trade with this scan",
+        "info",
+      );
   });
   $("scan-skip").addEventListener("click", () => {
     scan.pausedUntil = 0;
@@ -2360,7 +2406,7 @@ function bindTfFloat() {
       `<button type="button" data-longexit class="${state.longExit ? "active" : ""}" aria-pressed="${state.longExit}" title="📉 Long exit: close 100% when price falls under the ${state.longRetr}% retracement from the high since the buy, or on a pink (medium red) or dark red candle. Closes at once, no white→red wait. Right-click to change the retracement %. Practice only">📉 ${state.longRetr}%</button>` +
       `<button type="button" data-autotf class="active" title="⏱ Auto candles: Auto trades on ${state.autoTf} candles (with the 🔒 timeframe lock off the chart switches to them when Auto moves to a coin, and the 📈 EMA sweep reads them). Click to switch 30s ⇄ 2m. Practice only">⏱ Auto ${state.autoTf}</button>` +
       `<button type="button" data-emabuy class="${state.emaBuy ? "active" : ""}" aria-pressed="${state.emaBuy}" title="📈 EMA buy: with Auto on, the coin on screen gets a practice buy the moment price crosses over the EMA 34, without waiting for the strategy. Rug gate and slots stay. Practice only">📈 EMA buy</button>` +
-      `<button type="button" data-begin class="${state.begin ? "active" : ""}" aria-pressed="${state.begin}" title="🏁 Begin strategy: the setup from Dec 18-19 that made about 85 practice trades a day. 🎯 AI Agents + Launch Scout paper-snipes fresh launches with the agents exits; Rug-only, My rules, GR-only and Confirmed off; safety checks on. Click again to put your settings back. Practice only">🏁 Begin</button>` +
+      `<button type="button" data-begin class="${state.begin ? "active" : ""}" aria-pressed="${state.begin}" title="🏁 Begin strategy: 🎯 AI Agents + Launch Scout paper-snipes fresh launches with the agents exits, and no other strategy or trigger buys. Safety checks and the rug alarm stay on. Click again to put your settings back. Practice only">🏁 Begin</button>` +
       `<button type="button" data-original class="${state.original ? "active" : ""}" aria-pressed="${state.original}" title="🕰 Original strategy: Auto buys the way it did over the last few days. Tonight's extra buy triggers (💉 dev entry, 🎯 consensus buy, 🔥 second firing, 🌊 wave-2 re-buy) stay off. Click to switch them on. Practice only">🕰 Original</button>` +
       `<button type="button" data-deventry class="${state.devEntry ? "active" : ""}" aria-pressed="${state.devEntry}" title="💉 Dev injection entry: on a new coin (under 24 h), Auto buys right after the dev wallet's own buy shows up, before the strategy confirms. Rug gate, slots and PWE-coin rule stay. Practice only">💉 Dev</button>` +
       `<button type="button" data-scalpi class="${state.scalpi ? "active" : ""}" aria-pressed="${state.scalpi}" title="⚡ Scalpi Pro: VWAP, EMA 34/89 and the opening range, LONG/SHORT arrows where 3 of 4 line up. A reading, not advice">⚡ Scalpi</button>` +
@@ -3805,6 +3851,11 @@ function agentsLog(kind, text) {
   if (kind === "block") autoWhy.push({ t: Date.now(), why: text });
   renderAgents();
 }
+// 🏁 Begin's two minutes, or less if you set less.
+const scoutMaxMin = () =>
+  state.begin
+    ? Math.min(state.agents.scoutMaxAgeMin, agents.BEGIN_MAX_AGE_MIN)
+    : state.agents.scoutMaxAgeMin;
 const agentsBase = () =>
   isSim() || CHAIN.key === "base" || CHAIN.key === "solana";
 
@@ -3864,7 +3915,7 @@ registerScanSource(
       }
     agentStats.armedPools = out.length;
     if (!out.length && state.agents.scout) {
-      const maxMs = state.agents.scoutMaxAgeMin * 60_000;
+      const maxMs = scoutMaxMin() * 60_000;
       const all = await scoutPools();
       agentStats.seen = all.length;
       const fresh = all.filter(
@@ -3875,11 +3926,13 @@ registerScanSource(
       // buyer burst (checked in pumpPools) stands in for it.
       const ok = fresh.filter(
         (p) =>
-          ((p.liquidity || 0) >= state.agents.scoutMinLiqUsd || p.pumpFun) &&
+          ((p.liquidity || 0) >= state.agents.scoutMinLiqUsd ||
+            p.pumpFun ||
+            p.pweSim) && // 🚀 2 SOL pools, under the floor on purpose
           !agentsSkip(p.token.address),
       );
       if (!fresh.length)
-        agentStats.lastReason = `no pool under ${state.agents.scoutMaxAgeMin} min old from the sources that answered`;
+        agentStats.lastReason = `no pool under ${scoutMaxMin()} min old from the sources that answered`;
       else if (!ok.length)
         agentStats.lastReason = `all ${fresh.length} fresh pools already checked or under $${state.agents.scoutMinLiqUsd} liquidity`;
       ok.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
@@ -3913,6 +3966,18 @@ async function agentsPoll() {
   renderAgents();
 }
 
+// 🏁 Begin buys at most 5% of the pool: price impact is about the trade's
+// share of the pool, once going in and once coming out. The $1,000 book size
+// in a 2 SOL pool (about $720) lost more to that than any exit could win.
+const BEGIN_POOL_SHARE = 0.05;
+const SNIPE_TRIES = 8;
+async function snipeSize(p) {
+  const size = tradeSize();
+  if (!state.begin || !(p.liquidity > 0)) return size;
+  const px = await nativeUsdNow().catch(() => null);
+  const most = px > 0 ? (p.liquidity * BEGIN_POOL_SHARE) / px : Infinity;
+  return Number(size) > most ? String(+most.toPrecision(3)) : size;
+}
 // Guard, then one practice buy, then the playbook's exits take over.
 async function agentSnipe(p) {
   const token = normAddr(p.token.address);
@@ -3948,11 +4013,23 @@ async function agentSnipe(p) {
   }
   if (state.selected?.pool !== p.pool) return;
   shadeWait.delete(token);
-  await practiceBuyNow(
-    tradeSize(),
-    `Auto · 🎯 Agents snipe ${p.token.symbol}: ${p.agentSnipe.why}`,
-    { skipReview: true },
-  );
+  // A launch moves fast, so a fill often misses the slippage limit. The limit
+  // stays; the buy is tried again every 2 s, with every check anew.
+  for (let i = 0; i < SNIPE_TRIES; i++) {
+    if (i) await new Promise((r) => setTimeout(r, 2000));
+    if (state.selected?.pool !== p.pool || !autoLive()) break;
+    missedFill = "";
+    await practiceBuyNow(
+      await snipeSize(p),
+      `${agents.SNIPE_WHY} ${p.token.symbol}: ${p.agentSnipe.why}`,
+      { skipReview: true },
+    );
+    if (missedFill !== p.pool) break;
+    agentsLog(
+      "block",
+      `⏩ ${p.token.symbol}: fill missed, try ${i + 1} of ${SNIPE_TRIES}`,
+    );
+  }
   // 🟩 Held back only by the shade rule: let the scout look at it again.
   if (shadeWait.has(p.token.address) || shadeWait.has(token)) {
     state.agentsDone = state.agentsDone.filter((x) => x !== token);
@@ -4048,7 +4125,7 @@ function renderAgentsStatus() {
       ? `<b class="down">⛔ ${esc(blockers.join(" · "))}</b>`
       : `<b class="up">● running</b> · next look in ${Math.max(0, Math.round((scan.next - now) / 1000))} s`,
     A.lastScan
-      ? `Last check ${Math.round((now - A.lastScan) / 1000)} s ago (${A.ms} ms) · ${A.seen} pools seen · ${A.fresh} under ${state.agents.scoutMaxAgeMin} min · ${A.armedPools} armed · guard ${A.passed} passed / ${A.blocked} blocked`
+      ? `Last check ${Math.round((now - A.lastScan) / 1000)} s ago (${A.ms} ms) · ${A.seen} pools seen · ${A.fresh} under ${scoutMaxMin()} min · ${A.armedPools} armed · guard ${A.passed} passed / ${A.blocked} blocked`
       : "No check yet",
     A.lastReason ? `Last skip: ${esc(A.lastReason)}` : "",
     rugLast
@@ -4194,6 +4271,7 @@ let rugBusy = false;
 // Practice positions opened before rug-watch knew them (or from another
 // screen) join the watch when their pool is on the coin list.
 function rugWatchAdopt() {
+  if (simWallets.isWallet(state.book)) return; // 🧪 its engine watches it
   for (const h of paper.holdings()) {
     if (!(h.amount > 0n)) continue;
     if (state.rugWatch[rugId(paper.bookKey(), h.address)]) continue;
@@ -5969,7 +6047,7 @@ const STRAT_FOLDER = [
         on: () => state.begin,
         name: "🏁 Begin strategy",
         since: "Dec 21",
-        what: "The Dec 18-19 setup behind about 85 practice trades a day: 🎯 AI Agents mode with the Launch Scout paper-sniping fresh launches, each trade closed by the agents playbook (take profit, drawdown from the top, stop-loss, max hold time), plus the 🕰 Original buy triggers. Turns off 🚨 Rug-only, 🐦 My rules, 🧭 GR-only and ✅ Confirmed. Keeps the guard, rug gate, rug-watch, 📦 bundle check and 👨‍💻 dev-sell exit. Runs in the simulator and on Base. Click again to put your settings back.",
+        what: "🎯 AI Agents mode with the Launch Scout paper-sniping fresh launches (under 2 minutes old, $3,000+ in the pool). While it is on, no other strategy or trigger buys. Each trade closes on the agents playbook (take profit, drawdown from the top, stop-loss, max hold time) or a rug alarm. Keeps the guard, rug gate, rug-watch, 📦 bundle check and 👨‍💻 dev-sell exit. Runs in the simulator, on Solana and on Base. Click again to put your settings back.",
       },
     ],
   },
@@ -6540,6 +6618,7 @@ async function autoRows(p, tf = state.autoTf) {
 }
 let emaSweepBusy = false;
 async function emaSweep() {
+  if (state.begin) return; // 🏁 it may not buy what the sweep finds
   // 🎒 PWE Small Fry picked: the same sweep looks for its dips instead.
   const small = smallHunt();
   const high = highHunt(); // 🏔 or for its floors, on Trending
@@ -6670,7 +6749,8 @@ async function emaSweep() {
 // strategy"): the 2026-12-18/19 setup behind ~85 practice trades a day.
 // 🎯 AI Agents mode with the Launch Scout paper-sniping fresh launches, the
 // agents playbook exits (take profit, drawdown, stop-loss, max hold), and
-// the Original buy triggers. Later layers that hold or block those trades
+// nothing else buys (2026-12-26: "only the begin strategy ... nothing else";
+// see agents.mayBuyInBegin). Later layers that hold or block those trades
 // are switched off: 🚨 Rug-only, 🐦 My rules, 🧭 GR-only and ✅ Confirmed.
 // Safety stays: the guard, 🛡 rug gate, 🚨 rug-watch, 📦 bundle check and
 // 👨‍💻 dev-sell exit. Clicking again puts back the settings from before.
@@ -6698,7 +6778,7 @@ function setScanModeTo(mode) {
   scan.next = 0;
   renderAgents();
 }
-function setBegin(on) {
+function setBegin(on, { startAuto = true } = {}) {
   if (on === state.begin) return;
   if (on) {
     store.set("pwe.begin.prev", {
@@ -6714,7 +6794,7 @@ function setBegin(on) {
     state.agents.scout = true;
     store.set("pwe.agents", state.agents);
     setScanModeTo("agents");
-    if (!state.sig.auto) $("auto-btn")?.click();
+    if (startAuto && !state.sig.auto) $("auto-btn")?.click();
   } else {
     const prev = store.get("pwe.begin.prev", null);
     if (prev) {
@@ -6732,16 +6812,23 @@ function setBegin(on) {
   state.begin = on;
   store.set("pwe.begin", on);
   paintFlag("begin", on);
-  const where =
-    agentsBase() || !on
-      ? ""
-      : ` Note: the Launch Scout runs in the simulator and on Base; on ${CHAIN.key} live data it waits.`;
   toast(
     on
-      ? `🏁 Begin strategy on: 🎯 AI Agents + Launch Scout snipes fresh launches, agents exits (TP, drawdown, stop-loss, max hold), 🕰 Original triggers. Off: 🚨 Rug-only, 🐦 My rules, 🧭 GR-only, ✅ Confirmed. Safety checks stay. Practice only.${where}`
+      ? `🏁 Begin strategy on: 🎯 AI Agents + Launch Scout snipes fresh launches, and nothing else buys. Exits: take profit, drawdown, stop-loss, time limit, or a rug alarm. Safety checks stay. Practice only. Click 🏁 Begin again to go back to your other strategies.`
       : "🏁 Begin strategy off: your settings from before are back",
     "soft",
   );
+}
+// Begin on the simulated PWE coins is the paper trading for now, so both are
+// switched on once in every browser that used the terminal before. Auto stays as it was left, and the 🌱 starter set-up keeps
+// the strategy its own four questions picked. Switched off later, it stays off.
+// First visits keep the normal opening (live data, no preset).
+function beginOnce() {
+  if (store.get("pwe.beginOnly.v1", false)) return;
+  store.set("pwe.beginOnly.v1", true);
+  if (starter.book || !RETURNING) return;
+  setBegin(true, { startAuto: false });
+  setSource("pwe");
 }
 function setOriginal(on) {
   state.original = on;
@@ -9576,7 +9663,7 @@ async function targetExitTick() {
   const rec =
     state.stops[stopId(book, p.token.address)] ||
     state.rugWatch[rugId(book, p.token.address)];
-  if (!rec) return;
+  if (!rec || rec.agents) return; // 🎯 a snipe has its own exits
   targetBusy = true;
   try {
     const name = pat.PATTERNS[pt.key]?.name || "pattern";
@@ -9612,7 +9699,7 @@ async function sellOnRedTick(p) {
   const rec =
     state.stops[stopId(book, p.token.address)] ||
     state.rugWatch[rugId(book, p.token.address)];
-  if (!rec) return;
+  if (!rec || rec.agents) return; // 🎯 a snipe has its own exits
   const last = lastRows[lastRows.length - 1]?.close;
   const px = Number(p.priceUsd) > 0 ? Number(p.priceUsd) : last;
   targetBusy = true;
@@ -9647,7 +9734,7 @@ async function flashExit(p, f) {
   const rec =
     state.stops[stopId(book, p.token.address)] ||
     state.rugWatch[rugId(book, p.token.address)];
-  if (!rec) return;
+  if (!rec || rec.agents) return; // 🎯 a snipe has its own exits
   if (elliottW1() && rec.entry > 0) {
     if (!rec.armed) {
       rec.armed = Date.now();
@@ -14061,11 +14148,10 @@ function activeStrategy() {
   return lock?.key === state.strategy ? lock.key : "";
 }
 // 🧭 A trigger of another strategy stays quiet, its marks and messages too.
+// 🏁 Begin on: every one of them stays quiet, only its own snipes buy.
 const quietFor = (key) =>
-  state.oneStrat &&
-  state.scanMode !== "agents" &&
-  !state.begin &&
-  activeStrategy() !== key;
+  state.begin ||
+  (state.oneStrat && state.scanMode !== "agents" && activeStrategy() !== key);
 function paintStratAuto() {
   const b = $("strat-auto");
   if (!b) return;
@@ -15053,7 +15139,9 @@ async function settleEndedSims() {
         const q = sim.estimateQuote({
           side: "sell",
           priceUsd: px,
-          liquidity: state.stops[id]?.liq || 10_000,
+          liquidity:
+            state.stops[id]?.liq ||
+            (simWallets.isWalletKey(h.book) ? 4 * usd : 10_000), // 2 SOL pool
           nativeUsd: usd,
           amountIn: h.amount,
         });
@@ -15332,7 +15420,9 @@ function announceClose(s, label, up) {
 // 4. a red candle alone never closes (see exitHeld).
 const SEC_X = { zone: 1.5, zoneGive: 0.08, top: 3, retr: 0.236, arm: 0.05 };
 async function secExit(s, px, onScreen) {
-  if (!state.secExits || s.hold || s.short || !(s.entry > 0)) return false;
+  // 🎯 A snipe closes on the agents playbook only (checkStops) or a rug alarm.
+  if (!state.secExits || s.agents || s.hold || s.short || !(s.entry > 0))
+    return false;
   const up = px / s.entry - 1;
   const peakUp = s.peak / s.entry - 1;
   let label = null;
@@ -16021,6 +16111,23 @@ async function practiceBuyNow(sizeEth, why = "Practice buy on signal", opts) {
   const pool = state.selected?.pool;
   const auto = String(why).startsWith("Auto");
   if (auto && frozen()) return;
+  // 🧪 A simulation wallet is traded by its own engine (simWalletsTick).
+  if (auto && simWallets.isWallet(state.book)) {
+    autoWhy.push({
+      t: Date.now(),
+      why: `🧪 ${BOOKS[state.book].label.split(" · ")[0]} trades by itself`,
+    });
+    return;
+  }
+  // 🏁 Begin on: only its own launch snipes buy (Eugenius, 2026-12-26: "Use
+  // only the begin strategy for paper trading for now and nothing else").
+  if (state.begin && !agents.mayBuyInBegin(why)) {
+    autoWhy.push({
+      t: Date.now(),
+      why: `🏁 only Begin may buy ${state.selected?.token.symbol ?? "–"}`,
+    });
+    return;
+  }
   // 🎒 PWE Small Fry picked: only its own dip buys, no chasing. Checked before
   // autoBuying, so a refused trigger can't block the dip buy next to it.
   const own = auto ? soloStrat() : "";
@@ -17546,6 +17653,7 @@ function rulesCheckTick() {
 window.pweRules = () => (state.selected ? rulesCheck(state.selected) : null);
 
 // Fills a practice trade at the live quote. Nothing is signed or sent.
+let missedFill = ""; // pool of a buy the (simulated) chain refused
 async function practiceTrade() {
   const q = state.quote;
   const p = state.selected;
@@ -17644,6 +17752,7 @@ async function practiceTrade() {
     refreshTokenBalance();
     loadPortfolio();
   } catch (err) {
+    if (p.sim && state.side === "buy") missedFill = p.pool;
     $("trade-status").textContent = err.message;
     toast(err.message, "error");
     tradeBanner(
@@ -17704,7 +17813,10 @@ function allBookKeys() {
   return [...keys];
 }
 const lastHoursRows = () =>
-  paper.closedFrom(allBookKeys()).filter((t) => t.closedAt);
+  paper
+    // 🧪 The simulation wallets' results don't steer the other books.
+    .closedFrom(allBookKeys().filter((k) => !simWallets.isWalletKey(k)))
+    .filter((t) => t.closedAt);
 // ⏱ Last 3 h: plain-text analysis with Copy, so he can paste it here.
 function openHours(hours = 3) {
   const a = analyzeHours(lastHoursRows(), { hours });
@@ -18295,6 +18407,109 @@ function onWalletChange() {
   refreshTokenBalance();
 }
 
+// The Data menu: a live source, "sim" (every simulated launch) or "pwe" (the
+// simulated PWE coins and nothing else). "pwe" is the simulator with sim.js's
+// PWE-only session, so everything that asks isSim() holds for it too.
+const sourcePick = () =>
+  isSim() ? (sim.isPweOnly() ? "pwe" : "sim") : state.source;
+function setSource(v) {
+  const only = v === "pwe";
+  if ((only || v === "sim") && sim.isPweOnly() !== only) {
+    sim.setPweOnly(only);
+    state.selected = null;
+    $("token-head").innerHTML = "";
+  }
+  state.source = only ? "sim" : v;
+  store.set("pwe.source", state.source);
+  $("source").value = sourcePick();
+}
+// A new simulator session: the coin on screen belongs to the old one.
+function newSimSession() {
+  sim.restart();
+  state.selected = null;
+  $("token-head").innerHTML = "";
+  applySourceMode();
+  loadFeed();
+}
+
+// 🧪 The ten simulation wallets (js/simwallets.js): each trades 🏁 Begin on the
+// simulated PWE coins by itself, whichever book is open. New buys need Auto on
+// and not ❄ frozen; open trades are always watched. One tab does the work.
+const simw = simWallets.createWallets({
+  sim,
+  paper,
+  state: { ...simWallets.blankState(), ...store.get("pwe.simWallets", null) },
+  withBook(key, start, fn) {
+    paper.useBook(key, start);
+    try {
+      return fn();
+    } finally {
+      syncBook();
+    }
+  },
+});
+const simwOn = () => isSim() && sim.isPweOnly();
+let simwOwner = !navigator.locks;
+let simwSaved = 0;
+function initSimWallets() {
+  navigator.locks?.request("pwe-sim-wallets", () => {
+    // The tab before this one may have traded since this page opened.
+    Object.assign(simw.state, store.get("pwe.simWallets", null));
+    simwOwner = true;
+    return new Promise(() => {}); // held until this tab closes
+  });
+  const box = $("simw");
+  box.open = store.get("pwe.simw.open", true);
+  box.addEventListener("toggle", () => {
+    store.set("pwe.simw.open", box.open);
+    paintSimWallets();
+  });
+  $("simw-list").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-simw]");
+    if (b) setBook(b.dataset.simw);
+  });
+  every(1000, simWalletsTick);
+}
+async function simWalletsTick() {
+  if (!simwOn()) return;
+  if (simwOwner) {
+    await simw.tick({ buy: autoLive() });
+    // Every coin tried and nothing open anywhere: the next nine launches.
+    if (
+      autoLive() &&
+      simw.done() &&
+      !paper.holdingsFrom(journalBooks()).length
+    ) {
+      simw.state.tried = {};
+      newSimSession();
+    }
+    if (Date.now() - simwSaved > 5000 || simw.state.dirty) {
+      simwSaved = Date.now();
+      delete simw.state.dirty;
+      store.set("pwe.simWallets", simw.state);
+    }
+  }
+  paintSimWallets();
+}
+function paintSimWallets() {
+  const box = $("simw");
+  box.hidden = !simwOn();
+  if (box.hidden) return;
+  const rows = simw.rows();
+  const sum = (k) => rows.reduce((a, r) => a + r[k], 0);
+  const cls = (v) => (v > 0 ? "up" : v < 0 ? "down" : "");
+  const pnl = sum("pnl");
+  $("simw-sum").innerHTML =
+    `${rows.filter((r) => r.symbol).length} of ${rows.length} in a trade · ${sum("trades")} closed, ${sum("wins")} won · <b class="${cls(pnl)}">${signedUsd(pnl)}</b>${autoLive() ? "" : " · <b>Auto is off: no new buys</b>"}`;
+  if (!box.open) return;
+  $("simw-list").innerHTML = rows
+    .map(
+      (r) =>
+        `<button type="button" data-simw="${r.id}" class="${state.book === r.id ? "active" : ""}" title="Open this wallet's journal. It keeps trading by itself"><span><b>Wallet ${r.n}</b> $${r.usd} a trade</span><b class="${cls(r.pnl)}">${signedUsd(r.pnl)}</b><small>${r.trades ? `${r.wins} of ${r.trades} won` : "no closed trades"}</small><small>${r.symbol ? `in ${esc(r.symbol)} <i class="${cls(r.openPnl)}">${signedUsd(r.openPnl)}</i>` : "waiting for a launch"}</small></button>`,
+    )
+    .join("");
+}
+
 // Simulator mode: banner, practice wallet forced on, separate paper books.
 function applySourceMode() {
   const on = isSim();
@@ -18303,15 +18518,17 @@ function applySourceMode() {
   $("chain-pill").hidden = !on;
   $("chain").hidden = on;
   $("sim-banner").hidden = !on;
+  paintSimWallets();
   if (on) {
     const s = sim.info();
     const end = new Date(s.end * 1000);
     $("sim-when").textContent =
-      `New launches arrive every 2 to 4 minutes until ${end.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.${s.realistic ? " Realistic mode: most launches fail, and every fill pays fees." : ""}`;
+      `${s.only ? "Only the nine PWE coins launch, 6 minutes apart. This session runs" : "New launches arrive every 2 to 4 minutes"} until ${end.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.${s.realistic ? " Realistic mode: most launches fail, and every fill pays fees." : ""}`;
     $("sim-realistic").checked = !!s.realistic;
     $("sim-pwe").checked = !!s.pwe;
+    $("sim-pwe").parentElement.hidden = !!s.only;
     $("sim-pwe-pace").value = s.pace || "daily";
-    $("sim-pwe-pace").hidden = !s.pwe;
+    $("sim-pwe-pace").hidden = !s.pwe || s.only;
     if (state.selected && !state.selected.sim) {
       state.selected = null;
       $("token-head").innerHTML = "";
@@ -18375,10 +18592,10 @@ function bind() {
   );
   bindFomo();
   $("f-minliq").addEventListener("input", renderFeed);
-  $("source").value = state.source in SOURCES ? state.source : "gecko";
+  if (!(state.source in SOURCES)) state.source = "gecko";
+  $("source").value = sourcePick();
   $("source").addEventListener("change", () => {
-    state.source = $("source").value;
-    store.set("pwe.source", state.source);
+    setSource($("source").value);
     applySourceMode();
     if (state.feed === "search") state.feed = "new";
     document
@@ -18435,11 +18652,7 @@ function bind() {
     );
   });
   $("sim-restart").addEventListener("click", () => {
-    sim.restart();
-    state.selected = null;
-    $("token-head").innerHTML = "";
-    applySourceMode();
-    loadFeed();
+    newSimSession();
     toast("🎮 New 2-hour simulator session started", "soft");
   });
 
@@ -18663,6 +18876,8 @@ async function start() {
   initRadarTab();
   initLive();
   initStarter();
+  beginOnce();
+  initSimWallets();
   forexDesk.init({ store, esc, toast });
   every(2000, renderTrades);
   every(1000, tradeLampTick);
