@@ -867,6 +867,25 @@ body.practice #connect {
   border-radius: 8px;
   display: block;
 }
+/* 🟢 Buy zone only: over the Quantum view, in its grid cell. Absolute, so it
+   takes no cell from the chart and the Quantum view. */
+.chart-area .q-buyonly {
+  position: absolute;
+  grid-column: -2 / -1;
+  align-self: end;
+  justify-self: end;
+  z-index: 2;
+  margin: 6px;
+  opacity: 0.85;
+}
+.q-buyonly[aria-pressed="true"] {
+  border-color: #2dd4bf;
+  color: #2dd4bf;
+}
+.chart-area.view-candles .q-buyonly,
+.chart-area.view-erp .q-buyonly {
+  display: none;
+}
 .chart-area.view-candles {
   grid-template-columns: minmax(0, 1fr);
 }
@@ -4789,6 +4808,7 @@ body.rug-alarm::after {
   --rail-w: 318px;
 }
 .chart-area.has-rail > .quantum,
+.chart-area.has-rail > .q-buyonly,
 .chart-area.has-rail > .gutter {
   display: none !important;
 }
