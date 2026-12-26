@@ -67,8 +67,30 @@ try {
     { timeout: 20_000 },
   );
   assert.equal(await sells(), 0, "no seller tags");
+  // The 2D chart's status, P&L and Buy button stand on the 3D chart too.
+  await click("#ot-buy");
+  await page.waitForFunction(
+    () => document.querySelector("#ot-pos").classList.contains("held"),
+    null,
+    { timeout: 20_000 },
+  );
+  await page.waitForTimeout(3500);
+  const inside = await box("#chart3d");
+  assert.equal((await box("#chart-rail")).w, 0, "no empty side panel");
+  assert.equal((await box("#chart-popout")).w, 0, "no full-page marker here");
+  for (const s of ["#chart-badge", "#chart-pnl", "#ot-buy"]) {
+    const r = await box(s);
+    assert.ok(r.w > 50 && r.r <= inside.r && r.t >= inside.t, `${s} shows`);
+  }
+  assert.match(
+    await page.$eval("#chart-badge", (e) => e.innerText),
+    /IN TRADE/,
+  );
+  assert.equal((await box("#ot-sell")).w, 0, "no sell button in buy only");
   if (shot) await page.screenshot({ path: `${shot}-3d.png` });
   await click("#chart3d [data-buyonly]");
+  await page.waitForTimeout(300);
+  assert.ok((await box("#ot-sell")).w > 50, "sell is back with it off");
   await page.waitForFunction(
     () => document.querySelector("#chart3d .trade-dot.sell"),
     null,
@@ -80,6 +102,16 @@ try {
     ),
     ["false", "false"],
   );
+  if (shot) await page.screenshot({ path: `${shot}-3doff.png` });
+  // Back on the 2D chart the cards are back in their own places.
+  await click('[data-view="candles"]');
+  assert.equal(
+    await page.$eval("#c3-dock", (e) => e.childElementCount),
+    0,
+    "the cards went back",
+  );
+  await page.waitForTimeout(1500);
+  if (shot) await page.screenshot({ path: `${shot}-2d.png` });
   await page.reload();
   assert.equal(
     await page.getAttribute(".q-buyonly", "aria-pressed"),
