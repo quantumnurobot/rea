@@ -9001,12 +9001,14 @@ async function minuteRows(p) {
         .ohlcv(p.pool, "1m", p.side, api.PRIO.chart, whileOpen(p))
         .catch((e) => {
           // Left the line because another coin opened: read again on return.
-          if (e.status === 0) got.at = 0;
+          // Refused: read again soon, or the chart stays blank for 30 s.
+          got.at = e.status === 0 ? 0 : Date.now() - 27_000;
           return null;
         })) || [];
   }
   return secFallback.pool === p.pool ? secFallback.rows : [];
 }
+let blankTimer = 0; // reads a blank chart again soon
 async function loadChart({ quiet = false } = {}) {
   const p = state.selected;
   if (!p) return;
@@ -9096,10 +9098,18 @@ async function loadChart({ quiet = false } = {}) {
     showLivePrice(rows);
     runSignals(rows);
     drawStopLine();
+    if (!rows.length) retryBlank();
   } catch (err) {
     if (state.selected?.pool !== p.pool || state.tf !== tf) return;
     $("chart-status").textContent = err.message;
+    retryBlank();
   }
+}
+// A blank chart asks again after 5 s instead of waiting for the 30 s refresh.
+function retryBlank() {
+  clearTimeout(blankTimer);
+  if (!isSim())
+    blankTimer = setTimeout(() => loadChart({ quiet: true }), 5_000);
 }
 // New live trades: a seconds chart is built from them, and under a slow chart
 // Auto's 1s candles are.

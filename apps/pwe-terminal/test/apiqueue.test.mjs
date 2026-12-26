@@ -36,3 +36,23 @@ test("requests only the open coin needs leave the line when it closes", async ()
   await Promise.all([held1, held2]);
   assert.deepEqual(sent, ["OLD", "HELD", "NEW"]);
 });
+
+test("one refusal pauses the line for seconds, and the chart goes first", async () => {
+  let refuse = true;
+  const sent = [];
+  globalThis.fetch = async (url) => {
+    if (refuse) {
+      refuse = false;
+      throw new TypeError("Failed to fetch"); // a 429 without a CORS header
+    }
+    sent.push(url.includes("ohlcv") ? "chart" : "list");
+    return { status: 200, ok: true, json: async () => ({ data: [] }) };
+  };
+  const list = api.newPools();
+  await new Promise((r) => setTimeout(r, 2_500));
+  const { coolMs } = api.apiQueueStats();
+  assert.ok(coolMs > 0 && coolMs <= api.COOL_MS[0], `cooling ${coolMs} ms`);
+  const chart = api.ohlcv("P", "1m", "base", api.PRIO.chart);
+  await Promise.all([chart, list]);
+  assert.deepEqual(sent, ["chart", "list"]);
+});
