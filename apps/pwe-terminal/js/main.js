@@ -616,7 +616,8 @@ const BOOKS = {
   deniseb: { label: "💼 Denise B · $5,000 · 5 trades", usd: 5000, split: 5 },
   // Eugenius (2026-12-28): "create a paper trading account of $5,000", a new
   // one with no trades in it; the same five $1,000 trades as the two above.
-  pwe5000: { label: "💵 PWE Paper · $5,000 · 5 trades", usd: 5000, split: 5 },
+  // He named it PKWONE the same day; 🧭 Pakwone above is his older account.
+  pwe5000: { label: "💵 PKWONE · new $5,000 · 5 trades", usd: 5000, split: 5 },
   // 🔥 Opened by the button when the open book can't buy; $50 a trade.
   quick: { label: "🔥 Quick practice · $1,000", usd: 1000, split: 20 },
   // 🌱 Only for people who came in through the four questions (start.html).

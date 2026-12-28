@@ -102,7 +102,7 @@ try {
     assert.deepEqual(await get(SIM), old({}));
     assert.match(
       await page.locator("#paper-thumb").textContent(),
-      /PWE Paper.*\$5,000/,
+      /PKWONE.*\$5,000/,
     );
     if (process.argv[2]) await page.screenshot({ path: process.argv[2] });
     // Switched away by hand, it stays away.
@@ -122,7 +122,7 @@ try {
   {
     const { ctx, get, errors, early } = await open({ tokens: held });
     assert.equal(await get("pwe.book"), "pakwone");
-    assert.match(early, /PWE Paper.*is ready/);
+    assert.match(early, /PKWONE.*is ready/);
     assert.deepEqual(errors, []);
     await ctx.close();
   }
