@@ -77,7 +77,7 @@ try {
     }),
   );
   assert.match(await page.locator("#bl").textContent(), /Fees paid\$\d+\.\d\d/);
-  assert.equal(await page.locator("#bl-list div").count(), 9);
+  assert.equal(await page.locator("#bl-list div").count(), 12);
   assert.equal(await page.locator("#bl-log tr").count(), v.buys);
   assert.match(
     await page.locator("#bl-log-sum").textContent(),
