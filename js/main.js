@@ -12,30 +12,30 @@ import {
   REFRESH_MS,
   RISK,
   TRADING,
-} from "./config.js?v=c7781e8";
-import * as api from "./api.js?v=c7781e8";
-import * as dexscreener from "./dexscreener.js?v=c7781e8";
-import { SHARES, costOf, finishPlan, guidePlan, noiseOf } from "./planorder.js?v=c7781e8";
-import * as smart from "./smartplan.js?v=c7781e8";
-import { movePlan, stillOn } from "./moveplan.js?v=c7781e8";
+} from "./config.js?v=0bee966";
+import * as api from "./api.js?v=0bee966";
+import * as dexscreener from "./dexscreener.js?v=0bee966";
+import { SHARES, costOf, finishPlan, guidePlan, noiseOf } from "./planorder.js?v=0bee966";
+import * as smart from "./smartplan.js?v=0bee966";
+import { movePlan, stillOn } from "./moveplan.js?v=0bee966";
 import {
   MAX_COINS,
   PriceWatch,
   WATCH_MS,
   jupiterPrices,
-} from "./pricewatch.js?v=c7781e8";
-import { fomoFeed, fomoLine, stopFomo } from "./fomofeed.js?v=c7781e8";
-import * as paper from "./paper.js?v=c7781e8";
-import * as signals from "./signals.js?v=c7781e8";
-import { QuantumView } from "./quantum.js?v=c7781e8";
-import * as launch from "./launch.js?v=c7781e8";
-import * as sim from "./sim.js?v=c7781e8";
-import * as simWallets from "./simwallets.js?v=c7781e8";
-import * as ct from "./charttypes.js?v=c7781e8";
-import * as strategy from "./strategy.js?v=c7781e8";
-import * as sophonics from "./sophonics.js?v=c7781e8";
-import { flipTest } from "./sophoflip.js?v=c7781e8";
-import { Bird, birdMomentum } from "./bird.js?v=c7781e8";
+} from "./pricewatch.js?v=0bee966";
+import { fomoFeed, fomoLine, stopFomo } from "./fomofeed.js?v=0bee966";
+import * as paper from "./paper.js?v=0bee966";
+import * as signals from "./signals.js?v=0bee966";
+import { QuantumView } from "./quantum.js?v=0bee966";
+import * as launch from "./launch.js?v=0bee966";
+import * as sim from "./sim.js?v=0bee966";
+import * as simWallets from "./simwallets.js?v=0bee966";
+import * as ct from "./charttypes.js?v=0bee966";
+import * as strategy from "./strategy.js?v=0bee966";
+import * as sophonics from "./sophonics.js?v=0bee966";
+import { flipTest } from "./sophoflip.js?v=0bee966";
+import { Bird, birdMomentum } from "./bird.js?v=0bee966";
 import {
   shadeColors,
   momentumSeries,
@@ -48,64 +48,64 @@ import {
   SHADE_SELL_MIN,
   GREEN,
   RED,
-} from "./shades.js?v=c7781e8";
-import * as upnext from "./upnext.js?v=c7781e8";
-import { isSlowTf, savedLock, tfTag } from "./chartlock.js?v=c7781e8";
-import * as draw from "./draw.js?v=c7781e8";
-import * as pat from "./patterns.js?v=c7781e8";
-import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=c7781e8";
-import * as hotkeys from "./hotkeys.js?v=c7781e8";
+} from "./shades.js?v=0bee966";
+import * as upnext from "./upnext.js?v=0bee966";
+import { isSlowTf, savedLock, tfTag } from "./chartlock.js?v=0bee966";
+import * as draw from "./draw.js?v=0bee966";
+import * as pat from "./patterns.js?v=0bee966";
+import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=0bee966";
+import * as hotkeys from "./hotkeys.js?v=0bee966";
 import {
   isFreezeKey,
   frozenFor,
   frozenText,
   holdState,
   readHidden,
-} from "./freeze.js?v=c7781e8";
-import { isNotesKey, notesLabel, RESTORE, showsWhileHidden } from "./notes.js?v=c7781e8";
-import { initSplits } from "./splits.js?v=c7781e8";
-import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=c7781e8";
-import "./proscan.js?v=c7781e8";
-import "./tradecard.js?v=c7781e8";
-import * as agents from "./agents.js?v=c7781e8";
-import * as rug from "./rugguard.js?v=c7781e8";
-import * as erp from "./erp.js?v=c7781e8";
-import { Chart3D } from "./chart3d.js?v=c7781e8";
+} from "./freeze.js?v=0bee966";
+import { isNotesKey, notesLabel, RESTORE, showsWhileHidden } from "./notes.js?v=0bee966";
+import { initSplits } from "./splits.js?v=0bee966";
+import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=0bee966";
+import "./proscan.js?v=0bee966";
+import "./tradecard.js?v=0bee966";
+import * as agents from "./agents.js?v=0bee966";
+import * as rug from "./rugguard.js?v=0bee966";
+import * as erp from "./erp.js?v=0bee966";
+import { Chart3D } from "./chart3d.js?v=0bee966";
 import {
   buildReport,
   reportHtml,
   analyzeHours,
   analysisText,
   entryType,
-} from "./report.js?v=c7781e8";
-import * as pak from "./pakwone.js?v=c7781e8";
-import { choose, ownerOf, readMarket } from "./autostrat.js?v=c7781e8";
-import * as smallport from "./smallport.js?v=c7781e8";
-import * as highcap from "./highcap.js?v=c7781e8";
-import * as prime from "./primeswing.js?v=c7781e8";
-import { firstRed, greenOnlyStrategy } from "./greenonly.js?v=c7781e8";
-import * as mev from "./mev.js?v=c7781e8";
-import * as top from "./toppicks.js?v=c7781e8";
-import * as sky from "./skydive.js?v=c7781e8";
-import * as vcmd from "./voicecmd.js?v=c7781e8";
-import * as mood from "./mood.js?v=c7781e8";
-import * as research from "./research.js?v=c7781e8";
-import * as hold from "./holders.js?v=c7781e8";
-import { chartTrades, coinPic, TagLayer } from "./tradetags.js?v=c7781e8";
-import { LOOK_MIN_MS, focusText, stayOn } from "./focus.js?v=c7781e8";
-import * as devTrader from "./devtrader.js?v=c7781e8";
-import * as walletTab from "./wallettab.js?v=c7781e8";
-import * as radarTab from "./radartab.js?v=c7781e8";
-import * as emaw from "./emawave.js?v=c7781e8";
-import * as liveDesk from "./livedesk.js?v=c7781e8";
-import * as forexDesk from "./forexdesk.js?v=c7781e8";
-import * as buyLoop from "./buyloopdesk.js?v=c7781e8";
-import { pickCoins } from "./wallets.js?v=c7781e8";
-import { COPY } from "./copylead.js?v=c7781e8";
-import { allPros } from "./propicks.js?v=c7781e8";
-import { fomoPros, loadFomo } from "./fomo.js?v=c7781e8";
-import * as strategies from "./strategies.js?v=c7781e8";
-import { sounds, isMuted, setMuted, onMuteChange } from "./sound.js?v=c7781e8";
+} from "./report.js?v=0bee966";
+import * as pak from "./pakwone.js?v=0bee966";
+import { choose, ownerOf, readMarket } from "./autostrat.js?v=0bee966";
+import * as smallport from "./smallport.js?v=0bee966";
+import * as highcap from "./highcap.js?v=0bee966";
+import * as prime from "./primeswing.js?v=0bee966";
+import { firstRed, greenOnlyStrategy } from "./greenonly.js?v=0bee966";
+import * as mev from "./mev.js?v=0bee966";
+import * as top from "./toppicks.js?v=0bee966";
+import * as sky from "./skydive.js?v=0bee966";
+import * as vcmd from "./voicecmd.js?v=0bee966";
+import * as mood from "./mood.js?v=0bee966";
+import * as research from "./research.js?v=0bee966";
+import * as hold from "./holders.js?v=0bee966";
+import { chartTrades, coinPic, TagLayer } from "./tradetags.js?v=0bee966";
+import { LOOK_MIN_MS, focusText, stayOn } from "./focus.js?v=0bee966";
+import * as devTrader from "./devtrader.js?v=0bee966";
+import * as walletTab from "./wallettab.js?v=0bee966";
+import * as radarTab from "./radartab.js?v=0bee966";
+import * as emaw from "./emawave.js?v=0bee966";
+import * as liveDesk from "./livedesk.js?v=0bee966";
+import * as forexDesk from "./forexdesk.js?v=0bee966";
+import * as buyLoop from "./buyloopdesk.js?v=0bee966";
+import { pickCoins } from "./wallets.js?v=0bee966";
+import { COPY } from "./copylead.js?v=0bee966";
+import { allPros } from "./propicks.js?v=0bee966";
+import { fomoPros, loadFomo } from "./fomo.js?v=0bee966";
+import * as strategies from "./strategies.js?v=0bee966";
+import { sounds, isMuted, setMuted, onMuteChange } from "./sound.js?v=0bee966";
 import {
   say,
   setVoice,
@@ -116,27 +116,27 @@ import {
   voiceScore,
   setVoiceName,
   sample as sampleVoice,
-} from "./voice.js?v=c7781e8";
-import * as fx from "./sessions.js?v=c7781e8";
-import * as sbox from "./sessionbox.js?v=c7781e8";
-import * as devw from "./devwatch.js?v=c7781e8";
-import * as fibm from "./fib.js?v=c7781e8";
-import * as scalpm from "./scalpi.js?v=c7781e8";
-import * as pp from "./pumpportal.js?v=c7781e8";
-import * as hype from "./hype.js?v=c7781e8";
-import * as xp from "./xpulse.js?v=c7781e8";
-import { crowdCheck } from "./crowdcheck.js?v=c7781e8";
-import * as j7 from "./j7.js?v=c7781e8";
-import { initAiCam } from "./aicampanel.js?v=c7781e8";
-import { initSignals } from "./signalspanel.js?v=c7781e8";
-import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=c7781e8";
+} from "./voice.js?v=0bee966";
+import * as fx from "./sessions.js?v=0bee966";
+import * as sbox from "./sessionbox.js?v=0bee966";
+import * as devw from "./devwatch.js?v=0bee966";
+import * as fibm from "./fib.js?v=0bee966";
+import * as scalpm from "./scalpi.js?v=0bee966";
+import * as pp from "./pumpportal.js?v=0bee966";
+import * as hype from "./hype.js?v=0bee966";
+import * as xp from "./xpulse.js?v=0bee966";
+import { crowdCheck } from "./crowdcheck.js?v=0bee966";
+import * as j7 from "./j7.js?v=0bee966";
+import { initAiCam } from "./aicampanel.js?v=0bee966";
+import { initSignals } from "./signalspanel.js?v=0bee966";
+import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=0bee966";
 import {
   formatUnits,
   isAddress,
   minOut,
   parseUnits,
   percentOf,
-} from "./abi.js?v=c7781e8";
+} from "./abi.js?v=0bee966";
 import {
   esc,
   fmtAge,
@@ -149,7 +149,7 @@ import {
   pctClass,
   safeImageUrl,
   shortAddr,
-} from "./format.js?v=c7781e8";
+} from "./format.js?v=0bee966";
 import {
   connect,
   disconnect,
@@ -161,20 +161,20 @@ import {
   tokenDecimals,
   wallet,
   rpc,
-} from "./wallet.js?v=c7781e8";
-import { executeSwap, quote } from "./swap.js?v=c7781e8";
-import * as lv from "./levels.js?v=c7781e8";
-import { axiomUrl } from "./axiom.js?v=c7781e8";
-import * as early from "./early.js?v=c7781e8";
-import * as fc from "./forecast.js?v=c7781e8";
-import * as fcModel from "./forecast-model.js?v=c7781e8";
-import { SPEEDS, demoWallet, poolFor, waveStrategy } from "./sellplan.js?v=c7781e8";
-import { initSellDemo } from "./selldemo.js?v=c7781e8";
-import { initPracticeLab } from "./practicelab.js?v=c7781e8";
-import * as podcast from "./podcast.js?v=c7781e8";
-import * as starter from "./starter.js?v=c7781e8";
-import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=c7781e8";
-import { spoken } from "./voice.js?v=c7781e8";
+} from "./wallet.js?v=0bee966";
+import { executeSwap, quote } from "./swap.js?v=0bee966";
+import * as lv from "./levels.js?v=0bee966";
+import { axiomUrl } from "./axiom.js?v=0bee966";
+import * as early from "./early.js?v=0bee966";
+import * as fc from "./forecast.js?v=0bee966";
+import * as fcModel from "./forecast-model.js?v=0bee966";
+import { SPEEDS, demoWallet, poolFor, waveStrategy } from "./sellplan.js?v=0bee966";
+import { initSellDemo } from "./selldemo.js?v=0bee966";
+import { initPracticeLab } from "./practicelab.js?v=0bee966";
+import * as podcast from "./podcast.js?v=0bee966";
+import * as starter from "./starter.js?v=0bee966";
+import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=0bee966";
+import { spoken } from "./voice.js?v=0bee966";
 import {
   connectSol,
   disconnectSol,
@@ -182,14 +182,14 @@ import {
   listSolWallets,
   onSolChange,
   solWallet,
-} from "./solwallet.js?v=c7781e8";
+} from "./solwallet.js?v=0bee966";
 import {
   executeSol,
   getJupKey,
   holdingsSol,
   quoteSol,
   setJupKey,
-} from "./solswap.js?v=c7781e8";
+} from "./solswap.js?v=0bee966";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -622,6 +622,16 @@ const BOOKS = {
   // He named it PKWONE the same day; 🧭 Pakwone above is his older account.
   // Opened only by picking it; 🟢 Buy practice has a PKWONE of its own.
   pwe5000: { label: "💵 PKWONE · new $5,000 · 5 trades", usd: 5000, split: 5 },
+  // Eugenius (2026-12-28): "add trades to maximum to 10 coins and create a
+  // paper trading account and adjust the qty of solana needed": ten trades of
+  // $500 need $5,000, and buying and selling all ten costs about $100 in fees.
+  // `max` is this book's own limit on coins held at once, Auto and by hand.
+  pwe10: {
+    label: "🔟 PWE 10 Coins · $5,100 · 10 trades of $500",
+    usd: 5100,
+    split: 10.2,
+    max: 10,
+  },
   // 🔥 Opened by the button when the open book can't buy; $50 a trade.
   quick: { label: "🔥 Quick practice · $1,000", usd: 1000, split: 20 },
   // 🌱 Only for people who came in through the four questions (start.html).
@@ -766,17 +776,37 @@ async function prepareBook(name) {
     store.set(`pwe.bookStart.${key}`, (usd / px).toFixed(6));
   }
 }
+const knowsStart = (name) =>
+  store.get(
+    `pwe.bookStart.${isSim() ? `pwe.paper.sim.${simChain()}` : isSol() ? "pwe.paper.solana" : "pwe.paper"}.${name}`,
+    null,
+  ) !== null;
 async function setBook(name, { quiet = false } = {}) {
   // 🧪 A simulation wallet needs no live prices, so it opens at once.
   if (!simWallets.isWallet(name)) await prepareBook(name);
+  // Its coins are counted from today's price, so without one it stays shut.
+  if (BOOKS[name].max && !knowsStart(name)) {
+    if ($("book-pick")) $("book-pick").value = state.book;
+    return toast(
+      `${BOOKS[name].label.split(" · ")[0]} needs the live ${nativeSym()} price to work out how much ${nativeSym()} you get. Pick it again in a moment`,
+      "error",
+    );
+  }
   state.book = name;
   if (!SPLIT_BOOK) store.set("pwe.book", name);
   syncBook();
   const sel = $("book-pick");
   if (sel) sel.value = name;
+  paintMaxOpen();
   refreshTokenBalance?.();
   loadPortfolio?.();
-  if (!quiet)
+  const { usd, split, max } = BOOKS[name];
+  if (!quiet && max)
+    toast(
+      `${BOOKS[name].label.split(" · ")[0]}: ${paper.startAmount()} ${nativeSym()} to start ($${usd.toLocaleString("en-US")}). Each trade is ${tradeSize()} ${nativeSym()} ($${Math.round(usd / split)}), up to ${max} coins at once, and about $${usd - Math.round(usd / split) * max} is there for fees. The other book is kept as it is.`,
+      "ok",
+    );
+  else if (!quiet)
     toast(
       `${BOOKS[name].label}: ${paper.startAmount()} ${nativeSym()} to start${name ? "" : ""}. The other book is kept as it is.`,
       "ok",
@@ -1597,7 +1627,7 @@ function qualAlert(q) {
       .map((x) => `${x.p.token.symbol} (${x.why})`)
       .join(
         ", ",
-      )}. ${free ? `Auto checks them in order · ${free} practice slot${free === 1 ? "" : "s"} free` : `all ${autoMaxOpen()} practice slots are full`}`,
+      )}. ${free ? `Auto checks them in order · ${free} practice slot${free === 1 ? "" : "s"} free` : `all ${maxPick()} practice slots are full`}`,
     "queue",
   );
 }
@@ -1693,7 +1723,7 @@ function autoBlock(now = Date.now()) {
   const open = paper.holdings().filter((h) => h.amount > 0n).length;
   if (open >= autoMaxOpen())
     return stuck(
-      `all ${autoMaxOpen()} practice places are taken until a trade closes`,
+      `all ${maxPick()} practice places are taken until a trade closes`,
     );
   // Under 1% of the start is too little for any buy.
   if (Number(paper.ethBalance()) / 1e18 < Number(paper.startAmount()) / 100)
@@ -2896,7 +2926,7 @@ function bindTfFloat() {
       `<button type="button" data-podcast class="${state.podcast ? "active" : ""}" aria-pressed="${state.podcast}" title="🎙 PWE Podcast: two hosts talk you through what's happening, once every 30 seconds (trades, the coin on screen, strength, hype, Auto's scan). Close talk is the exit rules, not a forecast. Uses your browser's voices; follows Mute">🎙 Podcast</button>` +
       `<button type="button" data-music class="${state.music ? "active" : ""}" aria-pressed="${state.music}" title="🎵 Trading music: original music made in your browser that follows the trade (calm while scanning, build-up when a buy is close, upbeat in profit, darker in the red). Ducks under the podcast. Right-click for volume. Follows Mute">🎵 ${"▁▃▅"[state.musicVol] || "▁"}</button>` +
       `<button type="button" data-emalines class="${state.emaLines ? "active" : ""}" aria-pressed="${state.emaLines}" title="〰 EMA 34 and EMA 89 on the chart: green while price is over a rising line, red otherwise">〰 EMA</button>` +
-      `<button type="button" data-maxopen title="🔢 How many practice trades Auto may hold at once (different coins). Click: one more · right-click: one less (1-5)">🔢 ${autoMaxOpen()} trade${autoMaxOpen() === 1 ? "" : "s"}</button>` +
+      `<button type="button" data-maxopen title="🔢 How many practice trades Auto may hold at once (different coins). Click: one more · right-click: one less (1 to 5, or 10 in the 🔟 account)">🔢 ${maxPick()} trade${maxPick() === 1 ? "" : "s"}</button>` +
       `<button type="button" data-sellnow class="sell-now" title="💰 SELL NOW: close the practice trade on this coin at once (also Shift+S, or say &quot;sell&quot;)">💰 SELL NOW</button>` +
       `<button type="button" data-myexits class="${state.myExits ? "active" : ""}" aria-pressed="${state.myExits}" title="🐦 My rules: buy on 1s at the 0.786 Fib or Elliott wave 0 (GR only). Close only when the bird turns red after the wave-1 top, or the trailing stop goes red. TPs, SELL signals and the other exits wait. Rug-watch, the hard stop-loss and 💰 SELL NOW always close. Click to turn off">🐦 My rules</button>` +
       `<button type="button" data-pakalways class="${state.pakAlways ? "active" : ""}" aria-pressed="${state.pakAlways}" title="🧭 Pakwone always: every Auto buy needs GR (long). RG closes an Auto long and opens a practice short, covered on GR. Practice only">🧭 GR/RG</button>` +
@@ -2956,7 +2986,7 @@ function bindTfFloat() {
     }
     if (e.target.closest("[data-maxopen]")) {
       e.preventDefault();
-      return setMaxOpen(Math.max(1, autoMaxOpen() - 1));
+      return setMaxOpen(Math.max(1, maxPick() - 1));
     }
     if (e.target.closest("[data-sbox]")) {
       e.preventDefault();
@@ -3006,7 +3036,7 @@ function bindTfFloat() {
     }
     if (e.target.closest("[data-sellnow]")) return void sellNow();
     if (e.target.closest("[data-maxopen]"))
-      return setMaxOpen((autoMaxOpen() % MAX_OPEN_CAP) + 1);
+      return setMaxOpen((maxPick() % maxCap()) + 1);
     if (e.target.closest("[data-myexits]")) {
       state.myExits = !state.myExits;
       store.set("pwe.myExits", state.myExits);
@@ -7226,7 +7256,7 @@ function stratFolderHtml() {
   };
   return (
     `<p class="muted small pad">Every strategy you're developing, in one folder. Buttons here are the same as on the chart. Practice wallets only, not advice.</p>` +
-    `<div class="sf-set"><label title="${esc(CLOSE_BY[state.closeBy].what)}">🚪 How Auto closes <select data-closeby>${closeByOptions()}</select></label><label>🔢 Trades at once <select id="sf-maxopen">${Array.from({ length: MAX_OPEN_CAP }, (_, i) => `<option value="${i + 1}"${i + 1 === autoMaxOpen() ? " selected" : ""}>${i + 1}</option>`).join("")}</select></label>` +
+    `<div class="sf-set"><label title="${esc(CLOSE_BY[state.closeBy].what)}">🚪 How Auto closes <select data-closeby>${closeByOptions()}</select></label><label>🔢 Trades at once <select id="sf-maxopen">${maxOpenOptions()}</select></label>` +
     `<label>💵 Buy per trade <input id="sf-size" type="number" min="0" step="0.01" value="${esc(tradeSize())}" /> ${(isSim() && simChain() === "solana") || isSol() ? "SOL" : "ETH"}</label></div>` +
     `<details open class="sf-group sf-lines"><summary>👁 Chart lines and volume (show / hide)</summary><div class="sf-linelist">${lineListHtml()}</div></details>` +
     STRAT_FOLDER.map(
@@ -9688,7 +9718,7 @@ function cpTradeName() {
     return `<b class="cp-sym standby" title="No open practice trade">stand-by<small class="cp-wait">${esc(standbyWhy())}</small></b>`;
   // Each open trade with its live P&L (his "show p&L on it too").
   const size = open.length === 1 ? 24 : open.length === 2 ? 18 : 15;
-  const rows = open.slice(0, MAX_OPEN_CAP).map((h) => {
+  const rows = open.slice(0, maxCap()).map((h) => {
     const px =
       h.address === here && Number(state.selected.priceUsd) > 0
         ? Number(state.selected.priceUsd)
@@ -17655,7 +17685,6 @@ function maybeAutoBuy(setup, rows) {
   if (recent) practiceBuyNow(tradeSize(), "Auto practice buy on signal");
 }
 
-// Auto buys stop at this many open practice positions (set by the profile).
 // One-time: 5 trades at once (Eugenius, 2026-12-20: "max for 5").
 // Then (same day): "lets trade 2 different trades for now".
 if (!store.get("pwe.maxOpen.v2", false)) {
@@ -17671,20 +17700,57 @@ if (!store.get("pwe.maxOpen.v3", false)) {
   store.set("pwe.signals", state.sig);
   store.set("pwe.maxOpen.v3", true);
 }
-const autoMaxOpen = () => Math.min(Number(state.sig.maxOpen) || 5, 5);
 // 🔢 Trades at once (Eugenius, 2026-12-20: "activate multiple trading and
-// create qty of trades to buy"): 1-10 practice positions open at the same
-// time, each bought with the practice size per trade.
+// create qty of trades to buy"): how many practice positions may be open at the
+// same time, each bought with the practice size per trade. A book with its own
+// `max` (🔟) keeps its own choice, so the other books stay as they were set.
 const MAX_OPEN_CAP = 5; // his "max for 5"
-function setMaxOpen(n) {
-  n = Math.max(1, Math.min(MAX_OPEN_CAP, Math.round(Number(n) || 3)));
-  state.sig.maxOpen = n;
-  store.set("pwe.signals", state.sig);
+const ownMax = () => BOOKS[state.book]?.max || 0;
+const maxCap = () => ownMax() || MAX_OPEN_CAP;
+const maxPick = () =>
+  ownMax()
+    ? Math.max(
+        1,
+        Math.min(
+          ownMax(),
+          Number(store.get(`pwe.maxOpen.${state.book}`, 0)) || ownMax(),
+        ),
+      )
+    : Math.min(Number(state.sig.maxOpen) || 5, 5);
+// The 🔟 book counts coins on both chains (the simulator buys on both).
+const heldElsewhere = () =>
+  paper.holdingsFrom(journalBooks().filter((k) => k !== paper.bookKey()))
+    .length;
+// Auto buys stop at this many open positions in the open book.
+const autoMaxOpen = () =>
+  ownMax() ? Math.max(0, maxPick() - heldElsewhere()) : maxPick();
+// Its limit is for buys by hand too: another coin when all places are taken.
+const overOwnMax = (token) =>
+  ownMax() > 0 &&
+  !(paper.tokenBalance(token) > 0n) &&
+  paper.holdings().filter((h) => h.amount > 0n).length + heldElsewhere() >=
+    ownMax();
+const maxOpenOptions = () =>
+  Array.from(
+    { length: maxCap() },
+    (_, i) =>
+      `<option value="${i + 1}"${i + 1 === maxPick() ? " selected" : ""}>${i + 1}</option>`,
+  ).join("");
+function paintMaxOpen() {
+  const n = maxPick();
   for (const b of document.querySelectorAll("[data-maxopen]"))
     b.textContent = `🔢 ${n} trade${n === 1 ? "" : "s"}`;
-  const sf = $("sf-maxopen");
-  if (sf) sf.value = String(n);
-  if ($("qo-maxopen")) $("qo-maxopen").value = String(n);
+  for (const id of ["sf-maxopen", "qo-maxopen"])
+    if ($(id)) $(id).innerHTML = maxOpenOptions();
+}
+function setMaxOpen(n) {
+  n = Math.max(1, Math.min(maxCap(), Math.round(Number(n) || 3)));
+  if (ownMax()) store.set(`pwe.maxOpen.${state.book}`, n);
+  else {
+    state.sig.maxOpen = n;
+    store.set("pwe.signals", state.sig);
+  }
+  paintMaxOpen();
   toast(
     `🔢 Auto may hold ${n} practice trade${n === 1 ? "" : "s"} at once (different coins). Click to add, right-click to lower`,
     "soft",
@@ -17808,7 +17874,7 @@ async function practiceBuyOnce(
       if (Date.now() - (scan.fullNote || 0) < 120_000) return;
       scan.fullNote = Date.now();
       notify(
-        `🤖 Auto skipped ${state.selected.token.symbol}: ${autoMaxOpen()} practice positions already open`,
+        `🤖 Auto skipped ${state.selected.token.symbol}: ${maxPick()} practice positions already open`,
         "review",
       );
       return;
@@ -19337,6 +19403,10 @@ async function practiceTrade() {
   updateTradeButton();
   try {
     const decimals = state.tokenDec ?? (await decOf(p.token.address));
+    if (state.side === "buy" && overOwnMax(p.token.address))
+      throw new Error(
+        `This account holds ${ownMax()} coins at once, and all places are taken. Sell one first. Nothing was bought.`,
+      );
     // Simulator: the real fill happens now (realistic mode adds the delay,
     // sandwich bots and the odd failed transaction here).
     const f = p.sim
@@ -20845,7 +20915,7 @@ async function start() {
   {
     const q = $("qo-maxopen");
     if (q) {
-      q.value = String(autoMaxOpen());
+      paintMaxOpen();
       q.addEventListener("change", () => setMaxOpen(q.value));
     }
   }
