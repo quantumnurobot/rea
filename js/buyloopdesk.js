@@ -12,11 +12,11 @@ import {
   Round,
   ingredients,
   replay,
-} from "./buyloop.js?v=9f116b4";
-import { fmtPrice } from "./format.js?v=9f116b4";
-import { LENGTHS_MIN, LoopTimer, clock } from "./looptimer.js?v=9f116b4";
-import { sounds } from "./sound.js?v=9f116b4";
-import { countWaves } from "./wavecount.js?v=9f116b4";
+} from "./buyloop.js?v=8619f05";
+import { fmtPrice } from "./format.js?v=8619f05";
+import { LENGTHS_MIN, LoopTimer, clock } from "./looptimer.js?v=8619f05";
+import { sounds } from "./sound.js?v=8619f05";
+import { countWaves } from "./wavecount.js?v=8619f05";
 
 const KEY = "pwe.buyLoop";
 const WAVES = "pwe.buyLoop.waves"; // 🌊 Elliott numbers shown on the chart

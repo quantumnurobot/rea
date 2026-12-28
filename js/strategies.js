@@ -12,8 +12,8 @@
 //   while ATR expands (swings getting bigger). Stop 2×ATR below entry,
 //   targets +2, +4 and +6 ATR.
 
-import { atr } from "./signals.js?v=9f116b4";
-import { detect as detectPatterns } from "./patterns.js?v=9f116b4";
+import { atr } from "./signals.js?v=8619f05";
+import { detect as detectPatterns } from "./patterns.js?v=8619f05";
 
 export const STRATEGIES = {
   hummingbird: { label: "🐦 PWE Hummingbird Hover", buyLabel: "Dart" },

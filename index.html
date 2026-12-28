@@ -9,7 +9,7 @@
       content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' wss://pumpportal.fun https://api.geckoterminal.com https://api.dexscreener.com https://aggregator-api.kyberswap.com https://api.jup.ag https://api-v3.raydium.io https://base.blockscout.com https://api.rugcheck.xyz https://api.honeypot.is https://api.gopluslabs.io https://mainnet.base.org https://api.kraken.com https://api.hyperliquid.xyz https://api.coinbase.com https://api.frankfurter.dev https://*.workers.dev"
     />
     <link rel="icon" href="assets/favicon-bird.png" type="image/png" />
-    <link rel="stylesheet" href="css/terminal.css?v=9f116b4" />
+    <link rel="stylesheet" href="css/terminal.css?v=8619f05" />
   </head>
   <body>
     <header class="topbar">
@@ -629,6 +629,16 @@
             aria-pressed="false"
           >
             ⛶ Full chart
+          </button>
+          <button
+            id="aicam-btn"
+            class="btn icon small-btn"
+            type="button"
+            title="📷 AI camera: Claude looks at a picture of this chart and says buy, wait or skip. Practice only, it never trades"
+            aria-expanded="false"
+            aria-controls="aicam-box"
+          >
+            📷 AI camera
           </button>
           <div id="ctype" class="tf" title="Chart type">
             <button data-ctype="candles" class="active">Candles</button
@@ -3488,6 +3498,86 @@
         page.</small
       >
     </aside>
-    <script type="module" src="js/main.js?v=9f116b4"></script>
+    <aside id="aicam-box" class="aicam-box" aria-label="AI camera" hidden>
+      <div class="hype-head">
+        <b>📷 AI camera · practice only</b>
+        <button
+          id="aicam-x"
+          class="btn small-btn"
+          type="button"
+          title="Close the camera"
+        >
+          ✕
+        </button>
+      </div>
+      <p id="aicam-empty" class="small">
+        Pick a coin with at least 34 candles, so there is a chart to look at.
+      </p>
+      <canvas
+        id="aicam-shot"
+        class="aicam-shot"
+        role="img"
+        aria-label="The picture the AI sees"
+        hidden
+      ></canvas>
+      <div id="aicam-studio" class="aicam-studio"></div>
+      <div class="live-actions">
+        <button id="aicam-look" class="btn small-btn" type="button">
+          👁 Look now
+        </button>
+        <button
+          id="aicam-keep"
+          class="btn small-btn"
+          type="button"
+          aria-pressed="false"
+          title="Looks again when a new candle starts, at most every 15 seconds. Each look costs money. Stops when you close the camera"
+        >
+          🔁 Keep looking
+        </button>
+        <button
+          id="aicam-3d"
+          class="btn small-btn"
+          type="button"
+          aria-pressed="false"
+          title="Show the same picture in your PWE3D Studio"
+        >
+          🧊 Watch in PWE3D
+        </button>
+      </div>
+      <p id="aicam-note" class="small" role="status"></p>
+      <div id="aicam-call" class="aicam-call" aria-live="polite" hidden></div>
+      <p id="aicam-score" class="small muted"></p>
+      <details id="aicam-form">
+        <summary>Your AI server</summary>
+        <form id="aicam-connect" class="signals-form" autocomplete="off">
+          <label
+            >Server address
+            <input
+              id="aicam-url"
+              type="url"
+              placeholder="https://pwe-ai-camera.….workers.dev"
+          /></label>
+          <label
+            >Access code (not your Anthropic key)
+            <input id="aicam-code" type="password" autocomplete="new-password"
+          /></label>
+          <div class="live-actions">
+            <button class="btn small-btn" type="submit">Connect</button>
+            <button id="aicam-off" class="btn small-btn" type="button" hidden>
+              Forget server
+            </button>
+          </div>
+        </form>
+        <small class="muted"
+          >Set-up steps: apps/pwe-ai-camera/README.md. Never paste your
+          Anthropic key into this page.</small
+        >
+      </details>
+      <small class="muted"
+        >The AI can be wrong and hasn't been shown to make money. It never buys
+        or sells, and Auto doesn't listen to it.</small
+      >
+    </aside>
+    <script type="module" src="js/main.js?v=8619f05"></script>
   </body>
 </html>
