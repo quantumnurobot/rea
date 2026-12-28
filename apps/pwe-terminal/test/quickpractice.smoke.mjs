@@ -91,6 +91,21 @@ const CASES = {
     "sim",
     /High-Cap Dip needs/,
   ],
+  // His screenshot of 2026-12-28: quick book open, buy rules locked, GR/RG lit,
+  // One coin off, PWE launches in the mix, full-page chart.
+  "rules locked": [
+    {
+      ...begin,
+      "pwe.gatesOff": false,
+      "pwe.pakAlways.v1": true,
+      "pwe.focus": false,
+      "pwe.sim.pweLaunch": true,
+      "pwe.sim.pweDay0": NOW - 5 * 864e5,
+      "pwe.book": "quick",
+    },
+    "sim",
+    /skips nearly every coin/,
+  ],
   "Begin off": [strategy, "gecko", /No buy yet|can't buy/, 200],
 };
 const SETTINGS = [
@@ -102,6 +117,8 @@ const SETTINGS = [
   "pwe.myExits",
   "pwe.strictBuy",
   "pwe.pakAlways.v1",
+  "pwe.gatesOff",
+  "pwe.original.v1",
 ];
 
 const EXITS = {
@@ -109,6 +126,8 @@ const EXITS = {
   "pwe.myExits": 1,
   "pwe.strictBuy": 1,
   "pwe.pakAlways.v1": 1,
+  "pwe.gatesOff": 1,
+  "pwe.original.v1": 1,
 };
 
 async function check(name, [saved, source, says, wait = 3]) {
@@ -182,6 +201,18 @@ async function check(name, [saved, source, says, wait = 3]) {
       return out;
     }, SETTINGS);
   const before = await read();
+  const full = name === "rules locked";
+  if (full) {
+    await page.locator("#top-chart-full").click();
+    // The P&L box comes with the first coin on the chart.
+    for (let i = 0; i < 40; i++) {
+      await run(6);
+      if (await page.locator(".cp-wait").count()) break;
+    }
+    assert.match(await page.locator(".cp-wait").textContent(), /Not buying/);
+    if (process.argv[2])
+      await page.screenshot({ path: `${process.argv[2]}-full.png` });
+  }
   await page.locator("#auto-block-go").click();
   let r;
   let took = 0;
@@ -191,6 +222,12 @@ async function check(name, [saved, source, says, wait = 3]) {
     r = await read();
   } while (!(r.buys > before.buys) && took < 300);
   assert.ok(r.buys > before.buys, `${name}: no practice buy in ${took} s`);
+  if (full) {
+    if (process.argv[2])
+      await page.screenshot({ path: `${process.argv[2]}-full-on.png` });
+    await page.locator("#chart-full-exit").click();
+    await run(2);
+  }
   assert.match(
     await text.textContent(),
     /What it changed: .*Data is Simulated/,
