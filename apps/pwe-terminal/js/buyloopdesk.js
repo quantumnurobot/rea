@@ -243,7 +243,7 @@ function ensureChart() {
     localization: { timeFormatter: (t) => clock(t - 3600) },
     timeScale: {
       borderColor: "#1d3331",
-      rightOffset: 6,
+      rightOffset: 10,
       tickMarkFormatter: (t) => (t < 3600 ? "" : clock(t - 3600)),
     },
     crosshair: { mode: 0 },
@@ -334,7 +334,7 @@ function fitChart() {
     .applyOptions({ autoScale: true, scaleMargins: CENTER_MARGINS });
   chart
     .timeScale()
-    .setVisibleLogicalRange({ from: shownCount - 60, to: shownCount + 6 });
+    .setVisibleLogicalRange({ from: shownCount - 60, to: shownCount + 10 });
 }
 
 function paintBuyLine(held, px) {
