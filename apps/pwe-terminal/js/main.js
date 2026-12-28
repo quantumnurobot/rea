@@ -157,6 +157,7 @@ import * as fc from "./forecast.js";
 import * as fcModel from "./forecast-model.js";
 import { SPEEDS, demoWallet, poolFor, waveStrategy } from "./sellplan.js";
 import { initSellDemo } from "./selldemo.js";
+import { initPracticeLab } from "./practicelab.js";
 import * as podcast from "./podcast.js";
 import * as starter from "./starter.js";
 import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js";
@@ -13588,6 +13589,15 @@ function bindWave() {
   $("sell-demo-open").addEventListener("click", () => sellDemo.open());
 }
 
+// 🧪 The 12 creator, developer and trader practices. ?practices opens them.
+function bindPractices() {
+  const lab = initPracticeLab($("practice-lab"), {
+    store,
+    button: $("practices-btn"),
+  });
+  if (/[?&#]practices\b/.test(location.search + location.hash)) lab.open();
+}
+
 function bindStrategy() {
   $("renko-trend").addEventListener("click", () => {
     state.renkoTrend = !state.renkoTrend;
@@ -18876,6 +18886,7 @@ async function start() {
   bindLaunch();
   bindStops();
   bindStrategy();
+  bindPractices();
   bindSophonics();
   bindMtf();
   bindProfile();
