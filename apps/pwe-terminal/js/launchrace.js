@@ -28,6 +28,7 @@ export const RACE = {
   maxDevMints: 0, // skip a maker with more earlier coins; 0 = any maker
   poolShare: 0.05, // at most 5% of the pool in one buy
   fillMs: 4000, // the price a fill gets is read at least this much later
+  sameMs: 10_000, // Jupiter repeats a reading for seconds: an unchanged price only counts after this
   feePct: 1.25, // pump.fun's own fee, each way
   netUsd: 0.25, // priority fee and tip, each way
   sandwichChance: 0.15, // as in the simulator (sim.js COSTS)
@@ -121,6 +122,24 @@ export class LaunchRace {
       for (const p of b.open) out.add(p.mint);
     return [...out];
   }
+  // Keeps the last known price when a reading comes without one.
+  see(c, now) {
+    const old = this.coins.get(c.mint);
+    if (!(c.px > 0) && old?.px > 0) return;
+    const same = old && old.px === c.px && old.buys === c.buys;
+    this.coins.set(c.mint, {
+      ...c,
+      liq: c.liq || old?.liq || 0,
+      seen: now,
+      moved: same ? old.moved : now,
+    });
+  }
+  // Has a price come in that is newer than the order?
+  arrived(o, c) {
+    if (!(c?.px > 0)) return false;
+    const { fillMs, sameMs } = this.cfg;
+    return c.seen - o.at >= (c.moved > o.at ? fillMs : sameMs);
+  }
   say(kind, text, now) {
     this.log.unshift({ at: now, kind, text });
     this.log.length = Math.min(this.log.length, 60);
@@ -128,7 +147,7 @@ export class LaunchRace {
   // A fresh read of the newest coins.
   launches(list, now = Date.now(), buying = true) {
     for (const c of list) {
-      this.coins.set(c.mint, { ...c, seen: now });
+      this.see(c, now);
       if (!buying || this.done.has(c.mint) || launchNo(c, now, this.cfg))
         continue;
       this.done.add(c.mint);
@@ -146,8 +165,7 @@ export class LaunchRace {
   prices(map, now = Date.now()) {
     for (const [m, v] of Object.entries(map)) {
       const c = this.coins.get(m) || { mint: m, symbol: "?", at: now };
-      if (v.px > 0)
-        this.coins.set(m, { ...c, px: v.px, liq: v.liq || c.liq, seen: now });
+      if (v.px > 0) this.see({ ...c, px: v.px, liq: v.liq || 0 }, now);
     }
     this.step(now);
   }
@@ -184,7 +202,7 @@ export class LaunchRace {
       const c = this.coins.get(o.mint);
       const lane = this.lanes.find((l) => l.id === o.lane);
       // A fill needs a price read after the order had time to arrive.
-      if (!c || c.seen - o.at < this.cfg.fillMs) {
+      if (!this.arrived(o, c)) {
         // No price ever came: a buy is dropped, a sale takes the last one.
         if (now - o.at < this.cfg.staleMs) keep.push(o);
         else if (o.side === "sell") this.sell(o, c, now);

@@ -56,7 +56,7 @@ test("a price that ran 10% fills at 20% slippage and not at 1%", () => {
   assert.equal(r.books.s1.open.length, 0);
   assert.ok(r.books.s20.open[0].entry > 1.1);
   // Tried again from the new price, which now stands still.
-  at(r, 10, 1.1);
+  at(r, 16, 1.1);
   assert.equal(r.books.s1.open.length, 1);
 });
 
@@ -76,9 +76,9 @@ test("a price that keeps running is missed after three tries", () => {
 test("the money adds up after a round trip at a flat price", () => {
   const r = race();
   r.launches([coin()], T);
-  at(r, 5, 1);
-  at(r, 5 + 601, 1); // time limit
-  at(r, 5 + 606, 1);
+  at(r, 12, 1);
+  at(r, 12 + 601, 1); // time limit
+  at(r, 12 + 612, 1);
   for (const id of ["s1", "s20"]) {
     const b = r.books[id];
     assert.equal(b.closed.length, 1);
@@ -90,10 +90,10 @@ test("the money adds up after a round trip at a flat price", () => {
 test("a stop sells at the later, lower price", () => {
   const r = race();
   r.launches([coin()], T);
-  at(r, 5, 1);
-  at(r, 10, 0.5);
+  at(r, 12, 1);
+  at(r, 15, 0.5);
   assert.equal(r.books.s20.closed.length, 0);
-  at(r, 15, 0.2);
+  at(r, 20, 0.2);
   assert.match(r.books.s20.closed[0].why, /stop loss/);
   assert.ok(r.books.s20.closed[0].backUsd < 6);
 });
@@ -101,7 +101,7 @@ test("a stop sells at the later, lower price", () => {
 test("a sandwich costs the wide account more", () => {
   const r = race({ rand: () => 0, cfg: { tradeUsd: 200, poolShare: 1 } });
   r.launches([coin()], T);
-  at(r, 5, 1);
+  at(r, 12, 1);
   assert.ok(r.books.s20.open[0].sandwichPct > r.books.s1.open[0].sandwichPct);
 });
 
@@ -113,4 +113,17 @@ test("one buy per coin, no more than five at once, none while held back", () => 
   r.launches(many, T);
   r.launches(many, T + 1000);
   assert.equal(r.orders.filter((o) => o.lane === "s20").length, 5);
+});
+
+test("a repeated reading is not a fill, and a missing price changes nothing", () => {
+  const r = race();
+  r.launches([coin()], T);
+  r.launches([coin()], T + 5000); // the same cached list again
+  assert.equal(r.books.s20.open.length, 0);
+  r.launches([coin({ px: 0 })], T + 6000);
+  at(r, 7, 1.05);
+  assert.equal(r.books.s20.open.length, 1);
+  assert.ok(Number.isFinite(r.books.s20.open[0].qty));
+  r.launches([coin({ px: 0, liq: 0 })], T + 8000);
+  assert.equal(r.books.s20.open[0].px, 1.05);
 });
