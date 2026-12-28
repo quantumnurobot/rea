@@ -218,3 +218,13 @@ test("refund frees a position without a journal row", () => {
   assert.equal(paper.refund("gone", E / 10n), false, "only once");
   assert.equal(paper.ethBalance(), E);
 });
+
+test("topping a book up adds money and keeps its record", () => {
+  paper.reset();
+  const { eth, history, closed } = structuredClone(paper.load());
+  paper.topUp();
+  assert.equal(paper.ethBalance(), BigInt(eth) * 2n);
+  assert.deepEqual(paper.load().history, history);
+  assert.deepEqual(paper.load().closed, closed);
+  paper.reset();
+});

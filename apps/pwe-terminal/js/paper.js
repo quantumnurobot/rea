@@ -56,6 +56,14 @@ export function reset(startEth = START) {
   return book;
 }
 
+// Adds the starting amount once more. Trades, holdings and the journal stay.
+export function topUp() {
+  const b = load();
+  b.eth = (BigInt(b.eth) + BigInt(blank().eth)).toString();
+  b.topUps = [...(b.topUps || []), new Date().toISOString()];
+  save();
+}
+
 // Reset another book (for example the other chain's practice wallet) to its
 // own starting balance; the open book resets in memory too.
 export function resetKey(key) {
