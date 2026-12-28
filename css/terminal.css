@@ -6385,6 +6385,13 @@ button.hold-lead {
   grid-column: 1 / -1;
   color: var(--muted);
 }
+.bl-tools {
+  margin-bottom: 6px;
+}
+#bl-waves[aria-pressed="true"] {
+  border-color: #60a5fa;
+  color: #60a5fa;
+}
 .bl-clock {
   font-size: 44px;
   font-weight: 700;
