@@ -29,6 +29,25 @@ export function fmtUsd(value) {
   return `$${n.toFixed(2)}`;
 }
 
+// Profit and loss is never shortened to K or M: 1635.4 -> $1,635. Under $1,000
+// the cents stay, because small practice trades move by cents.
+export function fmtUsdFull(value) {
+  const n = num(value);
+  if (n === null) return "–";
+  const abs = Math.abs(n);
+  const digits = abs >= 999.995 ? 0 : 2;
+  const text = abs.toLocaleString("en-US", {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  });
+  return `${n < 0 && text !== "0.00" ? "-" : ""}$${text}`;
+}
+
+export function fmtSignedUsd(value) {
+  const text = fmtUsdFull(value);
+  return text === "–" || text.startsWith("-") ? text : `+${text}`;
+}
+
 // Prices of meme coins can be tiny: 0.00000123 is shown as $0.0₅123.
 export function fmtPrice(value) {
   const n = num(value);
