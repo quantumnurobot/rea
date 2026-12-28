@@ -388,6 +388,7 @@ export async function tokenDecimals(tokenAddress) {
   return d;
 }
 
+export const TRADES_MAX = 300; // trades in one answer, at most a day back
 // minUsd leaves smaller trades out, so the 300 newest reach further back.
 export async function trades(
   poolAddress,

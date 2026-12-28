@@ -870,6 +870,7 @@ export function priceLine(pool) {
   };
 }
 
+export const TRADES_MAX = 60; // trades() gives the newest ones only
 export async function trades(pool) {
   const c = loadSession().byPool.get(pool);
   if (!c) return [];
@@ -884,7 +885,7 @@ export async function trades(pool) {
     c.type === "bundle" ? (await launchTrades(pool)).map((t) => t.wallet) : [];
   const dumpAt = d.k[1][0];
   const dumped = (i) => early.length && i >= dumpAt && i <= dumpAt + 6;
-  for (let i = nowI; i >= 0 && out.length < 60; i--) {
+  for (let i = nowI; i >= 0 && out.length < TRADES_MAX; i--) {
     if (!d.kind[i]) continue;
     const priceUsd = d.price[i];
     // The dev trades in bursts like a person: some 40-second stretches the dev
