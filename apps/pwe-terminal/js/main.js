@@ -3588,9 +3588,43 @@ async function paintTicket() {
   }`;
   pos.className = `ot-pos held ${pnl != null && pnl < 0 ? "loss" : "gain"}`;
 }
+// ⠿ The order box floats on the chart: drag it, or hide it down to a small
+// ⚡ Order tag (Eugenius, 2026-12-28: "floating and draggable and hide").
+let otFolded = store.get("pwe.ot.folded", false) === true;
+function placeOrder() {
+  const el = $("quick-order");
+  if (!el.offsetWidth || dragPos("order", el)) return;
+  el.style.left = el.style.top = el.style.bottom = "";
+}
+function setOrderFolded(on) {
+  otFolded = on;
+  store.set("pwe.ot.folded", on);
+  if (on) quickReset(); // never leave a trade waiting to confirm out of sight
+  paintOrderFold();
+}
+function paintOrderFold() {
+  $("quick-order").classList.toggle("folded", otFolded);
+  const b = $("ot-fold");
+  b.textContent = otFolded ? "▴" : "–";
+  b.title = otFolded ? "Show the order box" : "Hide the order box";
+  b.setAttribute("aria-label", b.title);
+  b.setAttribute("aria-expanded", String(!otFolded));
+  placeOrder();
+}
 function bindQuickOrder() {
   const box = $("quick-order");
+  makeDraggable(box, "order", placeOrder);
+  // The hint belongs to the top line, not to BUY and SELL.
+  box.querySelector(".ot-head").title = box.title;
+  box.removeAttribute("title");
+  paintOrderFold();
   every(1000, paintTicket);
+  every(1000, placeOrder); // the chart may have changed size
+  window.addEventListener("resize", placeOrder);
+  box.addEventListener("click", (e) => {
+    if (otFolded) setOrderFolded(false);
+    else if (e.target.closest("#ot-fold")) setOrderFolded(true);
+  });
   box.addEventListener("click", async (e) => {
     const b = e.target.closest("button");
     if (!b) return;
@@ -9676,8 +9710,13 @@ function dragPos(key, el) {
   const pos = dragSpots[key];
   if (!pos) return false;
   const a = $("chart-area").getBoundingClientRect();
-  el.style.left = `${Math.max(0, Math.min(a.width - 60, pos.x))}px`;
-  el.style.top = `${Math.max(0, Math.min(a.height - 30, pos.y))}px`;
+  // The order box stays whole, so BUY and SELL are never cut off.
+  const whole = key === "order";
+  const w = whole ? el.offsetWidth : 60;
+  const h = whole ? el.offsetHeight : 30;
+  if (whole) el.style.bottom = "auto";
+  el.style.left = `${Math.max(0, Math.min(a.width - w, pos.x))}px`;
+  el.style.top = `${Math.max(0, Math.min(a.height - h, pos.y))}px`;
   return true;
 }
 function makeDraggable(el, key, redraw) {
@@ -9727,6 +9766,8 @@ function makeDraggable(el, key, redraw) {
   );
   el.addEventListener("dblclick", (e) => {
     e.stopPropagation();
+    // Two quick presses on a button are not a reset.
+    if (e.target.closest("button,select,input,a")) return;
     delete dragSpots[key];
     store.set("pwe.drag", dragSpots);
     redraw?.();
@@ -9876,6 +9917,7 @@ const CARD_SEL = [
   "#chart-cross",
   "#chart-badge",
   "#pulley-box",
+  "#quick-order",
   "#pwe-call",
   "#plan-panel",
   "#holders-strip",
