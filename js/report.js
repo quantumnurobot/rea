@@ -2,7 +2,7 @@
 // days, by strategy, by day and by book (simulator vs live-data practice),
 // as a printable page. It reads the journal rows only; it predicts nothing.
 
-import { positions, presetStats, journalStats, PROOF_TRADES } from "./paper.js?v=21e9a18";
+import { positions, presetStats, journalStats, PROOF_TRADES } from "./paper.js?v=28352f7";
 
 export const BOOK_LABEL = {
   "pwe.paper": "Live data practice · Base",
@@ -248,6 +248,7 @@ export function entryType(why) {
   if (/PWE Small Fry|🎒/.test(w)) return "🎒 PWE Small Fry";
   if (/High-Cap Dip|🏔/.test(w)) return "🏔 High-Cap Dip";
   if (/Prime Swing Pro|🔱/.test(w)) return "🔱 Prime Swing Pro";
+  if (/Green Only/.test(w)) return "🟢 Green Only";
   if (/DEV|[Dd]ev injection|💉/.test(w)) return "💉 Dev";
   if (/^Voice/.test(w)) return "🎙 Voice";
   if (/^Manual|✋/.test(w)) return "✋ Manual";
@@ -258,6 +259,7 @@ export function exitType(why) {
   if (!w) return "not recorded";
   if (/^manual|SELL NOW|💰/i.test(w)) return "✋ Manual sell";
   if (/RUG|rug|🚨/.test(w)) return "🚨 Rug alarm";
+  if (/^🔴 Red candle/u.test(w)) return "🔴 Red candle";
   if (/[Tt]railing/.test(w)) return "🎯 Trailing stop";
   if (/Stop-loss|🛑|SL/.test(w)) return "🛑 Stop-loss";
   if (/TP|[Tt]arget|take|🪜/.test(w)) return "💰 Take profit";
