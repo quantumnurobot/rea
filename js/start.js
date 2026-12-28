@@ -1,7 +1,7 @@
 // 🌱 The invite page (start.html): four questions, a risk notice, one button.
 // Nothing leaves this browser. Rules and set-ups: onboard.js.
 
-import { LOSS, QUESTIONS, apply, describe, planFor } from "./onboard.js?v=0a56fed";
+import { LOSS, QUESTIONS, apply, describe, planFor } from "./onboard.js?v=9123f15";
 
 const box = document.getElementById("step");
 const problem = document.getElementById("problem");
