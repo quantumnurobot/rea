@@ -19063,6 +19063,14 @@ async function start() {
   bindSignals();
   bindLaunch();
   bindStops();
+  // The top bar can take two rows: panels that hang under it follow.
+  const bar = document.querySelector(".topbar");
+  new ResizeObserver(() =>
+    document.documentElement.style.setProperty(
+      "--bar-h",
+      `${bar.offsetHeight}px`,
+    ),
+  ).observe(bar);
   bindStrategy();
   bindPractices();
   bindSophonics();

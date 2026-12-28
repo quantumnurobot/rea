@@ -49,6 +49,15 @@ const rounds = (n) =>
 try {
   // 1. The top bar's button opens the table.
   await page.goto(`${base}/?sim=1`);
+  for (const width of [1440, 1280, 1024]) {
+    await page.setViewportSize({ width, height: 1200 });
+    assert.equal(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+      width,
+      "the full top bar doesn't make the page wider than the window",
+    );
+  }
+  await page.setViewportSize({ width: 1440, height: 1200 });
   await page.click("#practices-btn");
   assert.equal(await page.locator("#pl-table > tbody").count(), 12);
   assert.match(await page.textContent("#practice-lab"), /SIMULATED/);
