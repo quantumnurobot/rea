@@ -262,6 +262,28 @@ export function ingredients(c, t, colors = 0) {
         value: `${hype.score}/10`,
         ok: hype.score >= 6,
       },
+      // Made up like the rest: a practice coin has no real posts or jokes.
+      {
+        key: "funny",
+        icon: "😂",
+        name: "Funny",
+        value: `made-up ${c.theme.toLowerCase()} jokes`,
+        ok: true,
+      },
+      {
+        key: "craze",
+        icon: "🚀",
+        name: "Social craze",
+        value: `${x.m1.buys + x.m1.sells} trades last minute`,
+        ok: true,
+      },
+      {
+        key: "x",
+        icon: "𝕏",
+        name: "X says",
+        value: "early hype (made-up posts)",
+        ok: true,
+      },
       {
         key: "community",
         icon: "👥",

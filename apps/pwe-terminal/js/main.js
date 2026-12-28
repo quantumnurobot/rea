@@ -125,6 +125,7 @@ import * as scalpm from "./scalpi.js";
 import * as pp from "./pumpportal.js";
 import * as hype from "./hype.js";
 import * as xp from "./xpulse.js";
+import { crowdCheck } from "./crowdcheck.js";
 import * as j7 from "./j7.js";
 import { initAiCam } from "./aicampanel.js";
 import { initSignals } from "./signalspanel.js";
@@ -332,6 +333,7 @@ const state = {
   // 👨‍💻 Dev-sell exit and 📦 bundle check (Eugenius, 2026-12-21 "yes").
   devSellExit: store.get("pwe.devSellExit", true),
   bundleCheck: store.get("pwe.bundleCheck", true),
+  crowdGate: store.get("pwe.crowdGate", true), // 🧠 five checks before a buy
   // 🐾 Early-wallet watch (Eugenius, 2026-12-22 "yes"): alert only.
   earlyWatch: store.get("pwe.earlyWatch", true),
   // 👑 Top holders and their thumbnails on the chart (Eugenius, 2026-12-22).
@@ -4772,6 +4774,7 @@ async function asideSnipe(p) {
     rugWatchAdd(p);
     moodRemember(address);
     xRemember(p);
+    crowdRemember(p);
     paper.tagPosition(address, { via: "auto", why: why.slice(0, 120) });
     bought = f;
   } finally {
@@ -9027,8 +9030,8 @@ function showHype(open = false) {
 }
 // 𝕏 X hype flag (Eugenius, 2026-12-24: "for each new coin, search its name and
 // ticker on X and flag early social hype"). Shown on the coin list, Up next,
-// Top picks, the 🔥 card and the journal. It only informs: no buy check, no
-// scan order and no safety gate reads it.
+// Top picks, the 🔥 card and the journal. It only informs: no scan
+// order and no safety gate reads it, and of the buy checks only 🧠 crowdStop().
 const xReadOf = (p) =>
   p.sim ? sim.xRead(p.token.address) : xp.xRead(p.token.address);
 function xBadge(p) {
@@ -9109,6 +9112,132 @@ function initX() {
     if (!read) return;
     paintCells();
     paintPanel();
+  });
+}
+// 🧠 Five checks before a buy (js/crowdcheck.js): sentiment, funny, narrative,
+// social craze and what X says. Read in the background and worked out from
+// memory, so an Auto buy never waits for them.
+let themes = null; // DEX Screener's trending themes, null until read
+let themesAt = 0;
+let takenOver = new Set();
+const THEMES_OLD_MS = 10 * 60_000;
+function crowdFor(p) {
+  const token = p.token.address;
+  const cut = Date.now() - 60_000;
+  const flow = { buys: 0, sells: 0 };
+  if (state.selected?.pool === p.pool)
+    for (const t of state.tradeBuf.values())
+      if (Date.parse(t.time) >= cut)
+        t.kind === "buy" ? flow.buys++ : flow.sells++;
+  const read = xReadOf(p);
+  const st = xp.xStatus();
+  const common = {
+    pool: p,
+    desc:
+      researchCache.get(token)?.res?.facts?.project?.description ||
+      dexscreener.descOf(token),
+    flow,
+    x: read ? xp.xFlag(read, p) : null,
+  };
+  if (p.sim) {
+    // Made-up coins have made-up themes: the simulator's own categories.
+    const cats = Object.values(top.categoryStats(state.feedPools));
+    const own = top.category(p);
+    const c = cats.find((q) => q.key === own.key && q.key !== "other");
+    return crowdCheck({
+      ...common,
+      metas: cats,
+      theme: c && Number.isFinite(c.h1) ? { name: c.label, h1: c.h1 } : null,
+    });
+  }
+  return crowdCheck({
+    ...common,
+    metas: Date.now() - themesAt < THEMES_OLD_MS ? themes : null,
+    takeover: takenOver.has(token),
+    j7: j7.j7Read(token),
+    xOff: !st.on
+      ? "posts can't be read yet"
+      : st.problem ||
+        (xp.isNew(p.createdAt) ? "" : "only coins under a day old"),
+  });
+}
+// Why the checks hold this Auto buy back, or "".
+const crowdStop = (p) => {
+  if (!state.crowdGate) return "";
+  const c = crowdFor(p);
+  return c.ok ? "" : c.why;
+};
+const CROWD_MARK = { good: "✅", weak: "➖", bad: "⛔", unknown: "❔" };
+const CROWD_FROM = {
+  trades: "real trades, not posts",
+  words: "a guess from its words",
+  themes: "DEX Screener themes",
+  posts: "X posts",
+};
+let crowdHtml = "";
+function renderCrowd() {
+  const p = state.selected;
+  const el = $("crowd");
+  if (!p?.token || p.placeholder) {
+    el.hidden = true;
+    return;
+  }
+  const c = crowdFor(p);
+  const from = (q) => (p.sim ? "simulated" : CROWD_FROM[q.from]);
+  const word = !state.crowdGate
+    ? "shown only"
+    : state.begin
+      ? "shown only for 🏁 Begin"
+      : state.emaWave
+        ? "shown only for 🌊 EMA waves"
+        : c.ok
+          ? "Auto may buy"
+          : `Auto waits: ${c.why}`;
+  const html =
+    `<div class="crowd-list">${c.list
+      .map(
+        (q) =>
+          `<div class="crowd-${q.state}" title="${esc(`${q.why} (${from(q)})`)}"><span>${q.icon} ${q.name}</span><b>${CROWD_MARK[q.state]} ${esc(q.value)}</b><small>${esc(`${!p.sim && q.from === "words" ? "guess: " : ""}${q.why}`)}</small></div>`,
+      )
+      .join("")}</div>` +
+    `<div class="crowd-foot"><b class="${c.ok ? "up" : ""}">🧠 ${c.good} good of ${c.read} read</b><span>${p.sim ? "simulated · " : ""}${esc(word)}</span></div>`;
+  $("crowd-gate").setAttribute("aria-pressed", String(state.crowdGate));
+  $("crowd-gate").textContent = `Auto obeys: ${state.crowdGate ? "ON" : "OFF"}`;
+  el.hidden = false;
+  if (html === crowdHtml) return;
+  crowdHtml = html;
+  $("crowd-body").innerHTML = html;
+}
+function initCrowd() {
+  $("crowd-gate").addEventListener("click", () => {
+    state.crowdGate = !state.crowdGate;
+    store.set("pwe.crowdGate", state.crowdGate);
+    renderCrowd();
+  });
+  const read = async () => {
+    if (isSim()) return;
+    const list = await dexscreener.trendingThemes().catch(() => null);
+    if (list?.length) {
+      themes = list;
+      themesAt = Date.now();
+    }
+    takenOver = await dexscreener.takeovers().catch(() => takenOver);
+  };
+  read();
+  every(60_000, read);
+  every(1_000, renderCrowd);
+}
+// The checks at the moment of the first buy stay with the trade.
+function crowdRemember(p) {
+  const held = paper.holdings().find((h) => h.address === p.token.address);
+  if (!held || held.tag?.crowd) return;
+  const { good, read, list } = crowdFor(p);
+  paper.tagPosition(p.token.address, {
+    crowd: {
+      good,
+      read,
+      is: Object.fromEntries(list.map((q) => [q.key, q.state])),
+    },
   });
 }
 function hypeTick() {
@@ -17956,6 +18085,20 @@ async function practiceBuyOnce(
         return;
       }
     }
+    // 🧠 Sentiment, funny, narrative, craze and X, read beforehand. His own
+    // ask, so it counts with 🔓 gates released too. 🏁 Begin buys in a coin's
+    // first seconds, before there is anything to read.
+    // The 🌊 plan's own candles decide, as with the other readings.
+    if (!state.begin && !plan) {
+      const p = state.selected;
+      const no = crowdStop(p);
+      if (no) {
+        autoWhy.push({ t: Date.now(), why: `🧠 ${p.token.symbol}: ${no}` });
+        if (state.scanMode === "agents")
+          agentsLog("block", `🧠 ${p.token.symbol}: ${no}`);
+        return;
+      }
+    }
     if (state.bundleCheck || mevHard) {
       const p = state.selected;
       const hard = mevHard || !state.gatesOff;
@@ -19214,6 +19357,7 @@ async function practiceTrade() {
       moodRemember(p.token.address);
       researchRemember(p.token.address);
       xRemember(p);
+      crowdRemember(p);
     } else dropStopIfFlat(p.token.address);
     if (state.side === "buy") buyFlashUntil = Date.now() + 20_000;
     if (state.side === "buy")
@@ -20485,6 +20629,7 @@ async function start() {
   initHolders();
   every(3000, hypeTick);
   initX();
+  initCrowd();
   initAiCam({
     read: () => {
       const p = state.selected;
