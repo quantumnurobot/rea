@@ -1,40 +1,37 @@
 // 🟢 Green Only (Eugenius, 2026-12-28: "add a strategy of buy only green hits
-// on chart"). A green hit is a candle that closes green, at least shade 3 of 7
-// (the same green his color rule asks for), right after one that wasn't. BUY
-// on the hit while every candle since is green too, the one still forming
-// included. SELL all of it when a candle closes red ("buy at green and sell at
-// red", same day), with the stop-loss underneath. A red candle never buys.
-// The numbers are ours. Pure functions, unit tested. For study and practice,
-// not advice: a green candle doesn't say the next one is green.
+// on chart"; later that day "can you buy the coin as soon as you see the white
+// candle"). An up candle starts white, the palest of the 7 shades, and turns
+// green as the move builds. So a hit is the moment a candle turns up after a
+// red one, while it is still forming: BUY at once, without waiting for its
+// close or for a deeper green. SELL all of it when a candle closes red ("buy at
+// green and sell at red"), the one it was bought on included, with the
+// stop-loss underneath. A red candle never buys. The numbers are ours. Pure
+// functions, unit tested. For study and practice, not advice: a candle that
+// starts up can still close red.
 
-import { candleUp, momentumSeries, shadeLevel } from "./shades.js";
+import { candleUp } from "./shades.js";
 
 export const GREEN_ONLY = {
-  minRows: 20,
-  minLevel: 2, // 0 (palest) … 6: 2 is shown as 3/7
-  freshBars: 3, // a hit can be bought for this many closed candles
+  minRows: 5,
+  freshBars: 3, // a hit can be bought on its own candle and the next two
   maxChasePct: 8, // not once price ran this far past the hit
 };
 
-// Green, and really up: a flat candle without a trade in it doesn't count.
+// Really up: a flat candle without a move in it doesn't count.
 const isGreen = (rows, i) =>
   candleUp(rows, i) &&
   (rows[i].close > rows[i].open ||
     (i > 0 && rows[i].close > rows[i - 1].close));
 
-// The last green hit on closed candles: { i, time, price, level } or null.
-export function lastHit(closed, cfg = GREEN_ONLY) {
-  const m = momentumSeries(closed);
-  const level = (i) => (isGreen(closed, i) ? shadeLevel(true, m[i]) : -1);
-  for (let i = closed.length - 1; i > 0; i--)
-    if (level(i) >= cfg.minLevel && level(i - 1) < cfg.minLevel)
-      return {
-        i,
-        time: closed[i].time,
-        price: closed[i].close,
-        level: level(i),
-      };
-  return null;
+// The candle that started the run of up candles going on now, the last row
+// still forming: { i, time, price } or null when the last candle is red.
+export function lastHit(rows) {
+  let hit = null;
+  for (let i = rows.length - 1; i > 0 && candleUp(rows, i); i--)
+    if (isGreen(rows, i)) hit = i;
+  return hit === null
+    ? null
+    : { i: hit, time: rows[hit].time, price: rows[hit].close };
 }
 
 // rows: chart candles, the last one still forming. boughtAt: time of the hit
@@ -58,37 +55,29 @@ export function greenOnlyStrategy({
     ...x,
   });
   const all = rows.filter((r) => r.close > 0);
-  const closed = all.slice(0, -1);
-  if (closed.length < cfg.minRows) {
+  if (all.length <= cfg.minRows) {
     step(
       `${cfg.minRows} closed candles`,
       "wait",
-      `${closed.length}/${cfg.minRows}`,
+      `${Math.max(0, all.length - 1)}/${cfg.minRows}`,
     );
     return out("scout", "🔭 Reading the colors", "Waiting for more candles.");
   }
-  const hit = lastHit(closed, cfg);
-  const fresh = !!hit && closed.length - 1 - hit.i < cfg.freshBars;
+  const hit = lastHit(all);
+  const fresh = !!hit && all.length - 1 - hit.i < cfg.freshBars;
   step(
-    `A candle closes green, ${cfg.minLevel + 1}/7 or deeper, after one that didn't`,
+    "A candle turns up (white) after a red one",
     fresh ? "done" : "wait",
-    fresh ? `green ${hit.level + 1}/7` : "",
+    fresh && hit.i === all.length - 1 ? "now" : "",
   );
-  // Every candle since the hit, the forming one too.
-  let red = false;
-  if (fresh)
-    for (let i = hit.i + 1; i < all.length; i++)
-      if (!candleUp(all, i)) red = true;
-  step("No red candle since", !fresh ? "todo" : red ? "fail" : "done");
   if (!fresh)
     return out(
       "hover",
-      candleUp(closed, closed.length - 1)
-        ? "🟢 Green, no new hit"
-        : "🔴 Red: no buy",
-      "Waiting for a candle to turn green.",
+      hit ? "🟢 Green, no new hit" : "🔴 Red: no buy",
+      "Waiting for a white candle after a red one.",
     );
-  const run = (all.at(-1).close / hit.price - 1) * 100;
+  const px = all.at(-1).close;
+  const run = (px / hit.price - 1) * 100;
   const chased = run > cfg.maxChasePct;
   step(
     `Not chasing: within ${cfg.maxChasePct}% of the hit`,
@@ -96,12 +85,11 @@ export function greenOnlyStrategy({
     `${run >= 0 ? "+" : ""}${run.toFixed(1)}%`,
   );
   const done = boughtAt === hit.time;
-  const buy = !red && !chased && !done;
-  // Entry is the hit's close, so a hit is announced once. No targets: the
-  // trade is sold on the first red candle.
-  const seen = closed.slice(-60);
+  const buy = !chased && !done;
+  // No targets: the trade is sold on the first red candle.
+  const seen = all.slice(-60);
   const plan = {
-    entry: hit.price,
+    entry: px,
     entryTime: buy ? hit.time : null,
     low: Math.min(...seen.map((r) => r.low)),
     high: Math.max(...seen.map((r) => r.high)),
@@ -110,22 +98,20 @@ export function greenOnlyStrategy({
   if (buy)
     return out(
       "dart",
-      "🟢 Green hit: BUY",
-      "A candle turned green and nothing red came after it.",
+      "⚪🟢 White candle: BUY",
+      "A candle turned up after a red one: buying at once.",
       { plan, buy: true },
     );
   return out(
     "hover",
-    red ? "🔴 Red: no buy" : "🟢 Green hit, no buy",
-    red
-      ? "A red candle came after the green one."
-      : done
-        ? "This hit was bought already. The next one comes after a red or pale candle."
-        : "Price already ran away from the hit.",
+    "🟢 Green hit, no buy",
+    done
+      ? "This hit was bought already. The next one comes after a red candle."
+      : "Price already ran away from the hit.",
     { plan },
   );
 }
 
-// The first closed candle after `since` that is red, or null: time to sell.
+// The first closed candle from `since` on that is red, or null: time to sell.
 export const firstRed = (closed, since) =>
-  closed.find((r, i) => r.time > since && !candleUp(closed, i)) || null;
+  closed.find((r, i) => r.time >= since && !candleUp(closed, i)) || null;

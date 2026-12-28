@@ -83,9 +83,10 @@ try {
   assert.equal(pool, green.pool);
   const i = green.rows.findIndex((r) => r.time === time);
   const c = green.rows[i];
+  assert.ok(c, "the bought candle is on the chart");
   assert.ok(
-    c.close > c.open || c.close > green.rows[i - 1].close,
-    "the bought candle is green",
+    green.rows[i - 1].close <= green.rows[i - 1].open,
+    "it came right after a red one",
   );
 
   // The trade has no targets, and it closes on a red candle, the stop-loss or a

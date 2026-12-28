@@ -69,10 +69,11 @@ export const RULES = {
 };
 
 // 🟢🔴 Green and red (Eugenius, 2026-12-28: "buy at green and sell at red", and
-// "do not follow the numbers of the elliott wave but show only"). Buys when a
-// candle closes green, sells all of it when one closes red, with the stop loss
-// underneath. The candles are the ones on the chart, `barS` seconds each, and
-// they are read on their last second, so a buy's arrow sits under a green one.
+// "do not follow the numbers of the elliott wave but show only"). Buys as
+// soon as a candle turns up, while it is still white and forming ("as soon as
+// you see the white candle", same day). Sells all of it when one closes red,
+// with the stop loss underneath. The candles are the ones on the chart, `barS`
+// seconds each; red is read on a candle's last second.
 // Off (0), the rules above decide.
 function candleOf(c, i, barS) {
   const sec = i - LEAD_S;
@@ -80,7 +81,7 @@ function candleOf(c, i, barS) {
   const from = Math.max(1, start + LEAD_S);
   return {
     ends: sec - start === barS - 1,
-    green: c.price[i] >= c.price[from - 1],
+    green: c.price[i] > c.price[from - 1],
   };
 }
 
@@ -419,7 +420,7 @@ export class Round {
       )
         continue;
       // Cheap check first; the full list is only worked out on a turn.
-      const go = bar ? bar.ends && bar.green : turnOf(c, i).ok;
+      const go = bar ? bar.green : turnOf(c, i).ok;
       if (!go || !this.canPay(c.symbol)) continue;
       const x = ingredients(c, t, this.colors);
       if (x.list.every((q) => q.ok))
