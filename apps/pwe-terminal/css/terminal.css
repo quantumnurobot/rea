@@ -245,6 +245,7 @@ input:focus {
   font-style: normal;
   margin-right: 5px;
 }
+.stage.ew-done,
 .stage.rising,
 .stage.floor {
   color: var(--teal);

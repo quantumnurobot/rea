@@ -31,6 +31,7 @@ async function open(ageS, extra = {}) {
       set("pwe.hype.read", false);
       set("pwe.bookPak.v1", true);
       set("pwe.beginOnly.v1", true);
+      set("pwe.emaWave.v1", true);
       set("pwe.resetAll.v2", true); // keeps the seeded trade
       set("pwe.sim", { start, seed: 14, realistic: true, pwe: false });
       for (const [k, v] of Object.entries(extra)) set(k, v);

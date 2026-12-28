@@ -87,6 +87,7 @@ import { focusText, stayOn } from "./focus.js";
 import * as devTrader from "./devtrader.js";
 import * as walletTab from "./wallettab.js";
 import * as radarTab from "./radartab.js";
+import * as emaw from "./emawave.js";
 import * as liveDesk from "./livedesk.js";
 import * as forexDesk from "./forexdesk.js";
 import * as buyLoop from "./buyloopdesk.js";
@@ -371,6 +372,7 @@ const state = {
   // GR + Renko green + PWE CALL LONG +3 + an entry trigger + safety check.
   strictBuy: store.get("pwe.strictBuy", true),
   begin: store.get("pwe.begin", false), // 🏁 Begin strategy preset
+  emaWave: store.get("pwe.emaWave", false), // 🌊 EMA waves preset
   // ✅ Confirmed needs all of Renko green, PWE CALL +3 and a trigger (true),
   // or 2 of those 3 (false, default since 2026-12-20 "not much firing").
   // GR/GG and the safety check are always required.
@@ -1088,6 +1090,13 @@ const liqOk = (p) =>
   !p?.liquidity && CURVE_DEX.test(p?.dex || "")
     ? (p.marketCap || p.fdv || 0) >= SCAN_MIN_LIQ
     : (p?.liquidity ?? 0) >= minLiqFor(p);
+// 🌊 EMA waves: the coin the plan is on, see ewTick().
+const EW_TF = "15s";
+const EMA_WAVE_TITLE = `🌊 EMA waves: buy when a candle closes above the EMA ${emaw.EMA_WAVE.len} (wave 0), sell at the end of wave 1, buy again when wave 2 ends, sell at the end of wave 3, then the next coin. Nothing else buys while it is on. Click again to put your settings back. Practice only`;
+let ew = store.get("pwe.emaWave.run", null); // { p, book, run }
+let ewDone = store.get("pwe.emaWave.done", []); // tokens traded through wave 3
+let ewLast = null; // the finished one, for the lines on its chart
+let ewBuying = ""; // pool of the buy being made, so its stop knows the plan
 const scan = {
   idx: 0,
   next: 0,
@@ -1109,6 +1118,7 @@ function focusStay(now = Date.now()) {
     pool: p?.pool,
     pick: scan.pick,
     held,
+    wave: !!p && ew?.p.pool === p.pool,
     rugged: !!p && rugged.has(p.token.address),
     freed: scan.freed,
     since: scan.since,
@@ -1535,7 +1545,7 @@ function qualAlert(q) {
 // After an Auto buy: if another coin qualifies and a slot is free, move to it
 // in 2 s instead of waiting out the dwell.
 function secondFiring(bought) {
-  if (state.original || state.focus) return;
+  if (state.original || state.focus || state.emaWave) return;
   const open = paper.holdings().filter((h) => h.amount > 0n).length;
   if (open >= autoMaxOpen()) return;
   const q = readyQualifiers().filter((x) => x.p.pool !== bought?.pool);
@@ -1578,6 +1588,8 @@ function renderScan() {
   if (simRenewDue() && simHeld())
     text = `⌛ no launches left in this session: a new one starts when your open trades close · ${text}`;
   if (state.begin) text = `🏁 Begin only · ${text}`;
+  if (state.emaWave)
+    text = `🌊 EMA waves only${ew ? ` · ${ew.p.token.symbol} ${emaw.phaseText(ew.run)}` : ""} · ${text}`;
   const junk = state.feedPools.filter(
     (x) => !x.placeholder && autoJunk(x),
   ).length;
@@ -1610,6 +1622,7 @@ const FEEDS = {
   launch: ["Launch scan", () => launchFeed()],
   watch: ["Watchlist", () => market().getPools(state.watch.map((w) => w.pool))],
   pwe: ["PWE coins (watch and alert only)", () => loadPweCoins()],
+  pwelaunch: ["🚀 Launch only (simulated PWE coins)", () => pweLaunchFeed()],
 };
 state.scanFeeds = store.get("pwe.scanFeeds", ["list"]);
 const feedCache = new Map();
@@ -1773,6 +1786,8 @@ async function scanQueue() {
         return 0;
       });
     }
+    if (state.feed === "pwelaunch")
+      out.splice(0, out.length, ...out.filter((p) => p.pweSim));
     // 🌱 Early coins come before the survey's order.
     if (["strategy", "agents", "pump"].includes(state.scanMode))
       out.splice(0, out.length, ...autoOrder(out));
@@ -1793,7 +1808,10 @@ async function scanQueue() {
           (b.pweSim ? 1 : 0) - (a.pweSim ? 1 : 0),
       );
     }
-    return out;
+    // 🌊 Its waves are over, so the plan looks for the next coin.
+    return state.emaWave
+      ? out.filter((p) => !ewDone.includes(p.token?.address))
+      : out;
   } catch {
     return scanCandidates();
   }
@@ -2197,6 +2215,11 @@ function bindScan() {
     // 🎯 Asking for another way to hunt lets Auto leave the coin on screen.
     scan.freed = state.selected?.pool || "";
     renderAgents();
+    if (state.emaWave && state.scanMode === "agents")
+      toast(
+        "🌊 EMA waves is on, so launch snipes don't buy. Turn 🌊 EMA waves off to trade with this scan",
+        "info",
+      );
     if (state.begin && state.scanMode !== "agents")
       toast(
         "🏁 Begin is on, so only its launch snipes buy. Turn 🏁 Begin off to trade with this scan",
@@ -2455,6 +2478,7 @@ function bindTfFloat() {
       `<button type="button" data-autotf class="active" title="⏱ Auto candles: Auto trades on ${state.autoTf} candles (with the 🔒 timeframe lock off the chart switches to them when Auto moves to a coin, and the 📈 EMA sweep reads them). Click to switch 30s ⇄ 2m. Practice only">⏱ Auto ${state.autoTf}</button>` +
       `<button type="button" data-emabuy class="${state.emaBuy ? "active" : ""}" aria-pressed="${state.emaBuy}" title="📈 EMA buy: with Auto on, the coin on screen gets a practice buy the moment price crosses over the EMA 34, without waiting for the strategy. Rug gate and slots stay. Practice only">📈 EMA buy</button>` +
       `<button type="button" data-begin class="${state.begin ? "active" : ""}" aria-pressed="${state.begin}" title="🏁 Begin strategy: 🎯 AI Agents + Launch Scout paper-snipes fresh launches with the agents exits, and no other strategy or trigger buys. Safety checks and the rug alarm stay on. Click again to put your settings back. Practice only">🏁 Begin</button>` +
+      `<button type="button" data-emawave class="${state.emaWave ? "active" : ""}" aria-pressed="${state.emaWave}" title="${EMA_WAVE_TITLE}">🌊 EMA waves</button>` +
       `<button type="button" data-original class="${state.original ? "active" : ""}" aria-pressed="${state.original}" title="🕰 Original strategy: Auto buys the way it did over the last few days. Tonight's extra buy triggers (💉 dev entry, 🎯 consensus buy, 🔥 second firing, 🌊 wave-2 re-buy) stay off. Click to switch them on. Practice only">🕰 Original</button>` +
       `<button type="button" data-deventry class="${state.devEntry ? "active" : ""}" aria-pressed="${state.devEntry}" title="💉 Dev injection entry: on a new coin (under 24 h), Auto buys right after the dev wallet's own buy shows up, before the strategy confirms. Rug gate, slots and PWE-coin rule stay. Practice only">💉 Dev</button>` +
       `<button type="button" data-scalpi class="${state.scalpi ? "active" : ""}" aria-pressed="${state.scalpi}" title="⚡ Scalpi Pro: VWAP, EMA 34/89 and the opening range, LONG/SHORT arrows where 3 of 4 line up. A reading, not advice">⚡ Scalpi</button>` +
@@ -2568,6 +2592,8 @@ function bindTfFloat() {
       );
     }
     if (e.target.closest("[data-begin]")) return setBegin(!state.begin);
+    if (e.target.closest("[data-emawave]"))
+      return setEmaWave(!state.emaWave);
     if (e.target.closest("[data-shaderise]")) {
       state.shadeRise = !state.shadeRise;
       store.set("pwe.shadeRise.v2", state.shadeRise);
@@ -4021,7 +4047,7 @@ const BEGIN_POOL_SHARE = 0.05;
 const SNIPE_TRIES = 8;
 async function snipeSize(p) {
   const size = tradeSize();
-  if (!state.begin || !(p.liquidity > 0)) return size;
+  if (!(state.begin || state.emaWave) || !(p.liquidity > 0)) return size;
   const px = await nativeUsdNow().catch(() => null);
   const most = px > 0 ? (p.liquidity * BEGIN_POOL_SHARE) / px : Infinity;
   return Number(size) > most ? String(+most.toPrecision(3)) : size;
@@ -4717,7 +4743,7 @@ function feedRow(p) {
   return `<li class="row${active}" data-pool="${esc(p.pool)}" tabindex="0">
     <span class="tok">
       ${img ? `<img src="${esc(img)}" alt="" loading="lazy" />` : `<i class="ph">${esc(p.token.symbol.slice(0, 2))}</i>`}
-      <span><b>${p.pweFeatured ? "⭐ " : p.pweSim ? "🚀 " : ""}${esc(p.token.symbol)}</b><small>${p.pweFeatured ? "Main attraction · PWE launch (sim) · " : p.pweSim ? "PWE launch (sim) · " : ""}${stage}${esc(p.token.name || p.name)} · ${esc(p.pair.symbol)}</small></span>
+      <span><b>${p.pweFeatured ? "⭐ " : p.pweSim ? "🚀 " : ""}${esc(p.token.symbol)}</b><small>${ewDone.includes(p.token.address) ? `<i class="stage ew-done" title="🌊 EMA waves traded this coin through wave 3 and closed. It isn't bought again">✅ Waves done</i>` : ""}${p.pweFeatured ? "Main attraction · PWE launch (sim) · " : p.pweSim ? "PWE launch (sim) · " : ""}${stage}${esc(p.token.name || p.name)} · ${esc(p.pair.symbol)}</small></span>
       <button class="star${watched ? " on" : ""}" data-star="${esc(p.pool)}" title="Watchlist" aria-label="Toggle watchlist">★</button>
     </span>
     <span class="rb-cell" data-rb="${esc(p.token.address)}">${researchBadge(p.token.address)}</span>
@@ -4979,6 +5005,12 @@ async function loadFeed({ quiet = false } = {}) {
       pools = await market().getPools(state.watch.map((w) => w.pool));
     else if (state.feed === "pwe") pools = await loadPweCoins();
     else if (state.feed === "launch") pools = await launchFeed();
+    else if (state.feed === "pwelaunch") {
+      pools = await pweLaunchFeed();
+      status = isSim()
+        ? `${pools.filter((p) => !p.placeholder).length} of ${pools.length} launched · ${pools.filter((p) => ewDone.includes(p.token?.address)).length} finished their waves · simulated, practice only`
+        : 'Your PWE coins haven\'t launched for real. Pick "PWE coins only (simulated)" under Data to trade their practice launches here.';
+    }
     else if (state.feed === "fomo") ({ pools, status } = await loadFomoFeed());
     else return; // search results stay until the user picks another tab
     if (mine !== feedToken || (quiet && frozen())) return;
@@ -5060,6 +5092,13 @@ async function launchFeed() {
   }
   return launchScan(pools);
 }
+
+// 🚀 Launch only (Eugenius, 2026-12-28: "add PWE coins to launch only category
+// and close it after my Elliott wave trades"): the simulated PWE launches and
+// nothing else. While this list is open Auto buys from it alone, and a coin
+// that went through its waves stays listed, marked as finished.
+const pweLaunchFeed = async () =>
+  isSim() && sim.info().pwe ? loadPweCoins() : [];
 
 async function loadPweCoins() {
   const out = [];
@@ -6240,6 +6279,13 @@ const STRAT_FOLDER = [
     group: "🏁 Presets (one click)",
     items: [
       {
+        btn: "emawave",
+        on: () => state.emaWave,
+        name: "🌊 EMA waves · 0 to 1, then 2 to 3",
+        since: "Dec 28",
+        what: `A candle closes above the EMA ${emaw.EMA_WAVE.len}: wave 0 line and a buy. Sells everything when wave 1 ends (${emaw.EMA_WAVE.push}% up or more, then a red candle closing under the low of the one before). Waits for a pullback of ${emaw.EMA_WAVE.back * 100}% or more, buys again on the green candle that ends wave 2, and sells everything at the wave 3 target (${emaw.EMA_WAVE.ext} times wave 1) or when wave 3 turns down over the wave 1 top. Then the next coin. A wave gets ${emaw.EMA_WAVE.maxMin} minutes at most. Reads ${EW_TF} candles. While it is on, nothing else buys; the stop-loss, rug gate and rug alarm stay. Practice only, not a forecast.`,
+      },
+      {
         btn: "begin",
         on: () => state.begin,
         name: "🏁 Begin strategy",
@@ -6815,7 +6861,8 @@ async function autoRows(p, tf = state.autoTf) {
 }
 let emaSweepBusy = false;
 async function emaSweep() {
-  if (state.begin) return; // 🏁 it may not buy what the sweep finds
+  // 🏁 🌊 They may not buy what the sweep finds.
+  if (state.begin || state.emaWave) return;
   // 🎒 PWE Small Fry picked: the same sweep looks for its dips instead.
   const small = smallHunt();
   const high = highHunt(); // 🏔 or for its floors, on Trending
@@ -6977,6 +7024,7 @@ function setScanModeTo(mode) {
 }
 function setBegin(on, { startAuto = true } = {}) {
   if (on === state.begin) return;
+  if (on) setEmaWave(false, { back: false });
   if (on) {
     store.set("pwe.begin.prev", {
       flags: Object.fromEntries(BEGIN_FLAGS.map(([k]) => [k, state[k]])),
@@ -7027,6 +7075,290 @@ function beginOnce() {
   setBegin(true, { startAuto: false });
   setSource("pwe");
 }
+// 🌊 EMA waves (Eugenius, 2026-12-28; the rules are in js/emawave.js): with
+// Auto on, buy when a candle closes above the EMA, sell all of it at the end of
+// wave 1, buy again at the end of wave 2, sell all of it at the end of wave 3,
+// then the next coin. One coin at a time. A preset like 🏁 Begin: while it is
+// on nothing else buys, and switching it off puts the settings back.
+const ewCfg = () => ({
+  ...emaw.EMA_WAVE,
+  stopPct: state.stopCfg.on ? state.stopCfg.stopPct : 100,
+});
+function setEmaWave(on, { startAuto = true, back = true } = {}) {
+  if (on === state.emaWave) return;
+  if (on) {
+    const prev = { begin: state.begin, tfLock: state.tfLock };
+    setBegin(false);
+    prev.scanMode = state.scanMode;
+    store.set("pwe.emaWave.prev", prev);
+    if (state.scanMode === "agents") setScanModeTo("strategy");
+  }
+  state.emaWave = on;
+  store.set("pwe.emaWave", on);
+  paintFlag("emawave", on);
+  scan.next = 0;
+  if (on) {
+    pickTf(EW_TF); // the chart shows the candles the plan reads
+    if (startAuto && !state.sig.auto) $("auto-btn")?.click();
+  } else {
+    if (ew?.run.phase === "w2") ewEnd("switched off");
+    const prev = store.get("pwe.emaWave.prev", null);
+    if (prev) {
+      if (state.tfLock === EW_TF && prev.tfLock) pickTf(prev.tfLock);
+      setScanModeTo(prev.scanMode || "strategy");
+      if (back && prev.begin) setBegin(true, { startAuto: false });
+    }
+  }
+  toast(
+    on
+      ? `🌊 EMA waves on: buys when a ${EW_TF} candle closes above the EMA ${emaw.EMA_WAVE.len}, sells at the end of wave 1, buys again at the end of wave 2, sells at the end of wave 3, then the next coin. Nothing else buys. Practice only`
+      : "🌊 EMA waves off: your settings from before are back. A trade it still holds closes by its own rules",
+    "soft",
+  );
+}
+// On once in a browser that used the terminal before, like beginOnce(). Auto
+// stays as it was left, and switched off later it stays off.
+function emaWaveOnce() {
+  if (store.get("pwe.emaWave.v1", false)) return;
+  store.set("pwe.emaWave.v1", true);
+  if (starter.book || !RETURNING) return;
+  setEmaWave(true, { startAuto: false });
+}
+
+// The plan's candles for a coin, the forming one last.
+async function ewRows(p) {
+  if (p.sim) return sim.ohlcv(p.pool, EW_TF);
+  if (state.selected?.pool === p.pool)
+    return signals.candlesFromTrades(
+      [...state.tradeBuf.values()],
+      TRADE_TFS[EW_TF],
+    );
+  return (await autoRows(p, EW_TF)) || [];
+}
+// A candle is closed once its time is over, even if no trade came after it.
+function ewClosed(rows) {
+  const now = Date.now() / 1000;
+  return rows.filter((r) => r.close > 0 && r.time + TRADE_TFS[EW_TF] <= now);
+}
+function ewSave() {
+  store.set("pwe.emaWave.run", ew);
+  drawEwLines();
+}
+function ewMark(p, ts, text, sell = false) {
+  const ml = stratMarks.get(p.pool) || [];
+  ml.push({ ts, text, sell });
+  stratMarks.set(p.pool, ml.slice(-20));
+}
+// Over: the lines stay on that coin's chart, Auto goes to the next coin.
+function ewEnd(why) {
+  if (!ew) return;
+  const { p } = ew;
+  ewLast = ew;
+  if (ew.run.w2) {
+    ewDone = [...ewDone, p.token.address].slice(-200);
+    store.set("pwe.emaWave.done", ewDone);
+    renderFeed();
+    if (state.feed === "pwelaunch") loadFeed({ quiet: true });
+  }
+  ew = null;
+  ewSave();
+  autoWhy.push({ t: Date.now(), why: `🌊 ${p.token.symbol} done: ${why}` });
+  // A coin you picked yourself keeps the chart; the plan can start on it again.
+  if (state.emaWave && state.selected?.pool === p.pool && scan.pick !== p.pool) {
+    scan.freed = p.pool;
+    scan.next = Date.now();
+    setTimeout(scanTick, 0);
+  }
+}
+// One practice buy for the plan, on the coin on screen. -> bought
+async function ewBuy(p, n) {
+  if (!autoLive() || state.selected?.pool !== p.pool) return false;
+  ewBuying = p.pool;
+  missedFill = "";
+  try {
+    await practiceBuyNow(
+      await snipeSize(p),
+      `${emaw.WHY} ${n}${n ? " end, for wave 3" : `: ${EW_TF} candle closed above the EMA ${emaw.EMA_WAVE.len}`}`,
+      { skipReview: true, early: true },
+    );
+  } finally {
+    ewBuying = "";
+  }
+  return !!state.stops[stopId(paper.bookKey(), p.token.address)]?.ewave;
+}
+async function ewSell(s, px, why) {
+  if (checkingStops) return false; // tried again in a second
+  checkingStops = true;
+  try {
+    const up = (px / s.entry - 1) * 100;
+    const label = `${why.replace("🌊 End", "🌊 EMA waves: end")} (${fmtPct(up)}), closed 100%`;
+    if ((await fireStop(s, false, px, { share: 1n, label })) === false)
+      return false;
+    announceClose(s, label, up);
+    drawStopLine();
+    return true;
+  } finally {
+    checkingStops = false;
+  }
+}
+
+const ewSeen = new Map(); // pool -> time of the last wave 0 candle tried
+let ewBusy = false;
+async function ewTick() {
+  if (ewBusy) return;
+  ewBusy = true;
+  try {
+    if (ew) await ewFollow();
+    else if (state.emaWave && autoLive() && state.selected) await ewStart();
+  } finally {
+    ewBusy = false;
+  }
+}
+async function ewStart() {
+  const p = state.selected;
+  if (rugged.has(p.token.address) || ewDone.includes(p.token.address)) return;
+  if (state.feed === "pwelaunch" && !p.pweSim) return;
+  if (paper.tokenBalance(p.token.address) > 0n) return;
+  const run = emaw.crossUp(ewClosed(await ewRows(p)), ewCfg());
+  if (!run || ewSeen.get(p.pool) === run.w0.time) return;
+  // Only a candle that has just closed: an old one isn't a buy any more.
+  if (Date.now() / 1000 - run.w0.time > 3 * TRADE_TFS[EW_TF]) return;
+  const book = paper.bookKey();
+  const bought = await ewBuy(p, 0);
+  if (!bought && missedFill === p.pool) return; // tried again in a second
+  ewSeen.set(p.pool, run.w0.time);
+  if (!bought) return;
+  ew = { p, book, run };
+  ewLast = null;
+  ewMark(p, run.w0.time, "🌊 WAVE 0 · BUY");
+  ewSave();
+}
+async function ewFollow() {
+  const { p, book } = ew;
+  const id = stopId(book, p.token.address);
+  const s = () => state.stops[id];
+  const holds = ew.run.phase !== "w2";
+  // The stop-loss, a rug alarm or you closed it.
+  if (holds && !s()?.ewave) return ewEnd("the trade was closed");
+  if (rugged.has(p.token.address) && !holds) return ewEnd("rug alarm");
+  if (!holds && (state.selected?.pool !== p.pool || paper.bookKey() !== book))
+    return ewEnd("you moved to another coin");
+  if (!holds && scan.freed === p.pool) return ewEnd("Next coin");
+  const all = await ewRows(p);
+  const px = Number(all.at(-1)?.close);
+  const out =
+    emaw.liveExit(ew.run, px) || emaw.timeUp(ew.run, Date.now() / 1000);
+  if (out) {
+    if (holds) {
+      if (!s()) return;
+      const at = px > 0 ? px : s().peak;
+      if (!(await ewSell(s(), at, out))) return;
+      ewMark(p, Math.floor(Date.now() / 1000), "🌊 SELL", true);
+    }
+    return ewEnd(out);
+  }
+  const rows = ewClosed(all);
+  for (let i = 1; i < rows.length; i++) {
+    if (rows[i].time <= ew.run.seen) continue;
+    const r = emaw.step(ew.run, rows[i - 1], rows[i], ewCfg());
+    if (r.act === "sell") {
+      if (!s()) return;
+      if (!(await ewSell(s(), px, r.why))) return; // same candle, next second
+      ewMark(
+        p,
+        rows[i].time,
+        `🌊 ${r.run.phase === "w2" ? "WAVE 1 END" : /wave 3/.test(r.why) ? "WAVE 3 END" : ""} · SELL`,
+        true,
+      );
+    }
+    if (r.act === "buy") {
+      if (!(await ewBuy(p, 2))) {
+        // A missed fill is tried again until the next candle closes.
+        if (missedFill === p.pool && i === rows.length - 1) return;
+        return ewEnd("the wave 2 buy was refused");
+      }
+      ewMark(p, rows[i].time, "🌊 WAVE 2 END · BUY");
+    }
+    ew.run = r.run;
+    ewSave();
+    if (r.run.phase === "done") return ewEnd(r.run.why);
+  }
+}
+// Reads the coins Auto isn't on, least recently read first, and moves to one
+// whose last candle closed above its EMA.
+const ewSwept = new Map(); // pool -> last read
+let ewSweeping = false;
+async function ewSweep() {
+  if (!state.emaWave || !autoLive() || ew || ewSweeping || ewBusy) return;
+  const stay = focusStay().why;
+  if ((stay && stay !== "look") || scan.fireNext) return;
+  if (Date.now() < scan.pausedUntil) return;
+  const open = paper.holdings().filter((h) => h.amount > 0n);
+  if (open.length >= autoMaxOpen()) return;
+  ewSweeping = true;
+  try {
+    const list = (isSim() ? await scanQueue() : scan.lastQueue || [])
+      .filter(
+        (p) =>
+          p.pool !== state.selected?.pool &&
+          !rugged.has(p.token.address) &&
+          !ewDone.includes(p.token.address) &&
+          !isPweCoin(p.token.address) &&
+          !paper.tokenBalance(p.token.address) &&
+          !forecastAvoid(p) &&
+          liqOk(p),
+      )
+      .sort((a, b) => (ewSwept.get(a.pool) || 0) - (ewSwept.get(b.pool) || 0))
+      .slice(0, isSim() ? 20 : 1);
+    for (const p of list) {
+      ewSwept.set(p.pool, Date.now());
+      const run = emaw.crossUp(ewClosed(await ewRows(p)), ewCfg());
+      if (!run || ewSeen.get(p.pool) === run.w0.time) continue;
+      if (Date.now() / 1000 - run.w0.time > 2 * TRADE_TFS[EW_TF]) continue;
+      if (ew || frozen() || !state.emaWave) return;
+      scan.freed = state.selected?.pool || "";
+      scan.fireNext = p;
+      scan.next = Date.now();
+      scanTick();
+      return;
+    }
+  } finally {
+    ewSweeping = false;
+  }
+}
+
+// The wave lines on the chart, and the (0) (1) (2) on their candles.
+let ewLines = [];
+const ewShown = () => {
+  const pool = state.selected?.pool;
+  return pool ? [ew, ewLast].find((x) => x?.p.pool === pool)?.run : null;
+};
+function drawEwLines() {
+  if (!candles) return;
+  for (const l of ewLines)
+    if (l.series === candles) candles.removePriceLine(l.line);
+  ewLines = emaw.levels(ewShown()).map((x) => ({
+    series: candles,
+    line: candles.createPriceLine({
+      price: x.price,
+      color: ["#60a5fa", "#f5c04a", "#60a5fa", "#22e39a"][x.n],
+      lineWidth: 2,
+      lineStyle: x.n === 3 ? 2 : 0,
+      axisLabelVisible: true,
+      title: x.text,
+    }),
+  }));
+}
+function ewWaves() {
+  const at = (ts) => chartRows.findLast((r) => r.time <= ts)?.time;
+  const list = emaw
+    .levels(ewShown())
+    .map((x) => ({ ...x, time: x.time && at(x.time) }))
+    .filter((x) => x.time);
+  return list.length ? list : null;
+}
+window.pweEmaWave = () => ({ on: state.emaWave, on_coin: ew, last: ewLast });
+
 function setOriginal(on) {
   state.original = on;
   store.set("pwe.original.v1", on);
@@ -9309,7 +9641,9 @@ async function loadChart({ quiet = false } = {}) {
   ensureChart();
   if (!quiet) $("chart-status").textContent = "Loading chart…";
   try {
-    let rows = isTradeTf()
+    // 🌊 The simulator's own candles, so the EMA line has its full history.
+    const ewSim = state.emaWave && isSim() && state.tf === EW_TF;
+    let rows = isTradeTf() && !ewSim
       ? signals.candlesFromTrades(
           [...state.tradeBuf.values()],
           tradeTfSeconds(),
@@ -9391,6 +9725,7 @@ async function loadChart({ quiet = false } = {}) {
     showLivePrice(rows);
     runSignals(rows);
     drawStopLine();
+    drawEwLines();
     if (!rows.length) retryBlank();
   } catch (err) {
     if (state.selected?.pool !== p.pool || state.tf !== tf) return;
@@ -9539,6 +9874,7 @@ function drawWaveNumbers(waves, onChart) {
       chartRows.length >= 30
         ? strategies.elliottWave({ rows: chartRows }).plan?.waves || null
         : null;
+  waves = ewWaves() || waves;
   const wm = waves?.length
     ? waves.map((w) => ({
         time: w.time,
@@ -14292,7 +14628,11 @@ const stratLock = () => {
   return (p && stratLocks.get(p.pool)) || null;
 };
 const autoPicking = () =>
-  state.stratAuto && autoLive() && state.scanMode !== "agents" && !state.begin;
+  state.stratAuto &&
+  autoLive() &&
+  state.scanMode !== "agents" &&
+  !state.begin &&
+  !state.emaWave;
 function useStrategy(key) {
   // The full-wave modes only draw a made-up wallet's orders: Auto needs the
   // Elliott mode that can buy.
@@ -14360,9 +14700,11 @@ function activeStrategy() {
   return lock?.key === state.strategy ? lock.key : "";
 }
 // 🧭 A trigger of another strategy stays quiet, its marks and messages too.
-// 🏁 Begin on: every one of them stays quiet, only its own snipes buy.
+// 🏁 Begin or 🌊 EMA waves on: every one of them stays quiet, only the
+// preset's own buys go through.
 const quietFor = (key) =>
   state.begin ||
+  state.emaWave ||
   (state.oneStrat && state.scanMode !== "agents" && activeStrategy() !== key);
 function paintStratAuto() {
   const b = $("strat-auto");
@@ -14884,6 +15226,11 @@ function lastCandleRed() {
   return n >= 2 && !candleUp(lastRows, n - 1);
 }
 function stopLevels(s) {
+  // 🌊 EMA waves: the plain stop-loss; the waves themselves close the trade.
+  if (s.ewave) {
+    const pct = state.stopCfg.on ? state.stopCfg.stopPct : 100;
+    return { level: s.entry * (1 - pct / 100), trailing: false };
+  }
   if (s.agents)
     return {
       level: s.entry * (1 - s.agents.cfg.stopLossPct / 100),
@@ -14940,6 +15287,10 @@ function tagBuy(p, extra) {
     preset = "agents";
     label = "🎯 AI Agents snipe";
     riskPct = extra.agents.cfg?.stopLossPct ?? null;
+  } else if (extra?.ewave) {
+    preset = "emawave";
+    label = "🌊 EMA waves";
+    if (state.stopCfg.on) riskPct = state.stopCfg.stopPct;
   } else if (
     state.strategy !== "custom" &&
     lastPlan?.pool === p.pool &&
@@ -14967,6 +15318,7 @@ const ownStopPct = (s) =>
         : state.stopCfg.stopPct;
 
 function addStop(p, extra = null) {
+  if (!extra && ewBuying === p.pool) extra = { ewave: true };
   tagBuy(p, extra);
   if (!state.stopCfg.on && !extra) return;
   const book = paper.bookKey();
@@ -15282,6 +15634,10 @@ async function checkStops({ simOnly = false } = {}) {
         watchRebuy(s.token, s.peak);
         continue;
       }
+      if (s.ewave) {
+        if (px <= stopLevels(s).level) await fireStop(s, false, px);
+        continue;
+      }
       if (highAddDue(s, px)) {
         await highAdd(s, px);
         continue;
@@ -15483,7 +15839,7 @@ async function highAdd(s, px) {
 // candles here, so a 5% pullback from the top counts as the sign.
 const WAVE_MIN = 1.05;
 function waveExitWhy(s, px) {
-  if (state.sig.waveExit === false || s.agents) return null;
+  if (state.sig.waveExit === false || s.agents || s.ewave) return null;
   const p = state.selected;
   // 🌊 Elliott wave-1 mode: signals only arm the exit; the red candle
   // crossing the trail closes it (waveFast / checkStops).
@@ -15633,7 +15989,14 @@ function announceClose(s, label, up) {
 const SEC_X = { zone: 1.5, zoneGive: 0.08, top: 3, retr: 0.236, arm: 0.05 };
 async function secExit(s, px, onScreen) {
   // 🎯 A snipe closes on the agents playbook only (checkStops) or a rug alarm.
-  if (!state.secExits || s.agents || s.hold || s.short || !(s.entry > 0))
+  if (
+    !state.secExits ||
+    s.agents ||
+    s.ewave ||
+    s.hold ||
+    s.short ||
+    !(s.entry > 0)
+  )
     return false;
   const up = px / s.entry - 1;
   const peakUp = s.peak / s.entry - 1;
@@ -15670,7 +16033,7 @@ async function waveFast() {
   const px = Number(lastRows[lastRows.length - 1]?.close);
   if (!p || !(px > 0) || checkingStops) return;
   const list = Object.values(state.stops).filter(
-    (s) => s.token === p.token.address && !s.agents,
+    (s) => s.token === p.token.address && !s.agents && !s.ewave,
   );
   if (!list.length) return;
   checkingStops = true;
@@ -15855,6 +16218,9 @@ const BIRD_EXIT_MIN_PCT = 3; // wave 1 has to have climbed 3%+ first
 function exitHeld(s, trailing, take) {
   if (take?.manual) return false;
   const label = take?.label || "";
+  // 🌊 EMA waves closes on its own waves, the stop-loss or a rug alarm.
+  if (s.ewave)
+    return !!take && !/^(🌊 E|🚨|⌛)/u.test(label) && !/\brug\b/i.test(label);
   // 🪜 PWE Small Fry sells a slice on the way up, never the whole trade.
   if (label.startsWith("🪜")) return false;
   // 🏔 A held High-Cap Dip trade closes on the rug alarm or its own stop.
@@ -16340,9 +16706,17 @@ async function practiceBuyNow(sizeEth, why = "Practice buy on signal", opts) {
     });
     return;
   }
+  // 🌊 EMA waves on: only its wave 0 and wave 2 buys go through.
+  if (state.emaWave && !emaw.mayBuy(why)) {
+    autoWhy.push({
+      t: Date.now(),
+      why: `🌊 only EMA waves may buy ${state.selected?.token.symbol ?? "–"}`,
+    });
+    return;
+  }
   // 🎒 PWE Small Fry picked: only its own dip buys, no chasing. Checked before
   // autoBuying, so a refused trigger can't block the dip buy next to it.
-  const own = auto ? soloStrat() : "";
+  const own = auto && !state.emaWave ? soloStrat() : "";
   if (own && !why.includes(own)) {
     autoWhy.push({
       t: Date.now(),
@@ -16391,6 +16765,9 @@ async function practiceBuyOnce(
 ) {
   if (!state.selected) return;
   let confirmRead = null;
+  // 🌊 The plan's own candles decide when it buys, so the other readings of
+  // the chart don't hold it back. The safety checks below all stay.
+  const plan = why.startsWith(emaw.WHY);
   if (why.startsWith("Auto")) {
     if (isPweCoin(state.selected.token.address)) {
       notify(
@@ -16420,7 +16797,7 @@ async function practiceBuyOnce(
       );
       return;
     }
-    {
+    if (!plan) {
       const sel = state.selected;
       const lf = lastFlashes[lastFlashes.length - 1];
       const c = lastCallPts?.pool === sel.pool ? lastCallPts : null;
@@ -16441,7 +16818,7 @@ async function practiceBuyOnce(
         return;
       }
     }
-    if (state.selfTune) {
+    if (state.selfTune && !plan) {
       const t = entryType(why);
       const bad = tuneBad().get(t);
       if (bad) {
@@ -16455,7 +16832,7 @@ async function practiceBuyOnce(
     // 🟩 New coins (under 24 h): Auto buys only when the 1s candle shows mid
     // green (4/7) or deeper and the green is getting darker. Applies to every
     // Auto buy, 🎯 agents snipes too (they come back for another look).
-    if (state.shadeRise && devw.isNewCoin(state.selected)) {
+    if (state.shadeRise && !plan && devw.isNewCoin(state.selected)) {
       const g = greenDeepening(lastRows);
       if (!g.ok) {
         autoWhy.push({ t: Date.now(), why: `🟩 ${g.why}` });
@@ -16471,7 +16848,7 @@ async function practiceBuyOnce(
       shadeOkWhy = g.why;
     }
     let renkoOk = null;
-    if (state.renkoActive && state.scanMode !== "agents") {
+    if (state.renkoActive && !plan && state.scanMode !== "agents") {
       const rk = renkoConfirm(lastRows);
       renkoOk = rk.up;
       // ✅ 2 of 3: a red Renko can be made up by PWE CALL +3 and a trigger.
@@ -16513,7 +16890,9 @@ async function practiceBuyOnce(
     if (adv.factor < 1)
       sizeEth = String(+(Number(sizeEth) * adv.factor).toPrecision(3));
     // 🎒 Smaller coins get smaller buys (the Begin preset keeps its sizes).
-    if (primeOnly()) {
+    if (plan) {
+      // 🌊 Sized to the pool already (ewBuy), the whole amount at once.
+    } else if (primeOnly()) {
       // 🔱 Part now, the rest on the pullback line; small coins stay small.
       const c = state.capSize
         ? smallport.sizeByCap(capOf(state.selected)).mult
@@ -16597,7 +16976,7 @@ async function practiceBuyOnce(
         if (!state.gatesOff) return;
       }
     }
-    if (state.pakAlways && why.startsWith("Auto")) {
+    if (state.pakAlways && !plan) {
       const code = pakFor(state.selected)?.code || "";
       if (!longOk(code)) {
         const k = `pakA:${state.selected.pool}`;
@@ -16616,7 +16995,7 @@ async function practiceBuyOnce(
         if (!state.gatesOff) return;
       }
     }
-    if (state.strictBuy && state.scanMode !== "agents") {
+    if (state.strictBuy && !plan && state.scanMode !== "agents") {
       const c = lastCallPts?.pool === state.selected.pool ? lastCallPts : null;
       const callOk = !!(c && c.call === "long" && c.points >= CALL_BUY_MIN);
       if (renkoOk === null) renkoOk = renkoConfirm(lastRows).up;
@@ -16781,6 +17160,7 @@ async function practiceBuyOnce(
   }
   if (
     state.strictBuy &&
+    !plan &&
     why.startsWith("Auto") &&
     state.scanMode !== "agents"
   ) {
@@ -16814,7 +17194,7 @@ async function practiceBuyOnce(
     if (document.hidden) return;
     const px = await nativeUsdNow();
     // 🏔 🔱 keep the other part for a second buy: leave room for it.
-    const parts = highOnly() ? 2 : primeOnly() ? 100 / primeCfg.firstPct : 1;
+    const parts = plan ? 1 : highOnly() ? 2 : primeOnly() ? 100 / primeCfg.firstPct : 1;
     const most = starter.roomUsd() / parts;
     if (!(px > 0) || most < 1) {
       autoWhy.push({ t: Date.now(), why: "🌱 no room under the daily stop" });
@@ -16862,7 +17242,8 @@ async function practiceBuyOnce(
   if (why.startsWith("Auto") && paper.tokenBalance(pool.token.address)) {
     // 🔴 The same trade for his own wallet, when live is on. Not awaited: he
     // may take seconds to approve, and Auto goes on meanwhile.
-    liveDesk.follow(pool, Number(sizeEth) / Number(tradeSize()));
+    // 🌊 EMA waves is practice only: it lost money on recorded real coins.
+    if (!plan) liveDesk.follow(pool, Number(sizeEth) / Number(tradeSize()));
     secondFiring(pool);
   }
 }
@@ -19121,6 +19502,7 @@ async function start() {
   initLive();
   initStarter();
   beginOnce();
+  emaWaveOnce();
   initSimWallets();
   forexDesk.init({ store, esc, toast });
   buyLoop.init({ store, esc, toast });
@@ -19352,6 +19734,8 @@ async function start() {
     c.checked = state.devEntry;
     c.addEventListener("change", () => setDevEntry(c.checked));
   }
+  every(1_000, () => ewTick().catch(() => {}));
+  every(3_000, () => ewSweep().catch(() => {}));
   every(2_000, rulesCheckTick);
   every(1_000, flowBuyTick);
   every(1_000, () => {

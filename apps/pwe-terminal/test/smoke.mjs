@@ -421,6 +421,7 @@ async function main() {
       localStorage.setItem("pwe.bookPak.v1", "true");
     // The one-time switch to 🏁 Begin has its own check (begin.smoke.mjs).
     localStorage.setItem("pwe.beginOnly.v1", "true");
+    localStorage.setItem("pwe.emaWave.v1", "true");
     // The cloud test box can't reach PumpPortal's websocket.
     if (localStorage.getItem("pwe.pumpLive") == null)
       localStorage.setItem("pwe.pumpLive", "false");
