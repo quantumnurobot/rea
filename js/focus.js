@@ -6,7 +6,9 @@
 //   a coin Auto is checking gets a full look before the next one
 // Pure rules; main.js asks before every automatic change of coin.
 
-export const LOOK_MS = 30_000;
+export const LOOK_MS = 12_000; // was 30 s (Eugenius, 2026-12-28: "scan it faster")
+export const LOOK_MAX_MS = 30_000; // while the coin's candles are still loading
+export const LOOK_MIN_MS = 5_000; // a coin Auto can't buy is left after this
 
 // -> { why: "pick" | "held" | "look" | "" (free to move), until (ms) }
 export function stayOn({
@@ -19,6 +21,8 @@ export function stayOn({
   freed, // the coin Next coin was pressed on
   since, // when it came on screen, or when its trade closed
   now,
+  loading = false, // no candles yet
+  no = false, // Auto has already ruled it out, or another coin is starting
 }) {
   const free = { why: "", until: 0 };
   if (!pool || freed === pool) return free;
@@ -26,7 +30,8 @@ export function stayOn({
   if (!on) return free;
   if (pick === pool) return { why: "pick", until: Infinity };
   if (held) return { why: "held", until: Infinity };
-  const until = (since || 0) + LOOK_MS;
+  const until =
+    (since || 0) + (loading ? LOOK_MAX_MS : no ? LOOK_MIN_MS : LOOK_MS);
   return !rugged && now < until ? { why: "look", until } : free;
 }
 

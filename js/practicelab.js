@@ -17,7 +17,7 @@ import {
   tally,
   toCsv,
   verdictText,
-} from "./practices.js?v=a6ce3b90";
+} from "./practices.js?v=47eb2a4";
 import {
   SPEEDS,
   clock,
@@ -25,8 +25,8 @@ import {
   nextRound,
   setSpeed,
   startRun,
-} from "./practiceclock.js?v=a6ce3b90";
-import { esc, fmtSignedUsd, fmtUsdFull } from "./format.js?v=a6ce3b90";
+} from "./practiceclock.js?v=47eb2a4";
+import { esc, fmtSignedUsd, fmtUsdFull } from "./format.js?v=47eb2a4";
 
 const RUN = "pwe.practices.run";
 const LOG = "pwe.practices.log";

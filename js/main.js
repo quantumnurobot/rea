@@ -12,23 +12,30 @@ import {
   REFRESH_MS,
   RISK,
   TRADING,
-} from "./config.js?v=a6ce3b90";
-import * as api from "./api.js?v=a6ce3b90";
-import * as dexscreener from "./dexscreener.js?v=a6ce3b90";
-import { SHARES, costOf, finishPlan, guidePlan, noiseOf } from "./planorder.js?v=a6ce3b90";
-import * as smart from "./smartplan.js?v=a6ce3b90";
-import { fomoFeed, fomoLine, stopFomo } from "./fomofeed.js?v=a6ce3b90";
-import * as paper from "./paper.js?v=a6ce3b90";
-import * as signals from "./signals.js?v=a6ce3b90";
-import { QuantumView } from "./quantum.js?v=a6ce3b90";
-import * as launch from "./launch.js?v=a6ce3b90";
-import * as sim from "./sim.js?v=a6ce3b90";
-import * as simWallets from "./simwallets.js?v=a6ce3b90";
-import * as ct from "./charttypes.js?v=a6ce3b90";
-import * as strategy from "./strategy.js?v=a6ce3b90";
-import * as sophonics from "./sophonics.js?v=a6ce3b90";
-import { flipTest } from "./sophoflip.js?v=a6ce3b90";
-import { Bird, birdMomentum } from "./bird.js?v=a6ce3b90";
+} from "./config.js?v=47eb2a4";
+import * as api from "./api.js?v=47eb2a4";
+import * as dexscreener from "./dexscreener.js?v=47eb2a4";
+import { SHARES, costOf, finishPlan, guidePlan, noiseOf } from "./planorder.js?v=47eb2a4";
+import * as smart from "./smartplan.js?v=47eb2a4";
+import { movePlan, stillOn } from "./moveplan.js?v=47eb2a4";
+import {
+  MAX_COINS,
+  PriceWatch,
+  WATCH_MS,
+  jupiterPrices,
+} from "./pricewatch.js?v=47eb2a4";
+import { fomoFeed, fomoLine, stopFomo } from "./fomofeed.js?v=47eb2a4";
+import * as paper from "./paper.js?v=47eb2a4";
+import * as signals from "./signals.js?v=47eb2a4";
+import { QuantumView } from "./quantum.js?v=47eb2a4";
+import * as launch from "./launch.js?v=47eb2a4";
+import * as sim from "./sim.js?v=47eb2a4";
+import * as simWallets from "./simwallets.js?v=47eb2a4";
+import * as ct from "./charttypes.js?v=47eb2a4";
+import * as strategy from "./strategy.js?v=47eb2a4";
+import * as sophonics from "./sophonics.js?v=47eb2a4";
+import { flipTest } from "./sophoflip.js?v=47eb2a4";
+import { Bird, birdMomentum } from "./bird.js?v=47eb2a4";
 import {
   shadeColors,
   momentumSeries,
@@ -41,63 +48,63 @@ import {
   SHADE_SELL_MIN,
   GREEN,
   RED,
-} from "./shades.js?v=a6ce3b90";
-import * as upnext from "./upnext.js?v=a6ce3b90";
-import { isSlowTf, savedLock, tfTag } from "./chartlock.js?v=a6ce3b90";
-import * as draw from "./draw.js?v=a6ce3b90";
-import * as pat from "./patterns.js?v=a6ce3b90";
-import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=a6ce3b90";
-import * as hotkeys from "./hotkeys.js?v=a6ce3b90";
+} from "./shades.js?v=47eb2a4";
+import * as upnext from "./upnext.js?v=47eb2a4";
+import { isSlowTf, savedLock, tfTag } from "./chartlock.js?v=47eb2a4";
+import * as draw from "./draw.js?v=47eb2a4";
+import * as pat from "./patterns.js?v=47eb2a4";
+import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=47eb2a4";
+import * as hotkeys from "./hotkeys.js?v=47eb2a4";
 import {
   isFreezeKey,
   frozenFor,
   frozenText,
   holdState,
   readHidden,
-} from "./freeze.js?v=a6ce3b90";
-import { isNotesKey, notesLabel, RESTORE, showsWhileHidden } from "./notes.js?v=a6ce3b90";
-import { initSplits } from "./splits.js?v=a6ce3b90";
-import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=a6ce3b90";
-import "./proscan.js?v=a6ce3b90";
-import "./tradecard.js?v=a6ce3b90";
-import * as agents from "./agents.js?v=a6ce3b90";
-import * as rug from "./rugguard.js?v=a6ce3b90";
-import * as erp from "./erp.js?v=a6ce3b90";
-import { Chart3D } from "./chart3d.js?v=a6ce3b90";
+} from "./freeze.js?v=47eb2a4";
+import { isNotesKey, notesLabel, RESTORE, showsWhileHidden } from "./notes.js?v=47eb2a4";
+import { initSplits } from "./splits.js?v=47eb2a4";
+import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=47eb2a4";
+import "./proscan.js?v=47eb2a4";
+import "./tradecard.js?v=47eb2a4";
+import * as agents from "./agents.js?v=47eb2a4";
+import * as rug from "./rugguard.js?v=47eb2a4";
+import * as erp from "./erp.js?v=47eb2a4";
+import { Chart3D } from "./chart3d.js?v=47eb2a4";
 import {
   buildReport,
   reportHtml,
   analyzeHours,
   analysisText,
   entryType,
-} from "./report.js?v=a6ce3b90";
-import * as pak from "./pakwone.js?v=a6ce3b90";
-import { choose, ownerOf, readMarket } from "./autostrat.js?v=a6ce3b90";
-import * as smallport from "./smallport.js?v=a6ce3b90";
-import * as highcap from "./highcap.js?v=a6ce3b90";
-import * as prime from "./primeswing.js?v=a6ce3b90";
-import * as mev from "./mev.js?v=a6ce3b90";
-import * as top from "./toppicks.js?v=a6ce3b90";
-import * as sky from "./skydive.js?v=a6ce3b90";
-import * as vcmd from "./voicecmd.js?v=a6ce3b90";
-import * as mood from "./mood.js?v=a6ce3b90";
-import * as research from "./research.js?v=a6ce3b90";
-import * as hold from "./holders.js?v=a6ce3b90";
-import { chartTrades, coinPic, TagLayer } from "./tradetags.js?v=a6ce3b90";
-import { focusText, stayOn } from "./focus.js?v=a6ce3b90";
-import * as devTrader from "./devtrader.js?v=a6ce3b90";
-import * as walletTab from "./wallettab.js?v=a6ce3b90";
-import * as radarTab from "./radartab.js?v=a6ce3b90";
-import * as emaw from "./emawave.js?v=a6ce3b90";
-import * as liveDesk from "./livedesk.js?v=a6ce3b90";
-import * as forexDesk from "./forexdesk.js?v=a6ce3b90";
-import * as buyLoop from "./buyloopdesk.js?v=a6ce3b90";
-import { pickCoins } from "./wallets.js?v=a6ce3b90";
-import { COPY } from "./copylead.js?v=a6ce3b90";
-import { allPros } from "./propicks.js?v=a6ce3b90";
-import { fomoPros, loadFomo } from "./fomo.js?v=a6ce3b90";
-import * as strategies from "./strategies.js?v=a6ce3b90";
-import { sounds, isMuted, setMuted, onMuteChange } from "./sound.js?v=a6ce3b90";
+} from "./report.js?v=47eb2a4";
+import * as pak from "./pakwone.js?v=47eb2a4";
+import { choose, ownerOf, readMarket } from "./autostrat.js?v=47eb2a4";
+import * as smallport from "./smallport.js?v=47eb2a4";
+import * as highcap from "./highcap.js?v=47eb2a4";
+import * as prime from "./primeswing.js?v=47eb2a4";
+import * as mev from "./mev.js?v=47eb2a4";
+import * as top from "./toppicks.js?v=47eb2a4";
+import * as sky from "./skydive.js?v=47eb2a4";
+import * as vcmd from "./voicecmd.js?v=47eb2a4";
+import * as mood from "./mood.js?v=47eb2a4";
+import * as research from "./research.js?v=47eb2a4";
+import * as hold from "./holders.js?v=47eb2a4";
+import { chartTrades, coinPic, TagLayer } from "./tradetags.js?v=47eb2a4";
+import { LOOK_MIN_MS, focusText, stayOn } from "./focus.js?v=47eb2a4";
+import * as devTrader from "./devtrader.js?v=47eb2a4";
+import * as walletTab from "./wallettab.js?v=47eb2a4";
+import * as radarTab from "./radartab.js?v=47eb2a4";
+import * as emaw from "./emawave.js?v=47eb2a4";
+import * as liveDesk from "./livedesk.js?v=47eb2a4";
+import * as forexDesk from "./forexdesk.js?v=47eb2a4";
+import * as buyLoop from "./buyloopdesk.js?v=47eb2a4";
+import { pickCoins } from "./wallets.js?v=47eb2a4";
+import { COPY } from "./copylead.js?v=47eb2a4";
+import { allPros } from "./propicks.js?v=47eb2a4";
+import { fomoPros, loadFomo } from "./fomo.js?v=47eb2a4";
+import * as strategies from "./strategies.js?v=47eb2a4";
+import { sounds, isMuted, setMuted, onMuteChange } from "./sound.js?v=47eb2a4";
 import {
   say,
   setVoice,
@@ -108,26 +115,26 @@ import {
   voiceScore,
   setVoiceName,
   sample as sampleVoice,
-} from "./voice.js?v=a6ce3b90";
-import * as fx from "./sessions.js?v=a6ce3b90";
-import * as sbox from "./sessionbox.js?v=a6ce3b90";
-import * as devw from "./devwatch.js?v=a6ce3b90";
-import * as fibm from "./fib.js?v=a6ce3b90";
-import * as scalpm from "./scalpi.js?v=a6ce3b90";
-import * as pp from "./pumpportal.js?v=a6ce3b90";
-import * as hype from "./hype.js?v=a6ce3b90";
-import * as xp from "./xpulse.js?v=a6ce3b90";
-import * as j7 from "./j7.js?v=a6ce3b90";
-import { initAiCam } from "./aicampanel.js?v=a6ce3b90";
-import { initSignals } from "./signalspanel.js?v=a6ce3b90";
-import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=a6ce3b90";
+} from "./voice.js?v=47eb2a4";
+import * as fx from "./sessions.js?v=47eb2a4";
+import * as sbox from "./sessionbox.js?v=47eb2a4";
+import * as devw from "./devwatch.js?v=47eb2a4";
+import * as fibm from "./fib.js?v=47eb2a4";
+import * as scalpm from "./scalpi.js?v=47eb2a4";
+import * as pp from "./pumpportal.js?v=47eb2a4";
+import * as hype from "./hype.js?v=47eb2a4";
+import * as xp from "./xpulse.js?v=47eb2a4";
+import * as j7 from "./j7.js?v=47eb2a4";
+import { initAiCam } from "./aicampanel.js?v=47eb2a4";
+import { initSignals } from "./signalspanel.js?v=47eb2a4";
+import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=47eb2a4";
 import {
   formatUnits,
   isAddress,
   minOut,
   parseUnits,
   percentOf,
-} from "./abi.js?v=a6ce3b90";
+} from "./abi.js?v=47eb2a4";
 import {
   esc,
   fmtAge,
@@ -140,7 +147,7 @@ import {
   pctClass,
   safeImageUrl,
   shortAddr,
-} from "./format.js?v=a6ce3b90";
+} from "./format.js?v=47eb2a4";
 import {
   connect,
   disconnect,
@@ -152,20 +159,20 @@ import {
   tokenDecimals,
   wallet,
   rpc,
-} from "./wallet.js?v=a6ce3b90";
-import { executeSwap, quote } from "./swap.js?v=a6ce3b90";
-import * as lv from "./levels.js?v=a6ce3b90";
-import { axiomUrl } from "./axiom.js?v=a6ce3b90";
-import * as early from "./early.js?v=a6ce3b90";
-import * as fc from "./forecast.js?v=a6ce3b90";
-import * as fcModel from "./forecast-model.js?v=a6ce3b90";
-import { SPEEDS, demoWallet, poolFor, waveStrategy } from "./sellplan.js?v=a6ce3b90";
-import { initSellDemo } from "./selldemo.js?v=a6ce3b90";
-import { initPracticeLab } from "./practicelab.js?v=a6ce3b90";
-import * as podcast from "./podcast.js?v=a6ce3b90";
-import * as starter from "./starter.js?v=a6ce3b90";
-import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=a6ce3b90";
-import { spoken } from "./voice.js?v=a6ce3b90";
+} from "./wallet.js?v=47eb2a4";
+import { executeSwap, quote } from "./swap.js?v=47eb2a4";
+import * as lv from "./levels.js?v=47eb2a4";
+import { axiomUrl } from "./axiom.js?v=47eb2a4";
+import * as early from "./early.js?v=47eb2a4";
+import * as fc from "./forecast.js?v=47eb2a4";
+import * as fcModel from "./forecast-model.js?v=47eb2a4";
+import { SPEEDS, demoWallet, poolFor, waveStrategy } from "./sellplan.js?v=47eb2a4";
+import { initSellDemo } from "./selldemo.js?v=47eb2a4";
+import { initPracticeLab } from "./practicelab.js?v=47eb2a4";
+import * as podcast from "./podcast.js?v=47eb2a4";
+import * as starter from "./starter.js?v=47eb2a4";
+import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=47eb2a4";
+import { spoken } from "./voice.js?v=47eb2a4";
 import {
   connectSol,
   disconnectSol,
@@ -173,14 +180,14 @@ import {
   listSolWallets,
   onSolChange,
   solWallet,
-} from "./solwallet.js?v=a6ce3b90";
+} from "./solwallet.js?v=47eb2a4";
 import {
   executeSol,
   getJupKey,
   holdingsSol,
   quoteSol,
   setJupKey,
-} from "./solswap.js?v=a6ce3b90";
+} from "./solswap.js?v=47eb2a4";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -1119,6 +1126,25 @@ const scan = {
   freed: "", // 🎯 the coin Next coin was pressed on
   since: 0, // 🎯 when the coin on screen came up, or its trade closed
 };
+// Auto put this coin on screen and hasn't bought it: it may leave in seconds.
+const lookingOnly = (p) =>
+  autoLive() &&
+  scan.pick !== p.pool &&
+  paper.tokenBalance(p.token.address) === 0n;
+// Auto can't buy the coin on screen now, or another coin's move is starting:
+// no reason to keep looking at it.
+function ruledOut(p) {
+  if (scan.fireNext) return true;
+  if (lastRows.length < 3 || rowsKey(lastRows) === oldRows) return false;
+  if (typeof scanFastSkip(Date.now()) === "string") return true;
+  if (!state.smartPlan || isSim() || p.pweSim || state.begin) return false;
+  const rows =
+    secFallback.pool === p.pool && secFallback.rows.length
+      ? secFallback.rows
+      : lastRows;
+  const c = smart.entryCheck(smart.toMinutes(rows));
+  return c.known && !c.ok;
+}
 // 🎯 Why Auto has to stay on the coin on screen (js/focus.js), "" when free.
 function focusStay(now = Date.now()) {
   const p = state.selected;
@@ -1134,6 +1160,12 @@ function focusStay(now = Date.now()) {
     freed: scan.freed,
     since: scan.since,
     now,
+    // Its candles aren't in yet (the last coin's may still be there).
+    loading:
+      !!p &&
+      !scan.fireNext &&
+      (!lastRows.length || rowsKey(lastRows) === oldRows),
+    no: !!p && ruledOut(p),
   });
 }
 function focusPick(pool) {
@@ -2214,6 +2246,83 @@ window.pweWatch = () => autoWatch;
 // and jump straight to the one pumping hardest instead of waiting for the
 // coin-by-coin turn. GR coins only while 🧭 GR-only is on; held coins and
 // coins visited in the last 30 s are skipped. Buys still follow the rules.
+// 👀 The prices of all listed coins every 4 s (js/pricewatch.js): the lists
+// are up to a minute old, so a move was seen that much too late.
+const watch = new PriceWatch();
+let watchAt = 0;
+let watchTurn = 0;
+let watchList = []; // the coins being watched
+let watchLast = null; // { symbol, up, at }: the last move it caught
+async function watchTick() {
+  const now = Date.now();
+  if (!autoLive() || state.scanMode === "agents" || highHunt()) return;
+  if (!isSim() && !isSol()) return;
+  if (["pick", "held", "wave"].includes(focusStay(now).why)) return;
+  if (!isSim() && now - watchAt < WATCH_MS) return;
+  watchAt = now;
+  const list = [
+    ...new Map(
+      [
+        ...(isSim() ? await scanQueue() : scan.lastQueue || []),
+        ...state.feedPools,
+      ]
+        .filter((p) => p?.pool && p.token?.address && !p.placeholder)
+        .map((p) => [p.pool, p]),
+    ).values(),
+  ];
+  watchList = list;
+  if (isSim()) {
+    for (const p of list) watch.see(p.pool, Number(p.priceUsd), now);
+    return;
+  }
+  // More coins than one request holds: they take turns.
+  const pages = Math.max(1, Math.ceil(list.length / MAX_COINS));
+  const at = (watchTurn++ % pages) * MAX_COINS;
+  const part = list.slice(at, at + MAX_COINS);
+  if (!part.length) return;
+  try {
+    const px = await jupiterPrices(part.map((p) => p.token.address));
+    for (const p of part) watch.see(p.pool, px[p.token.address]);
+  } catch {
+    watchAt = Date.now() + 10_000; // refused: leave it alone for a while
+  }
+}
+// Jumps to the listed coin whose move has just started, if one has.
+function moveJump(now) {
+  // The coin on screen is starting itself: it keeps its look.
+  if (state.selected && watch.start(state.selected.pool, now)) return false;
+  let best = null;
+  for (const p of watchList) {
+    if (p.pool === state.selected?.pool) continue;
+    if (isPweCoin(p.token.address) || rugged.has(p.token.address)) continue;
+    if (state.emaWave && ewDone.includes(p.token.address)) continue;
+    if (paper.tokenBalance(p.token.address) > 0n) continue;
+    if (now - (scan.seen.get(p.pool) || 0) < 30_000) continue;
+    const up = watch.start(p.pool, now);
+    if (up === null || (best && up <= best.up)) continue;
+    if (autoJunk(p) || autoLate(p) || !liqOk(p) || forecastAvoid(p)) continue;
+    if (state.pakAlways && !longOk(pakFor(p)?.code)) continue;
+    // The entry check would refuse it, so the look would be wasted.
+    if (state.smartPlan && !isSim() && Number(p.change?.h1) >= 16) continue;
+    best = { p, up };
+  }
+  if (!best) return false;
+  watchLast = { symbol: best.p.token.symbol, up: best.up, at: now };
+  hotLast = { pool: best.p.pool, at: now, floor: false };
+  scan.fireNext = best.p;
+  scan.next = now;
+  toast(
+    `👀 Move starting: ${best.p.token.symbol} +${(best.up * 100).toFixed(1)}% off its low, checking it now`,
+    "info",
+  );
+  scanTick();
+  return true;
+}
+window.pweMoves = () => ({
+  watched: watchList.length,
+  prices: watch.by.size,
+  last: watchLast,
+});
 const HOT_MIN_M5 = 8; // % in 5 minutes
 let hotBusy = false;
 let hotLast = { pool: "", at: 0 };
@@ -2221,8 +2330,11 @@ async function hotTick() {
   if (!autoLive() || hotBusy) return;
   if (highHunt()) return; // 🏔 never chases a pump or a new launch
   const now = Date.now();
-  if (focusStay(now).why) return;
+  const stay = focusStay(now);
+  if (stay.why && (stay.why !== "look" || now - scan.since < LOOK_MIN_MS))
+    return;
   if (now < scan.pausedUntil) return;
+  if (scan.fireNext) return;
   const open = paper.holdings().filter((h) => h.amount > 0n).length;
   if (open >= autoMaxOpen()) return;
   if (isSol() && !scan.fireNext) {
@@ -2250,6 +2362,8 @@ async function hotTick() {
     }
   }
   if (state.scanMode === "agents") return;
+  if (moveJump(now)) return;
+  if (stay.why) return;
   hotBusy = true;
   try {
     // 🌱 The queue is built afresh, so a rise is seen while Auto is still
@@ -2345,7 +2459,11 @@ async function scanStep() {
     );
     return renderScan();
   }
-  const fast = now < scan.next ? scanFastSkip(now) : false;
+  const fast =
+    now < scan.next
+      ? scanFastSkip(now) ||
+        (state.focus && !!state.selected && ruledOut(state.selected))
+      : false;
   if (now < scan.next && !fast) return renderScan();
   if (fast) scan.extra = state.selected?.pool; // no extra dwell either
   const open = paper.holdings().filter((h) => h.amount > 0n).length;
@@ -2358,10 +2476,12 @@ async function scanStep() {
     scan.readyHold !== sel.pool &&
     !scan.fireNext &&
     !paper.tokenBalance(sel.token.address) &&
+    !forecastAvoid(sel) &&
+    !ruledOut(sel) &&
     readyQualifiers().some((x) => x.p.pool === sel.pool)
   ) {
     scan.readyHold = sel.pool;
-    scan.next = now + (isSim() ? 60_000 : 180_000);
+    scan.next = now + 30_000; // moves are seen on every coin meanwhile
     return renderScan();
   }
   if (
@@ -2922,8 +3042,7 @@ function bindTfFloat() {
       );
     }
     if (e.target.closest("[data-begin]")) return setBegin(!state.begin);
-    if (e.target.closest("[data-emawave]"))
-      return setEmaWave(!state.emaWave);
+    if (e.target.closest("[data-emawave]")) return setEmaWave(!state.emaWave);
     if (e.target.closest("[data-shaderise]")) {
       state.shadeRise = !state.shadeRise;
       store.set("pwe.shadeRise.v2", state.shadeRise);
@@ -3064,7 +3183,10 @@ function bindTfFloat() {
         }
         if (key === "simWallets") simWalletsChanged();
         // 🚪 The same switch as "How Auto closes", so the two never disagree.
-        if (key === "sellTargets" && state.sellTargets === (state.closeBy === "rug"))
+        if (
+          key === "sellTargets" &&
+          state.sellTargets === (state.closeBy === "rug")
+        )
           setCloseBy(state.sellTargets ? "targets" : "rug");
         if (key === "smartPlan") {
           guide = null;
@@ -5388,8 +5510,8 @@ async function loadFeed({ quiet = false } = {}) {
       status = isSim()
         ? `${pools.filter((p) => !p.placeholder).length} of ${pools.length} launched · ${pools.filter((p) => ewDone.includes(p.token?.address)).length} finished their waves · simulated, practice only`
         : 'Your PWE coins haven\'t launched for real. Pick "PWE coins only (simulated)" under Data to trade their practice launches here.';
-    }
-    else if (state.feed === "fomo") ({ pools, status } = await loadFomoFeed());
+    } else if (state.feed === "fomo")
+      ({ pools, status } = await loadFomoFeed());
     else return; // search results stay until the user picks another tab
     if (mine !== feedToken || (quiet && frozen())) return;
     state.feedPools = pools;
@@ -5676,8 +5798,9 @@ async function selectPool(p, { auto = false } = {}) {
   );
   mtfFrames = null;
   // Let the chart, trades and launch check load first; then the longer timeframes.
-  mtfAfter = Date.now() + (isSim() ? 500 : 8_000);
-  setTimeout(loadMtf, isSim() ? 600 : 8_100);
+  const wait = isSim() ? 500 : auto ? 14_000 : 8_000;
+  mtfAfter = Date.now() + wait;
+  setTimeout(loadMtf, wait + 100);
   emit("select", { pool: p });
 }
 
@@ -6278,7 +6401,9 @@ function renderLevels() {
   // Day candles load 8 s after a coin is opened (not while Auto flips
   // through coins), so they don't crowd the chart's own requests.
   if (lvSel.pool !== p.pool) lvSel = { pool: p.pool, at: Date.now() };
-  if (Date.now() - lvSel.at > 8000) lvLoadDaily(p);
+  // Day candles wait until Auto stays on a coin: they would only hold up the
+  // next coin's chart.
+  if (Date.now() - lvSel.at > (lookingOnly(p) ? 20_000 : 8_000)) lvLoadDaily(p);
   const px = Number(p.priceUsd);
   const L = lvDaily.pool === p.pool ? lv.computeLevels(lvDaily.rows, px) : null;
   lvDrawLines(L);
@@ -9862,7 +9987,9 @@ function planData() {
     .holdings()
     .find((x) => x.address === p.token.address && x.amount > 0n);
   const s = state.stops[stopId(paper.bookKey(), p.token.address)];
-  const plan = lastPlan?.pool === p.pool ? lastPlan.plan : guideNow();
+  const plan =
+    (!h && moveNow()) ||
+    (lastPlan?.pool === p.pool ? lastPlan.plan : guideNow());
   const d = { px, sym: p.token.symbol, pos: null, rows: [] };
   if (h) {
     const qty = Number(h.amount) / 10 ** h.decimals;
@@ -10164,18 +10291,19 @@ async function loadChart({ quiet = false } = {}) {
   try {
     // 🌊 The simulator's own candles, so the EMA line has its full history.
     const ewSim = state.emaWave && isSim() && isTradeTf();
-    let rows = isTradeTf() && !ewSim
-      ? signals.candlesFromTrades(
-          [...state.tradeBuf.values()],
-          tradeTfSeconds(),
-        )
-      : await data().ohlcv(
-          p.pool,
-          state.tf,
-          p.side,
-          api.PRIO.chart,
-          whileOpen(p),
-        );
+    let rows =
+      isTradeTf() && !ewSim
+        ? signals.candlesFromTrades(
+            [...state.tradeBuf.values()],
+            tradeTfSeconds(),
+          )
+        : await data().ohlcv(
+            p.pool,
+            state.tf,
+            p.side,
+            api.PRIO.chart,
+            whileOpen(p),
+          );
     // A seconds chart with almost no live trades yet (a brand-new coin, or
     // trades still loading) would be blank: show the 1m candles until enough
     // trades arrive (Eugenius, 2026-12-19: "i dont see the chart").
@@ -11102,7 +11230,7 @@ let overlayRange = null; // { min, max } of the drawn strategy overlay
 // 🗺 Strategy overlay: the active strategy's whole plan on the chart, in one
 // consistent set: ceiling, floor, 50% line, entry, stop, TP1-TP3. While it's
 // on, the separate pullback and launch lines step aside so nothing doubles up.
-function drawStrategyOverlay(P, S) {
+function drawStrategyOverlay(P, S, V = P) {
   if (!state.stratOverlay || !candles) return [];
   for (const l of zoneLines) candles.removePriceLine(l);
   zoneLines = [];
@@ -11123,14 +11251,14 @@ function drawStrategyOverlay(P, S) {
   const tp2IsCeiling = near(P.tp2, P.high);
   overlayRange = {
     min: Math.min(P.low, P.stop ?? P.low),
-    max: Math.max(P.tp3, P.high),
+    max: Math.max(V.tp3, P.high),
   };
   return [
     tp2IsCeiling ? null : pl(P.high, "#f2545b", 1, 0, "Ceiling / resistance"),
     near(P.entry, (P.high + P.low) / 2)
       ? null
       : pl((P.high + P.low) / 2, "#e6f2f0", 1, 1, "50% support / resistance"),
-    ...planLines(P, tag),
+    ...planLines(V, tag),
     pl(P.low, "#22e39a", 1, 0, "Floor / support"),
   ].filter(Boolean);
 }
@@ -11140,8 +11268,16 @@ function drawStrategyOverlay(P, S) {
 function planLines(P, tag) {
   const p = state.selected;
   if (!candles || !p || paper.tokenBalance(p.token.address) > 0n) return [];
+  if (otherEntry()) return [];
   const pct = (v) =>
     `${v >= P.entry ? "+" : "−"}${Math.abs((v / P.entry - 1) * 100).toFixed(1)}%`;
+  const now = Number(lastRows.at(-1)?.close);
+  // The start of a move that has gone on since: say how far the price is.
+  const since =
+    P.move && now > 0 && Math.abs(now / P.entry - 1) >= 0.01
+      ? ` · start, now ${pct(now)}`
+      : "";
+  const tp = (n, v) => `TP${n} ${pct(v)}${P.hit >= n ? " ✓" : ""}`;
   const line = (price, color, lineWidth, lineStyle, title) =>
     price > 0
       ? candles.createPriceLine({
@@ -11154,10 +11290,10 @@ function planLines(P, tag) {
         })
       : null;
   return [
-    line(P.entry, "#2dd4bf", 2, 0, "Entry"),
-    line(P.tp1, "#f9a8d4", 1, 2, `TP1 ${pct(P.tp1)}`),
-    line(P.tp2, "#f472b6", 1, 2, `TP2 ${pct(P.tp2)}`),
-    line(P.tp3, "#ec4899", 1, 2, `TP3 ${pct(P.tp3)}`),
+    line(P.entry, "#2dd4bf", 2, 0, `Entry${since}`),
+    line(P.tp1, "#f9a8d4", 1, 2, tp(1, P.tp1)),
+    line(P.tp2, "#f472b6", 1, 2, tp(2, P.tp2)),
+    line(P.tp3, "#ec4899", 1, 2, tp(3, P.tp3)),
     P.stop ? line(P.stop, "#f2545b", 2, 2, `Stop loss ${pct(P.stop)}`) : null,
   ].filter(Boolean);
 }
@@ -11191,6 +11327,32 @@ function orderPlan(plan, rows) {
   });
   return { ...plan, stop: check.stop, check };
 }
+
+// 🎯 The plan of the move that is on now, drawn where that move started and
+// left there (moveplan.js). For the chart and the plan panel only: a buy still
+// gets its targets and stop from the price it is filled at.
+let moved = null; // { pool, plan }
+function moveNow() {
+  const p = state.selected;
+  const rows = lastRows;
+  if (!p || waveMode() || OWN_STOP.includes(state.strategy)) return null;
+  if (rowsKey(rows) === oldRows) return null; // still the last coin's candles
+  if (moved?.pool === p.pool && stillOn(moved.plan, rows)) return moved.plan;
+  const opts = { capPct: state.stopCfg.stopPct, costPct: planCost(p) };
+  // Seconds candles reach back a few minutes only: a move that began before
+  // them is found on the one-minute candles, when those are loaded.
+  const before =
+    secFallback.pool === p.pool && secFallback.rows[0]?.time < rows[0]?.time
+      ? movePlan(secFallback.rows, opts)
+      : null;
+  const plan = stillOn(before, rows) ? before : movePlan(rows, opts);
+  moved = plan && { pool: p.pool, plan };
+  return plan;
+}
+window.pweMove = () => moveNow();
+// Another tool's own entry line is on the chart (the EMA wave plan): then the
+// plan's lines stay away, so there is one entry at a time.
+const otherEntry = () => !!ew && ew.p.pool === state.selected?.pool;
 
 // 🎯 Targets 1-3 from the coin's own one-minute swings (smartplan.js), or null
 // when it is off, the strategy has its own rules, or the candles can't say.
@@ -11257,9 +11419,10 @@ function guideFrom(p, rows, px) {
 }
 function drawGuide() {
   if (!state.stratOverlay) return;
-  const g = guideNow();
-  if (!g?.check.ok) return;
-  overlayRange = { min: g.stop, max: g.tp1 };
+  const m = moveNow();
+  const g = m || guideNow();
+  if (!g || (!m && !g.check.ok)) return;
+  overlayRange = { min: g.stop ?? g.low, max: m ? g.tp3 : g.tp1 };
   stratLines.push(...planLines(g, ""));
 }
 
@@ -14489,12 +14652,13 @@ function runStrategy() {
   }
   const P = orderPlan(r.plan, rows);
   lastPlan = { pool: p.pool, plan: P };
+  const V = moveNow() || P; // what the chart shows
   $("strat-plan").innerHTML = [
-    ["Entry", P.entry],
-    ["TP1", P.tp1],
-    ["TP2", P.tp2],
-    ["TP3", P.tp3],
-    ["Stop loss", P.stop],
+    ["Entry", V.entry],
+    ["TP1", V.tp1],
+    ["TP2", V.tp2],
+    ["TP3", V.tp3],
+    ["Stop loss", V.stop],
   ]
     .map(
       ([k, v]) =>
@@ -14503,10 +14667,10 @@ function runStrategy() {
     .join("")
     .concat(
       `<div class="entry-time"><small>Entry time</small><b>${
-        P.entryTime ? clock(P.entryTime * 1000) : "waiting"
+        V.entryTime ? clock(V.entryTime * 1000) : "waiting"
       }</b></div>`,
     );
-  if (candles) stratLines = drawStrategyOverlay(P, S);
+  if (candles) stratLines = drawStrategyOverlay(P, S, V);
   if (r.buy) {
     const key = `${p.pool}:${state.strategy}:${P.entry}`;
     if (!state.announced.has(key)) {
@@ -17793,7 +17957,13 @@ async function practiceBuyOnce(
     if (document.hidden) return;
     const px = await nativeUsdNow();
     // 🏔 🔱 keep the other part for a second buy: leave room for it.
-    const parts = plan ? 1 : highOnly() ? 2 : primeOnly() ? 100 / primeCfg.firstPct : 1;
+    const parts = plan
+      ? 1
+      : highOnly()
+        ? 2
+        : primeOnly()
+          ? 100 / primeCfg.firstPct
+          : 1;
     const most = starter.roomUsd() / parts;
     if (!(px > 0) || most < 1) {
       autoWhy.push({ t: Date.now(), why: "🌱 no room under the daily stop" });
@@ -20131,6 +20301,7 @@ async function start() {
   every(1000, tradeLampTick);
   every(12_000, birdCoachTick);
   every(2000, hotTick);
+  every(1000, watchTick);
   every(2000, paintAutoWatch);
   document.addEventListener("contextmenu", (e) => {
     if (!e.target.closest?.("[data-autowatch]")) return;
