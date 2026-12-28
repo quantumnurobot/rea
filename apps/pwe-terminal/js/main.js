@@ -564,14 +564,14 @@ const sizeFor = (ethSize) =>
     : String(ethSize);
 // Practice size for signal and auto buys, in the selected coin's own coin:
 // ETH on Base, SOL on Solana (each set in Settings).
-const tradeSize = () =>
+const tradeSize = (chain = simChain()) =>
   // A book with `split` buys an equal share of its starting balance per
   // trade (PWE5K: $5,000 ÷ 5 = $1,000 a trade).
   BOOKS[state.book]?.split
     ? String(
         +(Number(paper.startAmount()) / BOOKS[state.book].split).toPrecision(4),
       )
-    : (isSim() && simChain() === "solana") || isSol()
+    : (isSim() && chain === "solana") || isSol()
       ? String(state.sig.sizeSol ?? +(Number(state.sig.size) * 20).toFixed(4))
       : String(state.sig.size);
 const decOf = (token) =>
@@ -695,12 +695,13 @@ function bookStart(base, fallback) {
     sim.NATIVE[base.split(".").pop()]?.usd;
   return px ? (usd / px).toFixed(6) : fallback;
 }
+function useSimBook(ch) {
+  const base = `pwe.paper.sim.${ch}`;
+  paper.useBook(bookKeyFor(base), bookStart(base, sim.NATIVE[ch].start));
+}
 function syncBook() {
-  if (isSim()) {
-    const ch = simChain();
-    const base = `pwe.paper.sim.${ch}`;
-    paper.useBook(bookKeyFor(base), bookStart(base, sim.NATIVE[ch].start));
-  } else if (isSol())
+  if (isSim()) useSimBook(simChain());
+  else if (isSol())
     paper.useBook(
       bookKeyFor("pwe.paper.solana"),
       bookStart("pwe.paper.solana", "20"),
@@ -1565,13 +1566,15 @@ function renderScan() {
   if (frozen())
     text = `❄️ FROZEN${p ? ` on ${p.token.symbol}` : ""} · no new buys, no coin changes · ${open}/${autoMaxOpen()} positions open`;
   else if (focusText(focusStay(now).why, p?.token.symbol))
-    text = `${focusText(focusStay(now).why, p.token.symbol)} · ${open}/${autoMaxOpen()} positions open`;
+    text = `${focusText(focusStay(now).why, p.token.symbol)}${focusStay(now).why === "pick" && beginAsideOn() ? " · 🏁 still buying new launches" : ""} · ${open}/${autoMaxOpen()} positions open`;
   else if (now < scan.pausedUntil)
     text = `paused ${Math.round((scan.pausedUntil - now) / 1000)} s (${scan.why})${p ? ` · on ${p.token.symbol}` : ""}`;
   else
     text = `${p ? `checking ${p.token.symbol}` : "starting"} · ${scanCandidates().length} coins in the queue · next in ${left} s · ${open}/${autoMaxOpen()} positions open${open >= autoMaxOpen() ? " (full: looking only, no new buys)" : ""}`;
   if (isSim() && highHunt())
     text = `🏔 High-Cap Dip can't buy in the simulator: it needs coins 3+ hours old and simulated ones live 2 hours. Pick another strategy · ${text}`;
+  if (simRenewDue() && simHeld())
+    text = `⌛ no launches left in this session: a new one starts when your open trades close · ${text}`;
   if (state.begin) text = `🏁 Begin only · ${text}`;
   const junk = state.feedPools.filter(
     (x) => !x.placeholder && autoJunk(x),
@@ -1996,6 +1999,7 @@ async function scanStep() {
   if (stay.why) {
     // Coins lined up meanwhile would be old news by the time it may move.
     if (stay.why !== "look") scan.fireNext = null;
+    if (stay.why === "pick") beginAside().catch(() => {});
     scan.next = Math.max(
       scan.next,
       stay.why === "look" ? stay.until : now + 1000,
@@ -4081,24 +4085,173 @@ async function agentSnipe(p) {
     .holdings()
     .some((h) => h.amount > 0n && h.address === p.token.address);
   if (!held) return;
-  addStop(p, {
-    agents: {
-      cfg: {
-        takeProfitPct: cfg.takeProfitPct,
-        drawdownArmPct: cfg.drawdownArmPct,
-        drawdownPct: cfg.drawdownPct,
-        stopLossPct: cfg.stopLossPct,
-        maxHoldSec: cfg.maxHoldSec,
-      },
-      openedAt: Date.now() / 1000,
-      peakPct: 0,
-    },
-  });
+  addStop(p, agentsStop(cfg));
   if (!p.sim) tracker.disarm(token);
   agentsLog(
     "buy",
     `🎯 Practice snipe ${p.token.symbol} (${p.agentSnipe.why}) · TP +${cfg.takeProfitPct}% · SL −${cfg.stopLossPct}% · ${cfg.maxHoldSec}s max`,
   );
+}
+
+// The agents playbook's exits for a trade opened now.
+const agentsStop = (cfg) => ({
+  agents: {
+    cfg: {
+      takeProfitPct: cfg.takeProfitPct,
+      drawdownArmPct: cfg.drawdownArmPct,
+      drawdownPct: cfg.drawdownPct,
+      stopLossPct: cfg.stopLossPct,
+      maxHoldSec: cfg.maxHoldSec,
+    },
+    openedAt: Date.now() / 1000,
+    peakPct: 0,
+  },
+});
+
+// 🏁 Begin beside a coin you picked (Eugenius, 2026-12-28: "nothing is
+// firing"). 🎯 One coin keeps your coin on the chart, and Auto used to stop
+// looking for launches while it stayed there. In the simulator Begin now buys
+// them without moving the chart, by the same rules as on screen: two minutes
+// old at most, the trades-at-once limit, bundle check, forecast, self-tune,
+// mood and pool share. Only the reading of the chart's last SELL is missing,
+// because that coin has no chart open. Its exits run off screen already.
+const aside = { busy: false, next: 0, tries: new Map() };
+const beginAsideOn = () =>
+  isSim() &&
+  state.begin &&
+  state.scanMode === "agents" &&
+  autoLive() &&
+  !simWallets.isWallet(state.book) && // 🧪 its own engine buys
+  starter.roomUsd() === null; // 🌱 the starter set-up has its own rules
+async function beginAside() {
+  if (aside.busy || Date.now() < aside.next || !beginAsideOn()) return;
+  aside.busy = true;
+  aside.next = Date.now() + 2000;
+  try {
+    const list = (await scanQueue()).filter(
+      (p) => p.agentSnipe && p.sim && !rugged.has(p.token.address),
+    );
+    if (list.length) await asideSnipe(list[0]);
+  } finally {
+    aside.busy = false;
+  }
+}
+async function asideSnipe(p) {
+  const { symbol, address } = p.token;
+  const token = normAddr(address);
+  const cfg = { ...state.agents };
+  const why = `${agents.SNIPE_WHY} ${symbol}: ${p.agentSnipe.why}`;
+  const done = (text) => {
+    aside.tries.delete(token);
+    state.agentsDone = [...state.agentsDone, token].slice(-500);
+    store.set("pwe.agents.done", state.agentsDone);
+    if (text) agentsLog("block", text);
+  };
+  const avoid = forecastAvoid(p);
+  if (avoid)
+    return done(
+      `🔮 ${symbol} left alone: ${Math.round(forecastFor(p).rug * 100)}% crash chance in the next 10 minutes`,
+    );
+  const bad = state.selfTune && tuneBad().get(entryType(why));
+  if (bad)
+    return done(
+      `🧠 ${symbol}: self-tune paused snipes (${bad.wins}/${bad.trades} wins in 3 h)`,
+    );
+  const pg = pakGate(p);
+  if (!pg.pass && !state.gatesOff)
+    return done(`🧭 Pakwone skipped ${symbol}: ${pg.why}`);
+  const adv = mood.moodAdvice(lastMood?.score ?? null, state.moodMode);
+  if (adv.pause && !state.gatesOff)
+    return done(`🧊 ${symbol}: cold meme market (mood ${lastMood.score})`);
+  if (state.shadeRise && !state.gatesOff) {
+    const g = greenDeepening(await sim.ohlcv(p.pool, "1s"));
+    if (!g.ok) return; // looked at again in 2 s, like on screen
+  }
+  if (state.bundleCheck && !state.gatesOff) {
+    const b = await bundleFor(p);
+    if (b.known && b.bundled) {
+      rugged.add(address);
+      return done(`📦 ${symbol}: ${b.why}`);
+    }
+  }
+  // Auto or Begin may have gone off, or ❄️ on, while the checks ran.
+  if (!beginAsideOn()) return;
+  const a3 = state.sizeDown ? recent3h() : null;
+  const factor =
+    Math.min(1, adv.factor || 1) *
+    (a3?.trades >= 5 && a3.winRate < 0.35 ? 0.5 : 1);
+  const px = sim.NATIVE[p.chain].usd;
+  let bought = null;
+  // No await from here: the open book is the coin's chain until syncBook().
+  useSimBook(p.chain);
+  try {
+    const open = paper.holdings().filter((h) => h.amount > 0n);
+    // Full: not marked done, so it is still bought if a trade closes in time.
+    if (open.length >= autoMaxOpen()) return;
+    const size = Math.min(
+      Number(tradeSize(p.chain)) * factor,
+      (p.liquidity * BEGIN_POOL_SHARE) / px,
+    );
+    const amountIn = parseUnits(String(+size.toPrecision(3)), 18);
+    if (paper.ethBalance() < amountIn)
+      return done(`👛 ${symbol}: not enough practice money left for this buy`);
+    let f;
+    try {
+      f = sim.fill({
+        side: "buy",
+        pool: p.pool,
+        amountIn,
+        mev: state.mevGuard
+          ? {
+              slippageBps: mevFor(p, "buy", size * px).slippageBps,
+              maxBps: state.slippageBps,
+              feeUsd: mevFeeUsd({ amountInUsd: size * px }, p.chain),
+            }
+          : null,
+      });
+    } catch {
+      const n = (aside.tries.get(token) || 0) + 1;
+      aside.tries.set(token, n);
+      agentsLog(
+        "block",
+        `⏩ ${symbol}: fill missed, try ${n} of ${SNIPE_TRIES}`,
+      );
+      if (n >= SNIPE_TRIES) done();
+      return;
+    }
+    paper.applyTrade({
+      side: "buy",
+      token: address,
+      symbol,
+      decimals: 18,
+      amountIn: f.amountIn,
+      amountOut: f.amountOut,
+      usdIn: f.amountInUsd,
+      usdOut: f.amountOutUsd,
+      why: null,
+    });
+    addStop(p, agentsStop(cfg));
+    rugWatchAdd(p);
+    moodRemember(address);
+    xRemember(p);
+    paper.tagPosition(address, { via: "auto", why: why.slice(0, 120) });
+    bought = f;
+  } finally {
+    syncBook();
+  }
+  done();
+  saveStops();
+  agentStats.passed++;
+  agentsLog(
+    "buy",
+    `🎯 Practice snipe ${symbol} (${p.agentSnipe.why}) · TP +${cfg.takeProfitPct}% · SL −${cfg.stopLossPct}% · ${cfg.maxHoldSec}s max`,
+  );
+  notify(
+    `🟢 Practice buy: ${symbol} for ${fmtUsd(bought.amountInUsd)}. Your coin stays on the chart`,
+    "buy",
+  );
+  emit("buy", { pool: p, reason: why });
+  loadPortfolio();
 }
 
 const agentsDetail = () => ({
@@ -7187,9 +7340,7 @@ function birdPnl() {
     Number(p.priceUsd) > 0 ? Number(p.priceUsd) : lastRows.at(-1)?.close;
   if (!h || !(px > 0) || !(h.costUsd > 0)) return bird.setPnl(null);
   const usd = (Number(h.amount) / 10 ** h.decimals) * px - h.costUsd;
-  bird.setPnl({ usd, pct: (usd / h.costUsd) * 100 }, (v) =>
-    fmtUsdFull(v),
-  );
+  bird.setPnl({ usd, pct: (usd / h.costUsd) * 100 }, (v) => fmtUsdFull(v));
 }
 function tradeLampTick() {
   paintAutoState();
@@ -17399,8 +17550,8 @@ async function mevBuyUsd(size) {
 }
 const solFeeArgs = () => ({ level: state.mevFee.level, custom: state.mevFee });
 // Practice cost of an exact fee; "auto" keeps the simulator's usual range.
-function mevFeeUsd(q) {
-  if (state.mevFee.level === "auto" || simChain() !== "solana") return null;
+function mevFeeUsd(q, chain = simChain()) {
+  if (state.mevFee.level === "auto" || chain !== "solana") return null;
   const native = sim.NATIVE.solana.usd;
   const f = mev.solFees({
     ...solFeeArgs(),
@@ -18187,9 +18338,7 @@ async function loadPaperPortfolio() {
     if (h.amount === 0n) continue;
     rows.push(
       `<li data-token="${esc(h.address)}" tabindex="0"><b>${esc(h.symbol)}${h.openedAt ? ` <small class="muted" title="Entry time">in ${clock(h.openedAt)}</small>` : ""}</b><span>${fmtAmount(amt)}</span><span>${fmtUsd(value)} <small class="${pctClass(unreal)}">${
-        unreal === null
-          ? ""
-          : signedUsd(unreal)
+        unreal === null ? "" : signedUsd(unreal)
       }</small></span></li>`,
     );
   }
@@ -18470,12 +18619,39 @@ function setSource(v) {
   $("source").value = sourcePick();
 }
 // A new simulator session: the coin on screen belongs to the old one.
-function newSimSession() {
-  sim.restart();
+function newSimSession(start = sim.restart) {
+  start();
   state.selected = null;
   $("token-head").innerHTML = "";
   applySourceMode();
   loadFeed();
+}
+
+// ⌛ A session launches coins for 2 hours and nothing started the next one, so
+// 🏁 Begin (coins under 2 minutes old) had nothing left to buy while Auto
+// still read "Active" (Eugenius, 2026-12-28: "nothing is firing"). With Auto
+// on the next session starts by itself: for Begin when the last launch is too
+// old to buy, for the other strategies when every coin has ended. It waits for
+// open practice trades, in every book, so it never cuts one short.
+// 🚀 PWE coins only has its own restart (simWalletsTick).
+const simRenewDue = () =>
+  isSim() &&
+  !sim.isPweOnly() &&
+  autoLive() &&
+  (state.begin ? !sim.launchesLeft(scoutMaxMin() * 60) : !sim.coinsLeft());
+const simHeld = () =>
+  paper.holdingsFrom(
+    allBookKeys().filter(
+      (k) => k.startsWith("pwe.paper.sim.") && !simWallets.isWalletKey(k),
+    ),
+  ).length > 0;
+function renewSim() {
+  if (!simRenewDue() || simHeld() || aside.busy || state.busy) return;
+  newSimSession(sim.renew);
+  notify(
+    "🎮 The simulator ran out of new launches, so the next 2-hour session started by itself",
+    "review",
+  );
 }
 
 // 🧪 The ten simulation wallets (js/simwallets.js): each trades 🏁 Begin on the
@@ -19147,6 +19323,7 @@ async function start() {
   every(5_000, async () => {
     await settleEndedSims().catch(() => {});
     await checkStops({ simOnly: true });
+    renewSim();
   });
   {
     const c = $("dev-entry");
