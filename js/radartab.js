@@ -3,9 +3,9 @@
 // a wallet's balances and copies its buys on paper. Nothing here trades, not
 // even with the practice wallet.
 
-import * as radar from "./radar.js?v=2aa1c48";
-import * as copy from "./copylead.js?v=2aa1c48";
-import { thumb } from "./holders.js?v=2aa1c48";
+import * as radar from "./radar.js?v=0a56fed";
+import * as copy from "./copylead.js?v=0a56fed";
+import { thumb } from "./holders.js?v=0a56fed";
 
 const SHOWN = 30;
 const GAP = { confirm: 4_000, track: 12_000, marks: 30_000 };

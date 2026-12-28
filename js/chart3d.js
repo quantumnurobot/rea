@@ -7,7 +7,7 @@
 // It shows the same data as the 2D chart; it adds no signals of its own.
 // three.js loads only the first time the 3D view opens.
 
-import { chartTrades, TagLayer } from "./tradetags.js?v=2aa1c48";
+import { chartTrades, TagLayer } from "./tradetags.js?v=0a56fed";
 
 const H = 12; // scene height of the price range
 const STEP = 0.62; // x distance between candles
