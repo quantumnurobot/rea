@@ -8,7 +8,7 @@
 // that fails and breaks the floor), rugs (liquidity pulled in seconds) and
 // duds (no push). Quality of the published profile varies, and some rugs
 // look polished, so the scorecard is not a guarantee.
-import { sandwichRisk } from "./mev.js?v=9123f15";
+import { sandwichRisk } from "./mev.js?v=fb45b70";
 
 const KEY = "pwe.sim";
 // 🎯 Realistic mode (default on): a launch mix closer to real memecoin
@@ -291,6 +291,26 @@ export function restart() {
 }
 
 const nowSec = () => Math.floor(Date.now() / 1000);
+
+// Is a coin still to launch, or launched at most maxAgeSec ago?
+export const launchesLeft = (maxAgeSec) =>
+  loadSession().coins.some((c) => nowSec() - c.launch <= maxAgeSec);
+// Does any coin of this session still trade?
+export const coinsLeft = () =>
+  loadSession().coins.some((c) => nowSec() - c.launch < LIFE);
+// The next session: the one another tab already started, or else a new one.
+export function renew() {
+  const mine = loadSession().start;
+  let saved = null;
+  try {
+    saved = JSON.parse(localStorage.getItem(KEY));
+  } catch {
+    /* start a new one */
+  }
+  if (!(saved?.start > mine)) return restart();
+  session = null;
+  return info();
+}
 
 // Launch mix. Classic is the original practice mix; realistic leans the way
 // real launches do: few runners, many fakeouts, rugs and duds.
