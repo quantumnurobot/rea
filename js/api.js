@@ -1,7 +1,7 @@
 // Market data from the public GeckoTerminal API (no key; the free tier allows a few calls a minute, so calls are spaced out).
 
-import { API, CHAIN, QUOTE_TOKENS, normAddr } from "./config.js?v=47eb2a4";
-import { num } from "./format.js?v=47eb2a4";
+import { API, CHAIN, QUOTE_TOKENS, normAddr } from "./config.js?v=e1da08c";
+import { num } from "./format.js?v=e1da08c";
 
 const INCLUDE = "include=base_token,quote_token,dex";
 const MIN_GAP_MS = 2100;
