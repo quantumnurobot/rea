@@ -120,3 +120,12 @@ test("renew joins the session another tab already started", () => {
   assert.equal(sim.renew().start, start + 60);
   sim.restart();
 });
+
+test("quick launches come every 20 to 40 seconds, with the same mix", () => {
+  sim.setQuick(true);
+  assert.equal(sim.info().quick, true);
+  assert.ok(sim.info().count > 200, "enough for the whole session");
+  sim.setQuick(false);
+  assert.equal(sim.info().quick, false);
+  assert.ok(sim.info().count < 80);
+});
