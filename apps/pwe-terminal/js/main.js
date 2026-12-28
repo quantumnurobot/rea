@@ -15,6 +15,7 @@ import {
 } from "./config.js";
 import * as api from "./api.js";
 import * as dexscreener from "./dexscreener.js";
+import { CENTER_MARGINS, centerOnPrice } from "./pricecenter.js";
 import { SHARES, costOf, finishPlan, guidePlan, noiseOf } from "./planorder.js";
 import * as smart from "./smartplan.js";
 import { movePlan, stillOn } from "./moveplan.js";
@@ -5857,6 +5858,11 @@ const RIGHT_GAP = 14; // bars of space after the latest candle
 let shownCount = 0; // candles currently on the chart
 let shownTimes = []; // their times, oldest first
 let fullPlan = false; // double-click: show the whole plan, TP3 to stop
+// The current price sits in the middle of the chart: on for every new chart and
+// after a double-click or ◎ Live, off once you drag the price up or down.
+let centered = true;
+let currentPx = null; // the newest candle's price
+let fittedFor = ""; // the chart that was fitted when it opened
 let autoFitFocus = null; // { lo, hi } prices auto-fit keeps on screen
 let autoFitKey = "";
 
@@ -5945,6 +5951,10 @@ window.pweFit = () => ({
   vis: chart?.timeScale().getVisibleLogicalRange(),
   focus: autoFitFocus,
   key: autoFitKey,
+  centered,
+  px: currentPx,
+  y: currentPx ? candles?.priceToCoordinate(currentPx) : null,
+  h: chart ? $("chart").clientHeight - chart.timeScale().height() : 0,
 });
 // 📐 Fibonacci levels on the chart (and in Auto's entry and TPs when on).
 let fibLines = [];
@@ -8439,6 +8449,34 @@ function setAxisMc(on) {
     b.setAttribute("aria-pressed", String(on));
   }
 }
+// The prices that fit on the chart: candles, open buy and nearby plan lines.
+function fitInfo(orig) {
+  const o0 = orig();
+  // 📌 Auto-fit: the buy (entry) and the live price always stay inside.
+  const o =
+    o0 && state.autoFit && autoFitFocus
+      ? {
+          ...o0,
+          priceRange: {
+            minValue: Math.min(o0.priceRange.minValue, autoFitFocus.lo),
+            maxValue: Math.max(o0.priceRange.maxValue, autoFitFocus.hi),
+          },
+        }
+      : o0;
+  if (!o || !overlayRange) return o;
+  // Auto-scale keeps the candles big: plan lines far from price (a
+  // distant TP3 or stop) don't squash them; those show when you drag.
+  const lo = o.priceRange.minValue;
+  const hi = o.priceRange.maxValue;
+  const pad = fullPlan ? Infinity : (hi - lo) * 0.6;
+  return {
+    ...o,
+    priceRange: {
+      minValue: Math.min(lo, Math.max(overlayRange.min, lo - pad)),
+      maxValue: Math.max(hi, Math.min(overlayRange.max, hi + pad)),
+    },
+  };
+}
 function ensureChart() {
   if (chart) return;
   const LC = window.LightweightCharts;
@@ -8469,31 +8507,8 @@ function ensureChart() {
     // stop stay on screen).
     autoscaleInfoProvider: (orig) => {
       if (priceView) return { priceRange: { ...priceView } };
-      const o0 = orig();
-      // 📌 Auto-fit: the buy (entry) and the live price always stay inside.
-      const o =
-        o0 && state.autoFit && autoFitFocus
-          ? {
-              ...o0,
-              priceRange: {
-                minValue: Math.min(o0.priceRange.minValue, autoFitFocus.lo),
-                maxValue: Math.max(o0.priceRange.maxValue, autoFitFocus.hi),
-              },
-            }
-          : o0;
-      if (!o || !overlayRange) return o;
-      // Auto-scale keeps the candles big: plan lines far from price (a
-      // distant TP3 or stop) don't squash them; those show when you drag.
-      const lo = o.priceRange.minValue;
-      const hi = o.priceRange.maxValue;
-      const pad = fullPlan ? Infinity : (hi - lo) * 0.6;
-      return {
-        ...o,
-        priceRange: {
-          minValue: Math.min(lo, Math.max(overlayRange.min, lo - pad)),
-          maxValue: Math.max(hi, Math.min(overlayRange.max, hi + pad)),
-        },
-      };
+      const info = fitInfo(orig);
+      return centered ? centerOnPrice(info, currentPx) : info;
     },
     upColor: "#2dd4bf",
     downColor: "#f2545b",
@@ -8635,19 +8650,16 @@ function fitPrice() {
   priceView = null;
   chart.priceScale("right").applyOptions({
     autoScale: true,
-    scaleMargins: { top: 0.2, bottom: 0.1 },
+    scaleMargins: centered ? CENTER_MARGINS : { top: 0.2, bottom: 0.1 },
   });
   candles.applyOptions({});
 }
 state.autoScale = store.get("pwe.autoScale", true);
 
 function fitChart() {
-  priceView = null;
   fullPlan = true;
-  chart.priceScale("right").applyOptions({
-    autoScale: true,
-    scaleMargins: { top: 0.2, bottom: 0.1 },
-  });
+  centered = true;
+  fitPrice();
   // Every candle in view, with the gap after the latest one kept clear.
   if (shownCount > 0)
     chart
@@ -8655,6 +8667,19 @@ function fitChart() {
       .setVisibleLogicalRange({ from: -1, to: shownCount - 1 + RIGHT_GAP });
   else chart.timeScale().fitContent();
   candles.applyOptions({}); // re-run autoscale with the full range
+}
+
+// A new coin or timeframe: the current price in the middle and both axes
+// scaled, as a double-click does. Once per chart, so it never undoes your own
+// zoom or drag afterwards.
+function fitNewChart(id) {
+  fittedFor = id;
+  fitChart();
+  fullPlan = false; // far plan lines would squash the candles
+  // 📌 Auto-fit picks its candles now, not in a second jump 1.5 s later.
+  lastDragAt = 0;
+  autoFitKey = "";
+  autoFitTick();
 }
 
 // ◎ Live: back to the newest candle, price scale on auto, right side clear.
@@ -10240,7 +10265,11 @@ function bindChartMouse() {
     if (e.button !== 0) return;
     const paneW = chart.timeScale().width();
     const r = el.getBoundingClientRect();
-    if (e.clientX - r.left > paneW) return; // the price axis keeps its own drag-to-scale
+    if (e.clientX - r.left > paneW) {
+      // The price axis keeps its own drag-to-scale; auto-fit waits for it.
+      lastDragAt = Date.now();
+      return;
+    }
     const h = el.clientHeight - chart.timeScale().height();
     const top = candles.coordinateToPrice(0);
     const bottom = candles.coordinateToPrice(h);
@@ -10253,6 +10282,7 @@ function bindChartMouse() {
     const dy = e.clientY - drag.y;
     if (Math.abs(dy) < 2 && !priceView) return;
     const shift = ((drag.top - drag.bottom) * dy) / drag.h;
+    centered = false;
     if (!priceView)
       // The dragged range already includes the margins; don't add them twice.
       chart
@@ -10265,6 +10295,10 @@ function bindChartMouse() {
   });
   window.addEventListener("pointerup", () => (drag = null));
   el.addEventListener("dblclick", fitChart);
+  // Zooming with the wheel pauses auto-fit, as a drag does.
+  el.addEventListener("wheel", () => (lastDragAt = Date.now()), {
+    passive: true,
+  });
 }
 
 // 1m candles of the coin, for when its live trades are still too few.
@@ -10342,6 +10376,7 @@ async function loadChart({ quiet = false } = {}) {
     shownCount = shown.length;
     shownTimes = shown.map((r) => r.time);
     const shades = state.candleShades ? shadeColors(shown) : null;
+    currentPx = rows.at(-1)?.close ?? null;
     candles.setData(
       shown.map(({ time, open, high, low, close }, i) => ({
         time,
@@ -10367,7 +10402,6 @@ async function loadChart({ quiet = false } = {}) {
       })),
     );
     chart.timeScale().applyOptions({ secondsVisible: isTradeTf() });
-    if (!quiet) fitChart();
     $("chart-status").textContent = fellBack
       ? `1m ${state.ctype === "ha" ? "Heikin Ashi" : state.ctype === "renko" ? `Renko · brick ${fmtPrice(brick)}` : "candles"} for now: only ${state.tradeBuf.size} live trades so far, the ${state.tf} chart takes over once enough arrive`
       : rows.length
@@ -10379,6 +10413,10 @@ async function loadChart({ quiet = false } = {}) {
     runSignals(rows);
     drawStopLine();
     drawEwLines();
+    // Also when the first candles come after the chart opened empty, or when
+    // the live seconds candles take over from the 1m ones.
+    const chartId = `${chartFor}|${fellBack}`;
+    if (rows.length && (!quiet || fittedFor !== chartId)) fitNewChart(chartId);
     if (!rows.length) retryBlank();
   } catch (err) {
     if (state.selected?.pool !== p.pool || state.tf !== tf) return;

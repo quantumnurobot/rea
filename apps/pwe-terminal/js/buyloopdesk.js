@@ -17,6 +17,7 @@ import {
 } from "./buyloop.js";
 import { fmtPrice, fmtUsdFull } from "./format.js";
 import { LENGTHS_MIN, LoopTimer, clock } from "./looptimer.js";
+import { CENTER_MARGINS, centerOnPrice } from "./pricecenter.js";
 import {
   GREEN,
   RED,
@@ -76,7 +77,9 @@ let waves = true;
 let colors = true;
 let tf = "5s";
 let wmSpot = null; // share of the chart, { x, y }; null = the middle
-let drawn = "";
+let drawn = ""; // the chart that was fitted when it opened
+let currentPx = null; // the newest candle's price, the middle of the chart
+let shownCount = 0; // candles on the chart
 
 const newSeed = () => (Math.random() * 2 ** 31) | 0;
 const signed = (v) => `${v < 0 ? "−" : "+"}${fmtUsdFull(Math.abs(v))}`;
@@ -251,8 +254,14 @@ function ensureChart() {
     borderVisible: false,
     wickUpColor: "#2dd4bf",
     wickDownColor: "#f2545b",
-    priceFormat: { type: "custom", minMove: 1e-9, formatter: fmtPrice },
+    priceFormat: {
+      type: "custom",
+      minMove: 1e-9,
+      formatter: (v) => (v < 0 ? "" : fmtPrice(v)),
+    },
+    autoscaleInfoProvider: (orig) => centerOnPrice(orig(), currentPx),
   });
+  $("bl-chart").addEventListener("dblclick", fitChart);
   // Same blue as the wave numbers on the terminal's main chart.
   waveLine = chart.addLineSeries({
     color: "#60a5fa",
@@ -277,6 +286,8 @@ function paintChart() {
     .map((r) => ({ ...r, time: r.time + 3600 }));
   // The main chart's shades: an up candle starts white and turns green.
   const shades = shadeColors(rows);
+  currentPx = rows.at(-1)?.close ?? null;
+  shownCount = rows.length;
   series.setData(rows.map((r, i) => ({ ...r, ...shades[i] })));
   paintBuyLine(round.open.get(sel), rows.at(-1)?.close);
   paintName(rows, round.open.has(sel));
@@ -312,10 +323,18 @@ function paintChart() {
   series.setMarkers(marks.sort((a, b) => a.time - b.time));
   if (id !== drawn && rows.length) {
     drawn = id;
-    chart
-      .timeScale()
-      .setVisibleLogicalRange({ from: rows.length - 60, to: rows.length + 6 });
+    fitChart();
   }
+}
+// The current price in the middle and both axes scaled: once for every new
+// coin, round or candle size, and on a double-click.
+function fitChart() {
+  chart
+    .priceScale("right")
+    .applyOptions({ autoScale: true, scaleMargins: CENTER_MARGINS });
+  chart
+    .timeScale()
+    .setVisibleLogicalRange({ from: shownCount - 60, to: shownCount + 6 });
 }
 
 function paintBuyLine(held, px) {
@@ -748,4 +767,10 @@ export const view = () => ({
   pinned,
   waves,
   colors,
+  // For tests and the console: where the current price sits on the chart.
+  fit: () => ({
+    vis: chart?.timeScale().getVisibleLogicalRange(),
+    y: currentPx ? series?.priceToCoordinate(currentPx) : null,
+    h: chart ? $("bl-chart").clientHeight - chart.timeScale().height() : 0,
+  }),
 });

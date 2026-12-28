@@ -1,0 +1,32 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { centerOnPrice } from "../js/pricecenter.js";
+
+const info = (minValue, maxValue, margins) => ({
+  priceRange: { minValue, maxValue },
+  ...(margins ? { margins } : {}),
+});
+
+test("the price is the middle and the whole range stays in view", () => {
+  for (const price of [2, 5, 9, 12]) {
+    const { minValue, maxValue } = centerOnPrice(info(2, 10), price).priceRange;
+    assert.equal((minValue + maxValue) / 2, price);
+    assert.ok(minValue <= 2 && maxValue >= 10);
+  }
+});
+
+test("marks above or below the candles don't move the middle", () => {
+  const out = centerOnPrice(info(2, 10, { above: 30, below: 5 }), 6);
+  assert.deepEqual(out.margins, { above: 30, below: 30 });
+});
+
+test("a flat chart still gets some height", () => {
+  const { minValue, maxValue } = centerOnPrice(info(4, 4), 4).priceRange;
+  assert.ok(minValue < 4 && maxValue > 4);
+});
+
+test("no candles or no price: left as it is", () => {
+  assert.equal(centerOnPrice(null, 3), null);
+  const i = info(1, 2);
+  assert.equal(centerOnPrice(i, undefined), i);
+});
