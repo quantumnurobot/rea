@@ -92,6 +92,32 @@ export function setQuick(on) {
   }
   return restart();
 }
+// 👨‍💻 Developer buys (Eugenius, 2026-12-28: "increase sol size by 25% right
+// after 30 seconds and 1 minute only", then "use the each coin pool and if there
+// is not enough sol then use the pools size"). In these simulated launches the
+// developer of a PWE coin buys with 25% of the SOL in that coin's own pool, at
+// these seconds and never else. The pool alone sets the size: no developer
+// wallet balance limits it. Simulation only, never a real order: on a real coin
+// buys timed to lift its price can be market manipulation. The screen names
+// them as the developer's own, so they don't pass for other people's demand.
+const DEV_KEY = "pwe.sim.devAdds";
+export const DEV_BUY_AT = [30, 60];
+export const DEV_BUY_SHARE = 0.25;
+export function isDevAdds() {
+  try {
+    return JSON.parse(localStorage.getItem(DEV_KEY)) ?? true;
+  } catch {
+    return true;
+  }
+}
+export function setDevAdds(on) {
+  try {
+    localStorage.setItem(DEV_KEY, JSON.stringify(!!on));
+  } catch {
+    /* private mode */
+  }
+  return restart();
+}
 // Pace: "daily" (Eugenius: PWE3D is the main attraction, then one more coin
 // each day) or "fast" (all nine in one session, 6 minutes apart).
 const PACE_KEY = "pwe.sim.pwePace";
@@ -273,6 +299,7 @@ function loadSession() {
       seed: (Math.random() * 2 ** 31) | 0,
       realistic: isRealistic(),
       pwe: isPweLaunch() || isPweOnly(),
+      devAdds: isDevAdds(),
       only: isPweOnly(),
       quick: isQuick() && !isPweOnly(),
       pace: isPweOnly() ? "fast" : pwePace(),
@@ -297,6 +324,7 @@ export function info() {
     count: s.coins.length,
     realistic: !!s.realistic,
     pwe: !!s.pwe,
+    devAdds: !!s.devAdds,
     only: !!s.only,
     quick: !!s.quick,
     pace: s.pace || "daily",
@@ -466,6 +494,7 @@ function buildCoins() {
         p0: pool / (0.8 * SUPPLY),
         liq0: pool * 2,
         pwe: true,
+        devAdds: !!s.devAdds,
         featured: k === 0,
         data: null,
       };
@@ -602,6 +631,18 @@ function build(coin) {
     kind[rugAt] = -1;
     vol[rugAt] = coin.liq0 * 3;
   }
+  // The developer's buys: in a pool whose SOL times coins stays the same, a
+  // quarter more SOL lifts the price by 1.25 x 1.25, from then on.
+  const devBuys = [];
+  for (const at of coin.devAdds ? DEV_BUY_AT : []) {
+    const usd =
+      (coin.liq0 / 2) * Math.sqrt(price[at] / coin.p0) * DEV_BUY_SHARE;
+    const paid = price[at] * (1 + DEV_BUY_SHARE); // the average over the buy
+    for (let t = at; t <= LIFE; t++) price[t] *= (1 + DEV_BUY_SHARE) ** 2;
+    kind[at] = 1;
+    vol[at] = usd;
+    devBuys.push({ at, usd, sol: usd / NATIVE[coin.chain].usd, paid });
+  }
   // Prefix sums for fast window stats.
   const cVol = new Float64Array(LIFE + 2);
   const cBuy = new Int32Array(LIFE + 2);
@@ -611,7 +652,7 @@ function build(coin) {
     cBuy[t + 1] = cBuy[t] + (kind[t] === 1 ? 1 : 0);
     cSell[t + 1] = cSell[t] + (kind[t] === -1 ? 1 : 0);
   }
-  coin.data = { price, vol, kind, cVol, cBuy, cSell, rugAt, k };
+  coin.data = { price, vol, kind, cVol, cBuy, cSell, rugAt, k, devBuys };
   return coin.data;
 }
 
@@ -870,6 +911,13 @@ export function priceLine(pool) {
   };
 }
 
+// The developer's timed buys of a coin so far: [{ at (s after launch), usd, sol,
+// paid }]. Empty for every coin but the simulated PWE launches.
+export function devBuys(pool) {
+  const c = loadSession().byPool.get(pool);
+  return c ? build(c).devBuys.filter((b) => b.at <= idxNow(c)) : [];
+}
+
 export async function trades(pool) {
   const c = loadSession().byPool.get(pool);
   if (!c) return [];
@@ -884,8 +932,25 @@ export async function trades(pool) {
     c.type === "bundle" ? (await launchTrades(pool)).map((t) => t.wallet) : [];
   const dumpAt = d.k[1][0];
   const dumped = (i) => early.length && i >= dumpAt && i <= dumpAt + 6;
-  for (let i = nowI; i >= 0 && out.length < 60; i--) {
-    if (!d.kind[i]) continue;
+  const timed = new Map(d.devBuys.map((b) => [b.at, b]));
+  for (let i = nowI; i >= 0; i--) {
+    const own = timed.get(i);
+    if (own) {
+      // Listed however old it is, so the chart never shows the jump unlabelled.
+      out.push({
+        time: new Date((c.launch + i) * 1000).toISOString(),
+        kind: "buy",
+        usd: own.usd,
+        amount: String(own.usd / own.paid),
+        wallet: dev,
+        tx: "",
+        id: `${c.pool}-${i}`,
+        priceUsd: own.paid,
+        label: "👨‍💻 DEVELOPER (simulated)",
+      });
+      continue;
+    }
+    if (!d.kind[i] || out.length >= 60) continue;
     const priceUsd = d.price[i];
     // The dev trades in bursts like a person: some 40-second stretches the dev
     // is active (about 1 in 3), and then only some trades are theirs, with a
@@ -893,10 +958,6 @@ export async function trades(pool) {
     // fakeout dev buys early and sells later.
     const roll = (salt) =>
       mulberry32((c.seed ^ Math.imul(salt, 2654435761)) >>> 0)();
-    const isDev =
-      !dumped(i) &&
-      roll(Math.floor(i / 40) + 7) < 0.35 &&
-      roll(i * 3 + 1) < 0.28;
     const devKind =
       c.type === "rug" || c.type === "slowrug"
         ? i > 120
@@ -907,6 +968,11 @@ export async function trades(pool) {
             ? "sell"
             : "buy"
           : "buy";
+    const isDev =
+      !dumped(i) &&
+      !(c.devAdds && devKind === "buy") && // only the timed buys above
+      roll(Math.floor(i / 40) + 7) < 0.35 &&
+      roll(i * 3 + 1) < 0.28;
     out.push({
       time: new Date((c.launch + i) * 1000).toISOString(),
       kind: isDev ? devKind : d.kind[i] === 1 ? "buy" : "sell",

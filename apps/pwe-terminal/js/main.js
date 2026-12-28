@@ -10455,7 +10455,7 @@ async function loadTrades() {
       ? list
           .map(
             (t) => `<li class="${t.kind === "buy" ? "up" : "down"}">
-        <span><a href="${CHAIN.explorer}/tx/${esc(t.tx)}" target="_blank" rel="noopener" title="Open this trade">${fmtAge(t.time)}</a></span><span>${t.kind === "buy" ? "Buy" : "Sell"}</span>
+        <span><a href="${CHAIN.explorer}/tx/${esc(t.tx)}" target="_blank" rel="noopener" title="Open this trade">${fmtAge(t.time)}</a></span><span>${t.kind === "buy" ? "Buy" : "Sell"}${t.label ? ` · ${esc(t.label)}` : ""}</span>
         <span>${fmtUsd(t.usd)}</span><span>${fmtAmount(t.amount)}</span>
         <a href="${CHAIN.explorer}/${CHAIN.key === "solana" ? "account" : "address"}/${esc(t.wallet)}" target="_blank" rel="noopener" title="Open this wallet">${esc(shortAddr(t.wallet))}</a></li>`,
           )
@@ -20072,6 +20072,8 @@ function applySourceMode() {
     $("sim-realistic").checked = !!s.realistic;
     $("sim-pwe").checked = !!s.pwe;
     $("sim-pwe").parentElement.hidden = !!s.only;
+    $("sim-dev-adds").checked = s.devAdds;
+    $("sim-dev-adds").parentElement.hidden = !s.pwe;
     $("sim-pwe-pace").value = s.pace || "daily";
     $("sim-pwe-pace").hidden = !s.pwe || s.only;
     if (state.selected && !state.selected.sim) {
@@ -20180,6 +20182,19 @@ function bind() {
       e.target.checked
         ? "🚀 PWE launch practice: ⭐ PWE3D launches first as the main attraction (2 SOL pool, random fate); on the daily pace one more coin unlocks each day. Simulation only"
         : "🎮 PWE launch practice off: new simulator session",
+      "soft",
+    );
+  });
+  $("sim-dev-adds").addEventListener("change", (e) => {
+    sim.setDevAdds(e.target.checked);
+    state.selected = null;
+    $("token-head").innerHTML = "";
+    applySourceMode();
+    loadFeed();
+    toast(
+      e.target.checked
+        ? "👨‍💻 New session: each simulated PWE coin's developer buys 25% of its pool at 30 seconds and at 1 minute. Simulation only"
+        : "👨‍💻 New session: no timed developer buys",
       "soft",
     );
   });

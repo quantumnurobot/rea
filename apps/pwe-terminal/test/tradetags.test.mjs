@@ -158,3 +158,22 @@ test("the coin's picture: its own https logo, else its first letter", () => {
   assert.match(decodeURIComponent(drawn), />C</);
   assert.match(decodeURIComponent(coinPic({ symbol: "<" })), />\?</);
 });
+
+test("a labelled trade says its label and gets a tag first", () => {
+  const bars = [{ time: 0 }, { time: 60 }];
+  const list = [
+    { id: "a", time: 5_000, kind: "buy", usd: 10, wallet: "0xabc" },
+    {
+      id: "b",
+      time: 1_000,
+      kind: "buy",
+      usd: 90,
+      wallet: "0xdef",
+      label: "DEVELOPER",
+    },
+    { id: "c", time: 61_000, kind: "sell", usd: 10, wallet: "0xabc" },
+  ];
+  const [first] = chartTrades(list, bars, { max: 1, wallets: false });
+  assert.equal(first.id, "b");
+  assert.equal(first.text, "DEVELOPER BUY $90.00");
+});
