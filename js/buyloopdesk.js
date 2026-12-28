@@ -1,29 +1,50 @@
 // 🟢 Buy practice: the screen. Opens over the terminal like the forex
-// desk does, with its own made-up coins and its own $1,000. It never touches
+// desk does, with its own made-up coins and its own practice money. It never touches
 // the practice books, Auto or a wallet. When a round ends the next one starts,
 // until Stop. The engine is buyloop.js, the round timer looptimer.js.
 import {
-  BAR_S,
+  ACCOUNTS,
   BOT_FEE,
   COINS,
   LEAD,
   NETWORK_USD,
   POOL_FEE,
   RULES,
-  START_USD,
   SYMBOLS,
-  TRADE_USD,
   Round,
   ingredients,
   replay,
-} from "./buyloop.js?v=e1da08c";
-import { fmtPrice } from "./format.js?v=e1da08c";
-import { LENGTHS_MIN, LoopTimer, clock } from "./looptimer.js?v=e1da08c";
-import { sounds } from "./sound.js?v=e1da08c";
-import { countWaves } from "./wavecount.js?v=e1da08c";
+} from "./buyloop.js?v=21e9a18";
+import { fmtPrice, fmtUsdFull } from "./format.js?v=21e9a18";
+import { LENGTHS_MIN, LoopTimer, clock } from "./looptimer.js?v=21e9a18";
+import { GREEN, RED, momentumSeries, shadeLevel } from "./shades.js?v=21e9a18";
+import { sounds } from "./sound.js?v=21e9a18";
+import { countWaves } from "./wavecount.js?v=21e9a18";
 
-const KEY = "pwe.buyLoop";
+const KEY = "pwe.buyLoop"; // the $300 account; the others add their name
+const ACCOUNT = "pwe.buyLoop.account"; // the account on screen
 const WAVES = "pwe.buyLoop.waves"; // 🌊 Elliott numbers shown on the chart
+const WM = "pwe.buyLoop.wm"; // where the coin name was dragged to
+const TF = "pwe.buyLoop.tf"; // candle size on the chart
+// The main chart's timeframes (Eugenius, 2026-12-28: "add seconds of time
+// also", "the main chart is sample"). One is offered when a round has room for
+// three of its candles, so the longest hour ends at 15m.
+const TFS = {
+  "1s": 1,
+  "2s": 2,
+  "3s": 3,
+  "5s": 5,
+  "15s": 15,
+  "30s": 30,
+  "1m": 60,
+  "2m": 120,
+  "5m": 300,
+  "15m": 900,
+  "30m": 1800,
+  "1h": 3600,
+  "4h": 14400,
+  "1d": 86400,
+};
 const HASH = "#buy-practice"; // opens this screen
 const CHECK_MS = 3 * 60_000; // how often to look for a new version
 const KEEP = 30; // finished rounds listed
@@ -31,6 +52,7 @@ const DWELL_MS = 10_000; // the chart stays this long before it follows a buy
 const $ = (id) => document.getElementById(id);
 let x = null; // ctx from main.js
 let isOpen = false;
+let account = "small";
 let timer = new LoopTimer();
 let past = []; // finished rounds, newest first
 let round = null;
@@ -43,28 +65,70 @@ let chart = null;
 let series = null;
 let waveLine = null;
 let waves = true;
+let tf = "5s";
+let wmSpot = null; // share of the chart, { x, y }; null = the middle
 let drawn = "";
 
 const newSeed = () => (Math.random() * 2 ** 31) | 0;
-const signed = (v) => `${v < 0 ? "−" : "+"}$${Math.abs(v).toFixed(2)}`;
+const signed = (v) => `${v < 0 ? "−" : "+"}${fmtUsdFull(Math.abs(v))}`;
 const tone = (v) => (v > 0 ? "up" : v < 0 ? "down" : "flat");
 const winPct = (r) => (r.closed ? Math.round((r.wins / r.closed) * 100) : 0);
 
 // ---------- saving and running ----------
+const keyOf = (id) => (id === "small" ? KEY : `${KEY}.${id}`);
+const money = () => ACCOUNTS[account];
 function save() {
   savedAt = round.t;
-  x.store.set(KEY, { timer, seed: round.seed, offers: round.offers, past });
+  x.store.set(keyOf(account), {
+    timer,
+    seed: round.seed,
+    offers: round.offers,
+    past,
+  });
 }
 function load() {
-  const s = x.store.get(KEY, null);
+  const s = x.store.get(keyOf(account), null);
   if (!s || !Number.isFinite(s.seed) || !s.offers?.[0]?.[1]?.length) {
     fresh = true;
-    round = new Round(newSeed(), timer.lengthS);
+    past = [];
+    timer = new LoopTimer();
+    round = new Round(newSeed(), timer.lengthS, SYMBOLS, money());
     return;
   }
   past = Array.isArray(s.past) ? s.past.slice(0, KEEP) : [];
   timer = new LoopTimer(s.timer);
-  round = replay(s.seed, timer.elapsed, timer.lengthS, s.offers);
+  round = replay(s.seed, timer.elapsed, timer.lengthS, s.offers, money());
+}
+// 💼 One account is practised at a time. The other one's round waits where it
+// is and goes on when it is picked again.
+function setAccount(id) {
+  if (!ACCOUNTS[id] || id === account) return;
+  save();
+  account = id;
+  x.store.set(ACCOUNT, id);
+  fresh = false;
+  load();
+  if (!round.offered.includes(sel)) pick(round.offered[0]);
+  pinned = false;
+  drawn = "";
+  paintMoney();
+  // Its first time it starts by itself, like the screen does.
+  if (fresh) setOn(true);
+  fresh = false;
+  save();
+  paint();
+}
+function paintMoney() {
+  const { start, trade } = money();
+  $("bl-trade").textContent = `$${trade}`;
+  $("bl-money").textContent = `$${start.toLocaleString("en-US")}`;
+  $("bl-fits").textContent =
+    `The money covers about ${start / trade} buys at once; a coin it can't cover waits until one is sold.`;
+  // Fees both ways, and the buy's own push on a pool of about $70,000.
+  const pair = (BOT_FEE + POOL_FEE) * 200 + (trade / 35_000) * 100;
+  $("bl-pair").textContent = `${Math.round(pair)}%`;
+  for (const b of $("bl-account").children)
+    b.setAttribute("aria-pressed", String(b.dataset.blaccount === account));
 }
 function tick() {
   if (!timer.on) return;
@@ -90,12 +154,12 @@ function tick() {
         KEEP,
       );
       x.toast(
-        `🟢 Buy practice round ${n} done: ${s.buys} buys, ${signed(s.pnl)} made-up money. Round ${n + 1} starts now.`,
+        `🟢 Buy practice round ${n} done: ${s.buys} buys, ${signed(s.pnl)} made-up money, ${fmtUsdFull(s.equity)} at the end. Round ${n + 1} starts now.`,
         "soft",
       );
     },
     begin() {
-      round = new Round(newSeed(), timer.lengthS, round.offered);
+      round = new Round(newSeed(), timer.lengthS, round.offered, money());
       news = true;
     },
   });
@@ -175,11 +239,18 @@ function ensureChart() {
   });
 }
 // The chart library wants times above zero, so round time is shifted an hour.
-const at = (s) => Math.floor(s / BAR_S) * BAR_S + 3600;
+const at = (s) => Math.floor(s / barS()) * barS() + 3600;
+const fits = (k) => TFS[k] * 3 <= timer.lengthS;
+// The size picked, or the longest that fits a shorter round.
+const shownTf = () => (fits(tf) ? tf : Object.keys(TFS).filter(fits).at(-1));
+const barS = () => TFS[shownTf()];
 function paintChart() {
-  const id = `${timer.round}:${sel}`;
-  const rows = round.bars(sel).map((r) => ({ ...r, time: r.time + 3600 }));
+  const id = `${timer.round}:${sel}:${shownTf()}`;
+  const rows = round
+    .bars(sel, barS())
+    .map((r) => ({ ...r, time: r.time + 3600 }));
   series.setData(rows);
+  paintName(rows, round.open.has(sel));
   const marks = [];
   for (const b of round.buys.filter((q) => q.symbol === sel)) {
     marks.push({
@@ -216,6 +287,74 @@ function paintChart() {
       .timeScale()
       .setVisibleLogicalRange({ from: rows.length - 60, to: rows.length + 6 });
   }
+}
+
+// The coin's name over the candles, as on the main chart: ▲ while it is held,
+// the candles' momentum shade, the same opacity setting, and it can be dragged
+// (Eugenius, 2026-12-28: "watermark the coin same as main chart").
+function paintName(rows, held) {
+  const el = $("bl-wm");
+  const a = Math.min(100, Math.max(0, x.store.get("pwe.wmOpacity", 50))) / 100;
+  el.hidden = !a;
+  if (!a) return;
+  const m = momentumSeries(rows.slice(-40)).at(-1) || 0;
+  const long = held || m >= 0;
+  const hex = (long ? GREEN : RED)[shadeLevel(long, m)];
+  const rgb = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  el.style.color = `rgba(${rgb.join(", ")}, ${a})`;
+  $("bl-wm-name").textContent = `${sel}${held ? " ▲" : ""}`;
+  $("bl-wm-on").textContent = timer.on
+    ? "● Practice running"
+    : "○ Practice off";
+  $("bl-wm-on").classList.toggle("on", timer.on);
+  placeName();
+}
+function placeName() {
+  const el = $("bl-wm");
+  const { clientWidth: w, clientHeight: h } = $("bl-chart-box");
+  el.style.fontSize = `${Math.round(0.4875 * Math.min(160, Math.max(48, w / 7)))}px`;
+  const left = wmSpot ? wmSpot.x * w : (w - el.offsetWidth) / 2;
+  const top = wmSpot ? wmSpot.y * h : (h - el.offsetHeight) / 2;
+  // Some of it always stays on the chart to take hold of.
+  el.style.left = `${Math.max(0, Math.min(w - 60, left))}px`;
+  el.style.top = `${Math.max(0, Math.min(h - 30, top))}px`;
+}
+function bindName() {
+  const el = $("bl-wm");
+  const spot = x.store.get(WM, null);
+  if (Number.isFinite(spot?.x) && Number.isFinite(spot?.y)) wmSpot = spot;
+  el.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    const box = $("bl-chart-box").getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    const from = { x: e.clientX, y: e.clientY };
+    let moved = false;
+    const move = (ev) => {
+      if (!moved && Math.hypot(ev.clientX - from.x, ev.clientY - from.y) < 4)
+        return;
+      moved = true;
+      wmSpot = {
+        x: (r.left - box.left + ev.clientX - from.x) / box.width,
+        y: (r.top - box.top + ev.clientY - from.y) / box.height,
+      };
+      placeName();
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+      if (moved) x.store.set(WM, wmSpot);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+  });
+  el.addEventListener("dblclick", () => {
+    wmSpot = null;
+    x.store.set(WM, null);
+    placeName();
+  });
 }
 
 // ---------- painting ----------
@@ -263,7 +402,7 @@ function paint() {
   $("bl-verdict").textContent = !cur.offered
     ? "Not offered in this practice"
     : go && !cur.held && !round.canPay(sel)
-      ? `${good} of ${good} positive: waiting for $${TRADE_USD} of free money`
+      ? `${good} of ${good} positive: waiting for $${round.trade} of free money`
       : go
         ? `✅ ${good} of ${good} positive: BUY`
         : `${good} of ${list.length} positive: waiting for the turn up`;
@@ -279,6 +418,13 @@ function paint() {
     ? "🌊 Hide Elliott waves"
     : "🌊 Show Elliott waves";
   $("bl-waves").setAttribute("aria-pressed", String(waves));
+  for (const b of $("bl-tfs").children) {
+    b.disabled = !fits(b.dataset.bltf);
+    b.title = b.disabled
+      ? `A ${timer.minutes} minute round is too short for ${b.dataset.bltf} candles`
+      : `${b.dataset.bltf} candles`;
+    b.setAttribute("aria-pressed", String(b.dataset.bltf === shownTf()));
+  }
   $("bl-count").value = String(round.offered.length);
   for (const b of $("bl-len").children)
     b.setAttribute("aria-pressed", String(+b.dataset.blmin === timer.minutes));
@@ -296,6 +442,10 @@ function paint() {
       .join("") ||
     `<tr><td colspan="7" class="muted">${on ? "Watching for the first turn up…" : "Press Start to begin"}</td></tr>`;
 
+  $("bl-log-sum").innerHTML = s.buys
+    ? `<tr><td>Total</td><td>${s.buys} buys</td><td>${fmtUsdFull(s.buys * round.trade)}</td><td></td><td></td><td class="${tone(s.pnl)}">${signed(s.pnl)}</td><td>${s.closed} sold, ${s.buys - s.closed} open</td></tr>`
+    : "";
+
   $("bl-clock").textContent = clock(left);
   $("bl-round").textContent = on
     ? `left in round ${n}, then it starts again`
@@ -308,15 +458,15 @@ function paint() {
     : "Following the newest buy";
   $("bl-follow").setAttribute("aria-pressed", String(!pinned));
   $("bl-stats").innerHTML = [
-    ["Practice money", `$${s.equity.toFixed(2)}`],
+    ["Practice money", fmtUsdFull(s.equity)],
     [
       "Free to spend",
-      `$${round.cash.toFixed(2)}${round.canPay(LEAD) ? "" : ", waiting for a sale"}`,
+      `${fmtUsdFull(round.cash)}${round.canPay(LEAD) ? "" : ", waiting for a sale"}`,
     ],
     ["After fees", `<i class="${tone(s.pnl)}">${signed(s.pnl)}</i>`],
     [
       "Fees paid",
-      `$${s.fees.toFixed(2)}, ${((s.fees / START_USD) * 100).toFixed(1)}% of the start`,
+      `$${s.fees.toFixed(2)}, ${((s.fees / money().start) * 100).toFixed(1)}% of the start`,
     ],
     ["Buys", String(s.buys)],
     ["Open now", String(s.buys - s.closed)],
@@ -324,6 +474,7 @@ function paint() {
   ]
     .map(([k, v]) => `<span>${k}</span><b>${v}</b>`)
     .join("");
+  paintTotals();
   $("bl-past").innerHTML =
     past
       .map(
@@ -331,6 +482,34 @@ function paint() {
           `<tr><td>${Number(r.n)}</td><td>${Number(r.minutes)}m</td><td>${Number(r.coins)}</td><td>${Number(r.buys)}</td><td>${winPct(r)}%</td><td class="${tone(r.pnl)}">${signed(Number(r.pnl))}</td></tr>`,
       )
       .join("") || `<tr><td colspan="6" class="muted">None yet</td></tr>`;
+}
+// 🧾 Eugenius, 2026-12-28: "add totals of trading at the end". The round that
+// just ended, until the next one ends, and one line for all of them.
+function paintTotals() {
+  const r = past[0];
+  $("bl-totals").hidden = !r;
+  $("bl-sum").innerHTML = "";
+  if (!r) return;
+  const add = (k) => past.reduce((a, q) => a + (Number(q[k]) || 0), 0);
+  const fees = Number(r.fees);
+  $("bl-totals-name").textContent = `🧾 Round ${Number(r.n)} totals`;
+  $("bl-totals-list").innerHTML = [
+    ["Trades", String(Number(r.closed))],
+    ["Won", `${Number(r.wins)} (${winPct(r)}%)`],
+    ["Lost", String(r.closed - r.wins)],
+    // Rounds saved before fees were counted have none to show.
+    ["Fees paid", Number.isFinite(fees) ? `$${fees.toFixed(2)}` : "not saved"],
+    [
+      "Profit or loss after fees",
+      `<i class="${tone(r.pnl)}">${signed(Number(r.pnl))}</i>`,
+    ],
+    ["Ending balance", fmtUsdFull(r.equity)],
+  ]
+    .map(([k, v]) => `<span>${k}</span><b>${v}</b>`)
+    .join("");
+  const all = { closed: add("closed"), wins: add("wins"), pnl: add("pnl") };
+  $("bl-sum").innerHTML =
+    `<tr><td>Total</td><td>${add("minutes")}m</td><td></td><td>${add("buys")}</td><td>${winPct(all)}%</td><td class="${tone(all.pnl)}">${signed(all.pnl)}</td></tr>`;
 }
 function pick(symbol) {
   sel = symbol;
@@ -399,6 +578,8 @@ function show(v) {
 
 export function init(ctx) {
   x = ctx;
+  const saved = x.store.get(ACCOUNT, "small");
+  if (Object.hasOwn(ACCOUNTS, saved)) account = saved;
   load();
   waves = x.store.get(WAVES, true) !== false;
   $("bl-waves").addEventListener("click", () => {
@@ -406,12 +587,36 @@ export function init(ctx) {
     x.store.set(WAVES, waves);
     paint();
   });
+  const savedTf = x.store.get(TF, "5s");
+  if (Object.hasOwn(TFS, savedTf)) tf = savedTf;
+  $("bl-tfs").innerHTML = Object.keys(TFS)
+    .map(
+      (k) =>
+        `<button type="button" class="btn small-btn" data-bltf="${k}">${k}</button>`,
+    )
+    .join("");
+  $("bl-tfs").addEventListener("click", (e) => {
+    const k = e.target.closest("[data-bltf]")?.dataset.bltf;
+    if (!k) return;
+    tf = k;
+    x.store.set(TF, tf);
+    paint();
+  });
+  bindName();
   $("bl-trail").textContent = `${RULES.trailPct}%`;
   $("bl-stop").textContent = `${RULES.stopPct}%`;
   $("bl-fees").textContent =
     `${BOT_FEE * 100}% to the trading bot, ${POOL_FEE * 100}% to the pool and $${NETWORK_USD.toFixed(2)} to the network`;
-  $("bl-trade").textContent = `$${TRADE_USD}`;
-  $("bl-money").textContent = `$${START_USD.toLocaleString("en-US")}`;
+  $("bl-account").innerHTML = Object.entries(ACCOUNTS)
+    .map(
+      ([id, a]) =>
+        `<button type="button" class="btn small-btn" data-blaccount="${id}">${a.name}</button>`,
+    )
+    .join("");
+  $("bl-account").addEventListener("click", (e) =>
+    setAccount(e.target.closest("[data-blaccount]")?.dataset.blaccount),
+  );
+  paintMoney();
   $("bl-btn").addEventListener("click", () => show(!isOpen));
   $("fxd-btn").addEventListener("click", () => show(false), { capture: true });
   $("bl-len").innerHTML = LENGTHS_MIN.map(
@@ -473,4 +678,13 @@ export function init(ctx) {
   }, 1_000);
   if (/[#&]buy-practice\b/.test(location.hash)) show(true);
 }
-export const view = () => ({ isOpen, timer, round, past, sel, pinned, waves });
+export const view = () => ({
+  isOpen,
+  account,
+  timer,
+  round,
+  past,
+  sel,
+  pinned,
+  waves,
+});

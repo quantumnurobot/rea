@@ -7,7 +7,7 @@
 // it counts how far those sales push the price down for everyone else. It never
 // touches the pool's liquidity, and the simulated coins contain no rug pulls.
 
-import { demoPath } from "./sim.js?v=e1da08c";
+import { demoPath } from "./sim.js?v=21e9a18";
 
 export const FEE = 0.013; // 0.3% pool + 1% bot fee, as in the simulator
 export const STEP_S = 5; // seconds between two prices of a path

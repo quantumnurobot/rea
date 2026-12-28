@@ -16,10 +16,10 @@
 //
 // Pure functions of (practice, seed, step): no clock, no storage, no network.
 
-import { AGENT_DEFAULTS, decideExit } from "./agents.js?v=e1da08c";
-import { launchBundle } from "./devwatch.js?v=e1da08c";
-import { rugVerdict } from "./rugguard.js?v=e1da08c";
-import { NATIVE, PWE_POOL_SOL, pathCoin } from "./sim.js?v=e1da08c";
+import { AGENT_DEFAULTS, decideExit } from "./agents.js?v=21e9a18";
+import { launchBundle } from "./devwatch.js?v=21e9a18";
+import { rugVerdict } from "./rugguard.js?v=21e9a18";
+import { NATIVE, PWE_POOL_SOL, pathCoin } from "./sim.js?v=21e9a18";
 
 export const LENGTHS_MIN = [15, 30, 60];
 export const STEP_S = 20;
