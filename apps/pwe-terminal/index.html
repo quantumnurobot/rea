@@ -943,6 +943,23 @@
             </div>
           </details>
         </div>
+        <div
+          id="crowd"
+          class="crowd"
+          aria-label="Five checks before a buy"
+          hidden
+        >
+          <div id="crowd-body"></div>
+          <button
+            id="crowd-gate"
+            class="btn small-btn"
+            type="button"
+            aria-pressed="true"
+            title="ON: Auto's practice buys need 2 or more good checks, buyers in at least 4 of 10 trades and no bot-like posts on X. An unread check never counts as good. OFF: they are only shown. Not advice"
+          >
+            Auto obeys: ON
+          </button>
+        </div>
         <div id="chart-state" class="chart-state" role="status" hidden>
           <span id="cst-freeze" class="cst cst-freeze" hidden>
             <b>❄️ FROZEN <span id="cst-time" aria-live="off"></span></b>
@@ -3350,10 +3367,10 @@
         </table>
         <h3>How it buys</h3>
         <small class="muted"
-          >Eight signs stay positive all round; the ninth comes and goes. When
-          all nine are positive it buys <span id="bl-trade"></span>.
+          >Eleven signs stay positive all round; the last comes and goes. When
+          all twelve are positive it buys <span id="bl-trade"></span>.
           <span id="bl-how-colors"
-            >The ninth is the candle: it buys as soon as a candle on the chart
+            >The last is the candle: it buys as soon as a candle on the chart
             turns up, while it is still white, and sells it all when one closes
             red. The Elliott numbers are only shown, no trade follows them.
             These made-up candles climb smoothly, which suits this rule far more
@@ -3361,7 +3378,7 @@
             costs, 1 to 6 of 100 such trades won and the average trade lost
             about 3%.</span
           ><span id="bl-how-turn"
-            >The ninth is momentum: the price turns up from a dip and is still
+            >The last is momentum: the price turns up from a dip and is still
             near the low. It holds while the price climbs and sells
             <span id="bl-trail"></span> under the highest price.</span
           >
