@@ -180,6 +180,8 @@ export const NATIVE = {
 
 export const TIMEFRAME_SECONDS = {
   "1s": 1,
+  "2s": 2,
+  "3s": 3,
   "5s": 5,
   "15s": 15,
   "30s": 30,

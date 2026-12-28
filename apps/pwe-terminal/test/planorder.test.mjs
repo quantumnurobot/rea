@@ -11,8 +11,8 @@ import {
 
 const near = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) < e, `${a} vs ${b}`);
 
-test("the gain is what the 25/25/50 sells bring in, less the costs", () => {
-  near(netGain(100, [110, 120, 130]), 2.5 + 5 + 15 - COST_PCT);
+test("the gain is what the 50/25/25 sells bring in, less the costs", () => {
+  near(netGain(100, [110, 120, 130]), 5 + 5 + 7.5 - COST_PCT);
 });
 
 test("a plan that pays keeps the stop the chart gives", () => {
