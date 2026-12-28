@@ -1,0 +1,430 @@
+// 🟢 Buy practice: the engine. Eugenius, 2026-12-28: "how PWE coins
+// are active to buy with all the ingredients positive (sentiment, narrative
+// and others) as simulated practice of buying for 15 solid minutes in a loop",
+// with data made up for practice.
+//
+// Later that day: rounds of 30 and 60 minutes too, and 1 to 10 coins offered,
+// the ones he picks.
+//
+// A round is made-up trading in ten coins, the nine PWE coins and $SAI, and
+// every condition is set to be good ON PURPOSE. So a round shows what a buy looks
+// like and when it comes; its profit says nothing about real coins.
+//
+// Pure: a round is worked out from its seed one second at a time, so the same
+// seed, second and offered coins always give the same trades (that is how a
+// reload resumes).
+// The readings are not painted green: the made-up numbers go through the
+// terminal's own hype, narrative and scorecard rules.
+import { hypeScore, narrativeLevel } from "./hype.js";
+import { scoreNarrative } from "./launch.js";
+
+const MAX_S = 3600; // the longest round
+export const START_USD = 1000;
+export const TRADE_USD = 25;
+export const BAR_S = 5;
+export const COINS = [
+  ["PWE3D", "PWE3D", "3D art"],
+  ["PWEDATING", "PWE Dating", "Dating"],
+  ["PWEBFP", "PWE BFP", "Community"],
+  ["PWEFXAUTO", "PWE FX Auto", "Trading bots"],
+  ["PWELOCK", "PWE Lock", "Security"],
+  ["PWEMEMEAUTO", "PWE Meme Auto", "Meme bots"],
+  ["PWEVETTERLAND", "PWE Vetterland", "Adventure"],
+  ["PWESNMR", "PWE SNMR", "Science"],
+  ["PWEVVUE", "PWE VVUE", "Video"],
+  ["SAI", "Stars In Action", "Movies"],
+];
+export const SYMBOLS = COINS.map((c) => c[0]);
+const SUPPLY = 1e9;
+const LEAD_S = 120; // each coin has two minutes of trades before the start
+const FEE = 0.01; // bot fee, each way
+const NETWORK_USD = 0.05; // network and priority fee, each way
+// When to buy and when to sell. Buy near the low of a pullback once the price
+// turns up; hold while it climbs; sell when it closes under the trailing stop.
+export const RULES = {
+  turnPct: 3, // up this much from the last low
+  latePct: 14, // but no later than this
+  trailPct: 7, // under the highest price since the buy
+  stopPct: 9, // under the buy price
+  restS: 8, // seconds before the same coin may be bought again
+};
+
+function mulberry32(a) {
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// One coin's round: waves up, each followed by a pullback of 38-60% of it. More
+// than a third of the turns can fail: they look right, rise a little and then fall
+// under the low. So some buys lose, as they do with every sign green.
+function makeCoin([symbol, name, theme], k, seed) {
+  const rnd = mulberry32(seed + k * 7919);
+  const r = (a, b) => a + rnd() * (b - a);
+  const n = MAX_S + LEAD_S + 1;
+  const price = new Float64Array(n);
+  const buys = new Uint8Array(n);
+  const sells = new Uint8Array(n);
+  const vol = new Float64Array(n);
+  const p0 = r(20_000, 60_000) / SUPPLY;
+  let level = 0; // log of the price against the start
+  let noise = 0;
+  let left = 0;
+  let step = 0;
+  let up = false;
+  let size = 0;
+  let fails = false;
+  let owed = 0.5; // carries part-trades over, so the buyer share stays put
+  for (let t = 0; t < n; t++) {
+    if (left <= 0) {
+      up = !up;
+      if (up) {
+        // Fewer failed turns while the coin is under its first price, so an
+        // hour of them can't drain a coin that is meant to look healthy.
+        fails = rnd() < (level < 0 ? 0.25 : 0.42);
+        size = fails ? r(0.06, 0.1) : r(0.2, 0.42);
+      }
+      const move = up ? size : -size * (fails ? r(1.5, 2) : r(0.38, 0.6));
+      left = Math.round(up ? r(35, 75) * (fails ? 0.4 : 1) : r(18, 40));
+      step = move / left;
+    }
+    left--;
+    level += step;
+    noise = noise * 0.9 + (rnd() - 0.5) * 0.014;
+    price[t] = p0 * Math.exp(level + noise);
+    const trades = 2 + Math.floor(rnd() * 3);
+    owed += trades * (up ? 0.7 : 0.62);
+    buys[t] = Math.min(trades, Math.floor(owed));
+    owed -= buys[t];
+    sells[t] = trades - buys[t];
+    vol[t] = trades * r(20, 90);
+  }
+  return {
+    symbol,
+    name,
+    theme,
+    k,
+    price,
+    buys,
+    sells,
+    vol,
+    liq0: r(52_000, 90_000),
+    holders0: Math.round(r(520, 900)),
+    perMin: r(18, 40),
+    top10: r(16, 27),
+    gt: r(70, 90),
+  };
+}
+
+const sum = (list, a, b) => {
+  let s = 0;
+  for (let i = Math.max(0, a); i <= b; i++) s += list[i];
+  return s;
+};
+
+// Everything the checks need to know about a coin at second t.
+export function readCoin(c, t) {
+  const i = t + LEAD_S;
+  const back = (s) => (c.price[i] / c.price[Math.max(0, i - s)] - 1) * 100;
+  const span = (s) => ({
+    buys: sum(c.buys, i - s + 1, i),
+    sells: sum(c.sells, i - s + 1, i),
+  });
+  const all = span(3600);
+  const volume = sum(c.vol, 0, i);
+  const price = c.price[i];
+  return {
+    i,
+    price,
+    cap: price * SUPPLY,
+    m1: span(60),
+    holders: Math.round(c.holders0 + (c.perMin * i) / 60),
+    newHolders: Math.round(c.perMin),
+    vol1: sum(c.vol, i - 59, i),
+    pool: {
+      liquidity: c.liq0 * Math.sqrt(price / c.price[0]),
+      change: { m5: back(300), h1: back(3600) },
+      txns: { h1: all, h24: all },
+      volume: { h1: volume, h24: volume },
+    },
+  };
+}
+
+// The ingredients: { key, icon, name, value, ok }. Same bars for every coin.
+export function ingredients(c, t) {
+  const x = readCoin(c, t);
+  const info = {
+    description: `[Made up for practice] ${c.name}: ${c.theme.toLowerCase()} memes, a daily art contest and a community call every evening. Fair launch, no team wallet, liquidity locked. A practice coin with an invented story, made for fun, with no promise of any return.`,
+    categories: ["Meme", c.theme],
+    websites: ["https://practice.example"],
+    twitter_handle: "practice",
+    telegram_handle: "practice",
+    discord_url: "https://discord.example",
+    gt_score: c.gt,
+    is_honeypot: false,
+    holders: {
+      count: x.holders,
+      distribution_percentage: { top_10: String(c.top10) },
+    },
+  };
+  const facts = {
+    market: { holders: x.holders },
+    project: { x: "practice", ownSite: true, socials: ["telegram", "discord"] },
+  };
+  const hype = hypeScore({ pool: x.pool, facts, flow: x.m1 });
+  const story = narrativeLevel({
+    cat: { key: c.theme, label: c.theme },
+    stats: { n: 9, h1: 5 },
+    indexH1: 2,
+    coinH1: x.pool.change.h1,
+    facts,
+  });
+  const card = scoreNarrative({
+    info,
+    pool: x.pool,
+    ctx: { trending: true },
+  });
+  const share = x.m1.buys / (x.m1.buys + x.m1.sells);
+  const turn = turnOf(c, x.i);
+  return {
+    ...x,
+    turn,
+    list: [
+      {
+        key: "sentiment",
+        icon: "💬",
+        name: "Sentiment",
+        value: `${Math.round(share * 100)}% buyers`,
+        ok: share >= 0.55,
+      },
+      {
+        key: "narrative",
+        icon: "🧭",
+        name: "Narrative",
+        value: `${story.level}/5 · ${c.theme}`,
+        ok: story.level >= 4,
+      },
+      {
+        key: "hype",
+        icon: "🔥",
+        name: "Hype",
+        value: `${hype.score}/10`,
+        ok: hype.score >= 6,
+      },
+      {
+        key: "community",
+        icon: "👥",
+        name: "Community",
+        value: `${x.holders.toLocaleString("en-US")} holders, +${x.newHolders}/min`,
+        ok: x.holders >= 500 && x.newHolders > 0,
+      },
+      {
+        key: "volume",
+        icon: "📊",
+        name: "Volume",
+        value: `$${Math.round(x.vol1).toLocaleString("en-US")} last minute`,
+        ok: x.vol1 >= 2_000,
+      },
+      {
+        key: "liquidity",
+        icon: "💧",
+        name: "Liquidity",
+        value: `$${Math.round(x.pool.liquidity).toLocaleString("en-US")}, locked`,
+        ok: x.pool.liquidity >= 30_000,
+      },
+      {
+        key: "safety",
+        icon: "🛡",
+        name: "Safety",
+        value: `top 10 hold ${c.top10.toFixed(0)}%, dev hasn't sold`,
+        ok: c.top10 <= 30 && !info.is_honeypot,
+      },
+      {
+        key: "score",
+        icon: "🏅",
+        name: "Scorecard",
+        value: `${card.total}/100`,
+        ok: card.total >= 60,
+      },
+      {
+        key: "momentum",
+        icon: "📈",
+        name: "Momentum",
+        value: turn.text,
+        ok: turn.ok,
+      },
+    ],
+  };
+}
+
+// Momentum, the one ingredient that comes and goes: has the price turned up
+// from its last low, and is it still near that low?
+function turnOf(c, i) {
+  let low = i;
+  for (let j = i; j >= Math.max(0, i - 45); j--)
+    if (c.price[j] < c.price[low]) low = j;
+  const up = (c.price[i] / c.price[low] - 1) * 100;
+  const rising = c.price[i] > c.price[Math.max(0, i - BAR_S)];
+  const ok = rising && up >= RULES.turnPct && up <= RULES.latePct;
+  const text = ok
+    ? `turning up, +${up.toFixed(0)}% off the low`
+    : up > RULES.latePct
+      ? `+${up.toFixed(0)}% off the low: wait for a dip`
+      : "dipping: wait for the turn";
+  return { ok, up, text };
+}
+
+export class Round {
+  constructor(seed, lengthS = 900, offered = SYMBOLS) {
+    this.seed = seed;
+    this.lengthS = lengthS;
+    this.t = 0;
+    this.offers = []; // [second, symbols]: what was offered from when
+    this.offer(offered);
+    this.coins = COINS.map((c, k) => makeCoin(c, k, seed));
+    this.cash = START_USD;
+    this.open = new Map(); // symbol -> trade
+    this.closed = []; // oldest first
+    this.buys = []; // oldest first, open and closed
+    this.rest = new Map();
+  }
+  get done() {
+    return this.t >= this.lengthS;
+  }
+  // Which coins may be bought from now on. One that is already bought and no
+  // longer offered is held until its normal exit.
+  offer(symbols) {
+    this.offered = SYMBOLS.filter((q) => symbols.includes(q));
+    if (this.offers.at(-1)?.[0] === this.t) this.offers.pop();
+    this.offers.push([this.t, this.offered]);
+  }
+  // One second: exits first, then buys. Returns what happened.
+  step() {
+    if (this.done) return [];
+    const t = ++this.t;
+    const out = [];
+    for (const c of this.coins) {
+      const i = t + LEAD_S;
+      const px = c.price[i];
+      const held = this.open.get(c.symbol);
+      if (held) {
+        held.peak = Math.max(held.peak, px);
+        const why =
+          t >= this.lengthS
+            ? "round over"
+            : px <= held.entry * (1 - RULES.stopPct / 100)
+              ? "stop loss"
+              : px <= held.peak * (1 - RULES.trailPct / 100)
+                ? "trailing stop"
+                : "";
+        if (why) out.push({ type: "sell", trade: this.sell(c, held, px, why) });
+        continue;
+      }
+      // No new buys in the last seconds: there is no time left to sell them.
+      if (
+        !this.offered.includes(c.symbol) ||
+        t > this.lengthS - 15 ||
+        t < (this.rest.get(c.symbol) || 0)
+      )
+        continue;
+      // Cheap check first; the full list is only worked out on a turn.
+      if (!turnOf(c, i).ok || this.cash < TRADE_USD) continue;
+      const x = ingredients(c, t);
+      if (x.list.every((q) => q.ok))
+        out.push({ type: "buy", trade: this.buy(c, x) });
+    }
+    return out;
+  }
+  buy(c, x) {
+    // Your own order pushes the price a little: half the pool is the SOL side.
+    const entry = x.price * (1 + TRADE_USD / (x.pool.liquidity / 2));
+    const trade = {
+      n: this.buys.length + 1,
+      symbol: c.symbol,
+      at: this.t,
+      entry,
+      peak: x.price,
+      usd: TRADE_USD,
+      qty: (TRADE_USD * (1 - FEE) - NETWORK_USD) / entry,
+    };
+    this.cash -= TRADE_USD;
+    this.open.set(c.symbol, trade);
+    this.buys.push(trade);
+    return trade;
+  }
+  sell(c, trade, px, why) {
+    const got = this.worth(trade, px);
+    Object.assign(trade, {
+      exit: px,
+      exitAt: this.t,
+      why,
+      pnl: got - trade.usd,
+    });
+    this.cash += got;
+    this.open.delete(c.symbol);
+    this.rest.set(c.symbol, this.t + RULES.restS);
+    this.closed.push(trade);
+    return trade;
+  }
+  worth(trade, px) {
+    return Math.max(0, trade.qty * px * (1 - FEE) - NETWORK_USD);
+  }
+  priceOf(symbol) {
+    const c = this.coins.find((x) => x.symbol === symbol);
+    return c.price[this.t + LEAD_S];
+  }
+  summary() {
+    let open = 0;
+    for (const o of this.open.values())
+      open += this.worth(o, this.priceOf(o.symbol)) - o.usd;
+    const realized = this.closed.reduce((a, c) => a + c.pnl, 0);
+    return {
+      buys: this.buys.length,
+      closed: this.closed.length,
+      wins: this.closed.filter((c) => c.pnl > 0).length,
+      pnl: realized + open,
+      equity: START_USD + realized + open,
+    };
+  }
+  // 5-second candles up to now; time 0 is the start of the round.
+  bars(symbol) {
+    const c = this.coins.find((x) => x.symbol === symbol);
+    const end = this.t + LEAD_S;
+    const rows = [];
+    for (let i = 0; i <= end; i++) {
+      const sec = i - LEAD_S;
+      const time = Math.floor(sec / BAR_S) * BAR_S;
+      const px = c.price[i];
+      const last = rows[rows.length - 1];
+      if (last?.time === time) {
+        last.high = Math.max(last.high, px);
+        last.low = Math.min(last.low, px);
+        last.close = px;
+      } else {
+        const open = last ? last.close : px;
+        rows.push({
+          time,
+          open,
+          high: Math.max(open, px),
+          low: Math.min(open, px),
+          close: px,
+        });
+      }
+    }
+    return rows;
+  }
+}
+
+// Play a round forward to second t (a reload picks up where it was).
+export function replay(seed, t, lengthS = 900, offers = [[0, SYMBOLS]]) {
+  const r = new Round(seed, lengthS, offers[0][1]);
+  let k = 1;
+  for (;;) {
+    while (offers[k] && offers[k][0] <= r.t) r.offer(offers[k++][1]);
+    if (r.t >= t || r.done) return r;
+    r.step();
+  }
+}

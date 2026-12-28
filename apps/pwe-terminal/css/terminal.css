@@ -6111,11 +6111,14 @@ button.hold-lead {
 .fxd[hidden] {
   display: none;
 }
-.fxd-on {
+.fxd-on,
+.bl-on {
   overflow: hidden;
 }
 .fxd-on .topbar,
-.fxd-on .notes {
+.fxd-on .notes,
+.bl-on .topbar,
+.bl-on .notes {
   z-index: 4001;
 }
 .fxd h3 {
@@ -6262,6 +6265,165 @@ button.hold-lead {
   .fxd-side {
     overflow: visible;
   }
+}
+
+/* 🟢 Buy practice: the forex desk's layout with its own coins */
+.bl-warn {
+  margin: 6px 0;
+  padding: 6px 10px;
+  border: 1px solid var(--gold-deep);
+  border-radius: 6px;
+}
+.bl-warn b {
+  color: var(--gold);
+}
+.bl-count {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 8px 0;
+}
+.bl-row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 4px;
+  margin-bottom: 4px;
+}
+.bl-row.off .bl-coin {
+  opacity: 0.45;
+}
+.bl-tick {
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+}
+.bl-tick[aria-pressed="true"] {
+  border-color: var(--teal-deep);
+  color: var(--teal);
+}
+.bl-len {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin-bottom: 6px;
+}
+.bl-len [aria-pressed="true"] {
+  border-color: var(--teal);
+  color: var(--teal);
+}
+.bl-coin {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 3px 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: none;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.bl-coin.held {
+  background: #0d2a26;
+}
+.bl-coin.active {
+  border-color: var(--teal);
+}
+.bl-coin i {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.bl-coin u {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--line);
+}
+.bl-coin u.ok {
+  background: #22c55e;
+}
+.bl-coin em {
+  font-size: 12px;
+  font-style: normal;
+  text-align: right;
+}
+#bl-name {
+  font-size: 20px;
+}
+.bl-verdict {
+  margin-left: auto;
+  color: var(--gold);
+  font-weight: 600;
+}
+.bl-verdict.go {
+  color: #22c55e;
+}
+.bl-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.bl-list div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.bl-list div.ok {
+  border-color: var(--teal-deep);
+}
+.bl-list small {
+  grid-column: 1 / -1;
+  color: var(--muted);
+}
+.bl-clock {
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.bl-track {
+  height: 6px;
+  margin: 8px 0;
+  border-radius: 3px;
+  background: var(--line);
+  overflow: hidden;
+}
+.bl-track i {
+  display: block;
+  height: 100%;
+  background: var(--teal);
+}
+.bl-go {
+  display: grid;
+  gap: 6px;
+}
+/* One more button in the top bar: tighter there on a laptop screen. */
+@media (min-width: 901px) and (max-width: 1400px) {
+  .top-actions .btn {
+    padding-inline: 8px;
+  }
+}
+.bl {
+  grid-template-columns: 290px minmax(0, 1fr) 270px;
+}
+.bl .fxd-list {
+  max-height: none;
+}
+.bl-coin > * {
+  white-space: nowrap;
+}
+.bl-coin b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#bl-btn-text {
+  font-variant-numeric: tabular-nums;
 }
 
 /* 🔴 Live mode: button, strip and panel */
