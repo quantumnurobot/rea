@@ -24,6 +24,13 @@ const MAX_S = 3600; // the longest round
 // at once and the other coins wait until one is sold.
 export const START_USD = 300;
 export const TRADE_USD = 50;
+// 💼 The accounts to practice with; each has its own rounds and results.
+// Eugenius, 2026-12-28: a $5,000 account named PKWONE, "add it also on practice
+// area". $500 a buy, so its money covers about ten buys at once.
+export const ACCOUNTS = {
+  small: { name: "$300", start: START_USD, trade: TRADE_USD },
+  pkwone: { name: "💵 PKWONE · $5,000", start: 5000, trade: 500 },
+};
 export const BAR_S = 5;
 export const COINS = [
   ["PWE3D", "PWE3D", "3D art"],
@@ -301,8 +308,15 @@ function turnOf(c, i) {
 }
 
 export class Round {
-  constructor(seed, lengthS = 900, offered = SYMBOLS) {
+  constructor(
+    seed,
+    lengthS = 900,
+    offered = SYMBOLS,
+    account = ACCOUNTS.small,
+  ) {
     this.seed = seed;
+    this.account = account;
+    this.trade = account.trade; // dollars a buy
     this.lengthS = lengthS;
     this.t = 0;
     this.offers = []; // [second, symbols]: what was offered from when
@@ -312,7 +326,7 @@ export class Round {
     const others = COINS.map(make());
     const ahead = bestLevel(others.filter(Boolean));
     this.coins = others.map((c, k) => c || make(ahead)(COINS[k], k));
-    this.cash = START_USD;
+    this.cash = account.start;
     this.fees = 0; // paid so far
     this.open = new Map(); // symbol -> trade
     this.closed = []; // oldest first
@@ -326,7 +340,7 @@ export class Round {
       symbol !== LEAD &&
       this.offered.includes(LEAD) &&
       !this.buys.some((b) => b.symbol === LEAD);
-    return this.cash >= TRADE_USD * (keep ? 2 : 1);
+    return this.cash >= this.trade * (keep ? 2 : 1);
   }
   get done() {
     return this.t >= this.lengthS;
@@ -377,18 +391,18 @@ export class Round {
   }
   buy(c, x) {
     // Your own order pushes the price a little: half the pool is the SOL side.
-    const entry = x.price * (1 + TRADE_USD / (x.pool.liquidity / 2));
+    const entry = x.price * (1 + this.trade / (x.pool.liquidity / 2));
     const trade = {
       n: this.buys.length + 1,
       symbol: c.symbol,
       at: this.t,
       entry,
       peak: x.price,
-      usd: TRADE_USD,
-      qty: (TRADE_USD * (1 - FEE) - NETWORK_USD) / entry,
+      usd: this.trade,
+      qty: (this.trade * (1 - FEE) - NETWORK_USD) / entry,
     };
-    this.cash -= TRADE_USD;
-    this.fees += TRADE_USD * FEE + NETWORK_USD;
+    this.cash -= this.trade;
+    this.fees += this.trade * FEE + NETWORK_USD;
     this.open.set(c.symbol, trade);
     this.buys.push(trade);
     return trade;
@@ -426,17 +440,17 @@ export class Round {
       wins: this.closed.filter((c) => c.pnl > 0).length,
       pnl: realized + open,
       fees: this.fees,
-      equity: START_USD + realized + open,
+      equity: this.account.start + realized + open,
     };
   }
-  // 5-second candles up to now; time 0 is the start of the round.
-  bars(symbol) {
+  // Candles of barS seconds up to now; time 0 is the start of the round.
+  bars(symbol, barS = BAR_S) {
     const c = this.coins.find((x) => x.symbol === symbol);
     const end = this.t + LEAD_S;
     const rows = [];
     for (let i = 0; i <= end; i++) {
       const sec = i - LEAD_S;
-      const time = Math.floor(sec / BAR_S) * BAR_S;
+      const time = Math.floor(sec / barS) * barS;
       const px = c.price[i];
       const last = rows[rows.length - 1];
       if (last?.time === time) {
@@ -459,8 +473,14 @@ export class Round {
 }
 
 // Play a round forward to second t (a reload picks up where it was).
-export function replay(seed, t, lengthS = 900, offers = [[0, SYMBOLS]]) {
-  const r = new Round(seed, lengthS, offers[0][1]);
+export function replay(
+  seed,
+  t,
+  lengthS = 900,
+  offers = [[0, SYMBOLS]],
+  account = ACCOUNTS.small,
+) {
+  const r = new Round(seed, lengthS, offers[0][1], account);
   let k = 1;
   for (;;) {
     while (offers[k] && offers[k][0] <= r.t) r.offer(offers[k++][1]);

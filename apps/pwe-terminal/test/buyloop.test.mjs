@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   LEAD,
   RULES,
+  ACCOUNTS,
   START_USD,
   SYMBOLS,
   Round,
@@ -72,6 +73,15 @@ test("a reload picks the same round up at the same second", () => {
 });
 
 test("candles have no gaps and hold their open and close", () => {
+  const one = replay(3, 300).bars("PWEVVUE", 1);
+  const min = replay(3, 300).bars("PWEVVUE", 60);
+  assert.equal(one.length, 421);
+  assert.equal(min.length, 8);
+  assert.equal(min.at(-1).close, one.at(-1).close);
+  assert.equal(
+    Math.max(...min.map((r) => r.high)),
+    Math.max(...one.map((r) => r.high)),
+  );
   const rows = replay(3, 300).bars("PWEVVUE");
   rows.forEach((k, i) => {
     assert.ok(k.low <= Math.min(k.open, k.close));
@@ -172,4 +182,22 @@ test("PWE3D, the main coin, is set to climb the most, with pullbacks", () => {
     }
     assert.ok(first >= 18, `the best in ${first} of 20 rounds of ${length}s`);
   }
+});
+
+test("PKWONE: $5,000 and $500 a buy; the $300 rounds stay as they were", () => {
+  const a = ACCOUNTS.pkwone;
+  const r = new Round(9, 900, undefined, a);
+  assert.equal(r.cash, 5000);
+  while (!r.done) r.step();
+  const s = r.summary();
+  assert.ok(r.buys.length > 5 && r.buys.every((b) => b.usd === 500));
+  assert.ok(Math.abs(r.cash - 5000 - s.pnl) < 1e-6);
+  assert.ok(Math.abs(s.equity - r.cash) < 1e-6);
+  const again = replay(9, 400, 900, undefined, a);
+  assert.equal(again.account, a);
+  assert.deepEqual(
+    again.buys.map((b) => [b.symbol, b.at]),
+    r.buys.filter((b) => b.at <= 400).map((b) => [b.symbol, b.at]),
+  );
+  assert.equal(new Round(9).cash, START_USD);
 });

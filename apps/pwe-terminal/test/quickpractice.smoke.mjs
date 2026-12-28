@@ -148,7 +148,6 @@ async function check(name, [saved, source, says, wait = 3]) {
       for (const k of [
         "seeded",
         "pwe.bookPak.v1",
-        "pwe.book5000.v1",
         "pwe.book.v1",
         "pwe.beginOnly.v1",
         "pwe.emaWave.v1",
