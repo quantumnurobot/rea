@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  LEAD,
   RULES,
   START_USD,
   SYMBOLS,
@@ -19,7 +20,7 @@ test("a round buys all the way through its 15 minutes", () => {
     assert.equal(r.closed.length, r.buys.length);
     const at = [0, ...r.buys.map((b) => b.at), ROUND_S];
     const gap = Math.max(...at.slice(1).map((t, i) => t - at[i]));
-    assert.ok(gap <= 240, `longest wait between buys: ${gap}s`);
+    assert.ok(gap <= 720, `longest wait between buys: ${gap}s`);
     assert.equal(new Set(r.buys.map((b) => b.symbol)).size, SYMBOLS.length);
     assert.ok(
       r.closed.some((c) => c.pnl < 0),
@@ -81,14 +82,14 @@ test("30 and 60 minute rounds buy to the end too", () => {
     const r = replay(12, len, len);
     assert.ok(r.done);
     assert.equal(r.open.size, 0);
-    assert.ok(r.buys.at(-1).at > len - 300);
+    assert.ok(r.buys.at(-1).at > len - 600);
     assert.ok(r.cash > 0);
   }
 });
 
 test("only offered coins are bought, and a dropped one is still sold", () => {
   const one = replay(8, ROUND_S, ROUND_S, [[0, ["PWELOCK"]]]);
-  assert.ok(one.buys.length >= 2, `${one.buys.length} buys of one coin`);
+  assert.ok(one.buys.length >= 1, `${one.buys.length} buys of one coin`);
   assert.ok(one.buys.every((b) => b.symbol === "PWELOCK"));
 
   const r = new Round(8);
@@ -104,14 +105,60 @@ test("only offered coins are bought, and a dropped one is still sold", () => {
   assert.deepEqual(replay(8, ROUND_S, ROUND_S, r.offers).buys, r.buys);
 });
 
-test("the trailing stop sells 20% under the highest price", () => {
-  const trails = replay(5, ROUND_S).closed.filter(
-    (c) => c.why === "trailing stop",
-  );
-  assert.ok(trails.length > 5);
-  assert.equal(RULES.trailPct, 20);
+test("the trailing stop sells 30% under the highest price", () => {
+  const trails = [5, 6, 7]
+    .flatMap((seed) => replay(seed, ROUND_S).closed)
+    .filter((c) => c.why === "trailing stop");
+  assert.ok(trails.length >= 1);
+  assert.equal(RULES.trailPct, 30);
   for (const c of trails) {
     const under = (1 - c.exit / c.peak) * 100;
-    assert.ok(under >= 20 && under < 23, `${under.toFixed(1)}% under`);
+    assert.ok(under >= 30 && under < 33, `${under.toFixed(1)}% under`);
+  }
+});
+
+test("fees: about 3% for a buy and its sell, and they add up", () => {
+  const r = replay(5, ROUND_S);
+  const b = r.buys[0];
+  const c = r.coins.find((q) => q.symbol === b.symbol);
+  // Sold straight away at the price before our own push.
+  const back = r.worth(b, c.price[b.at + 120]);
+  const cost = (1 - back / b.usd) * 100;
+  assert.ok(cost > 2.7 && cost < 3.3, `${cost.toFixed(2)}%`);
+  const s = r.summary();
+  assert.ok(s.fees > s.buys * 0.6, `${s.fees} for ${s.buys} buys`);
+  // Cash is the start, plus what the trades made, never under zero.
+  assert.ok(Math.abs(r.cash - START_USD - s.pnl) < 1e-6);
+});
+
+test("ten coins at once fit in the starting money", () => {
+  const r = new Round(9);
+  let most = 0;
+  while (!r.done) {
+    r.step();
+    most = Math.max(most, r.open.size);
+    assert.ok(r.cash >= 0);
+  }
+  assert.equal(most, 10);
+});
+
+test("PWE3D, the main coin, is set to climb the most, with pullbacks", () => {
+  assert.equal(SYMBOLS[0], LEAD);
+  for (const length of [900, 3600]) {
+    let first = 0;
+    for (let seed = 1; seed <= 20; seed++) {
+      const { coins } = new Round(seed, length);
+      const gain = coins.map((c) => c.price[120 + length] / c.price[120]);
+      assert.ok(gain[0] > 1.5, `seed ${seed}: x${gain[0].toFixed(2)}`);
+      if (gain[0] === Math.max(...gain)) first++;
+      let peak = 0;
+      let drop = 0;
+      for (const p of coins[0].price.slice(120, 120 + length)) {
+        peak = Math.max(peak, p);
+        drop = Math.max(drop, 1 - p / peak);
+      }
+      assert.ok(drop > 0.1, "it pulls back too");
+    }
+    assert.ok(first >= 18, `the best in ${first} of 20 rounds of ${length}s`);
   }
 });

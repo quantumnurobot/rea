@@ -59,6 +59,15 @@ try {
   assert.equal(v.on, true);
   assert.ok(v.buys >= 8, `${v.buys} buys in 4 minutes`);
   assert.equal(await page.locator(".bl-coin").count(), 10);
+  assert.match(
+    await page.locator(".bl-coin b").first().textContent(),
+    /★ \$PWE3D/,
+  );
+  assert.match(
+    await page.locator("#bl .bl-warn").textContent(),
+    /PWE3D is set to climb the most in this simulation/,
+  );
+  assert.match(await page.locator("#bl").textContent(), /Fees paid\$\d+\.\d\d/);
   assert.equal(await page.locator("#bl-list div").count(), 9);
   assert.equal(await page.locator("#bl-log tr").count(), v.buys);
   if (shot) {
@@ -116,13 +125,47 @@ try {
   assert.ok(w.t >= v.t - 5 && w.t <= v.t + 12, `${v.t}s, then ${w.t}s`);
   assert.equal(await page.locator("#bl").isVisible(), true, "opened by link");
 
+  // 🔄 Refresh: comes back here with the round, and says when the site has a
+  // newer version than the page (the live site tags main.js with ?v=).
+  const refresh = page.locator("#bl-refresh");
+  assert.equal(await refresh.textContent(), "🔄 Refresh");
+  let tag = "aaa1111";
+  await page.route(
+    (u) => /^\/(index\.html)?$/.test(u.pathname),
+    async (r) => {
+      const res = await r.fetch();
+      const body = (await res.text()).replace(
+        /js\/main\.js"/,
+        `js/main.js?v=${tag}"`,
+      );
+      await r.fulfill({ response: res, body });
+    },
+  );
+  v = await look();
+  await Promise.all([page.waitForEvent("load"), refresh.click()]);
+  await run(5);
+  const f = await look();
+  assert.equal(f.seed, v.seed, "the same round");
+  assert.deepEqual(f.offered, v.offered);
+  assert.equal(await page.locator("#bl").isVisible(), true);
+  assert.equal(await refresh.textContent(), "🔄 Refresh", "it is the newest");
+  tag = "bbb2222";
+  await run(185);
+  await page.waitForFunction(() =>
+    /new version/.test(document.querySelector("#bl-refresh").textContent),
+  );
+  await Promise.all([page.waitForEvent("load"), refresh.click()]);
+  await run(5);
+  assert.equal(await refresh.textContent(), "🔄 Refresh");
+
   // The full round, then the next one by itself, also with the screen closed.
   await page.keyboard.press("Escape");
   assert.equal(await page.locator("#bl").isHidden(), true);
-  await run(700);
+  assert.equal(new URL(page.url()).hash, "", "a reload stays closed");
+  await run(480);
   v = await look();
   assert.equal(v.n, 2, "round 2 runs");
-  assert.ok(v.past[0].buys >= 15, `${v.past[0].buys} buys in round 1`);
+  assert.ok(v.past[0].buys >= 8, `${v.past[0].buys} buys in round 1`);
   assert.equal(v.past[0].closed, v.past[0].buys);
   await page.locator("#bl-btn").click();
   await run(5);

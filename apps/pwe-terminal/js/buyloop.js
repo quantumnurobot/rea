@@ -19,7 +19,9 @@ import { hypeScore, narrativeLevel } from "./hype.js";
 import { scoreNarrative } from "./launch.js";
 
 const MAX_S = 3600; // the longest round
-export const START_USD = 1000;
+// About 5 SOL on 2026-12-28: Eugenius, "use $300 for now and adjust the fees".
+// Ten coins held at $25 each still fit.
+export const START_USD = 300;
 export const TRADE_USD = 25;
 export const BAR_S = 5;
 export const COINS = [
@@ -34,19 +36,26 @@ export const COINS = [
   ["PWEVVUE", "PWE VVUE", "Video"],
   ["SAI", "Stars In Action", "Movies"],
 ];
+// Set to rise the most, with normal pullbacks: Eugenius, 2026-12-28, "add that
+// PWE3D to be strongest". A setting of this simulation, and the screen says so.
+export const LEAD = "PWE3D";
 export const SYMBOLS = COINS.map((c) => c[0]);
 const SUPPLY = 1e9;
 const LEAD_S = 120; // each coin has two minutes of trades before the start
-const FEE = 0.01; // bot fee, each way
-const NETWORK_USD = 0.05; // network and priority fee, each way
+// With the network fee and the price impact a $25 buy and its sell cost about
+// 3%, what the replays on real coins count.
+export const BOT_FEE = 0.01; // trading bot, each way
+export const POOL_FEE = 0.0025; // the pool itself, each way
+const FEE = BOT_FEE + POOL_FEE;
+export const NETWORK_USD = 0.05; // network and priority fee, each way
 // When to buy and when to sell. Buy near the low of a pullback once the price
 // turns up; hold while it climbs; sell when it closes under the trailing stop.
 export const RULES = {
   turnPct: 3, // up this much from the last low
   latePct: 14, // but no later than this
-  // Under the highest price since the buy. Was 7; Eugenius, 2026-12-28:
-  // "actually make it 20%".
-  trailPct: 20,
+  // Under the highest price since the buy. Eugenius, 2026-12-28: 7, then 20,
+  // then "increase the trailing stop to 30% now".
+  trailPct: 30,
   stopPct: 9, // under the buy price
   restS: 8, // seconds before the same coin may be bought again
 };
@@ -63,7 +72,8 @@ function mulberry32(a) {
 // One coin's round: waves up, each followed by a pullback of 38-60% of it. More
 // than a third of the turns can fail: they look right, rise a little and then fall
 // under the low. So some buys lose, as they do with every sign green.
-function makeCoin([symbol, name, theme], k, seed) {
+// `ahead`, for the lead coin: the best level of the others at each second.
+function makeCoin([symbol, name, theme], k, seed, ahead) {
   const rnd = mulberry32(seed + k * 7919);
   const r = (a, b) => a + rnd() * (b - a);
   const n = MAX_S + LEAD_S + 1;
@@ -86,7 +96,10 @@ function makeCoin([symbol, name, theme], k, seed) {
       if (up) {
         // Fewer failed turns while the coin is under its first price, so an
         // hour of them can't drain a coin that is meant to look healthy.
-        fails = rnd() < (level < 0 ? 0.25 : 0.42);
+        // And more once it is up 2.2 times, or an hour turns $300 into
+        // thousands, which no wallet should expect.
+        fails = rnd() < (level < 0 ? 0.25 : level < 0.8 ? 0.42 : 0.75);
+        if (ahead) fails = rnd() < (level < ahead[t] + 0.45 ? 0.04 : 0.8);
         size = fails ? r(0.06, 0.1) : r(0.2, 0.42);
       }
       const move = up ? size : -size * (fails ? r(1.5, 2) : r(0.38, 0.6));
@@ -119,6 +132,13 @@ function makeCoin([symbol, name, theme], k, seed) {
     top10: r(16, 27),
     gt: r(70, 90),
   };
+}
+
+// The highest of the coins at each second, as a log against their start.
+function bestLevel(coins) {
+  return coins[0].price.map((_, t) =>
+    Math.max(...coins.map((c) => Math.log(c.price[t] / c.price[0]))),
+  );
 }
 
 const sum = (list, a, b) => {
@@ -286,8 +306,13 @@ export class Round {
     this.t = 0;
     this.offers = []; // [second, symbols]: what was offered from when
     this.offer(offered);
-    this.coins = COINS.map((c, k) => makeCoin(c, k, seed));
+    const make = (ahead) => (c, k) =>
+      (c[0] === LEAD) === !!ahead ? makeCoin(c, k, seed, ahead) : null;
+    const others = COINS.map(make());
+    const ahead = bestLevel(others.filter(Boolean));
+    this.coins = others.map((c, k) => c || make(ahead)(COINS[k], k));
     this.cash = START_USD;
+    this.fees = 0; // paid so far
     this.open = new Map(); // symbol -> trade
     this.closed = []; // oldest first
     this.buys = []; // oldest first, open and closed
@@ -353,6 +378,7 @@ export class Round {
       qty: (TRADE_USD * (1 - FEE) - NETWORK_USD) / entry,
     };
     this.cash -= TRADE_USD;
+    this.fees += TRADE_USD * FEE + NETWORK_USD;
     this.open.set(c.symbol, trade);
     this.buys.push(trade);
     return trade;
@@ -366,6 +392,7 @@ export class Round {
       pnl: got - trade.usd,
     });
     this.cash += got;
+    this.fees += trade.qty * px * FEE + NETWORK_USD;
     this.open.delete(c.symbol);
     this.rest.set(c.symbol, this.t + RULES.restS);
     this.closed.push(trade);
@@ -388,6 +415,7 @@ export class Round {
       closed: this.closed.length,
       wins: this.closed.filter((c) => c.pnl > 0).length,
       pnl: realized + open,
+      fees: this.fees,
       equity: START_USD + realized + open,
     };
   }

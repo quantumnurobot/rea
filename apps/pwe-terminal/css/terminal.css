@@ -6380,6 +6380,10 @@ button.hold-lead {
   grid-column: 1 / -1;
   color: var(--muted);
 }
+#bl-refresh.ready {
+  border-color: var(--gold);
+  color: var(--gold);
+}
 .bl-tools {
   margin-bottom: 6px;
 }
