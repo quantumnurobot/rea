@@ -41,9 +41,10 @@ try {
   await page.evaluate(() => document.querySelector("#scan-skip").click());
   await moves(mine);
 
-  // A coin Auto went to by itself gets a full look, or longer if bought.
+  // A coin Auto went to by itself gets at least a 5 s look (js/focus.js
+  // LOOK_MIN_MS), or longer when it can be bought.
   const found = await coin();
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < 4; i++) {
     await page.waitForTimeout(1000);
     assert.equal(await coin(), found, `Auto left its coin after ${i + 1} s`);
   }

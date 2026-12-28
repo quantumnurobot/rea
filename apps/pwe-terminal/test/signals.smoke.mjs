@@ -70,6 +70,8 @@ async function simulator() {
 
   // Auto's own practice buy carries the flag it was bought with.
   await page.click("#auto-btn");
+  // The coin clicked above would keep the chart (🎯 One coin): let Auto move on.
+  await page.evaluate(() => document.querySelector("#scan-skip").click());
   await page.waitForSelector("#journal-rows .xf", {
     state: "attached",
     timeout: 240_000,
