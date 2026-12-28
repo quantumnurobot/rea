@@ -27,21 +27,24 @@ Raydium itself isn't in the private chain, so the pool part is math only.
    example `{ "pool": "…", "community": "…", "team": "…", "marketing": "…" }`.
 3. Upload the logo and a metadata JSON (`name`, `symbol`, `description`,
    `image`) to a permanent host, and use its link as `--uri`.
-4. Devnet first (free test SOL from https://faucet.solana.com):
+4. Optional dress rehearsal on your own PC with a local test validator
+   (`solana-test-validator`, then `--cluster local`). See
+   [LAUNCH-PWE3D.md](LAUNCH-PWE3D.md) for the exact launch-day commands.
+5. Devnet first (free test SOL from https://faucet.solana.com):
 
    ```bash
    node scripts/create-coin.mjs pwe3d --cluster devnet --keypair keys/deploy.json --uri https://…/pwe3d.json
    ```
 
-5. Mainnet, once the devnet coin looks right on Solscan:
+6. Mainnet, once the devnet coin looks right on Solscan:
 
    ```bash
    node scripts/create-coin.mjs pwe3d --cluster mainnet --mainnet-confirm PWE3D --keypair keys/deploy.json --uri https://…/pwe3d.json
    ```
 
-6. From the pool wallet, create a Raydium CPMM pool (coin + SOL), then burn
+7. From the pool wallet, create a Raydium CPMM pool (coin + SOL), then burn
    the LP tokens with Raydium's Burn & Earn so the liquidity can't be pulled.
-7. From the team wallet, lock the team share in a public Streamflow vesting
+8. From the team wallet, lock the team share in a public Streamflow vesting
    stream (for example a 90-day cliff, then 12 months).
 
 The five coins without a supply in `coins.json` (PWEBFP, PWEFXAUTO, PWESNMR,

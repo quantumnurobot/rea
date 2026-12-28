@@ -1,0 +1,6 @@
+{
+  "pool": "PUBLIC address of the wallet that will open the Raydium pool",
+  "community": "PUBLIC address for community and airdrops",
+  "team": "PUBLIC address that will lock the team share in Streamflow",
+  "marketing": "PUBLIC address for marketing and listings"
+}

@@ -42,13 +42,15 @@ const opt = (n) => {
 };
 const cluster = opt("cluster") || "devnet";
 const urls = {
+  local: ["http://127.0.0.1:8899", "ws://127.0.0.1:8900"],
   devnet: ["https://api.devnet.solana.com", "wss://api.devnet.solana.com"],
   mainnet: [
     process.env.SOLANA_RPC_URL || "https://api.mainnet-beta.solana.com",
     process.env.SOLANA_WS_URL || "wss://api.mainnet-beta.solana.com",
   ],
 };
-if (!urls[cluster]) throw new Error("--cluster must be devnet or mainnet");
+if (!urls[cluster])
+  throw new Error("--cluster must be local, devnet or mainnet");
 const coin = loadCoin(slug);
 if (cluster === "mainnet" && opt("mainnet-confirm") !== coin.symbol)
   throw new Error(
