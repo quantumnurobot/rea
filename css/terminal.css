@@ -245,6 +245,7 @@ input:focus {
   font-style: normal;
   margin-right: 5px;
 }
+.stage.ew-done,
 .stage.rising,
 .stage.floor {
   color: var(--teal);
@@ -2212,8 +2213,11 @@ body.scanning {
 }
 .scan-feeds {
   display: inline-flex;
+  flex: none; /* one line, the bar scrolls sideways */
   gap: 8px;
-  flex-wrap: wrap;
+}
+.close-by {
+  flex: none;
 }
 .scan-feeds label {
   display: inline-flex;

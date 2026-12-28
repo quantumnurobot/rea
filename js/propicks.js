@@ -12,9 +12,9 @@
 // on each pick, and buys stay practice-only. A pro holding a coin says nothing
 // about where it goes next: their recent public records were mixed to negative.
 
-import { API, CHAIN } from "./config.js?v=fc22581";
-import { normalizePair } from "./dexscreener.js?v=fc22581";
-import { fomoPros, fomoSignals, loadFomo } from "./fomo.js?v=fc22581";
+import { API, CHAIN } from "./config.js?v=a5cebaf";
+import { normalizePair } from "./dexscreener.js?v=a5cebaf";
+import { fomoPros, fomoSignals, loadFomo } from "./fomo.js?v=a5cebaf";
 
 // Wallet labels come from public trackers and on-chain analysis, not from the
 // traders themselves. Traders often use several wallets, and a public wallet
