@@ -5722,6 +5722,7 @@ body.rug-alarm::after {
 .quick-order {
   flex-direction: column;
   align-items: stretch;
+  z-index: 9; /* floats over the other cards and the side panel */
   gap: 5px;
   width: 230px;
   padding: 8px;
@@ -5818,6 +5819,26 @@ body.rug-alarm::after {
   display: flex;
   align-items: center;
   gap: 3px;
+}
+/* – hides the ticket down to a small ⚡ Order tag */
+.quick-order .ot-fold {
+  flex: none;
+  align-self: center;
+  min-width: 24px;
+  padding: 2px 6px;
+  font-weight: 700;
+}
+.quick-order.folded {
+  width: auto;
+  padding: 5px 8px;
+}
+.quick-order.folded > :not(.ot-head),
+.quick-order.folded .ot-px {
+  display: none;
+}
+.c3-dock > .quick-order.draggable-card {
+  cursor: default;
+  touch-action: auto;
 }
 /* Auto-pick chip sits right of the order ticket, not on it. */
 .chart-area .strat-auto-ll {
