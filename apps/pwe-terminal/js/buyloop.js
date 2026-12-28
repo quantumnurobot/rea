@@ -68,6 +68,22 @@ export const RULES = {
   restS: 8, // seconds before the same coin may be bought again
 };
 
+// 🟢🔴 Green and red (Eugenius, 2026-12-28: "buy at green and sell at red", and
+// "do not follow the numbers of the elliott wave but show only"). Buys when a
+// candle closes green, sells all of it when one closes red, with the stop loss
+// underneath. The candles are the ones on the chart, `barS` seconds each, and
+// they are read on their last second, so a buy's arrow sits under a green one.
+// Off (0), the rules above decide.
+function candleOf(c, i, barS) {
+  const sec = i - LEAD_S;
+  const start = Math.floor(sec / barS) * barS;
+  const from = Math.max(1, start + LEAD_S);
+  return {
+    ends: sec - start === barS - 1,
+    green: c.price[i] >= c.price[from - 1],
+  };
+}
+
 function mulberry32(a) {
   return () => {
     a = (a + 0x6d2b79f5) | 0;
@@ -184,7 +200,7 @@ export function readCoin(c, t) {
 }
 
 // The ingredients: { key, icon, name, value, ok }. Same bars for every coin.
-export function ingredients(c, t) {
+export function ingredients(c, t, colors = 0) {
   const x = readCoin(c, t);
   const info = {
     description: `[Made up for practice] ${c.name}: ${c.theme.toLowerCase()} memes, a daily art contest and a community call every evening. Fair launch, no team wallet, liquidity locked. A practice coin with an invented story, made for fun, with no promise of any return.`,
@@ -219,6 +235,7 @@ export function ingredients(c, t) {
   });
   const share = x.m1.buys / (x.m1.buys + x.m1.sells);
   const turn = turnOf(c, x.i);
+  const green = colors && candleOf(c, x.i, colors).green;
   return {
     ...x,
     turn,
@@ -279,13 +296,21 @@ export function ingredients(c, t) {
         value: `${card.total}/100`,
         ok: card.total >= 60,
       },
-      {
-        key: "momentum",
-        icon: "📈",
-        name: "Momentum",
-        value: turn.text,
-        ok: turn.ok,
-      },
+      colors
+        ? {
+            key: "candle",
+            icon: "🕯",
+            name: "Candle",
+            value: green ? "green" : "red: no buy",
+            ok: green,
+          }
+        : {
+            key: "momentum",
+            icon: "📈",
+            name: "Momentum",
+            value: turn.text,
+            ok: turn.ok,
+          },
     ],
   };
 }
@@ -321,6 +346,8 @@ export class Round {
     this.t = 0;
     this.offers = []; // [second, symbols]: what was offered from when
     this.offer(offered);
+    this.colorLog = []; // [second, candle seconds]: 🟢🔴 since when, 0 = off
+    this.setColors(0);
     const make = (ahead) => (c, k) =>
       (c[0] === LEAD) === !!ahead ? makeCoin(c, k, seed, ahead) : null;
     const others = COINS.map(make());
@@ -352,6 +379,11 @@ export class Round {
     if (this.offers.at(-1)?.[0] === this.t) this.offers.pop();
     this.offers.push([this.t, this.offered]);
   }
+  setColors(barS) {
+    this.colors = barS;
+    if (this.colorLog.at(-1)?.[0] === this.t) this.colorLog.pop();
+    this.colorLog.push([this.t, barS]);
+  }
   // One second: exits first, then buys. Returns what happened.
   step() {
     if (this.done) return [];
@@ -361,6 +393,7 @@ export class Round {
       const i = t + LEAD_S;
       const px = c.price[i];
       const held = this.open.get(c.symbol);
+      const bar = this.colors ? candleOf(c, i, this.colors) : null;
       if (held) {
         held.peak = Math.max(held.peak, px);
         const why =
@@ -368,9 +401,13 @@ export class Round {
             ? "round over"
             : px <= held.entry * (1 - RULES.stopPct / 100)
               ? "stop loss"
-              : px <= held.peak * (1 - RULES.trailPct / 100)
-                ? "trailing stop"
-                : "";
+              : bar
+                ? bar.ends && !bar.green
+                  ? "red candle"
+                  : ""
+                : px <= held.peak * (1 - RULES.trailPct / 100)
+                  ? "trailing stop"
+                  : "";
         if (why) out.push({ type: "sell", trade: this.sell(c, held, px, why) });
         continue;
       }
@@ -378,12 +415,13 @@ export class Round {
       if (
         !this.offered.includes(c.symbol) ||
         t > this.lengthS - 15 ||
-        t < (this.rest.get(c.symbol) || 0)
+        (!bar && t < (this.rest.get(c.symbol) || 0))
       )
         continue;
       // Cheap check first; the full list is only worked out on a turn.
-      if (!turnOf(c, i).ok || !this.canPay(c.symbol)) continue;
-      const x = ingredients(c, t);
+      const go = bar ? bar.ends && bar.green : turnOf(c, i).ok;
+      if (!go || !this.canPay(c.symbol)) continue;
+      const x = ingredients(c, t, this.colors);
       if (x.list.every((q) => q.ok))
         out.push({ type: "buy", trade: this.buy(c, x) });
     }
@@ -479,10 +517,13 @@ export function replay(
   lengthS = 900,
   offers = [[0, SYMBOLS]],
   account = ACCOUNTS.small,
+  colorLog = [[0, 0]],
 ) {
   const r = new Round(seed, lengthS, offers[0][1], account);
   let k = 1;
+  let j = 0;
   for (;;) {
+    while (colorLog[j] && colorLog[j][0] <= r.t) r.setColors(colorLog[j++][1]);
     while (offers[k] && offers[k][0] <= r.t) r.offer(offers[k++][1]);
     if (r.t >= t || r.done) return r;
     r.step();

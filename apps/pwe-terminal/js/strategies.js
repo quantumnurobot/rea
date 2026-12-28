@@ -52,6 +52,12 @@ export const STRATEGIES = {
     buyLabel: "Band break",
     stops: { on: true, stopPct: 20, trailPct: 20 },
   },
+  // 🟢 Rules in greenonly.js.
+  greenonly: {
+    label: "🟢 Green Only",
+    buyLabel: "Green",
+    stops: { on: true, stopPct: 20, trailPct: 12 },
+  },
 };
 
 // 🔷 Pattern (Eugenius, 2026-12-19: "add a pattern recognition to the

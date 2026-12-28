@@ -25,6 +25,7 @@ const KEY = "pwe.buyLoop"; // the $300 account; the others add their name
 const ACCOUNT = "pwe.buyLoop.account"; // the account on screen
 const WAVES = "pwe.buyLoop.waves"; // 🌊 Elliott numbers shown on the chart
 const WM = "pwe.buyLoop.wm"; // where the coin name was dragged to
+const COLORS = "pwe.buyLoop.colors"; // 🟢🔴 buy at green, sell at red
 const TF = "pwe.buyLoop.tf"; // candle size on the chart
 // The main chart's timeframes (Eugenius, 2026-12-28: "add seconds of time
 // also", "the main chart is sample"). One is offered when a round has room for
@@ -65,6 +66,7 @@ let chart = null;
 let series = null;
 let waveLine = null;
 let waves = true;
+let colors = true;
 let tf = "5s";
 let wmSpot = null; // share of the chart, { x, y }; null = the middle
 let drawn = "";
@@ -83,6 +85,7 @@ function save() {
     timer,
     seed: round.seed,
     offers: round.offers,
+    colorLog: round.colorLog,
     past,
   });
 }
@@ -93,11 +96,20 @@ function load() {
     past = [];
     timer = new LoopTimer();
     round = new Round(newSeed(), timer.lengthS, SYMBOLS, money());
+    syncColors();
     return;
   }
   past = Array.isArray(s.past) ? s.past.slice(0, KEEP) : [];
   timer = new LoopTimer(s.timer);
-  round = replay(s.seed, timer.elapsed, timer.lengthS, s.offers, money());
+  round = replay(
+    s.seed,
+    timer.elapsed,
+    timer.lengthS,
+    s.offers,
+    money(),
+    s.colorLog,
+  );
+  syncColors();
 }
 // 💼 One account is practised at a time. The other one's round waits where it
 // is and goes on when it is picked again.
@@ -130,6 +142,11 @@ function paintMoney() {
   for (const b of $("bl-account").children)
     b.setAttribute("aria-pressed", String(b.dataset.blaccount === account));
 }
+// The green and red rule reads the candles on the chart.
+function syncColors() {
+  const want = colors ? barS() : 0;
+  if (round.colors !== want) round.setColors(want);
+}
 function tick() {
   if (!timer.on) return;
   let bought = null;
@@ -160,6 +177,7 @@ function tick() {
     },
     begin() {
       round = new Round(newSeed(), timer.lengthS, round.offered, money());
+      syncColors();
       news = true;
     },
   });
@@ -180,6 +198,7 @@ function setOn(v) {
 function setMinutes(m) {
   timer.setMinutes(m);
   round.lengthS = timer.lengthS;
+  syncColors();
   save();
   paint();
 }
@@ -371,7 +390,7 @@ function paint() {
   const reads = COINS.map(([symbol], k) => ({
     symbol,
     coin: round.coins[k],
-    now: ingredients(round.coins[k], t),
+    now: ingredients(round.coins[k], t, round.colors),
     held: round.open.get(symbol),
     offered: round.offered.includes(symbol),
   }));
@@ -405,7 +424,7 @@ function paint() {
       ? `${good} of ${good} positive: waiting for $${round.trade} of free money`
       : go
         ? `✅ ${good} of ${good} positive: BUY`
-        : `${good} of ${list.length} positive: waiting for the turn up`;
+        : `${good} of ${list.length} positive: waiting for ${colors ? "a green candle" : "the turn up"}`;
   $("bl-verdict").className =
     `bl-verdict${go && cur.offered && (cur.held || round.canPay(sel)) ? " go" : ""}`;
   $("bl-list").innerHTML = list
@@ -418,6 +437,11 @@ function paint() {
     ? "🌊 Hide Elliott waves"
     : "🌊 Show Elliott waves";
   $("bl-waves").setAttribute("aria-pressed", String(waves));
+  $("bl-colors").textContent =
+    `🟢🔴 Buy green, sell red: ${colors ? "ON" : "OFF"}`;
+  $("bl-colors").setAttribute("aria-pressed", String(colors));
+  $("bl-how-colors").hidden = !colors;
+  $("bl-how-turn").hidden = colors;
   for (const b of $("bl-tfs").children) {
     b.disabled = !fits(b.dataset.bltf);
     b.title = b.disabled
@@ -440,7 +464,7 @@ function paint() {
         return `<tr><td>${clock(b.at)}</td><td><button type="button" class="fxd-link" data-blcoin="${b.symbol}">$${b.symbol}</button></td><td>$${b.usd}</td><td>${fmtPrice(b.entry)}</td><td>${fmtPrice(px)}</td><td class="${tone(pnl)}">${signed(pnl)}</td><td>${b.exit ? `${b.why}, ${clock(b.exitAt)}` : "open"}</td></tr>`;
       })
       .join("") ||
-    `<tr><td colspan="7" class="muted">${on ? "Watching for the first turn up…" : "Press Start to begin"}</td></tr>`;
+    `<tr><td colspan="7" class="muted">${on ? `Watching for the first ${colors ? "green candle" : "turn up"}…` : "Press Start to begin"}</td></tr>`;
 
   $("bl-log-sum").innerHTML = s.buys
     ? `<tr><td>Total</td><td>${s.buys} buys</td><td>${fmtUsdFull(s.buys * round.trade)}</td><td></td><td></td><td class="${tone(s.pnl)}">${signed(s.pnl)}</td><td>${s.closed} sold, ${s.buys - s.closed} open</td></tr>`
@@ -580,6 +604,7 @@ export function init(ctx) {
   x = ctx;
   const saved = x.store.get(ACCOUNT, "small");
   if (Object.hasOwn(ACCOUNTS, saved)) account = saved;
+  colors = x.store.get(COLORS, true) !== false;
   load();
   waves = x.store.get(WAVES, true) !== false;
   $("bl-waves").addEventListener("click", () => {
@@ -589,6 +614,14 @@ export function init(ctx) {
   });
   const savedTf = x.store.get(TF, "5s");
   if (Object.hasOwn(TFS, savedTf)) tf = savedTf;
+  syncColors();
+  $("bl-colors").addEventListener("click", () => {
+    colors = !colors;
+    x.store.set(COLORS, colors);
+    syncColors();
+    save();
+    paint();
+  });
   $("bl-tfs").innerHTML = Object.keys(TFS)
     .map(
       (k) =>
@@ -600,6 +633,8 @@ export function init(ctx) {
     if (!k) return;
     tf = k;
     x.store.set(TF, tf);
+    syncColors();
+    save();
     paint();
   });
   bindName();
@@ -687,4 +722,5 @@ export const view = () => ({
   sel,
   pinned,
   waves,
+  colors,
 });
