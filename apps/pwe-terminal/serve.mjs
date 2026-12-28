@@ -15,6 +15,8 @@ const types = {
   ".svg": "image/svg+xml",
   ".png": "image/png",
   ".json": "application/json",
+  ".webmanifest": "application/manifest+json",
+  ".mp4": "video/mp4",
 };
 
 export function startServer(listenPort = port) {

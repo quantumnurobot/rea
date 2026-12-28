@@ -1,0 +1,19 @@
+name = "pwe-x-server"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+# Pages that may read this server from a browser.
+ALLOWED_ORIGINS = "https://quantumnurobot.github.io"
+# Most to spend on X in one day (UTC), in dollars.
+DAILY_USD = "2"
+# Posts looked at per coin, 10 to 100. Each costs about $0.015.
+SAMPLE = "10"
+
+[[durable_objects.bindings]]
+name = "READER"
+class_name = "Reader"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Reader"]

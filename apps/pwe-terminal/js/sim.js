@@ -8,6 +8,7 @@
 // that fails and breaks the floor), rugs (liquidity pulled in seconds) and
 // duds (no push). Quality of the published profile varies, and some rugs
 // look polished, so the scorecard is not a guarantee.
+import { sandwichRisk } from "./mev.js";
 
 const KEY = "pwe.sim";
 // 🎯 Realistic mode (default on): a launch mix closer to real memecoin
@@ -48,6 +49,25 @@ export function isPweLaunch() {
 export function setPweLaunch(on) {
   try {
     localStorage.setItem(PWE_KEY, JSON.stringify(!!on));
+  } catch {
+    /* private mode */
+  }
+  return restart();
+}
+// 🚀 PWE coins only (Eugenius, 2026-12-26: "trade only the PWE coins, as a
+// simulation only"): a session with the nine simulated PWE launches and no
+// other coin, all nine 6 minutes apart.
+const ONLY_KEY = "pwe.sim.pweOnly";
+export function isPweOnly() {
+  try {
+    return JSON.parse(localStorage.getItem(ONLY_KEY)) ?? false;
+  } catch {
+    return false;
+  }
+}
+export function setPweOnly(on) {
+  try {
+    localStorage.setItem(ONLY_KEY, JSON.stringify(!!on));
   } catch {
     /* private mode */
   }
@@ -95,7 +115,7 @@ function pweDay0() {
 }
 export function pweSchedule(now = Date.now()) {
   const d0 = pweDay0();
-  const daily = pwePace() === "daily";
+  const daily = pwePace() === "daily" && !isPweOnly();
   const days = Math.floor((now - d0) / 86_400_000);
   return PWE_SIM_COINS.map(([symbol, name], k) => ({
     symbol,
@@ -231,8 +251,9 @@ function loadSession() {
       start: now,
       seed: (Math.random() * 2 ** 31) | 0,
       realistic: isRealistic(),
-      pwe: isPweLaunch(),
-      pace: pwePace(),
+      pwe: isPweLaunch() || isPweOnly(),
+      only: isPweOnly(),
+      pace: isPweOnly() ? "fast" : pwePace(),
     };
   if (saved.realistic === undefined) saved.realistic = false;
   if (saved.pwe === undefined) saved.pwe = false;
@@ -254,6 +275,7 @@ export function info() {
     count: s.coins.length,
     realistic: !!s.realistic,
     pwe: !!s.pwe,
+    only: !!s.only,
     pace: s.pace || "daily",
   };
 }
@@ -294,7 +316,8 @@ function buildCoins() {
   const rnd = mulberry32(s.seed);
   const coins = [];
   const used = new Set();
-  for (let t = s.start - PRELOAD; t < s.start + SESSION;) {
+  const until = s.only ? -Infinity : s.start + SESSION;
+  for (let t = s.start - PRELOAD; t < until;) {
     const chain = rnd() < 0.55 ? "solana" : "base";
     let first, second, symbol;
     do {
@@ -549,6 +572,27 @@ function build(coin) {
   return coin.data;
 }
 
+// A price path on its own, outside any session, for the 💰 sell plan demo:
+// one of your coins, so no rug, slow rug or bundle dump among them.
+const DEMO_MIX = [
+  ["runner", 0.2],
+  ["pullback", 0.25],
+  ["fakeout", 0.3],
+  ["dud", 0.25],
+];
+export function demoPath(seed) {
+  const rnd = mulberry32(seed ^ 0x51f15e);
+  const type = weighted(rnd, DEMO_MIX);
+  const coin = {
+    type,
+    seed: (rnd() * 2 ** 31) | 0,
+    p0: 1,
+    liq0: 1000,
+    data: null,
+  };
+  return { type, price: build(coin).price };
+}
+
 const idxNow = (coin, now = nowSec()) =>
   Math.max(0, Math.min(LIFE, now - coin.launch));
 
@@ -744,6 +788,17 @@ export async function ohlcv(pool, label) {
   return rows.slice(-300);
 }
 
+// Every price of a coin since it launched, one a second, up to now.
+export function priceLine(pool) {
+  const c = loadSession().byPool.get(pool);
+  if (!c) return null;
+  return {
+    start: c.launch,
+    price: Array.from(build(c).price.slice(0, idxNow(c) + 1)),
+    liquidity: c.liq0,
+  };
+}
+
 export async function trades(pool) {
   const c = loadSession().byPool.get(pool);
   if (!c) return [];
@@ -835,6 +890,55 @@ export function devOf(token) {
   return hex(mulberry32(c.seed ^ 0x5eed_de5));
 }
 
+// The simulated coin's biggest wallets (made up, stable per coin): the same
+// wallets that show up in its trades, so buys and sells can be matched.
+export function topHolders(token) {
+  const c = loadSession().byToken.get(token);
+  if (!c) return null;
+  const rnd = mulberry32(c.seed ^ 0x2c1b3c6d); // as in trades()
+  const wallets = Array.from({ length: 40 }, () => hex(rnd));
+  const share = mulberry32(c.seed ^ 0x70_1de5);
+  let pct = c.type === "bundle" ? 9 + share() * 4 : 2.5 + share() * 3;
+  const holders = [devOf(token), ...wallets.slice(0, 9)].map((wallet, i) => {
+    const h = {
+      wallet,
+      pct,
+      amount: pct * 1e7, // of a 1B supply
+      label: null,
+      creator: i === 0,
+      insider: false,
+    };
+    pct *= 0.72 + share() * 0.22;
+    return h;
+  });
+  return { holders, left: { n: 1, pct: 20 }, total: null };
+}
+// What a simulated wallet holds: this coin plus a few other simulated ones.
+export function walletHoldings(wallet, token) {
+  const c = loadSession().byToken.get(token);
+  if (!c) return null;
+  const now = nowSec();
+  const rnd = mulberry32(parseInt(wallet.slice(2, 10), 16) >>> 0);
+  const size = 10 ** (1.5 + rnd() * 3.2); // $30 to $50K per coin
+  const others = live(now).filter((x) => x.chain === c.chain && x !== c);
+  const coins = [];
+  const pairs = [toPool(c, now)];
+  coins.push({
+    address: token,
+    amount: topHolders(token).holders.find((h) => h.wallet === wallet)?.amount,
+  });
+  for (let n = Math.floor(rnd() * 5); n > 0 && others.length; n--) {
+    const [o] = others.splice(Math.floor(rnd() * others.length), 1);
+    const p = toPool(o, now);
+    pairs.push(p);
+    coins.push({
+      address: o.token,
+      amount: (size * (0.3 + rnd())) / p.priceUsd,
+    });
+  }
+  return { coins, pairs, cashUsd: size * rnd() };
+}
+
 export async function tokenInfo(token) {
   const c = loadSession().byToken.get(token);
   return c ? profile(c).info : null;
@@ -847,6 +951,54 @@ export async function tokenPrices(tokens) {
     if (c && c.launch <= nowSec()) out[t] = build(c).price[idxNow(c)];
   }
   return out;
+}
+
+// One coin now, read at once (the 🧪 simulation wallets check every second).
+export function readCoin(token) {
+  const c = loadSession().byToken.get(token);
+  if (!c || c.launch > nowSec()) return null;
+  const i = idxNow(c);
+  return {
+    pool: c.pool,
+    symbol: c.symbol,
+    chain: c.chain,
+    price: build(c).price[i],
+    liquidity: liquidityAt(c, i),
+    launch: c.launch,
+  };
+}
+
+// Made-up X posts for a made-up coin, in the shape xpulse.js reads. Picked at
+// random on purpose: tied to how the coin turns out, practice would teach that
+// hype predicts the price.
+export function xRead(token) {
+  const c = loadSession().byToken.get(token);
+  if (!c) return null;
+  const rnd = mulberry32(c.seed ^ 0x2545f491);
+  const r = rnd();
+  const n = Math.round(20 + rnd() * 60);
+  const sample = { posts: 10, authors: 9, copies: 0, weak: 2, named: 3 };
+  const read = (h1, m10, s = null, beforePerH = 0) => ({
+    h1,
+    m10,
+    prev50: h1 - m10,
+    beforePerH,
+    sample: s,
+  });
+  if (r < 0.35) return read(0, 0);
+  if (r < 0.55) return read(1 + Math.floor(rnd() * 4), 0);
+  if (r < 0.7) return read(n, Math.round(n * 0.1), sample);
+  if (r < 0.85) return read(n, n - 5, { ...sample, copies: 7, weak: 6 });
+  if (r < 0.9) return read(n, 5, sample, n);
+  return read(n, Math.round(n * 0.6), sample);
+}
+
+// Where a held simulated coin stands: "live", "ended" (its 2 hours are over,
+// so the price never moves again) or "gone" (it was in an earlier session).
+export function coinState(token) {
+  const c = loadSession().byToken.get(token);
+  if (!c) return "gone";
+  return nowSec() - c.launch >= LIFE ? "ended" : "live";
 }
 
 // Practice fill estimate from a price and pool liquidity: 0.3% pool fee plus
@@ -897,12 +1049,13 @@ export function quote({ side, pool, amountIn }, rand = Math.random) {
 
 // The practice fill itself: in realistic mode this is where the delay,
 // sandwich bots and failed transactions happen.
-export function fill({ side, pool, amountIn }, rand = Math.random) {
+// mev (optional, buys): { slippageBps, maxBps, feeUsd } from the 🛡 MEV guard.
+export function fill({ side, pool, amountIn, mev = null }, rand = Math.random) {
   const s = loadSession();
   const c = s.byPool.get(pool);
   if (!c) throw new Error("This simulated coin has ended");
   if (!s.realistic) return quote({ side, pool, amountIn }, rand);
-  return realisticFill(c, idxNow(c), side, amountIn, rand, false);
+  return realisticFill(c, idxNow(c), side, amountIn, rand, false, mev);
 }
 
 // Realistic costs on one practice fill. The price you get is the price
@@ -915,7 +1068,7 @@ export const COSTS = {
   failChance: 0.03,
   delaySec: [1, 3],
 };
-function realisticFill(c, i, side, amountIn, rand, preview) {
+function realisticFill(c, i, side, amountIn, rand, preview, mev = null) {
   if (!preview && rand() < COSTS.failChance)
     throw new Error(
       "Transaction failed (simulated): price moved past your slippage. Nothing was spent; try again.",
@@ -930,9 +1083,27 @@ function realisticFill(c, i, side, amountIn, rand, preview) {
     nativeUsd: NATIVE[c.chain].usd,
     amountIn,
   });
+  // 🛡 With the guard on, the slippage is enforced: a price that ran past the
+  // tight setting is tried once more at the full one, then not bought at all.
+  let slip = null;
+  let retried = false;
+  if (mev && side === "buy") {
+    const ran = (build(c).price[j] / build(c).price[i] - 1) * 10_000;
+    if (ran > mev.maxBps)
+      throw new Error(
+        `Not bought: the price ran ${(ran / 100).toFixed(1)}% in ${delay} s, more than your ${(mev.maxBps / 100).toFixed(1)}% slippage (simulated). Nothing was spent.`,
+      );
+    retried = ran > mev.slippageBps;
+    slip = retried ? mev.maxBps : mev.slippageBps;
+  }
   const [n0, n1] = COSTS.netFeeUsd[c.chain] || [0, 0];
-  const netFee = preview ? (n0 + n1) / 2 : n0 + rand() * (n1 - n0);
-  const sandwich =
+  const netFee =
+    mev?.feeUsd > 0
+      ? mev.feeUsd
+      : preview
+        ? (n0 + n1) / 2
+        : n0 + rand() * (n1 - n0);
+  let sandwich =
     !preview &&
     side === "buy" &&
     c.chain === "solana" &&
@@ -940,6 +1111,15 @@ function realisticFill(c, i, side, amountIn, rand, preview) {
       ? COSTS.sandwichPct[0] +
         rand() * (COSTS.sandwichPct[1] - COSTS.sandwichPct[0])
       : 0;
+  if (sandwich && slip !== null)
+    sandwich = Math.min(
+      sandwich,
+      sandwichRisk({
+        usd: q.amountInUsd,
+        liquidity: liquidityAt(c, j),
+        slippageBps: slip,
+      })?.lossPct ?? 0,
+    );
   const botFee = q.amountInUsd * (COSTS.botFeePct / 100);
   const usdOut = Math.max(
     0,
@@ -955,6 +1135,7 @@ function realisticFill(c, i, side, amountIn, rand, preview) {
     gasUsd: netFee,
     feesUsd: botFee + netFee,
     sandwichPct: sandwich,
+    retried,
     delaySec: delay,
   };
 }

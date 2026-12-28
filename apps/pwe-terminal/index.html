@@ -6,7 +6,7 @@
     <title>PWE Terminal</title>
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' wss://pumpportal.fun https://api.geckoterminal.com https://api.dexscreener.com https://aggregator-api.kyberswap.com https://api.jup.ag https://api-v3.raydium.io https://base.blockscout.com https://api.honeypot.is https://api.gopluslabs.io https://mainnet.base.org"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' wss://pumpportal.fun https://api.geckoterminal.com https://api.dexscreener.com https://aggregator-api.kyberswap.com https://api.jup.ag https://api-v3.raydium.io https://base.blockscout.com https://api.rugcheck.xyz https://api.honeypot.is https://api.gopluslabs.io https://mainnet.base.org https://api.kraken.com https://api.hyperliquid.xyz https://api.coinbase.com https://api.frankfurter.dev https://*.workers.dev"
     />
     <link rel="icon" href="assets/favicon-bird.png" type="image/png" />
     <link rel="stylesheet" href="css/terminal.css" />
@@ -86,13 +86,41 @@
           ⛶ Chart only
         </button>
         <button
+          id="fxd-btn"
+          class="btn"
+          type="button"
+          aria-pressed="false"
+          title="💱 Forex practice: major and minor pairs, long or short, with practice money. The memecoin terminal keeps running underneath."
+        >
+          <span id="fxd-btn-text">💱 Forex</span>
+          <b id="fxd-top-count" title="Open forex practice trades" hidden>0</b>
+        </button>
+        <button
           id="auto-btn"
           class="btn auto-btn"
           type="button"
-          title="Auto practice buys on new signals and Hummingbird darts. Practice wallet only, never a real wallet."
+          title="Auto practice buys on new signals and Hummingbird darts. Practice wallet, plus your own small wallet only while 🔴 Live is on."
           aria-pressed="false"
         >
           🤖 Auto <b>OFF</b>
+        </button>
+        <button
+          id="freeze-btn"
+          class="btn freeze-btn"
+          type="button"
+          data-freeze
+          aria-pressed="false"
+          title="❄️ Freeze the screen to read it (Shift+F): Auto stops buying and changing coins and the lists hold still. Open trades keep their exits and rug alarm."
+        >
+          ❄️ Freeze
+        </button>
+        <button
+          id="live-btn"
+          class="btn live-btn"
+          type="button"
+          title="🔴 Live mode: Auto's buys can also ask your own small wallet for real SOL, inside your limits. Off until you switch it on, and off again after a reload. In the simulator it is a rehearsal with nothing real."
+        >
+          🔴 Live <b>OFF</b>
         </button>
         <button
           id="talk"
@@ -137,6 +165,185 @@
       >
       <span id="fx-list" class="fx-list"></span>
       <span id="fx-overlap" class="fx-overlap"></span>
+    </div>
+
+    <div id="freeze-bar" class="freeze-bar" role="status" hidden>
+      <b>❄️ FROZEN <span id="freeze-time" aria-live="off">0:00</span></b>
+      <span id="freeze-text"></span>
+      <button id="freeze-off" class="btn small-btn freeze-btn on" type="button">
+        ▶ Unfreeze
+      </button>
+    </div>
+
+    <section
+      id="starter"
+      class="starter"
+      aria-labelledby="starter-title"
+      hidden
+    >
+      <div class="starter-in">
+        <p id="starter-title" class="starter-tag">
+          🌱 PWE Auto · practice money
+        </p>
+        <h1 id="starter-state" role="status">Auto is stopped</h1>
+        <p id="starter-doing"></p>
+        <button id="starter-auto" class="starter-go" type="button">
+          Start Auto
+        </button>
+        <dl class="starter-nums">
+          <div>
+            <dt>Closed trades today</dt>
+            <dd id="starter-net">$0.00</dd>
+          </div>
+          <div>
+            <dt>Lost today, and your limit</dt>
+            <dd id="starter-lost"></dd>
+          </div>
+          <div>
+            <dt>In open trades</dt>
+            <dd id="starter-risk"></dd>
+          </div>
+        </dl>
+        <h2>Trades</h2>
+        <ul id="starter-trades"></ul>
+        <p>
+          <b>Keep this page open and on screen.</b> When you switch away or the
+          phone locks, Auto pauses, and open trades are not sold until you come
+          back.
+        </p>
+        <div id="starter-real" hidden>
+          <h2>Real SOL is a separate step</h2>
+          <p id="starter-real-text"></p>
+          <button id="starter-live" class="btn" type="button">
+            Set up real SOL
+          </button>
+        </div>
+        <h2>Your set-up</h2>
+        <ul id="starter-plan"></ul>
+        <div class="starter-more">
+          <button id="starter-change" class="btn" type="button">
+            Change my answers
+          </button>
+          <button id="starter-full" class="btn" type="button">
+            Show the full terminal
+          </button>
+          <button
+            id="starter-leave"
+            class="btn"
+            type="button"
+            title="Puts back the settings from before the four questions. Your practice trades stay saved."
+          >
+            Leave this set-up
+          </button>
+          <a href="how.html" target="_blank" rel="noopener">How it works</a>
+        </div>
+        <p class="muted">
+          Not proven to make money. Most memecoins go to zero. Not financial
+          advice.
+        </p>
+      </div>
+    </section>
+    <button id="starter-open" class="btn starter-open" type="button" hidden>
+      🌱 Simple view
+    </button>
+
+    <div id="live-bar" class="live-bar" role="status" hidden>
+      <b id="live-state"></b>
+      <span id="live-text"></span>
+      <span id="live-open" class="live-open"></span>
+      <b id="live-ask" class="live-ask" hidden></b>
+      <button id="live-yes" class="btn small-btn" type="button" hidden>
+        ✓ Approve
+      </button>
+      <button id="live-no" class="btn small-btn" type="button" hidden>
+        ✕ Decline
+      </button>
+      <button
+        id="live-kill"
+        class="btn live-kill"
+        type="button"
+        data-livekill
+        title="Stops all real buying and Auto at once (Shift+K). Open trades keep asking to be sold."
+      >
+        ⛔ KILL
+      </button>
+    </div>
+    <div
+      id="live-panel"
+      class="live-panel"
+      role="dialog"
+      aria-labelledby="live-title"
+      hidden
+    >
+      <div class="live-head">
+        <h2 id="live-title">🔴 Live mode</h2>
+        <button
+          id="live-close"
+          class="btn icon"
+          type="button"
+          aria-label="Close"
+        >
+          ✕
+        </button>
+      </div>
+      <p>
+        When Auto makes a practice buy, live mode asks your own wallet for the
+        same trade with real SOL, much smaller. You approve every buy and every
+        sell. <b>If you don't approve a sell, the coin is not sold</b>, even
+        when the rug alarm rings, so only use it while you watch.
+      </p>
+      <p>
+        <b>Wallet:</b> <span id="live-wallets"></span><br />
+        <span class="muted small"
+          >Use a new wallet with its own recovery phrase and little SOL. Never
+          type a phrase or key into any page.</span
+        >
+      </p>
+      <div class="live-limits">
+        <label
+          >Max per trade (SOL)
+          <input id="live-perTrade" type="number" step="0.01" /></label
+        ><label
+          >Daily loss limit (SOL)
+          <input id="live-dailyLoss" type="number" step="0.01" /></label
+        ><label
+          >Trades at once
+          <input id="live-maxOpen" type="number" step="1" /></label
+        ><label
+          >Stop-loss (%)
+          <input id="live-stopPct" type="number" step="1" /></label
+        ><label
+          >Most SOL the wallet may hold
+          <input id="live-walletMax" type="number" step="0.1"
+        /></label>
+      </div>
+      <p class="muted small">
+        A buy never moves the pool more than 1%, so thin pools get less or
+        nothing. Money in open trades counts against the daily limit as if it
+        were lost. At the limit, live and Auto stop until tomorrow. Limits are
+        locked while live is on.
+      </p>
+      <ul id="live-no-list" class="live-no"></ul>
+      <label class="live-ack"
+        ><input id="live-ack" type="checkbox" /> This is a separate small
+        wallet, and I can afford to lose everything in it.</label
+      >
+      <div class="live-actions">
+        <button id="live-on" class="btn live-kill" type="button" disabled>
+          Switch live ON
+        </button>
+        <button id="live-off" class="btn" type="button" hidden>
+          Switch live off
+        </button>
+        <button class="btn live-kill" type="button" data-livekill>
+          ⛔ KILL (Shift+K)
+        </button>
+      </div>
+      <ul id="live-log" class="live-log small"></ul>
+      <p class="muted small">
+        Most memecoins go to zero. Practice results don't predict live ones. Not
+        financial advice.
+      </p>
     </div>
 
     <div id="scan-bar" class="scan-bar" role="status" hidden>
@@ -185,12 +392,28 @@
         <option value="fast">⏩ All nine, 6 min apart</option>
       </select>
     </div>
+    <details id="simw" class="simw" hidden>
+      <summary>🧪 Ten simulation wallets <span id="simw-sum"></span></summary>
+      <p class="muted small">
+        Each wallet starts with $1,000 of made-up SOL and trades 🏁 Begin on the
+        simulated PWE coins by itself. The only difference is the trade size.
+        Click a wallet to open its journal. Practice only: no keys, no real
+        money.
+      </p>
+      <div id="simw-list" class="simw-list"></div>
+    </details>
     <main class="layout">
       <section class="panel feed" aria-label="Pairs">
         <nav class="tabs" role="tablist">
-          <button class="tab active" data-feed="new" role="tab">
-            New pairs
+          <button
+            class="tab active"
+            data-feed="early"
+            role="tab"
+            title="Coins that just started rising, and pre-launch coins with more buyers than sellers. Checked every 10 seconds. What they have done so far, not a forecast"
+          >
+            🌱 Early
           </button>
+          <button class="tab" data-feed="new" role="tab">New pairs</button>
           <button class="tab" data-feed="trending" role="tab">Trending</button>
           <button
             class="tab"
@@ -199,6 +422,14 @@
             title="New launches with a first push"
           >
             Launch scan
+          </button>
+          <button
+            class="tab"
+            data-feed="fomo"
+            role="tab"
+            title="Coins the top FOMO traders hold right now, read live from their public Solana wallets. New buys first. Not advice: a holder may be about to sell"
+          >
+            🔥 FOMO
           </button>
           <button class="tab" data-feed="pwe" role="tab">PWE coins</button>
           <button class="tab" data-feed="watch" role="tab">Watchlist</button>
@@ -231,12 +462,34 @@
             ><input id="f-hide-flat" type="checkbox" /> Hide idle</label
           >
           <label
+            class="check"
+            title="Leaves dead and falling coins out of the lists and out of Auto's queue, and puts coins that just started rising or are in pre-launch first. Every buy check still runs"
+            ><input id="early-on" type="checkbox" checked /> 🌱 Hide
+            falling</label
+          >
+          <label
+            class="check"
+            title="Show the 🔥 FOMO tab: coins the top FOMO traders hold"
+            ><input id="fomo-on" type="checkbox" checked /> 🔥 FOMO</label
+          >
+          <button
+            id="signals-btn"
+            class="btn small-btn"
+            type="button"
+            aria-expanded="false"
+            aria-controls="signals-box"
+            title="📡 Read-only signal sources: DEX Screener, X posts, J7 Tracker"
+          >
+            📡 Signals
+          </button>
+          <label
             class="source"
             title="Where the pair list and token stats come from"
             >Data
             <select id="source">
               <option value="gecko">GeckoTerminal</option>
               <option value="dexscreener">DEX Screener</option>
+              <option value="pwe">🚀 PWE coins only (simulated)</option>
               <option value="sim">🎮 Simulated launches (practice)</option>
             </select></label
           >
@@ -378,6 +631,7 @@
               <option value="micro">🔬 Micro Strategy</option>
               <option value="smallport">🎒 PWE Small Fry</option>
               <option value="highcap">🏔 High-Cap Dip</option>
+              <option value="primeswing">🔱 Prime Swing Pro</option>
               <option value="custom">Custom settings</option>
             </select></label
           >
@@ -390,6 +644,29 @@
           >
             <option value="w1">🌊 Buy at 0 · SELL end of wave 1</option>
             <option value="w3">🌊 Buy wave 3 (50% pullback)</option>
+            <option value="quick">⚡ Full wave, quick · simulated</option>
+            <option value="swing">🌊 Full wave, long swing · simulated</option>
+          </select>
+          <select
+            id="wave-back"
+            class="small"
+            aria-label="Pullback that places the simulated buy"
+            title="Full wave: how far wave 1 must pull back before the simulated buy"
+            hidden
+          >
+            <option value="38.2">Buy at 38.2%</option>
+            <option value="50">Buy at 50%</option>
+          </select>
+          <select
+            id="wave-step"
+            class="small"
+            aria-label="Size of the moves the quick wave reads"
+            title="Quick full wave: seconds in one move"
+            hidden
+          >
+            <option value="2">2 s moves</option>
+            <option value="3">3 s moves</option>
+            <option value="5">5 s moves</option>
           </select>
           <label
             class="small"
@@ -606,6 +883,37 @@
             </div>
           </details>
         </div>
+        <div id="chart-state" class="chart-state" role="status" hidden>
+          <span id="cst-freeze" class="cst cst-freeze" hidden>
+            <b>❄️ FROZEN <span id="cst-time" aria-live="off"></span></b>
+            <span id="cst-freeze-text" class="cst-text"></span>
+            <button
+              id="cst-freeze-x"
+              class="cst-x"
+              type="button"
+              aria-label="Hide the FROZEN banner"
+              title="Hide this banner. 🏷 Banners above the chart brings it back"
+            >
+              ✕
+            </button>
+          </span>
+          <span id="cst-hold" class="cst cst-hold" hidden>
+            <b id="cst-hold-title"></b>
+            <span id="cst-hold-text" class="cst-text"></span>
+            <button
+              id="cst-hold-x"
+              class="cst-x"
+              type="button"
+              aria-label="Hide the High-Cap hold banner"
+              title="Hide this banner. 🏷 Banners above the chart brings it back"
+            >
+              ✕
+            </button>
+          </span>
+          <button id="cst-off" class="btn freeze-btn on" type="button" hidden>
+            ▶ Unfreeze
+          </button>
+        </div>
         <div id="chart-area" class="chart-area view-split">
           <button
             id="chart-full-exit"
@@ -613,6 +921,16 @@
             type="button"
           >
             ✕ Exit full page (Esc)
+          </button>
+          <button
+            id="freeze-full"
+            class="btn small-btn freeze-btn"
+            type="button"
+            data-freeze
+            aria-pressed="false"
+            title="❄️ Freeze Auto and the lists (Shift+F). Open trades keep their exits and rug alarm."
+          >
+            ❄️ Freeze
           </button>
           <div
             id="chart"
@@ -762,6 +1080,13 @@
             ><b id="pwe-call-v"></b>
             <ul id="pwe-call-why"></ul>
           </div>
+          <div
+            id="tf-tag"
+            class="tf-tag"
+            title="The timeframe on the chart. 🔒 = it stays until you pick another"
+          >
+            <b></b><small hidden>1m for now</small>
+          </div>
           <div id="live-price" class="live-price" aria-live="off" hidden>
             <b id="live-px"></b><span id="live-chg"></span
             ><span id="live-mc" class="live-mc"></span>
@@ -801,7 +1126,7 @@
             type="button"
             class="strat-auto strat-auto-ll"
             aria-pressed="true"
-            title="Auto-pick the strategy with the best practice results"
+            title="Read the market and pick the strategy that fits this coin"
           >
             🧠 Auto-pick
           </button>
@@ -810,6 +1135,16 @@
             class="quantum"
             aria-label="Quantum node view of live buy and sell flow"
           ></canvas>
+          <button
+            type="button"
+            class="btn small-btn q-buyonly"
+            aria-label="Buy zone only"
+            data-buyonly
+            aria-pressed="true"
+            title="Show only the buy zone and buys here. The stop loss, targets and sells are hidden from this picture, but they keep working"
+          >
+            🟢 Buy
+          </button>
           <button
             id="plan-tab"
             class="plan-tab"
@@ -876,6 +1211,14 @@
                 >watch and alert only, never auto-bought</span
               >
               <button
+                id="sell-demo-open"
+                class="btn small-btn"
+                type="button"
+                title="Try selling your PWE coins with waves, take-profit steps and a trailing stop, on made-up prices"
+              >
+                💰 Sell demo
+              </button>
+              <button
                 id="creator-hide"
                 class="btn small-btn"
                 type="button"
@@ -940,6 +1283,549 @@
               advice.</small
             >
           </aside>
+          <button
+            id="wr-tab"
+            class="trades-tab wr-tab"
+            type="button"
+            aria-expanded="false"
+            aria-controls="wr-panel"
+            title="Wallet Radar: scan several coins for shared holders and wallets that are ahead"
+          >
+            📡 Radar
+            <b id="wr-count" title="Wallets you track on paper">0</b>
+          </button>
+          <aside
+            id="wr-panel"
+            class="trades-panel dt-panel wt-panel wr-panel"
+            aria-label="Wallet Radar"
+            hidden
+          >
+            <div class="trades-head">
+              <b>📡 Wallet Radar · Solana · paper only</b>
+              <button
+                id="wr-hide"
+                class="btn small-btn"
+                type="button"
+                title="Hide"
+              >
+                ✕
+              </button>
+            </div>
+            <div class="wt-body">
+              <h4>1. Coins to scan (2 to 12)</h4>
+              <div class="wr-bar">
+                <button
+                  class="btn small-btn"
+                  type="button"
+                  data-wradd="trending"
+                >
+                  ＋ Trending
+                </button>
+                <button class="btn small-btn" type="button" data-wradd="watch">
+                  ＋ My watchlist
+                </button>
+                <button class="btn small-btn" type="button" data-wradd="open">
+                  ＋ Coin on screen
+                </button>
+                <button class="btn small-btn" type="button" data-wradd="clear">
+                  Clear
+                </button>
+              </div>
+              <form id="wr-paste" class="wr-bar">
+                <input
+                  name="list"
+                  autocomplete="off"
+                  spellcheck="false"
+                  aria-label="Coin addresses to add"
+                  placeholder="Or paste coin addresses or links here"
+                />
+                <button class="btn small-btn" type="submit">Add</button>
+              </form>
+              <div id="wr-picked" class="wr-bar"></div>
+              <div class="wr-bar">
+                <button id="wr-scan" class="btn wr-go" type="button">
+                  📡 Scan
+                </button>
+                <small id="wr-state" class="muted" role="status"></small>
+              </div>
+              <h4>2. Wallets found</h4>
+              <div id="wr-views" class="wr-bar" role="group" aria-label="List">
+                <button class="btn small-btn" type="button" data-wrview="all">
+                  All <i>0</i>
+                </button>
+                <button
+                  class="btn small-btn"
+                  type="button"
+                  data-wrview="shared"
+                >
+                  👥 Shared holders <i>0</i>
+                </button>
+                <button
+                  class="btn small-btn"
+                  type="button"
+                  title="Ahead by $100 or more on what was seen"
+                  data-wrview="profit"
+                >
+                  💰 High profit <i>0</i>
+                </button>
+              </div>
+              <form id="wr-filters" class="wr-bar">
+                <label
+                  >In at least
+                  <select name="minCoins">
+                    <option value="1">1 coin</option>
+                    <option value="2">2 coins</option>
+                    <option value="3">3 coins</option>
+                    <option value="4">4 coins</option>
+                    <option value="5">5 coins</option>
+                  </select></label
+                >
+                <label
+                  >Profit seen
+                  <select name="minProfit">
+                    <option value="0">any</option>
+                    <option value="100">$100+</option>
+                    <option value="500">$500+</option>
+                    <option value="1000">$1,000+</option>
+                    <option value="5000">$5,000+</option>
+                  </select></label
+                >
+                <label
+                  >Coins won
+                  <select name="minWin">
+                    <option value="0">any</option>
+                    <option value="50">50%+</option>
+                    <option value="70">70%+</option>
+                    <option value="100">all</option>
+                  </select></label
+                >
+                <label class="check"
+                  ><input type="checkbox" name="hideBots" /> Hide bots</label
+                >
+                <label
+                  class="check"
+                  title="Wallets holding $250,000 or more with no trade seen: often exchanges or teams"
+                  ><input type="checkbox" name="hideQuiet" /> Hide big quiet
+                  wallets</label
+                >
+              </form>
+              <div class="dt-scroll">
+                <table class="trades-table wr-table">
+                  <thead>
+                    <tr>
+                      <th>Wallet</th>
+                      <th>Coins in common</th>
+                      <th>Holds now</th>
+                      <th>Profit seen</th>
+                      <th>Coins won</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody id="wr-list"></tbody>
+                </table>
+              </div>
+              <small id="wr-more" class="muted"></small>
+              <small class="muted"
+                >● holds it (read from the chain) · ◐ bought it, no sale seen,
+                may hold it · ○ traded it. The radar reads each coin's 20
+                biggest holder accounts and its last 300 trades of $100 or more,
+                from the last few minutes on a busy coin to days on a quiet one.
+                Then it reads the balances of up to 40 of those wallets, one
+                every few seconds, so shared holders keep appearing after the
+                scan. Smaller holders and older trades are not in it, and the
+                profit is only what was seen, before fees. Wallets that hold
+                thousands of old coins often can't be read or tracked. One
+                person can own many wallets. This is not GMGN's data, and not
+                advice.</small
+              >
+              <h4>3. Tracked wallets, on paper</h4>
+              <div class="dt-scroll">
+                <table class="trades-table wr-table">
+                  <thead>
+                    <tr>
+                      <th>Wallet</th>
+                      <th>Open copies</th>
+                      <th>Closed</th>
+                      <th>Won</th>
+                      <th>Paper result</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody id="wr-tracked"></tbody>
+                </table>
+              </div>
+              <ul id="wr-feed" class="dt-list"></ul>
+              <small class="muted"
+                >Each buy is copied with a made-up $50 at the price when it is
+                seen, one to a few minutes late, with a −30% stop, a +100%
+                target and fees counted. It closes when the wallet sells half.
+                It works only while the terminal is open. Neither your real
+                wallet nor your practice wallet is used.</small
+              >
+            </div>
+          </aside>
+          <button
+            id="wt-tab"
+            class="trades-tab wt-tab"
+            type="button"
+            aria-expanded="false"
+            aria-controls="wt-panel"
+            title="Wallet tracker: pump.fun wallets that are ahead"
+          >
+            🏅 Wallets
+            <b id="wt-count" title="Wallets that pass the checks">0</b>
+          </button>
+          <aside
+            id="wt-panel"
+            class="trades-panel dt-panel wt-panel"
+            aria-label="Wallet tracker"
+            hidden
+          >
+            <div class="trades-head">
+              <b>🏅 Wallet tracker · pump.fun</b>
+              <button
+                id="wt-hide"
+                class="btn small-btn"
+                type="button"
+                title="Hide"
+              >
+                ✕
+              </button>
+            </div>
+            <div class="wt-body">
+              <label class="check"
+                ><input id="wt-on" type="checkbox" /> Collect wallets while the
+                terminal is open</label
+              >
+              <small id="wt-state" class="muted"></small>
+              <label class="check"
+                ><input id="wt-auto" type="checkbox" /> Follow the top five by
+                themselves, on paper</label
+              >
+              <div id="wt-top-box" class="wt-top">
+                <h4>
+                  ⭐ My top five followers
+                  <button
+                    id="wt-back"
+                    class="btn small-btn"
+                    type="button"
+                    hidden
+                  >
+                    Put back
+                  </button>
+                </h4>
+                <div class="dt-scroll">
+                  <table class="trades-table">
+                    <thead>
+                      <tr>
+                        <th>Trader</th>
+                        <th>Profit seen</th>
+                        <th>Coins won</th>
+                        <th title="$50 a copy, fees and price impact included">
+                          Your paper copies
+                        </th>
+                        <th></th>
+                      </tr>
+                    </thead>
+                    <tbody id="wt-top"></tbody>
+                  </table>
+                </div>
+                <small class="muted"
+                  >The five most profitable traders on the list below, followed
+                  for you. Wallets that pass the checks come first. Places are
+                  given out again every 10 minutes.</small
+                >
+              </div>
+              <h4>All traders on the list</h4>
+              <div class="dt-scroll">
+                <table class="trades-table">
+                  <thead>
+                    <tr>
+                      <th>Wallet</th>
+                      <th>Profit seen</th>
+                      <th>Coins won</th>
+                      <th>Trades</th>
+                      <th>Last trade</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody id="wt-list"></tbody>
+                </table>
+              </div>
+              <small class="muted"
+                >Profit seen counts only trades of $200 or more that this
+                terminal read, before fees. A wallet passes with 3 coins bought
+                and sold, half or more of them won, and no more than 70% of its
+                gains from one coin. Bots and wallets that sell coins they
+                weren't seen buying are left out. Past results don't predict the
+                next trade: follow on paper first.</small
+              >
+              <h4>Latest trades by listed wallets</h4>
+              <ul id="wt-feed" class="dt-list"></ul>
+              <h4>Your own list</h4>
+              <form id="wt-import">
+                <textarea
+                  name="list"
+                  rows="3"
+                  spellcheck="false"
+                  aria-label="Wallets to add"
+                  placeholder="Paste wallets here: one per line, with a name if you have one"
+                ></textarea>
+                <button class="btn small-btn" type="submit">Add to list</button>
+              </form>
+              <div class="dt-scroll">
+                <table class="trades-table">
+                  <tbody id="wt-mine"></tbody>
+                </table>
+              </div>
+              <div id="wt-known-box" hidden>
+                <h4>
+                  Known FOMO traders, 30-day result on
+                  <span id="wt-known-date"></span>
+                </h4>
+                <div class="dt-scroll">
+                  <table class="trades-table">
+                    <thead>
+                      <tr>
+                        <th>Trader</th>
+                        <th>30 days</th>
+                        <th>Trades</th>
+                        <th></th>
+                      </tr>
+                    </thead>
+                    <tbody id="wt-known"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </aside>
+          <button
+            id="dt-tab"
+            class="trades-tab dt-tab"
+            type="button"
+            aria-expanded="false"
+            aria-controls="dt-panel"
+            title="Developer + Trader: copy practice and your launch desk"
+          >
+            🎭 Dev + Trader
+            <b id="dt-count" title="Leaders proven on paper">0</b>
+          </button>
+          <aside
+            id="dt-panel"
+            class="trades-panel dt-panel"
+            aria-label="Developer + Trader"
+            hidden
+          >
+            <div class="trades-head">
+              <b>🎭 Developer + Trader</b>
+              <span class="small muted">practice money only</span>
+              <button
+                id="dt-hide"
+                class="btn small-btn"
+                type="button"
+                title="Hide"
+              >
+                ✕
+              </button>
+            </div>
+            <div class="dt-body">
+              <section aria-labelledby="dt-h-trader">
+                <h3 id="dt-h-trader">Trader: copy practice</h3>
+                <label class="check"
+                  ><input id="dt-on" type="checkbox" data-copylead /> Follow
+                  leaders on paper</label
+                >
+                <small id="dt-state" class="muted"></small>
+                <label class="check"
+                  ><input id="dt-act" type="checkbox" /> With Auto on, follow
+                  proven leaders in the practice wallet</label
+                >
+                <div class="dt-scroll">
+                  <table class="trades-table">
+                    <thead>
+                      <tr>
+                        <th>Leader</th>
+                        <th title="20 closed copies in profit after costs">
+                          Proof
+                        </th>
+                        <th>Won</th>
+                        <th title="$50 a copy, fees and price impact included">
+                          Result
+                        </th>
+                        <th>Open</th>
+                        <th></th>
+                      </tr>
+                    </thead>
+                    <tbody id="dt-leaders"></tbody>
+                  </table>
+                </div>
+                <form id="dt-add" class="creator-form">
+                  <input
+                    name="wallet"
+                    aria-label="Leader's Solana wallet address"
+                    placeholder="Solana wallet to follow"
+                    spellcheck="false"
+                    autocomplete="off"
+                    required
+                  />
+                  <input
+                    name="name"
+                    aria-label="Name for this wallet"
+                    placeholder="Name"
+                    autocomplete="off"
+                  />
+                  <button class="btn small-btn" type="submit">Add</button>
+                </form>
+                <h4>Open paper copies</h4>
+                <ul id="dt-open" class="dt-list"></ul>
+                <h4>What happened</h4>
+                <ul id="dt-log" class="dt-list"></ul>
+                <small class="muted"
+                  >Each copy: $50, stop −30%, target +100%, out when the leader
+                  sells. Past results don't predict the next trade.</small
+                >
+              </section>
+              <section aria-labelledby="dt-h-dev">
+                <h3 id="dt-h-dev">Developer: launch desk</h3>
+                <label class="dt-field"
+                  >First launch day <input id="dt-start" type="date"
+                /></label>
+                <div class="dt-scroll">
+                  <table class="trades-table">
+                    <thead>
+                      <tr>
+                        <th>Coin</th>
+                        <th>Day</th>
+                        <th>Ready</th>
+                        <th>Status</th>
+                        <th title="Estimated creator fee on the last 24 hours">
+                          Fees 24h
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody id="dt-coins"></tbody>
+                  </table>
+                </div>
+                <h4>Before <span id="dt-coin-name"></span> launches</h4>
+                <ul id="dt-checks" class="dt-list"></ul>
+                <h4>Creator fee on pump.fun</h4>
+                <form id="dt-calc" class="dt-fields">
+                  <label
+                    >Traded, $
+                    <input
+                      name="volume"
+                      type="number"
+                      min="0"
+                      step="1000"
+                      value="100000"
+                  /></label>
+                  <label
+                    >Market cap, $
+                    <input
+                      name="cap"
+                      type="number"
+                      min="0"
+                      step="1000"
+                      value="100000"
+                  /></label>
+                </form>
+                <p id="dt-fee" class="dt-fee"></p>
+                <small class="muted"
+                  >Rates from
+                  <a
+                    href="https://pump.fun/docs/fees"
+                    target="_blank"
+                    rel="noopener"
+                    >pump.fun's fee page</a
+                  >, 7 Dec 2026, for coins paired with SOL.</small
+                >
+                <h4>Dev-wallet rules</h4>
+                <form id="dt-rules" class="dt-fields">
+                  <label
+                    >Team share, %
+                    <input
+                      name="teamPct"
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="0.5"
+                  /></label>
+                  <label
+                    >No sales, days
+                    <input name="waitDays" type="number" min="0" max="3650"
+                  /></label>
+                  <label
+                    >Most sold a day, %
+                    <input
+                      name="maxSellPct"
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="0.1"
+                  /></label>
+                  <label
+                    >Notice, hours
+                    <input name="noticeH" type="number" min="0" max="720"
+                  /></label>
+                </form>
+                <textarea
+                  id="dt-rules-text"
+                  rows="8"
+                  readonly
+                  aria-label="Dev-wallet rules to publish"
+                ></textarea>
+                <button id="dt-copy-rules" class="btn small-btn" type="button">
+                  Copy the rules
+                </button>
+                <p id="dt-line" class="small"></p>
+              </section>
+            </div>
+          </aside>
+          <div id="holder-marks" class="holder-marks"></div>
+          <div id="trade-tags" class="trade-tags"></div>
+          <div
+            id="holders-strip"
+            class="holders-strip"
+            role="group"
+            aria-label="Top holders, buy side and sell side"
+            hidden
+          ></div>
+          <aside
+            id="holders-pop"
+            class="holders-pop"
+            aria-label="Top holder profiles"
+            hidden
+          >
+            <div class="hype-head">
+              <b id="holders-title">👑 Top holders</b>
+              <button
+                class="btn small-btn"
+                type="button"
+                id="holders-off"
+                title="Turn the holder thumbnails off (👑 Holders on the chart toolbar turns them back on)"
+              >
+                Turn off
+              </button>
+              <button
+                id="holders-x"
+                class="btn small-btn"
+                type="button"
+                title="Close"
+              >
+                ✕
+              </button>
+            </div>
+            <p id="holders-sum" class="small"></p>
+            <ol id="holders-list" class="holders-list"></ol>
+            <div id="holders-rank" class="holders-rank small"></div>
+            <small class="muted"
+              >Public on-chain data: RugCheck, Jupiter, Blockscout, DEX
+              Screener. Thumbnails are drawn from the wallet address, not photos
+              of people. The narrative is read from coin names. One person can
+              own many wallets, and a big wallet can still sell. Not
+              advice.</small
+            >
+          </aside>
           <aside id="hype-pop" class="hype-pop" aria-live="polite" hidden>
             <div class="hype-head">
               <b id="hype-title">🔥 Hype</b>
@@ -966,9 +1852,9 @@
             <div id="hype-links" class="hype-links"></div>
             <small class="muted"
               >Sentiment is buyers vs sellers in trades (news can't be read
-              here). From buys, volume, crowd, momentum and linked socials. X
-              posts and likes need X's paid API and a server, so read them
-              yourself with the links above. Not advice.</small
+              here). From buys, volume, crowd, momentum and linked socials. The
+              𝕏 line is a separate flag: it never changes this score and never
+              buys. Not advice.</small
             >
           </aside>
           <aside
@@ -1081,6 +1967,24 @@
               <button
                 type="button"
                 class="btn small-btn"
+                data-buyonly
+                aria-pressed="true"
+                title="Show only the buy zone and buys here. The stop loss, targets and sells are hidden from this picture, but they keep working"
+              >
+                🟢 Buy zone only
+              </button>
+              <button
+                type="button"
+                class="btn small-btn"
+                data-c3="tags"
+                aria-pressed="true"
+                title="Show or hide the tag on each buyer and seller"
+              >
+                👥 Trade tags
+              </button>
+              <button
+                type="button"
+                class="btn small-btn"
                 data-c3="back"
                 title="Back to the 2D chart"
               >
@@ -1099,6 +2003,8 @@
                 >Same data as the 2D chart. Practice view, not advice.</small
               >
             </div>
+            <div class="trade-tags"></div>
+            <div id="c3-dock" class="c3-dock"></div>
             <p class="c3-msg small muted" hidden></p>
           </div>
           <div id="erp-view" class="erp-view">
@@ -1202,6 +2108,43 @@
           </div>
           <div id="balance-line" class="muted small"></div>
           <dl id="quote" class="quote"></dl>
+          <details id="mev-box" class="small jup-box">
+            <summary>🛡 MEV guard <b id="mev-state"></b></summary>
+            <label class="check"
+              ><input id="mev-on" type="checkbox" /> Protect my trades from
+              sandwich bots</label
+            >
+            <label
+              >Priority fee and tip
+              <select id="mev-level">
+                <option value="auto">Auto (network picks, capped)</option>
+                <option value="fast">Fast</option>
+                <option value="turbo">Turbo</option>
+                <option value="custom">Custom (Solana)</option>
+              </select></label
+            >
+            <div id="mev-custom" hidden>
+              <label
+                >Priority (SOL)
+                <input
+                  id="mev-prio"
+                  type="number"
+                  min="0"
+                  max="0.05"
+                  step="0.0001"
+              /></label>
+              <label
+                >Tip (SOL)
+                <input
+                  id="mev-tip"
+                  type="number"
+                  min="0"
+                  max="0.05"
+                  step="0.0001"
+              /></label>
+            </div>
+            <p id="mev-note" class="muted"></p>
+          </details>
           <button
             id="trade-btn"
             class="btn btn-buy wide"
@@ -1390,6 +2333,14 @@
             🐦 Practice buy (Dart)
           </button>
           <ol id="strat-steps" class="strat-steps"></ol>
+          <button
+            id="wave-demo-open"
+            class="btn small-btn wide"
+            type="button"
+            hidden
+          >
+            🌊 Open the wave demo (simulated)
+          </button>
           <details class="small">
             <summary>How it works</summary>
             <p>
@@ -1515,10 +2466,11 @@
           >
           <ol id="pp-list" class="pp-list"></ol>
           <p class="small muted">
-            Straight from PumpPortal's free websocket, no key. Brand-new
-            pump.fun coins are the riskiest there are: most fail within hours.
-            Click one to look it up (new coins can take a few minutes to show up
-            on GeckoTerminal). Data only, not advice.
+            <span id="pp-trades"></span> New launches come straight from
+            PumpPortal's free websocket, no key. Brand-new pump.fun coins are
+            the riskiest there are: most fail within hours. Click one to look it
+            up (new coins can take a few minutes to show up on GeckoTerminal).
+            Data only, not advice.
           </p>
         </section>
         <section
@@ -1648,6 +2600,9 @@
             <ol id="who-list" class="who-list small"></ol>
             <p id="who-note" class="small muted"></p>
             <p id="who-early" class="small muted"></p>
+            <button id="holders-open" class="btn small" type="button">
+              👑 Top holder profiles
+            </button>
           </div>
           <ol id="research-parts" class="launch-parts"></ol>
           <p id="research-links" class="small research-links"></p>
@@ -1871,6 +2826,211 @@
       >.
     </footer>
 
+    <div
+      id="wave-demo"
+      class="modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="wd-heading"
+      hidden
+    >
+      <div class="modal-card wd-card">
+        <div class="wd-top">
+          <h3 id="wd-heading">🌊 Wave demo: selling your PWE coins</h3>
+          <b class="wd-sim">SIMULATED</b>
+          <button
+            id="wd-close"
+            class="btn small-btn"
+            type="button"
+            title="Close"
+          >
+            ✕
+          </button>
+        </div>
+        <p class="small muted">
+          Made-up prices only. No wallet, no real order, and the made-up coins
+          contain no rug pulls.
+        </p>
+        <div class="wd-row">
+          <label class="small"
+            >Coin
+            <select id="wd-coin"></select
+          ></label>
+          <label class="small" title="Your share of all coins"
+            >You hold
+            <input id="wd-share" type="number" min="0.1" max="20" step="0.5" />%
+            of the supply</label
+          >
+          <button type="button" class="btn small-btn" data-wd="plan:wave">
+            🌊 Elliott wave
+          </button>
+          <button type="button" class="btn small-btn" data-wd="plan:steps">
+            🪜 Take-profit steps
+          </button>
+          <button
+            id="wd-wallet"
+            type="button"
+            class="btn small-btn"
+            title="Show or hide the wallet address on simulated buys and sells, here and on the simulator chart"
+          >
+            👛 Wallet address on
+          </button>
+        </div>
+        <div class="wd-row" data-only="wave">
+          <button type="button" class="btn small-btn" data-wd="speed:quick">
+            ⚡ Quick
+          </button>
+          <button type="button" class="btn small-btn" data-wd="speed:swing">
+            🌊 Long swing
+          </button>
+          <span class="wd-row" data-only="wave quick"
+            ><small class="muted">moves</small>
+            <button type="button" class="btn small-btn" data-wd="step:2">
+              2 s
+            </button>
+            <button type="button" class="btn small-btn" data-wd="step:3">
+              3 s
+            </button>
+            <button type="button" class="btn small-btn" data-wd="step:5">
+              5 s
+            </button></span
+          >
+          <small class="muted">buy the pullback at</small>
+          <button type="button" class="btn small-btn" data-wd="back:38.2">
+            38.2%
+          </button>
+          <button type="button" class="btn small-btn" data-wd="back:50">
+            50%
+          </button>
+          <small id="wd-speednote" class="muted"></small>
+        </div>
+        <div class="wd-row small" data-only="steps">
+          <label
+            >TP1 +<input id="wd-gain0" data-stepset type="number" min="1" />%
+            sell
+            <input
+              id="wd-pct0"
+              data-stepset
+              type="number"
+              min="1"
+              max="100"
+            />%</label
+          >
+          <label
+            >TP2 +<input id="wd-gain1" data-stepset type="number" min="1" />%
+            sell
+            <input
+              id="wd-pct1"
+              data-stepset
+              type="number"
+              min="1"
+              max="100"
+            />%</label
+          >
+          <label
+            >TP3 +<input id="wd-gain2" data-stepset type="number" min="1" />%
+            sell
+            <input
+              id="wd-pct2"
+              data-stepset
+              type="number"
+              min="1"
+              max="100"
+            />%</label
+          >
+          <label
+            >Trail
+            <input id="wd-trail" data-stepset type="number" min="1" max="90" />%
+            under the top, once up
+            <input
+              id="wd-trailfrom"
+              data-stepset
+              type="number"
+              min="0"
+            />%</label
+          >
+        </div>
+        <div class="wd-row">
+          <button
+            type="button"
+            class="btn small-btn"
+            data-wd="path:lesson"
+            title="Clean waves drawn to show the plan"
+          >
+            📘 Textbook example
+          </button>
+          <button
+            type="button"
+            class="btn small-btn"
+            data-wd="path:random"
+            title="A coin from the simulator: it may rise, fake out or die"
+          >
+            🎲 Random made-up coin
+          </button>
+          <button id="wd-another" type="button" class="btn small-btn">
+            Another one
+          </button>
+        </div>
+        <canvas
+          id="wd-chart"
+          role="img"
+          aria-label="Made-up price with the simulated orders on it"
+        ></canvas>
+        <div class="wd-row">
+          <button id="wd-play" type="button" class="btn small-btn">
+            ▶ Play
+          </button>
+          <button id="wd-next" type="button" class="btn small-btn">
+            ⏭ Next order
+          </button>
+          <label class="small"
+            >Speed
+            <select id="wd-rate">
+              <option value="1">1× real time</option>
+              <option value="10" selected>10×</option>
+              <option value="60">60×</option>
+            </select></label
+          >
+          <input
+            id="wd-scrub"
+            type="range"
+            min="0"
+            step="1"
+            aria-label="Time"
+          />
+          <small id="wd-time" class="muted"></small>
+        </div>
+        <div class="wd-cols">
+          <div>
+            <b id="wd-title"></b>
+            <p id="wd-note" class="small muted"></p>
+            <ol id="wd-steps" class="strat-steps"></ol>
+            <div id="wd-nums" class="wd-nums"></div>
+          </div>
+          <div class="wd-orders">
+            <b>Simulated orders</b>
+            <table class="wd-table">
+              <tbody id="wd-orders"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="wd-row">
+          <button id="wd-scorebtn" type="button" class="btn small-btn">
+            📊 Try it on 200 random coins
+          </button>
+          <button
+            id="wd-best"
+            type="button"
+            class="btn small-btn"
+            data-only="steps"
+          >
+            🔎 Find the best settings
+          </button>
+        </div>
+        <div id="wd-score" class="small" aria-live="polite"></div>
+      </div>
+    </div>
+
     <div id="wallet-picker" class="modal" hidden>
       <div class="modal-card">
         <h3>Connect a wallet</h3>
@@ -1882,9 +3042,200 @@
         <button id="wallet-close" class="btn" type="button">Close</button>
       </div>
     </div>
+    <section id="fxd" class="fxd" aria-label="Forex practice" hidden>
+      <nav class="fxd-list" aria-label="Forex pairs">
+        <h3>Majors <small>price · since yesterday</small></h3>
+        <div id="fxd-major"></div>
+        <h3>Minors</h3>
+        <div id="fxd-minor"></div>
+      </nav>
+      <div class="fxd-mid">
+        <div class="fxd-head">
+          <b id="fxd-name"></b>
+          <span id="fxd-full" class="muted"></span>
+          <span id="fxd-tfs" role="group" aria-label="Chart timeframe"></span>
+          <span id="fxd-market" class="fxd-market"></span>
+        </div>
+        <div id="fxd-chart" class="fxd-chart"></div>
+        <small id="fxd-note" class="muted" role="status"></small>
+        <div class="fxd-rule">
+          <label
+            >🔎 Rule check on these past candles
+            <select id="fxd-rule"></select
+          ></label>
+          <button id="fxd-run" class="btn small-btn" type="button">
+            Check
+          </button>
+          <span id="fxd-check" role="status"></span>
+          <small class="muted"
+            >Exits: <span id="fxd-exits"></span>, after the spread. Past results
+            don't predict the next trade, and this never says what to do
+            now.</small
+          >
+        </div>
+        <h3>Open trades <b id="fxd-count">0</b></h3>
+        <div class="dt-scroll">
+          <table class="trades-table">
+            <thead>
+              <tr>
+                <th>Pair</th>
+                <th>Side</th>
+                <th>Lots</th>
+                <th>Entry</th>
+                <th>Now</th>
+                <th>Stop</th>
+                <th>Target</th>
+                <th>Pips</th>
+                <th>P&amp;L</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="fxd-open"></tbody>
+          </table>
+        </div>
+        <h3>Closed trades</h3>
+        <div class="dt-scroll">
+          <table class="trades-table">
+            <thead>
+              <tr>
+                <th>Pair</th>
+                <th>Side</th>
+                <th>Lots</th>
+                <th>Entry</th>
+                <th>Exit</th>
+                <th>Pips</th>
+                <th>P&amp;L</th>
+                <th>Why</th>
+                <th>When</th>
+              </tr>
+            </thead>
+            <tbody id="fxd-closed"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="fxd-side">
+        <form id="fxd-ticket" autocomplete="off">
+          <h3>Practice order</h3>
+          <label
+            >Size (lots)
+            <input
+              name="lots"
+              type="number"
+              min="0.01"
+              max="100"
+              step="0.01"
+              value="0.10"
+          /></label>
+          <label
+            >Stop (pips)
+            <input name="stop" type="number" min="0" step="0.1" value="20"
+          /></label>
+          <label
+            >Target (pips)
+            <input name="target" type="number" min="0" step="0.1" value="30"
+          /></label>
+          <button
+            id="fxd-risk"
+            class="btn small-btn"
+            type="button"
+            title="Sets the lots so the stop loses 1% of your practice balance"
+          >
+            Size to 1% risk
+          </button>
+          <div id="fxd-plan" class="fxd-kv"></div>
+          <div class="fxd-go">
+            <button type="button" class="btn btn-buy" data-fxside="long">
+              ▲ LONG<small id="fxd-ask">–</small>
+            </button>
+            <button type="button" class="btn btn-sell" data-fxside="short">
+              ▼ SHORT<small id="fxd-bid">–</small>
+            </button>
+          </div>
+        </form>
+        <h3>Practice account</h3>
+        <div id="fxd-account" class="fxd-kv"></div>
+        <button id="fxd-reset" class="btn small-btn" type="button">
+          Reset to $10,000
+        </button>
+        <small class="muted"
+          >Practice money only: no broker, no real orders, and Auto never trades
+          here. Stops and targets are checked every few seconds while the
+          terminal is open; after a break, a passed stop fills at the price
+          then. Spreads are typical retail sizes, and overnight interest isn't
+          counted. Prices are for practice, not advice.</small
+        >
+      </div>
+    </section>
     <div id="toasts" class="toasts" aria-live="polite"></div>
 
     <script src="vendor/lightweight-charts.standalone.production.js"></script>
+    <aside
+      id="signals-box"
+      class="signals-box"
+      aria-label="Signal sources"
+      hidden
+    >
+      <div class="hype-head">
+        <b>📡 Signals · read only</b>
+        <button
+          id="signals-x"
+          class="btn small-btn"
+          type="button"
+          title="Close"
+        >
+          ✕
+        </button>
+      </div>
+      <ul id="signals-list" class="signals-list"></ul>
+      <form id="signals-form" class="signals-form" autocomplete="off">
+        <label
+          >X server address
+          <input
+            id="sg-url"
+            type="url"
+            placeholder="https://pwe-x-server.….workers.dev"
+        /></label>
+        <label
+          >Access code (not your X key)
+          <input id="sg-code" type="password" autocomplete="new-password"
+        /></label>
+        <div class="live-actions">
+          <button class="btn small-btn" type="submit">Connect X</button>
+          <button id="sg-off" class="btn small-btn" type="button" hidden>
+            Turn X off
+          </button>
+        </div>
+        <p id="sg-msg" class="small" role="status"></p>
+      </form>
+      <form id="j7-form" class="signals-form" autocomplete="off">
+        <label
+          >J7 reader address
+          <input
+            id="sj-url"
+            type="url"
+            placeholder="https://pwe-j7-reader.….workers.dev"
+        /></label>
+        <label
+          >Access code (not your J7 key or login)
+          <input id="sj-code" type="password" autocomplete="new-password"
+        /></label>
+        <div class="live-actions">
+          <button class="btn small-btn" type="submit">Connect J7</button>
+          <button id="sj-stop" class="btn small-btn" type="button" hidden>
+            Stop reader
+          </button>
+          <button id="sj-off" class="btn small-btn" type="button" hidden>
+            Forget server
+          </button>
+        </div>
+        <p id="sj-msg" class="small" role="status"></p>
+      </form>
+      <small class="muted"
+        >Flags only: they never buy, never change Auto's order and never
+        override the rug gate. Never paste an X, J7 or wallet key into this
+        page.</small
+      >
+    </aside>
     <script type="module" src="js/main.js"></script>
   </body>
 </html>
