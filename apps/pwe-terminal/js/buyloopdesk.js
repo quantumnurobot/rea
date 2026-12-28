@@ -240,7 +240,7 @@ function ensureChart() {
     localization: { timeFormatter: (t) => clock(t - 3600) },
     timeScale: {
       borderColor: "#1d3331",
-      rightOffset: 6,
+      rightOffset: 10,
       tickMarkFormatter: (t) => (t < 3600 ? "" : clock(t - 3600)),
     },
     crosshair: { mode: 0 },
@@ -281,14 +281,15 @@ function paintChart() {
   paintBuyLine(round.open.get(sel), rows.at(-1)?.close);
   paintName(rows, round.open.has(sel));
   const marks = [];
-  for (const b of round.buys.filter((q) => q.symbol === sel)) {
+  const bought = round.buys.filter((q) => q.symbol === sel);
+  const said = sayBuy(bought.map((b) => at(b.at)));
+  for (const b of bought) {
     marks.push({
       time: at(b.at),
       position: "belowBar",
       shape: "arrowUp",
       color: "#22c55e",
-      // The wave number sits right beside it: the arrow alone leaves room.
-      text: waves ? "" : "BUY",
+      text: said.has(at(b.at)) ? "BUY" : "",
     });
     if (b.exit)
       marks.push({
@@ -301,7 +302,16 @@ function paintChart() {
   }
   const count = waves ? countWaves(rows) : [];
   waveLine.setData(count.map((w) => ({ time: w.time, value: w.price })));
-  for (const w of count.filter((q) => q.n !== null))
+  for (const w of count.filter((q) => q.n !== null)) {
+    // Beside a BUY, an unseen mark above it moves the wave number one row down.
+    if (w.low && !said.has(w.time) && [...said].some((t) => near(t, w.time)))
+      marks.push({
+        time: w.time,
+        position: "belowBar",
+        shape: "arrowUp",
+        color: "transparent",
+        text: " ",
+      });
     marks.push({
       time: w.time,
       position: w.low ? "belowBar" : "aboveBar",
@@ -309,13 +319,27 @@ function paintChart() {
       color: "#60a5fa",
       text: `(${w.n})`,
     });
+  }
   series.setMarkers(marks.sort((a, b) => a.time - b.time));
   if (id !== drawn && rows.length) {
     drawn = id;
     chart
       .timeScale()
-      .setVisibleLogicalRange({ from: rows.length - 60, to: rows.length + 6 });
+      .setVisibleLogicalRange({ from: rows.length - 60, to: rows.length + 10 });
   }
+}
+
+// Too close on the chart for two words side by side.
+const WORD_PX = 32;
+const near = (a, b) =>
+  (Math.abs(a - b) / barS()) * chart.timeScale().options().barSpacing < WORD_PX;
+// Which buys say BUY (Eugenius, 2026-12-28): all of them, but where the arrows
+// are too close to read, the newest of them speaks for the others.
+function sayBuy(times) {
+  const said = new Set();
+  for (const t of [...times].reverse())
+    if (![...said].some((q) => near(q, t))) said.add(t);
+  return said;
 }
 
 function paintBuyLine(held, px) {
@@ -329,7 +353,8 @@ function paintBuyLine(held, px) {
     lineWidth: 3,
     lineStyle: 0,
     axisLabelVisible: true,
-    title: `🟢 YOUR BUY $${held.usd} ${pct >= 0 ? "+" : ""}${pct.toFixed(1)}%`,
+    // Short, so it fits beside the newest candles and their BUY.
+    title: `YOUR BUY ${pct >= 0 ? "+" : ""}${pct.toFixed(1)}%`,
   });
 }
 
@@ -748,4 +773,5 @@ export const view = () => ({
   pinned,
   waves,
   colors,
+  series,
 });

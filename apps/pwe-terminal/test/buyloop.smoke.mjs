@@ -78,7 +78,8 @@ try {
   );
   assert.match(await page.locator("#bl").textContent(), /Fees paid\$\d+\.\d\d/);
   assert.equal(await page.locator("#bl-list div").count(), 9);
-  assert.equal(await page.locator("#bl-log tr").count(), v.buys);
+  // The list shows the newest 60.
+  assert.equal(await page.locator("#bl-log tr").count(), Math.min(60, v.buys));
   assert.match(
     await page.locator("#bl-log-sum").textContent(),
     new RegExp(`^Total${v.buys} buys\\$[\\d,.]+[+−]\\$.* open$`),
@@ -282,6 +283,24 @@ try {
   assert.equal(c.barS, 2);
   assert.ok(c.why.includes("red candle"), c.why.join());
   if (shot) await page.screenshot({ path: `${shot}-colors.png` });
+  // The newest buy says BUY, with the wave numbers on and off.
+  const last = await page.evaluate(() => window.pweBuyLoop().round.buys.at(-1));
+  await page
+    .locator(`[data-blcoin="${last.symbol}"]`)
+    .first()
+    .dispatchEvent("pointerdown");
+  const words = () =>
+    page.evaluate(() =>
+      window
+        .pweBuyLoop()
+        .series.markers()
+        .filter((m) => m.shape === "arrowUp" && m.color !== "transparent")
+        .map((m) => m.text),
+    );
+  assert.equal((await words()).at(-1), "BUY");
+  await wavesBtn.click();
+  assert.equal((await words()).at(-1), "BUY");
+  await wavesBtn.click();
 
   const all = v.past.reduce((a, q) => a + q.buys, 0);
   assert.match(
