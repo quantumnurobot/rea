@@ -2,3 +2,5 @@ node_modules/
 keys/
 *.keypair.json
 launch-*.json
+wallets.*.json
+!wallets.example.json

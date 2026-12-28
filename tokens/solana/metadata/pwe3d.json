@@ -1,0 +1,11 @@
+{
+  "name": "PWE3D",
+  "symbol": "PWE3D",
+  "description": "PWE3D is the community meme coin of PakWonE 3D Studio, a free 2D-to-3D web app. The studio is free for everyone and the coin unlocks nothing in it. Fixed supply of 3,000,000,000, no mint, no freeze, liquidity locked. A meme coin is not an investment: only spend what you can afford to lose.",
+  "image": "REPLACE_WITH_PERMANENT_LINK_TO/pwe3d.png",
+  "external_url": "REPLACE_WITH_YOUR_SITE",
+  "extensions": {
+    "website": "REPLACE_WITH_YOUR_SITE",
+    "twitter": "REPLACE_WITH_YOUR_X_LINK"
+  }
+}
