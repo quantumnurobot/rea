@@ -4,7 +4,11 @@
 // until Stop. The engine is buyloop.js, the round timer looptimer.js.
 import {
   BAR_S,
+  BOT_FEE,
   COINS,
+  LEAD,
+  NETWORK_USD,
+  POOL_FEE,
   RULES,
   START_USD,
   SYMBOLS,
@@ -20,6 +24,8 @@ import { countWaves } from "./wavecount.js";
 
 const KEY = "pwe.buyLoop";
 const WAVES = "pwe.buyLoop.waves"; // 🌊 Elliott numbers shown on the chart
+const HASH = "#buy-practice"; // opens this screen
+const CHECK_MS = 3 * 60_000; // how often to look for a new version
 const KEEP = 30; // finished rounds listed
 const DWELL_MS = 10_000; // the chart stays this long before it follows a buy
 const $ = (id) => document.getElementById(id);
@@ -238,10 +244,12 @@ function paint() {
         ? `held ${signed(round.worth(held, now.price) - held.usd)}`
         : !offered
           ? "not offered"
-          : all
-            ? "BUY"
-            : "waiting";
-      return `<div class="bl-row${offered ? "" : " off"}"><button type="button" class="bl-tick" data-bloffer="${symbol}" aria-pressed="${offered}" aria-label="Offer $${symbol}" title="${offered ? "Offered: click to leave it out" : "Left out: click to offer it"}">${offered ? "✓" : "+"}</button><button type="button" class="bl-coin${symbol === sel ? " active" : ""}${held ? " held" : ""}" data-blcoin="${symbol}" aria-pressed="${symbol === sel}"><b>$${symbol}</b><span>${fmtPrice(now.price)}</span><i>${now.list.map((q) => `<u class="${q.ok ? "ok" : ""}"></u>`).join("")}</i><em class="${held || (offered && all) ? "up" : "muted"}">${word}</em></button></div>`;
+          : !round.canPay(symbol)
+            ? "needs free money"
+            : all
+              ? "BUY"
+              : "waiting";
+      return `<div class="bl-row${offered ? "" : " off"}"><button type="button" class="bl-tick" data-bloffer="${symbol}" aria-pressed="${offered}" aria-label="Offer $${symbol}" title="${offered ? "Offered: click to leave it out" : "Left out: click to offer it"}">${offered ? "✓" : "+"}</button><button type="button" class="bl-coin${symbol === sel ? " active" : ""}${held ? " held" : ""}" data-blcoin="${symbol}" aria-pressed="${symbol === sel}"><b>${symbol === LEAD ? "★ " : ""}$${symbol}</b><span>${fmtPrice(now.price)}</span><i>${now.list.map((q) => `<u class="${q.ok ? "ok" : ""}"></u>`).join("")}</i><em class="${held || (offered && all && round.canPay(symbol)) ? "up" : "muted"}">${word}</em></button></div>`;
     })
     .join("");
 
@@ -254,10 +262,13 @@ function paint() {
   const go = good === list.length;
   $("bl-verdict").textContent = !cur.offered
     ? "Not offered in this practice"
-    : go
-      ? `✅ ${good} of ${good} positive: BUY`
-      : `${good} of ${list.length} positive: waiting for the turn up`;
-  $("bl-verdict").className = `bl-verdict${go && cur.offered ? " go" : ""}`;
+    : go && !cur.held && !round.canPay(sel)
+      ? `${good} of ${good} positive: waiting for $${TRADE_USD} of free money`
+      : go
+        ? `✅ ${good} of ${good} positive: BUY`
+        : `${good} of ${list.length} positive: waiting for the turn up`;
+  $("bl-verdict").className =
+    `bl-verdict${go && cur.offered && (cur.held || round.canPay(sel)) ? " go" : ""}`;
   $("bl-list").innerHTML = list
     .map(
       (q) =>
@@ -298,7 +309,15 @@ function paint() {
   $("bl-follow").setAttribute("aria-pressed", String(!pinned));
   $("bl-stats").innerHTML = [
     ["Practice money", `$${s.equity.toFixed(2)}`],
-    ["This round", `<i class="${tone(s.pnl)}">${signed(s.pnl)}</i>`],
+    [
+      "Free to spend",
+      `$${round.cash.toFixed(2)}${round.canPay(LEAD) ? "" : ", waiting for a sale"}`,
+    ],
+    ["After fees", `<i class="${tone(s.pnl)}">${signed(s.pnl)}</i>`],
+    [
+      "Fees paid",
+      `$${s.fees.toFixed(2)}, ${((s.fees / START_USD) * 100).toFixed(1)}% of the start`,
+    ],
     ["Buys", String(s.buys)],
     ["Open now", String(s.buys - s.closed)],
     ["Closed", s.closed ? `${s.closed}, ${winPct(s)}% won` : "none yet"],
@@ -316,6 +335,38 @@ function paint() {
 function pick(symbol) {
   sel = symbol;
   movedAt = Date.now();
+}
+
+// ---------- 🔄 refresh ----------
+// The version of this page, from the ?v= tag the live site puts on main.js.
+const versionIn = (html) => html.match(/js\/main\.js\?v=(\w+)/)?.[1] || "";
+const mine = versionIn(
+  document.querySelector('script[src*="js/main.js"]')?.outerHTML || "",
+);
+let checkedAt = 0;
+async function checkVersion() {
+  if (!mine || !isOpen || Date.now() - checkedAt < CHECK_MS) return;
+  checkedAt = Date.now();
+  try {
+    const r = await fetch("./index.html", { cache: "no-store" });
+    const live = r.ok ? versionIn(await r.text()) : "";
+    if (live) paintRefresh(live !== mine);
+  } catch {
+    /* offline: asked again later */
+  }
+}
+function paintRefresh(ready) {
+  $("bl-refresh").textContent = ready
+    ? "🔄 Refresh: new version ready"
+    : "🔄 Refresh";
+  $("bl-refresh").classList.toggle("ready", ready);
+}
+// Loads the newest page and comes back here; the round, coins, length and
+// results are saved.
+function refresh() {
+  save();
+  history.replaceState(null, "", HASH);
+  location.reload();
 }
 
 // ---------- open and close ----------
@@ -339,6 +390,9 @@ function show(v) {
     if (fresh) setOn(true);
     fresh = false;
   }
+  // Closed: a later reload opens the terminal, not this screen.
+  if (!v && location.hash === HASH)
+    history.replaceState(null, "", location.pathname + location.search);
   paint();
   if (v) place();
 }
@@ -354,6 +408,8 @@ export function init(ctx) {
   });
   $("bl-trail").textContent = `${RULES.trailPct}%`;
   $("bl-stop").textContent = `${RULES.stopPct}%`;
+  $("bl-fees").textContent =
+    `${BOT_FEE * 100}% to the trading bot, ${POOL_FEE * 100}% to the pool and $${NETWORK_USD.toFixed(2)} to the network`;
   $("bl-trade").textContent = `$${TRADE_USD}`;
   $("bl-money").textContent = `$${START_USD.toLocaleString("en-US")}`;
   $("bl-btn").addEventListener("click", () => show(!isOpen));
@@ -409,7 +465,12 @@ export function init(ctx) {
     { capture: true },
   );
   paint();
-  setInterval(tick, 1_000);
+  paintRefresh(false);
+  $("bl-refresh").addEventListener("click", refresh);
+  setInterval(() => {
+    tick();
+    void checkVersion();
+  }, 1_000);
   if (/[#&]buy-practice\b/.test(location.hash)) show(true);
 }
 export const view = () => ({ isOpen, timer, round, past, sel, pinned, waves });
