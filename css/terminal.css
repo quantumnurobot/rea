@@ -3710,36 +3710,29 @@ body.rug-alarm::after {
   display: block;
   margin: 4px 0;
 }
-/* 🧠 Strategy auto-pick button on the floating strategy picker */
+/* 🧠 Strategy auto-pick, first in the menu row on top of the chart */
 .strat-auto {
-  margin-left: 4px;
   font: inherit;
   font-size: 11px;
   padding: 2px 6px;
+  border: 0;
   border-radius: 6px;
-  border: 1px solid #2b4a47;
   background: #0f1d1c;
-  color: #9fb7b4;
   cursor: pointer;
+  flex: none;
+  max-width: 210px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+  color: #eafff6;
+  box-shadow: inset 0 0 0 1px #2b4a47;
 }
-/* lower left of the chart, just above the BUY/SELL bar */
-.strat-auto-ll {
-  position: absolute;
-  left: 46px;
-  bottom: 74px;
-  z-index: 6;
-  margin: 0;
-  padding: 4px 9px;
-  font-size: 12px;
-  background: #0b1414e0;
-}
-.chart-area.short .strat-auto-ll {
-  display: none;
-}
+.tf-float .strat-auto.active,
 .strat-auto.active {
   background: #134a3c;
-  border-color: #22e39a;
   color: #eafff6;
+  box-shadow: inset 0 0 0 1px #22e39a;
 }
 /* 🏆 Top picks */
 .top {
@@ -5388,10 +5381,9 @@ body.rug-alarm::after {
 /* P&L box: active trade's token, large, bottom right */
 .chart-pnl .cp-foot {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 2px 12px;
+  gap: 12px;
   align-self: stretch;
 }
 .chart-pnl .cp-foot .cp-sym {
@@ -5405,6 +5397,21 @@ body.rug-alarm::after {
   display: flex;
   flex-direction: column;
   gap: 1px;
+}
+/* Win rate, large, left of the open coins */
+.chart-pnl .cp-win {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  white-space: nowrap;
+}
+.chart-pnl .cp-win b {
+  font-size: 54px;
+  font-weight: 900;
+  line-height: 1;
+}
+.chart-pnl .cp-win small {
+  font-size: 11px;
 }
 .chart-pnl .cp-sym {
   font-size: 24px;
@@ -5528,6 +5535,16 @@ body.rug-alarm::after {
   flex-direction: column;
   align-items: flex-end;
   line-height: 1.05;
+}
+/* The 3D chart's narrow column: open coins go under the win rate. */
+.c3-dock .cp-foot:has(.cp-sym.live) {
+  flex-wrap: wrap;
+}
+/* A long coin name is cut at its end, beside the win rate. */
+.chart-pnl .cp-sym .cp-link {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .chart-pnl .cp-sym .cp-symrow + .cp-symrow {
   margin-top: 3px;
@@ -5845,15 +5862,6 @@ body.rug-alarm::after {
   cursor: default;
   touch-action: auto;
 }
-/* Auto-pick chip sits right of the order ticket, not on it. */
-.chart-area .strat-auto-ll {
-  left: 286px;
-  bottom: 134px; /* over the top holders' strip */
-  z-index: 7;
-  max-width: 420px;
-  font-weight: 700;
-}
-
 /* ⏱ Last 3 h analysis box. */
 .hours-box {
   position: fixed;
