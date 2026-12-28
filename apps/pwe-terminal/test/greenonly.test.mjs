@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { firstRed, greenOnlyStrategy, lastHit } from "../js/greenonly.js";
+import { GREEN, shadeColors } from "../js/shades.js";
 import { ownerOf } from "../js/autostrat.js";
 
 // Candles through these closes, each opening at the last close.
@@ -21,39 +22,41 @@ const slide = Array.from({ length: 25 }, (_, i) => 100 - i);
 const run = (more, o) =>
   greenOnlyStrategy({ rows: candles([...slide, ...more]), ...o });
 
-test("a candle that turns green is bought", () => {
-  const r = run([84, 84.5]);
+test("a candle that turns up is bought while it still forms", () => {
+  const r = run([76.05]);
   assert.equal(r.buy, true);
-  assert.equal(r.plan.entry, 84);
+  assert.equal(r.plan.entry, 76.05);
+  assert.equal(r.plan.entryTime, 25);
 });
 
-test("the first candle that closes red after the hit sells", () => {
+test("that first candle is a white one: the palest shade", () => {
+  const rows = candles([...slide, 76.05]);
+  assert.equal(shadeColors(rows).at(-1).color, GREEN[0]);
+});
+
+test("the first candle that closes red sells, the bought one included", () => {
   const rows = candles([...slide, 84, 86, 85, 88]);
-  const hit = lastHit(rows.slice(0, -2)).time;
-  assert.equal(firstRed(rows, hit).close, 85);
-  assert.equal(firstRed(rows.slice(0, -2), hit), null);
+  assert.equal(firstRed(rows, 25).close, 85);
+  assert.equal(firstRed(rows.slice(0, -2), 25), null);
+  const back = candles([...slide, 75.5, 75.8]);
+  assert.equal(firstRed(back, 25).time, 25);
 });
 
-test("red never buys: no hit, a red candle after it, a red forming one", () => {
-  assert.equal(run([75, 74]).buy, false);
-  assert.equal(run([84, 80, 80.5]).buy, false);
+test("red never buys: a slide, a red candle after the hit", () => {
+  assert.equal(run([75]).buy, false);
+  assert.equal(run([84, 80]).buy, false);
   assert.equal(run([84, 83.9]).buy, false);
 });
 
-test("a pale green candle is no hit", () => {
-  assert.equal(run([76.05, 76.06]).buy, false);
-});
-
 test("the hit isn't bought late, chased or twice", () => {
-  assert.equal(run([84, 84.5, 85, 85.5]).buy, true);
-  assert.equal(run([84, 84.5, 85, 85.5, 86]).buy, false);
+  assert.equal(run([84, 84.5, 85]).buy, true);
+  assert.equal(run([84, 84.5, 85, 85.5]).buy, false);
   assert.equal(run([84, 92]).buy, false);
-  const hit = run([84, 84.5]).plan.entryTime;
-  assert.equal(run([84, 84.5], { boughtAt: hit }).buy, false);
-  assert.equal(run([84, 84.5], { boughtAt: hit - 5 }).buy, true);
+  assert.equal(run([84, 84.5], { boughtAt: 25 }).buy, false);
+  assert.equal(run([84, 84.5], { boughtAt: 20 }).buy, true);
 });
 
-test("a hit is the first green after another candle", () => {
+test("a hit is the first up candle after a red one", () => {
   const rows = candles([...slide, 84, 86, 88]);
   assert.equal(lastHit(rows).price, 84);
   assert.equal(lastHit(candles(slide)), null);
@@ -66,5 +69,8 @@ test("flat candles and short charts don't buy", () => {
 });
 
 test("its Auto buys belong to it", () => {
-  assert.equal(ownerOf("Auto practice buy on Green Only Green"), "greenonly");
+  assert.equal(
+    ownerOf("Auto practice buy on Green Only White candle"),
+    "greenonly",
+  );
 });

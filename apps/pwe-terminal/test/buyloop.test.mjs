@@ -202,7 +202,7 @@ test("PKWONE: $5,000 and $500 a buy; the $300 rounds stay as they were", () => {
   assert.equal(new Round(9).cash, START_USD);
 });
 
-test("green and red: buys on a green candle, sells on a red one or the stop", () => {
+test("green and red: buys as a candle turns up, sells on a red one or the stop", () => {
   for (const barS of [1, 5, 30]) {
     const r = replay(11, ROUND_S, ROUND_S, undefined, undefined, [[0, barS]]);
     assert.ok(r.buys.length > 5, `${r.buys.length} buys on ${barS}s`);
@@ -210,9 +210,10 @@ test("green and red: buys on a green candle, sells on a red one or the stop", ()
       const rows = r.bars(b.symbol, barS);
       const bar = (s) =>
         rows.find((q) => q.time === Math.floor(s / barS) * barS);
+      const c = r.coins.find((q) => q.symbol === b.symbol);
       assert.ok(
-        bar(b.at).close >= bar(b.at).open,
-        "bought under a green candle",
+        c.price[b.at + 120] > bar(b.at).open,
+        "bought while the candle was up",
       );
       if (b.why === "red candle")
         assert.ok(
@@ -222,10 +223,15 @@ test("green and red: buys on a green candle, sells on a red one or the stop", ()
       else assert.match(b.why, /stop loss|round over/);
       // Held through green candles only.
       for (const q of rows)
-        if (q.time > b.at && q.time + barS <= b.exitAt - 1)
+        if (q.time >= b.at && q.time + barS <= b.exitAt - 1)
           assert.ok(q.close >= q.open, "no red candle was sat through");
     }
   }
+});
+
+test("green and red: doesn't wait for the candle to close", () => {
+  const r = replay(11, ROUND_S, ROUND_S, undefined, undefined, [[0, 30]]);
+  assert.ok(r.buys.some((b) => b.at % 30 !== 29));
 });
 
 test("green and red can be switched during a round and survives a reload", () => {

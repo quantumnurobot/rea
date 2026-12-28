@@ -17,7 +17,13 @@ import {
 } from "./buyloop.js";
 import { fmtPrice, fmtUsdFull } from "./format.js";
 import { LENGTHS_MIN, LoopTimer, clock } from "./looptimer.js";
-import { GREEN, RED, momentumSeries, shadeLevel } from "./shades.js";
+import {
+  GREEN,
+  RED,
+  momentumSeries,
+  shadeColors,
+  shadeLevel,
+} from "./shades.js";
 import { sounds } from "./sound.js";
 import { countWaves } from "./wavecount.js";
 
@@ -65,6 +71,7 @@ let savedAt = 0; // the second of the round last saved
 let chart = null;
 let series = null;
 let waveLine = null;
+let buyLine = null; // 🟢 YOUR BUY, as on the main chart
 let waves = true;
 let colors = true;
 let tf = "5s";
@@ -268,7 +275,10 @@ function paintChart() {
   const rows = round
     .bars(sel, barS())
     .map((r) => ({ ...r, time: r.time + 3600 }));
-  series.setData(rows);
+  // The main chart's shades: an up candle starts white and turns green.
+  const shades = shadeColors(rows);
+  series.setData(rows.map((r, i) => ({ ...r, ...shades[i] })));
+  paintBuyLine(round.open.get(sel), rows.at(-1)?.close);
   paintName(rows, round.open.has(sel));
   const marks = [];
   for (const b of round.buys.filter((q) => q.symbol === sel)) {
@@ -306,6 +316,21 @@ function paintChart() {
       .timeScale()
       .setVisibleLogicalRange({ from: rows.length - 60, to: rows.length + 6 });
   }
+}
+
+function paintBuyLine(held, px) {
+  if (buyLine) series.removePriceLine(buyLine);
+  buyLine = null;
+  if (!held) return;
+  const pct = (px / held.entry - 1) * 100;
+  buyLine = series.createPriceLine({
+    price: held.entry,
+    color: "#22e39a",
+    lineWidth: 3,
+    lineStyle: 0,
+    axisLabelVisible: true,
+    title: `🟢 YOUR BUY $${held.usd} ${pct >= 0 ? "+" : ""}${pct.toFixed(1)}%`,
+  });
 }
 
 // The coin's name over the candles, as on the main chart: ▲ while it is held,
@@ -424,7 +449,7 @@ function paint() {
       ? `${good} of ${good} positive: waiting for $${round.trade} of free money`
       : go
         ? `✅ ${good} of ${good} positive: BUY`
-        : `${good} of ${list.length} positive: waiting for ${colors ? "a green candle" : "the turn up"}`;
+        : `${good} of ${list.length} positive: waiting for ${colors ? "a white candle" : "the turn up"}`;
   $("bl-verdict").className =
     `bl-verdict${go && cur.offered && (cur.held || round.canPay(sel)) ? " go" : ""}`;
   $("bl-list").innerHTML = list
@@ -464,7 +489,7 @@ function paint() {
         return `<tr><td>${clock(b.at)}</td><td><button type="button" class="fxd-link" data-blcoin="${b.symbol}">$${b.symbol}</button></td><td>$${b.usd}</td><td>${fmtPrice(b.entry)}</td><td>${fmtPrice(px)}</td><td class="${tone(pnl)}">${signed(pnl)}</td><td>${b.exit ? `${b.why}, ${clock(b.exitAt)}` : "open"}</td></tr>`;
       })
       .join("") ||
-    `<tr><td colspan="7" class="muted">${on ? `Watching for the first ${colors ? "green candle" : "turn up"}…` : "Press Start to begin"}</td></tr>`;
+    `<tr><td colspan="7" class="muted">${on ? `Watching for the first ${colors ? "white candle" : "turn up"}…` : "Press Start to begin"}</td></tr>`;
 
   $("bl-log-sum").innerHTML = s.buys
     ? `<tr><td>Total</td><td>${s.buys} buys</td><td>${fmtUsdFull(s.buys * round.trade)}</td><td></td><td></td><td class="${tone(s.pnl)}">${signed(s.pnl)}</td><td>${s.closed} sold, ${s.buys - s.closed} open</td></tr>`

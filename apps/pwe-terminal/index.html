@@ -3258,7 +3258,7 @@
             class="btn small-btn"
             type="button"
             aria-pressed="true"
-            title="🟢🔴 On: buys when a candle on this chart closes green and sells it all when one closes red. Off: buys the turn up from a dip and sells by the trailing stop. The stop loss works in both."
+            title="🟢🔴 On: buys as soon as a candle on this chart turns up, while it is still white, and sells it all when one closes red. Off: buys the turn up from a dip and sells by the trailing stop. The stop loss works in both."
           ></button>
         </div>
         <div
@@ -3275,7 +3275,8 @@
             aria-hidden="true"
             title="Drag the coin name to move it · double-click to reset"
           >
-            <span id="bl-wm-name"></span><span id="bl-wm-on" class="wm-auto"></span>
+            <span id="bl-wm-name"></span
+            ><span id="bl-wm-on" class="wm-auto"></span>
           </div>
         </div>
         <h3>Buys this round <small>newest first</small></h3>
@@ -3351,23 +3352,25 @@
           >Eight signs stay positive all round; the ninth comes and goes. When
           all nine are positive it buys <span id="bl-trade"></span>.
           <span id="bl-how-colors"
-            >The ninth is the candle: it buys when a candle on the chart closes
-            green and sells it all when one closes red. The Elliott numbers are
-            only shown, no trade follows them. These made-up candles climb
-            smoothly, which suits this rule far more than real ones do: replayed
-            on 255 real coins, one-minute candles with 3% costs, about 3 of 100
-            such trades won and the average trade lost about 3%.</span
+            >The ninth is the candle: it buys as soon as a candle on the chart
+            turns up, while it is still white, and sells it all when one closes
+            red. The Elliott numbers are only shown, no trade follows them.
+            These made-up candles climb smoothly, which suits this rule far more
+            than real ones do: replayed on the real trades of 26 coins with 3%
+            costs, 1 to 6 of 100 such trades won and the average trade lost
+            about 3%.</span
           ><span id="bl-how-turn"
             >The ninth is momentum: the price turns up from a dip and is still
             near the low. It holds while the price climbs and sells
             <span id="bl-trail"></span> under the highest price.</span
           >
-          It also sells <span id="bl-stop"></span> under the buy. Each round starts with
-          <span id="bl-money"></span> of practice money. Each buy and each sell
-          pays <span id="bl-fees"></span>, about <span id="bl-pair"></span> for the
-          pair with your own push on the price. Some turns fail, so some buys
-          lose. <span id="bl-fits"></span> It has its own coins and money:
-          your practice books, Auto and your wallet are not touched.</small
+          It also sells <span id="bl-stop"></span> under the buy. Each round
+          starts with <span id="bl-money"></span> of practice money. Each buy
+          and each sell pays <span id="bl-fees"></span>, about
+          <span id="bl-pair"></span> for the pair with your own push on the
+          price. Some turns fail, so some buys lose.
+          <span id="bl-fits"></span> It has its own coins and money: your
+          practice books, Auto and your wallet are not touched.</small
         >
       </div>
     </section>
