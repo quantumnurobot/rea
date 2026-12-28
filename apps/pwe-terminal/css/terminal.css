@@ -1984,6 +1984,33 @@ body.frozen #scan-stop {
 }
 
 /* Auto scan status */
+.auto-block {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 8px 16px;
+  font-size: 14px;
+  border-bottom: 1px solid var(--line);
+  background: #2a2208;
+  color: #ffe7a3;
+}
+.auto-block[hidden] {
+  display: none;
+}
+.auto-block.stuck {
+  background: #35120f;
+  color: #ffd3cc;
+}
+.auto-block button {
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: #ffb020;
+  color: #1a1200;
+  font-weight: 700;
+  cursor: pointer;
+}
 .scan-bar {
   display: flex;
   align-items: center;

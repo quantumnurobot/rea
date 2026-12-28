@@ -440,7 +440,8 @@ const state = {
   source: (() => {
     const s = store.get("pwe.source", "gecko");
     // 🚀 PWE coins only stays until another source is picked.
-    return s === "sim" && !sim.isPweOnly() ? "gecko" : s;
+    // 🔥 So does quick practice.
+    return s === "sim" && !sim.isPweOnly() && !sim.isQuick() ? "gecko" : s;
   })(), // "gecko" | "dexscreener" | "sim" (this visit only, but see above)
   feedPools: [],
   selected: null,
@@ -596,6 +597,8 @@ const BOOKS = {
   // 5 at once, each.
   pakwone: { label: "🧭 Pakwone · $5,000 · 5 trades", usd: 5000, split: 5 },
   deniseb: { label: "💼 Denise B · $5,000 · 5 trades", usd: 5000, split: 5 },
+  // 🔥 Opened by the button when the open book can't buy; $50 a trade.
+  quick: { label: "🔥 Quick practice · $1,000", usd: 1000, split: 20 },
   // 🌱 Only for people who came in through the four questions (start.html).
   ...(starter.book ? { starter: starter.book } : {}),
   // 🧪 Ten simulation wallets that trade by themselves, side by side.
@@ -1568,9 +1571,9 @@ function renderScan() {
   if (frozen())
     text = `❄️ FROZEN${p ? ` on ${p.token.symbol}` : ""} · no new buys, no coin changes · ${open}/${autoMaxOpen()} positions open`;
   else if (focusText(focusStay(now).why, p?.token.symbol))
-    text = `${focusText(focusStay(now).why, p.token.symbol)}${focusStay(now).why === "pick" && beginAsideOn() ? " · 🏁 still buying new launches" : ""} · ${open}/${autoMaxOpen()} positions open`;
+    text = `${focusText(focusStay(now).why, p.token.symbol)}${beginAsideOn() ? " · 🏁 still buying new launches" : ""} · ${open}/${autoMaxOpen()} positions open`;
   else if (now < scan.pausedUntil)
-    text = `paused ${Math.round((scan.pausedUntil - now) / 1000)} s (${scan.why})${p ? ` · on ${p.token.symbol}` : ""}`;
+    text = `${beginAsideOn() ? "chart stays" : "paused"} ${Math.round((scan.pausedUntil - now) / 1000)} s (${scan.why})${p ? ` · on ${p.token.symbol}` : ""}${beginAsideOn() ? " · 🏁 still buying new launches" : ""}`;
   else
     text = `${p ? `checking ${p.token.symbol}` : "starting"} · ${scanCandidates().length} coins in the queue · next in ${left} s · ${open}/${autoMaxOpen()} positions open${open >= autoMaxOpen() ? " (full: looking only, no new buys)" : ""}`;
   if (isSim() && highHunt())
@@ -1584,7 +1587,240 @@ function renderScan() {
   const q = on ? readyQualifiers() : [];
   qualAlert(q);
   $("scan-text").textContent =
-    `${text}${qualText(q)} · practice wallet only${junk ? ` · ${junk} ⛔/fake coins skipped` : ""}${autoWhyText()}`;
+    `${text}${otherOpenText()}${qualText(q)} · practice wallet only${junk ? ` · ${junk} ⛔/fake coins skipped` : ""}${autoWhyText()}`;
+}
+
+// The simulator keeps a Solana and a Base wallet per book; the count above is
+// the one on screen, so trades in the other one are named too.
+function otherOpenText() {
+  if (!isSim()) return "";
+  const ch = simChain() === "solana" ? "base" : "solana";
+  const n = paper.holdingsFrom([bookKeyFor(`pwe.paper.sim.${ch}`)]).length;
+  return n ? ` (+${n} on ${ch === "base" ? "Base" : "Solana"})` : "";
+}
+
+// ⛔ Why Auto isn't buying, in one plain line with one button (Eugenius,
+// 2026-12-28: "STILL NO FIRING"). Old settings could keep it silent for hours
+// while everything read "Active". stuck: it can't buy until this changes.
+function autoBlock(now = Date.now()) {
+  const stuck = (text) => ({ stuck: true, text });
+  if (!state.sig.auto) return stuck("Auto is off");
+  if (frozen()) return stuck("Freeze is on");
+  if (simWallets.isWallet(state.book))
+    return stuck(
+      `${BOOKS[state.book].label.split(" · ")[0]} is open, and it trades by itself. Auto needs another practice book`,
+    );
+  if (state.begin && state.scanMode !== "agents")
+    return stuck(
+      "Begin is on, but Auto scan is set to another way of finding coins",
+    );
+  if (state.scanMode === "agents" && !state.agents.scout)
+    return stuck("Launch Scout is off, so no new launches are looked at");
+  if (state.scanMode === "agents" && !(scoutMaxMin() > 0))
+    return stuck("the highest coin age is set to 0 minutes");
+  if (isSim() && highHunt())
+    return stuck(
+      "High-Cap Dip needs coins 3+ hours old, and simulated ones live 2 hours",
+    );
+  const open = paper.holdings().filter((h) => h.amount > 0n).length;
+  if (open >= autoMaxOpen())
+    return stuck(
+      `all ${autoMaxOpen()} practice places are taken until a trade closes`,
+    );
+  // Under 1% of the start is too little for any buy.
+  if (Number(paper.ethBalance()) / 1e18 < Number(paper.startAmount()) / 100)
+    return stuck("this practice book has run out of money");
+  if (starter.roomUsd() !== null && starter.roomUsd() < 1)
+    return stuck("today's practice loss limit is reached");
+  if (simRenewDue() && simHeld())
+    return stuck(
+      "this session has no launches left, and a trade is still open",
+    );
+  const tuned =
+    state.selfTune && state.scanMode === "agents" && tuneBad().size > 0;
+  if (tuned)
+    return stuck("self-tune paused snipes after losses in the last 3 hours");
+  if (!beginAsideOn() && focusStay(now).why === "pick")
+    return stuck(
+      `the chart stays on ${state.selected.token.symbol}, which you picked, so no other coin is checked`,
+    );
+  if (!isSim() && state.begin)
+    return {
+      text: `waiting for a real launch under ${scoutMaxMin()} minutes old that passes the checks. That can take a long time`,
+    };
+  const last = lastAutoWhy();
+  return {
+    text: last
+      ? `still checking coins. Last skip: ${last}`
+      : "waiting for a coin that passes the checks",
+  };
+}
+// Shown at once when Auto can't buy, and after 3 minutes without a trade.
+const AUTO_QUIET_MS = 180_000;
+let autoQuietFrom = Date.now();
+function paintAutoBlock() {
+  const bar = $("auto-block");
+  const now = Date.now();
+  const books = isSim()
+    ? ["solana", "base"].map((c) => bookKeyFor(`pwe.paper.sim.${c}`))
+    : [paper.bookKey()];
+  const b = autoBlock(now);
+  if (paper.holdingsFrom(books).length && !(b.stuck && !state.sig.auto))
+    autoQuietFrom = now;
+  // A first visit isn't told that Auto is off; it hasn't been asked for yet.
+  const show =
+    (state.sig.auto || RETURNING) &&
+    (b.stuck
+      ? !paper.holdingsFrom(books).length || state.sig.auto
+      : now - autoQuietFrom > AUTO_QUIET_MS);
+  const undo = quickUndo();
+  $("auto-block-undo").hidden = !undo;
+  $("auto-block-go").hidden = !show;
+  bar.hidden = !show && !undo;
+  if (!show) {
+    bar.classList.remove("stuck");
+    const said = undo
+      ? `🔥 Quick practice is on. What it changed: ${undo.changed.join(" · ") || "a new session"}.`
+      : "";
+    if ($("auto-block-text").textContent !== said)
+      $("auto-block-text").textContent = said;
+    return;
+  }
+  bar.classList.toggle("stuck", !!b.stuck);
+  const text = `${b.stuck ? "⛔ Auto can't buy" : "⏳ No buy yet"}: ${b.text}.`;
+  if ($("auto-block-text").textContent !== text)
+    $("auto-block-text").textContent = text;
+}
+// 🔥 One click that gets practice buying whatever was set before: simulated
+// launches at the quick pace, 🏁 Begin, Auto on, nothing paused. The open book
+// stays when it can still buy; otherwise the quick book opens and the other
+// one is kept as it is. Practice only.
+async function quickPractice() {
+  const before = quickUndo() || {
+    auto: !!state.sig.auto,
+    begin: !!state.begin,
+    agents: {
+      scout: state.agents.scout,
+      scoutMaxAgeMin: state.agents.scoutMaxAgeMin,
+    },
+    scanMode: state.scanMode,
+    book: state.book,
+    pick: scan.pick,
+    source: sourcePick(),
+    frozen: frozen(),
+    changed: [],
+  };
+  const changed = new Set(before.changed);
+  if (sourcePick() !== "sim" || !sim.isQuick())
+    changed.add(
+      "Data is Simulated launches, with a new coin every 20 to 40 seconds",
+    );
+  if (!state.begin)
+    changed.add(
+      "Begin is on, and Rug-only, My rules, GR-only and Confirmed buys are off with it",
+    );
+  if (state.scanMode !== "agents") changed.add("Auto scan is AI Agents snipe");
+  if (!state.agents.scout) changed.add("Launch Scout is on");
+  if (!(state.agents.scoutMaxAgeMin >= 1))
+    changed.add(
+      `highest coin age is ${agents.AGENT_DEFAULTS.scoutMaxAgeMin} minutes`,
+    );
+  if (!state.sig.auto) changed.add("Auto is on");
+  if (frozen()) changed.add("Freeze is off");
+  if (frozen()) $("freeze-btn").click();
+  scan.pausedUntil = 0;
+  scan.next = 0;
+  scan.fireNext = null;
+  focusPick("");
+  Object.assign(state.agents, { scout: true });
+  if (!(state.agents.scoutMaxAgeMin >= 1))
+    state.agents.scoutMaxAgeMin = agents.AGENT_DEFAULTS.scoutMaxAgeMin;
+  store.set("pwe.agents", state.agents);
+  $("ag-scout").checked = true;
+  $("ag-age").value = state.agents.scoutMaxAgeMin;
+  if (sim.isPweOnly()) sim.setPweOnly(false);
+  state.source = "sim";
+  store.set("pwe.source", "sim");
+  newSimSession(() => sim.setQuick(true));
+  $("source").value = sourcePick();
+  setBegin(true, { startAuto: false });
+  if (state.scanMode !== "agents") setScanModeTo("agents");
+  if (!SPLIT_BOOK && !quickBookOk()) {
+    if (state.book !== "quick") {
+      await setBook("quick", { quiet: true });
+      changed.add(
+        `practice book is ${BOOKS.quick.label}. Your other books are kept as they are`,
+      );
+    }
+    if (refillQuickBook())
+      changed.add("$1,000 of practice money was added to the quick book");
+  }
+  if (!state.sig.auto) $("auto-btn").click();
+  autoQuietFrom = Date.now();
+  store.set(QUICK_UNDO, { ...before, changed: [...changed] });
+  paintAutoBlock();
+  toast(
+    `🔥 Quick practice is on: a simulated launch every 20 to 40 seconds, and Auto buys the ones that pass. Practice money only. ↩ Undo puts your settings back`,
+    "ok",
+  );
+}
+// Both chain wallets of the open book need a free place and money.
+function quickBookOk() {
+  if (simWallets.isWallet(state.book)) return false;
+  try {
+    return ["solana", "base"].every((ch) => {
+      useSimBook(ch);
+      return (
+        paper.holdings().filter((h) => h.amount > 0n).length < autoMaxOpen() &&
+        !bookLow()
+      );
+    });
+  } finally {
+    syncBook();
+  }
+}
+// The quick book ran low: its starting amount is added once more. Its trades
+// and journal stay, and no other book is touched.
+function refillQuickBook() {
+  let done = false;
+  for (const ch of ["solana", "base"]) {
+    useSimBook(ch);
+    if (bookLow()) {
+      paper.topUp();
+      done = true;
+    }
+  }
+  syncBook();
+  return done;
+}
+const bookLow = () =>
+  Number(paper.ethBalance()) / 1e18 <= Number(paper.startAmount()) / 10;
+// ↩ What the button changed, and the way back. Live settings are never part
+// of it: nothing here reads or writes them.
+const QUICK_UNDO = "pwe.quick.undo";
+const quickUndo = () =>
+  isSim() && sim.isQuick() ? store.get(QUICK_UNDO, null) : null;
+async function undoQuick() {
+  const u = quickUndo();
+  if (!u) return;
+  store.set(QUICK_UNDO, null);
+  // Auto goes off first, so nothing is bought half way back.
+  if (state.sig.auto && !u.auto) $("auto-btn").click();
+  if (!u.begin) setBegin(false);
+  Object.assign(state.agents, u.agents);
+  store.set("pwe.agents", state.agents);
+  $("ag-scout").checked = !!state.agents.scout;
+  $("ag-age").value = state.agents.scoutMaxAgeMin;
+  if (state.scanMode !== u.scanMode) setScanModeTo(u.scanMode);
+  if (!SPLIT_BOOK && state.book !== u.book && u.book in BOOKS)
+    await setBook(u.book, { quiet: true });
+  focusPick(u.pick || "");
+  $("source").value = u.source;
+  $("source").dispatchEvent(new Event("change", { bubbles: true }));
+  if (u.frozen && !frozen()) $("freeze-btn").click();
+  autoQuietFrom = Date.now();
+  paintAutoBlock();
+  toast("↩ Your settings from before are back. Practice trades are kept", "ok");
 }
 
 // Candidate sources (js/scansources.js); the default is this strategy scan.
@@ -1996,12 +2232,15 @@ window.pweHotList = async () =>
 async function scanStep() {
   if (!autoLive()) return renderScan();
   const now = Date.now();
-  if (now < scan.pausedUntil) return renderScan();
+  if (now < scan.pausedUntil) {
+    beginAside().catch(() => {});
+    return renderScan();
+  }
   const stay = focusStay(now);
   if (stay.why) {
     // Coins lined up meanwhile would be old news by the time it may move.
     if (stay.why !== "look") scan.fireNext = null;
-    if (stay.why === "pick") beginAside().catch(() => {});
+    if (stay.why !== "look") beginAside().catch(() => {});
     scan.next = Math.max(
       scan.next,
       stay.why === "look" ? stay.until : now + 1000,
@@ -2214,6 +2453,13 @@ function bindScan() {
     scanPause("staying on this coin", 10 * 60_000);
   });
   setInterval(scanTick, 1000);
+  $("auto-block-go").addEventListener("click", () =>
+    quickPractice().catch((err) => toast(err.message, "error")),
+  );
+  $("auto-block-undo").addEventListener("click", () =>
+    undoQuick().catch((err) => toast(err.message, "error")),
+  );
+  setInterval(paintAutoBlock, 1000);
   renderScan();
 }
 
@@ -4110,7 +4356,7 @@ const agentsStop = (cfg) => ({
   },
 });
 
-// 🏁 Begin beside a coin you picked (Eugenius, 2026-12-28: "nothing is
+// 🏁 Begin beside the coin on the chart (Eugenius, 2026-12-28: "nothing is
 // firing"). 🎯 One coin keeps your coin on the chart, and Auto used to stop
 // looking for launches while it stayed there. In the simulator Begin now buys
 // them without moving the chart, by the same rules as on screen: two minutes
@@ -4153,11 +4399,6 @@ async function asideSnipe(p) {
   if (avoid)
     return done(
       `🔮 ${symbol} left alone: ${Math.round(forecastFor(p).rug * 100)}% crash chance in the next 10 minutes`,
-    );
-  const bad = state.selfTune && tuneBad().get(entryType(why));
-  if (bad)
-    return done(
-      `🧠 ${symbol}: self-tune paused snipes (${bad.wins}/${bad.trades} wins in 3 h)`,
     );
   const pg = pakGate(p);
   if (!pg.pass && !state.gatesOff)
@@ -18058,6 +18299,9 @@ window.pweHours = (h = 3) =>
 // pause is shown in the "last skip" line. Switchable, practice only.
 let tuneCache = { at: 0, bad: new Map() };
 function tuneBad() {
+  // 🏁 Begin's snipes are the only buyer, so pausing them for 3 hours stopped
+  // simulated practice altogether. 📉 Size down still halves the size.
+  if (isSim() && state.begin) return new Map();
   if (Date.now() - tuneCache.at < 60_000) return tuneCache.bad;
   const a = analyzeHours(lastHoursRows(), { hours: 3 });
   const bad = new Map();
@@ -18621,6 +18865,11 @@ const sourcePick = () =>
   isSim() ? (sim.isPweOnly() ? "pwe" : "sim") : state.source;
 function setSource(v) {
   const only = v === "pwe";
+  if (sim.isQuick()) {
+    sim.setQuick(false); // picked in the menu: the normal pace again
+    state.selected = null;
+    $("token-head").innerHTML = "";
+  }
   if ((only || v === "sim") && sim.isPweOnly() !== only) {
     sim.setPweOnly(only);
     state.selected = null;
@@ -18757,7 +19006,7 @@ function applySourceMode() {
     const s = sim.info();
     const end = new Date(s.end * 1000);
     $("sim-when").textContent =
-      `${s.only ? "Only the nine PWE coins launch, 6 minutes apart. This session runs" : "New launches arrive every 2 to 4 minutes"} until ${end.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.${s.realistic ? " Realistic mode: most launches fail, and every fill pays fees." : ""}`;
+      `${s.only ? "Only the nine PWE coins launch, 6 minutes apart. This session runs" : s.quick ? "🔥 Quick practice: a new launch every 20 to 40 seconds" : "New launches arrive every 2 to 4 minutes"} until ${end.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.${s.realistic ? " Realistic mode: most launches fail, and every fill pays fees." : ""}`;
     $("sim-realistic").checked = !!s.realistic;
     $("sim-pwe").checked = !!s.pwe;
     $("sim-pwe").parentElement.hidden = !!s.only;
