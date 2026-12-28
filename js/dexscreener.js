@@ -2,8 +2,8 @@
 // DEX Screener has no public candle or trade history, so charts and the
 // trades list always come from GeckoTerminal.
 
-import { API, CHAIN, QUOTE_TOKENS, normAddr } from "./config.js?v=8619f05";
-import { num } from "./format.js?v=8619f05";
+import { API, CHAIN, QUOTE_TOKENS, normAddr } from "./config.js?v=c28fddf";
+import { num } from "./format.js?v=c28fddf";
 
 const MIN_GAP_MS = 400;
 let lastCall = 0;

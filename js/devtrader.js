@@ -4,9 +4,9 @@
 // coins are never copied or auto-traded, and nothing here signs or deploys.
 // main.js passes in what it needs through init(ctx).
 
-import * as copy from "./copylead.js?v=8619f05";
-import * as desk from "./devdesk.js?v=8619f05";
-import { solscan } from "./wallets.js?v=8619f05";
+import * as copy from "./copylead.js?v=c28fddf";
+import * as desk from "./devdesk.js?v=c28fddf";
+import { solscan } from "./wallets.js?v=c28fddf";
 
 const COPIES_KEPT = 400; // closed copies kept per book
 const $ = (id) => document.getElementById(id);
