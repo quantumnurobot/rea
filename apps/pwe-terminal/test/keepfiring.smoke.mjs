@@ -30,7 +30,6 @@ async function open(ageS, extra = {}) {
       set("pwe.seeded", 1);
       set("pwe.hype.read", false);
       set("pwe.bookPak.v1", true);
-      set("pwe.book5000.v1", true);
       set("pwe.beginOnly.v1", true);
       set("pwe.emaWave.v1", true);
       set("pwe.resetAll.v2", true); // keeps the seeded trade
