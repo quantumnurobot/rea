@@ -6662,6 +6662,62 @@ button.hold-lead {
   margin-top: 3px;
 }
 
+/* 📷 AI camera */
+/* In the middle, so the coin list and the Buy panel stay in reach. */
+.aicam-box {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  z-index: 300;
+  width: min(460px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  padding: 12px;
+  background: #0b1414;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 12px 40px #000a;
+}
+.aicam-box [hidden],
+.aicam-box[hidden] {
+  display: none;
+}
+.aicam-shot,
+.aicam-studio iframe {
+  display: block;
+  width: 100%;
+  aspect-ratio: 8 / 5;
+  margin: 8px 0;
+  border: 1px solid #1d3331;
+  border-radius: 8px;
+}
+.aicam-box .live-actions {
+  flex-wrap: wrap;
+}
+.aicam-call {
+  margin: 8px 0;
+  padding: 10px;
+  border: 1px solid #1d3331;
+  border-radius: 8px;
+}
+.aicam-call b {
+  font-size: 20px;
+}
+.aicam-call p {
+  margin: 4px 0;
+}
+.aicam-buy {
+  color: #22e39a;
+}
+.aicam-wait,
+.aicam-wrong {
+  color: #f5c542;
+}
+.aicam-skip {
+  color: #f2545b;
+}
+
 /* 🌱 Starter set-up: the plain screen over the terminal. Under the 🔴 Live
    strip and panel, so approvals stay in reach. */
 .starter {
