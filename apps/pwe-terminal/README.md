@@ -116,6 +116,19 @@ The 3D view has the chart's own status, P&L and ⚡ Order cards in a column on t
 
 Limits: thumbnails are drawn from the address, because wallets have no photos. Pools, lockers and program accounts are left out and counted. Coins without a pool, or with under $1K liquidity, don't count towards a wallet's value, and at most 90 coins per wallet are priced (on Base, only the first page of the wallet's tokens). Wallets are read one every 4 seconds, after 6 seconds on a coin, so Auto's fast scanning doesn't use up Jupiter's shared limit. One person can own many wallets.
 
+### 📷 AI camera (practice only)
+
+**📷 AI camera** above the chart draws a clean flat picture of the last 60 candles with the EMA 34. Through your own small [`pwe-ai-camera`](../pwe-ai-camera/README.md) server, Claude looks at that picture and answers **buy**, **wait** or **skip**, the wave it sees and why. Without the server the picture still works and there is no call.
+
+- **It only talks.** Nothing here can place, close or change a trade, and Auto never reads it.
+- **Every answer is checked:** Claude is not told the price or the EMA side, so the panel compares what it read with the real numbers and says "Don't trust this call" when they differ.
+- **Keep looking** asks again when a new candle starts, at most every 15 seconds. It starts off, waits while ❄️ Freeze is on, and stops when the camera is closed.
+- **The score** counts how many buy calls were higher a minute later, for this visit. A few calls prove nothing.
+- **Watch in PWE3D** shows the same picture in the PWE3D Studio (`vendor/pwe3d`). It is only for watching: a test on 2026-12-28 read the flat chart best.
+- Candles that hold a single price (common on 1s) are drawn from the close before them, so the direction shows.
+
+Code: `js/aicam.js` (picture, checks, server), `js/aicampanel.js` (screen).
+
 ### 📡 Signals (read-only sources, information only)
 
 **📡 Signals** above the coin list shows the sources behind a coin's flags. None of them can buy, sell or sign. The flags never feed a buy check, Auto's order or the rug gate.

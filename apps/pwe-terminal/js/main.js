@@ -116,6 +116,7 @@ import * as pp from "./pumpportal.js";
 import * as hype from "./hype.js";
 import * as xp from "./xpulse.js";
 import * as j7 from "./j7.js";
+import { initAiCam } from "./aicampanel.js";
 import { initSignals } from "./signalspanel.js";
 import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js";
 import {
@@ -19156,6 +19157,20 @@ async function start() {
   initHolders();
   every(3000, hypeTick);
   initX();
+  initAiCam({
+    read: () => {
+      const p = state.selected;
+      // chartFor: the candles on the chart may still be the last coin's.
+      if (!p || chartFor !== `${p.pool}|${state.tf}`) return null;
+      return {
+        pool: p.pool,
+        symbol: p.token.symbol,
+        tf: state.tf,
+        rows: chartRows,
+      };
+    },
+    frozen,
+  });
   every(2000, targetExitTick);
   setInterval(buyFlashTick, 450);
   $("chart-strat").addEventListener("click", () => {
