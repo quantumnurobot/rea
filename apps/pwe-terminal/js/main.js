@@ -1685,6 +1685,15 @@ function autoBlock(now = Date.now()) {
     return {
       text: `waiting for a real launch under ${scoutMaxMin()} minutes old that passes the checks. That can take a long time`,
     };
+  // Seen on his screen (2026-12-28): Auto on for a day, 0 trades. The rules
+  // read a trend, and a coin a few seconds old has none yet.
+  if (isSim() && state.begin && !state.gatesOff)
+    return {
+      ...stuck(
+        "the buy rules are locked (🔒 Gates), and a brand-new coin almost never passes GR only",
+      ),
+      lead: "⛔ Auto skips nearly every coin",
+    };
   const last = lastAutoWhy();
   return {
     text: last
@@ -1707,12 +1716,16 @@ function paintAutoBlock() {
   // A first visit isn't told that Auto is off; it hasn't been asked for yet.
   const show =
     (state.sig.auto || RETURNING) &&
-    (b.stuck
+    (b.stuck && !b.lead
       ? !paper.holdingsFrom(books).length || state.sig.auto
-      : now - autoQuietFrom > AUTO_QUIET_MS);
+      : b.lead
+        ? !paper.holdingsFrom(books).length
+        : now - autoQuietFrom > AUTO_QUIET_MS);
   const undo = quickUndo();
   $("auto-block-undo").hidden = !undo;
   $("auto-block-go").hidden = !show;
+  // Full page shows it only while Auto isn't buying, over the chart.
+  bar.classList.toggle("blocked", show);
   bar.hidden = !show && !undo;
   if (!show) {
     bar.classList.remove("stuck");
@@ -1724,7 +1737,7 @@ function paintAutoBlock() {
     return;
   }
   bar.classList.toggle("stuck", !!b.stuck);
-  const text = `${b.stuck ? "⛔ Auto can't buy" : "⏳ No buy yet"}: ${b.text}.`;
+  const text = `${b.lead || (b.stuck ? "⛔ Auto can't buy" : "⏳ No buy yet")}: ${b.text}.`;
   if ($("auto-block-text").textContent !== text)
     $("auto-block-text").textContent = text;
 }
@@ -1748,6 +1761,11 @@ async function quickPractice() {
     frozen: frozen(),
     changed: [],
   };
+  // Begin's own switches and the buy rules, also when Begin was on already:
+  // one of them turned back on later kept Auto from buying.
+  before.flags ??= Object.fromEntries(
+    QUICK_FLAGS.map(([k]) => [k, !!state[k]]),
+  );
   const changed = new Set(before.changed);
   if (sourcePick() !== "sim" || !sim.isQuick())
     changed.add(
@@ -1784,8 +1802,13 @@ async function quickPractice() {
   store.set("pwe.source", "sim");
   newSimSession(() => sim.setQuick(true));
   $("source").value = sourcePick();
+  // 🌊 needs none of this: its buys skip the chart-reading gates already.
   if (!waves) {
     setBegin(true, { startAuto: false });
+    for (const [k, , , v, label] of QUICK_FLAGS)
+      if (before.flags[k] !== v && (before.begin || k === "gatesOff"))
+        changed.add(label);
+    setQuickFlags(Object.fromEntries(QUICK_FLAGS.map(([k, , , v]) => [k, v])));
     if (state.scanMode !== "agents") setScanModeTo("agents");
   }
   if (!SPLIT_BOOK && !quickBookOk()) {
@@ -1841,6 +1864,29 @@ const bookLow = () =>
 // ↩ What the button changed, and the way back. Live settings are never part
 // of it: nothing here reads or writes them.
 const QUICK_UNDO = "pwe.quick.undo";
+// [state key, saved under, button, value while quick practice runs, words]
+const QUICK_FLAGS = [
+  ["original", "pwe.original.v1", "original", true, "Original strategy is on"],
+  ["rugOnly", "pwe.rugOnly", "rugonly", false, "Rug-only is off"],
+  ["myExits", "pwe.myExits", "myexits", false, "My rules is off"],
+  ["pakAlways", "pwe.pakAlways.v1", "pakalways", false, "GR-only is off"],
+  ["strictBuy", "pwe.strictBuy", "strictbuy", false, "Confirmed buys is off"],
+  [
+    "gatesOff",
+    "pwe.gatesOff",
+    "gatesoff",
+    true,
+    "🔓 Gates are released, so the buy rules advise and don't block",
+  ],
+];
+function setQuickFlags(want) {
+  for (const [k, key, attr] of QUICK_FLAGS) {
+    if (!(k in want) || state[k] === want[k]) continue;
+    state[k] = want[k];
+    store.set(key, state[k]);
+    paintFlag(attr, state[k]);
+  }
+}
 const quickUndo = () =>
   isSim() && sim.isQuick() ? store.get(QUICK_UNDO, null) : null;
 async function undoQuick() {
@@ -1851,6 +1897,7 @@ async function undoQuick() {
   if (state.sig.auto && !u.auto) $("auto-btn").click();
   if (!u.emaWave) setEmaWave(false, { back: false });
   setBegin(!!u.begin, { startAuto: false });
+  if (u.flags) setQuickFlags(u.flags);
   Object.assign(state.agents, u.agents);
   store.set("pwe.agents", state.agents);
   $("ag-scout").checked = !!state.agents.scout;
@@ -9296,13 +9343,19 @@ function flashChartPnl(usd) {
 // The token of the active practice trade, large, bottom right of the P&L box
 // (Eugenius, 2026-12-20: "add name of the token larger in this area"):
 // open trades first (the one on screen leads), else the coin on screen, dim.
+function standbyWhy() {
+  const b = autoBlock();
+  if (!state.sig.auto) return "Auto is off, so nothing is bought";
+  return b.stuck ? `Not buying: ${b.text}` : `Auto is ${b.text}`;
+}
 function cpTradeName() {
   const open = paper.holdings().filter((h) => h.amount > 0n && h.symbol);
   const here = state.selected?.token.address;
   open.sort((a, b) => (b.address === here) - (a.address === here));
   if (!open.length)
     // No open trade (Eugenius, 2026-12-20): "stand-by", pink.
-    return `<b class="cp-sym standby" title="No open practice trade">stand-by</b>`;
+    // Under it, what Auto waits for (2026-12-28: "$0.00 and stand by").
+    return `<b class="cp-sym standby" title="No open practice trade">stand-by<small class="cp-wait">${esc(standbyWhy())}</small></b>`;
   // Each open trade with its live P&L (his "show p&L on it too").
   const size = open.length === 1 ? 24 : open.length === 2 ? 18 : 15;
   const rows = open.slice(0, MAX_OPEN_CAP).map((h) => {
