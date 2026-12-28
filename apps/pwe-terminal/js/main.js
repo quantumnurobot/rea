@@ -614,6 +614,9 @@ const BOOKS = {
   // 5 at once, each.
   pakwone: { label: "🧭 Pakwone · $5,000 · 5 trades", usd: 5000, split: 5 },
   deniseb: { label: "💼 Denise B · $5,000 · 5 trades", usd: 5000, split: 5 },
+  // Eugenius (2026-12-28): "create a paper trading account of $5,000", a new
+  // one with no trades in it; the same five $1,000 trades as the two above.
+  pwe5000: { label: "💵 PWE Paper · $5,000 · 5 trades", usd: 5000, split: 5 },
   // 🔥 Opened by the button when the open book can't buy; $50 a trade.
   quick: { label: "🔥 Quick practice · $1,000", usd: 1000, split: 20 },
   // 🌱 Only for people who came in through the four questions (start.html).
@@ -793,6 +796,53 @@ function bindBooks() {
         "review",
       ),
     );
+  }
+}
+
+// Opens the new $5,000 account by itself, once, in browsers that used the
+// terminal before. It waits until the open book has no trade running, because
+// Auto follows a trade in the open book, and until the coin's price is known,
+// so $5,000 really is $5,000. Picked by hand earlier, or switched away from
+// later, it is left alone.
+const NEW_BOOK = "pwe5000";
+let newBookBusy = false;
+let newBookSaid = false;
+async function newBookOnce() {
+  if (newBookBusy || store.get("pwe.book5000.v1", false)) return;
+  if (SPLIT_BOOK) return;
+  if (starter.book || !RETURNING || state.book === NEW_BOOK)
+    return store.set("pwe.book5000.v1", true);
+  const free = () =>
+    !paper.holdingsFrom(journalBooks()).some((h) => h.amount > 0n);
+  if (!free()) {
+    if (!newBookSaid)
+      notify(
+        `${BOOKS[NEW_BOOK].label} is ready. It opens when your open practice trades have closed, or pick it now in the 📒 journal`,
+        "review",
+      );
+    newBookSaid = true;
+    return;
+  }
+  newBookBusy = true;
+  try {
+    const was = state.book;
+    await prepareBook(NEW_BOOK);
+    const base = isSim()
+      ? `pwe.paper.sim.${simChain()}`
+      : isSol()
+        ? "pwe.paper.solana"
+        : "pwe.paper";
+    // No price yet, a trade just opened, or another book was picked: later.
+    if (store.get(`pwe.bookStart.${base}.${NEW_BOOK}`, null) === null) return;
+    if (!free() || state.book !== was) return;
+    store.set("pwe.book5000.v1", true);
+    await setBook(NEW_BOOK, { quiet: true });
+    notify(
+      `${BOOKS[NEW_BOOK].label}: your new practice account is open with ${paper.startAmount()} ${nativeSym()}. Your other accounts are kept: switch in the 📒 journal`,
+      "review",
+    );
+  } finally {
+    newBookBusy = false;
   }
 }
 
@@ -20273,6 +20323,8 @@ async function start() {
   bindCloseBy();
   beginOnce();
   emaWaveOnce();
+  newBookOnce();
+  every(5000, newBookOnce);
   initSimWallets();
   forexDesk.init({ store, esc, toast });
   buyLoop.init({ store, esc, toast });

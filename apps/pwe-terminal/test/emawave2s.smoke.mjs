@@ -29,6 +29,7 @@ async function check({ focus, seed }) {
       for (const k of [
         "pwe.seeded",
         "pwe.bookPak.v1",
+        "pwe.book5000.v1",
         "pwe.book.v1",
         "pwe.beginOnly.v1",
         "pwe.resetAll.v2",
