@@ -89,6 +89,7 @@ import * as walletTab from "./wallettab.js";
 import * as radarTab from "./radartab.js";
 import * as liveDesk from "./livedesk.js";
 import * as forexDesk from "./forexdesk.js";
+import * as buyLoop from "./buyloopdesk.js";
 import { pickCoins } from "./wallets.js";
 import { COPY } from "./copylead.js";
 import { allPros } from "./propicks.js";
@@ -11055,6 +11056,7 @@ function initStarter() {
     .catch(() => {});
 }
 window.pweForex = forexDesk.view;
+window.pweBuyLoop = buyLoop.view;
 
 // ---------- 👑 Top holders ----------
 // Who holds the most of the coin on screen, what else those wallets hold, and
@@ -19102,6 +19104,7 @@ async function start() {
   beginOnce();
   initSimWallets();
   forexDesk.init({ store, esc, toast });
+  buyLoop.init({ store, esc, toast });
   every(2000, renderTrades);
   every(1000, tradeLampTick);
   every(12_000, birdCoachTick);
