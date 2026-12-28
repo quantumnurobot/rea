@@ -11,10 +11,10 @@ import {
   Round,
   ingredients,
   replay,
-} from "./buyloop.js?v=6bf097c";
-import { fmtPrice } from "./format.js?v=6bf097c";
-import { LENGTHS_MIN, LoopTimer, clock } from "./looptimer.js?v=6bf097c";
-import { sounds } from "./sound.js?v=6bf097c";
+} from "./buyloop.js?v=d660e1e";
+import { fmtPrice } from "./format.js?v=d660e1e";
+import { LENGTHS_MIN, LoopTimer, clock } from "./looptimer.js?v=d660e1e";
+import { sounds } from "./sound.js?v=d660e1e";
 
 const KEY = "pwe.buyLoop";
 const KEEP = 30; // finished rounds listed

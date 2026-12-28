@@ -6490,11 +6490,11 @@ button.hold-lead {
 }
 .live-panel {
   position: fixed;
-  top: 64px;
+  top: calc(var(--bar-h, 56px) + 8px); /* under the top bar */
   right: 16px;
   z-index: 6200;
   width: min(460px, calc(100vw - 32px));
-  max-height: calc(100vh - 80px);
+  max-height: calc(100vh - var(--bar-h, 56px) - 24px);
   overflow: auto;
   padding: 14px 16px;
   border: 1px solid #ef4444;
@@ -7012,5 +7012,219 @@ button.hold-lead {
 @media (max-width: 900px) {
   .simw-list {
     grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* 🧪 Practices */
+#practice-lab {
+  z-index: 10000;
+}
+.practices-btn {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* The bar is full: a second row instead of a page wider than the window. */
+.top-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  row-gap: 6px;
+}
+.top-actions > * {
+  flex: none;
+}
+@media (max-width: 1100px) {
+  .topbar .search {
+    min-width: 130px;
+  }
+}
+@media (max-width: 860px) {
+  /* Taller here, so it scrolls away with the page. */
+  .topbar {
+    position: static;
+  }
+  .live-panel {
+    --bar-h: 56px;
+  }
+}
+.practices-btn.on {
+  border-color: var(--teal);
+  color: var(--teal);
+}
+.pl-card {
+  width: min(1180px, calc(100vw - 24px));
+}
+.pl-controls {
+  gap: 8px 18px;
+}
+.pl-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.pl-group .btn:disabled:not(.active) {
+  opacity: 0.45;
+}
+.pl-progress {
+  height: 6px;
+  flex: none;
+  border-radius: 3px;
+  background: var(--line);
+  overflow: hidden;
+}
+.pl-progress i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--teal);
+}
+.pl-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.pl-table th {
+  text-align: left;
+  color: var(--muted);
+  font-weight: 500;
+  padding: 4px 12px 4px 0;
+}
+.pl-table td {
+  vertical-align: top;
+  padding: 10px 12px 10px 0;
+  border-top: 1px solid var(--line);
+}
+.pl-table .pl-open > td {
+  border-top: 0;
+  padding: 0 0 12px;
+}
+.pl-table small {
+  display: block;
+  color: var(--muted);
+}
+.pl-table .pl-role {
+  color: var(--teal);
+}
+.pl-table .pl-role.developer {
+  color: var(--gold);
+}
+.pl-table .pl-role.trader {
+  color: #93b7ff;
+}
+.pl-name {
+  border: 0;
+  background: none;
+  padding: 0;
+  text-align: left;
+  font-weight: 600;
+}
+@media (min-width: 861px) {
+  .pl-table {
+    table-layout: fixed;
+  }
+  .pl-table > thead th:nth-child(1) {
+    width: 21%;
+  }
+  .pl-table > thead th:nth-child(2) {
+    width: 13%;
+  }
+  .pl-table > thead th:nth-child(3) {
+    width: 15%;
+  }
+  .pl-table > thead th:nth-child(4) {
+    width: 33%;
+  }
+}
+.pl-name:hover {
+  text-decoration: underline;
+}
+.pl-arms {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 3px;
+}
+.pl-arms li {
+  display: grid;
+  grid-template-columns: 146px 1fr 74px;
+  align-items: center;
+  gap: 8px;
+}
+.pl-arms i {
+  height: 6px;
+  width: max(2px, var(--w));
+  border-radius: 3px;
+  background: #47645f;
+}
+.pl-arms i.neg {
+  background: #8a4a50;
+}
+.pl-arms b {
+  text-align: right;
+  font-weight: 500;
+}
+.pl-arms .lead i {
+  background: var(--teal);
+}
+.pl-arms .lead i.neg {
+  background: var(--red);
+}
+.pl-arms .lead b,
+.pl-arms .lead span {
+  font-weight: 700;
+}
+.pl-verdict.clear {
+  color: var(--teal);
+  font-weight: 600;
+}
+.pl-verdict.few {
+  color: var(--muted);
+}
+.pl-detail {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--panel-2);
+  border-radius: 8px;
+}
+.pl-detail .wd-table td {
+  border-top: 1px solid var(--line);
+}
+.pl-scroll {
+  overflow-x: auto;
+}
+.pl-last {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--muted);
+}
+@media (max-width: 860px) {
+  .pl-table > thead {
+    display: none;
+  }
+  .pl-table,
+  .pl-table > tbody,
+  .pl-table > tbody > tr,
+  .pl-table > tbody > tr > td {
+    display: block;
+  }
+  .pl-table > tbody {
+    border-top: 1px solid var(--line);
+    padding: 10px 0;
+  }
+  .pl-table > tbody > tr > td {
+    border: 0;
+    padding: 3px 0;
+  }
+  .pl-table td[data-h]::before {
+    content: attr(data-h) ": ";
+    color: var(--muted);
+  }
+  .pl-table td[data-h] > small {
+    display: inline;
+  }
+  .pl-arms li {
+    grid-template-columns: 128px 1fr 70px;
   }
 }
