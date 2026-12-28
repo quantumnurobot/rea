@@ -3207,6 +3207,15 @@
           <span id="bl-verdict" class="bl-verdict"></span>
         </div>
         <div id="bl-list" class="bl-list"></div>
+        <div class="bl-tools">
+          <button
+            id="bl-waves"
+            class="btn small-btn"
+            type="button"
+            aria-pressed="true"
+            title="🌊 Elliott wave numbers: 0 is the low, 1, 3 and 5 are tops, 2 and 4 are pullbacks. A number shows once the price has turned 5% from it, and the count starts again at 0 when a wave rule breaks. It doesn't decide the buys."
+          ></button>
+        </div>
         <div id="bl-chart" class="fxd-chart"></div>
         <h3>Buys this round <small>newest first</small></h3>
         <div class="dt-scroll">
@@ -3262,8 +3271,9 @@
           >Eight signs stay positive all round. The ninth, momentum, comes and
           goes: when the price turns up from a dip and is still near the low,
           all nine are positive and it buys <span id="bl-trade"></span>. It
-          holds while the price climbs and sells 7% under the highest price, or
-          9% under the buy. Each round starts with
+          holds while the price climbs and sells
+          <span id="bl-trail"></span> under the highest price, or
+          <span id="bl-stop"></span> under the buy. Each round starts with
           <span id="bl-money"></span> of practice money and pays 1% fees each
           way. Some turns fail, so some buys lose. Fewer coins mean longer waits
           between buys. It has its own coins and money: your practice books,
