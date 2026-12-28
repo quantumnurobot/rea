@@ -105,6 +105,14 @@
           <b id="fxd-top-count" title="Open forex practice trades" hidden>0</b>
         </button>
         <button
+          id="practices-btn"
+          class="btn practices-btn"
+          type="button"
+          title="🧪 12 practices for creators, developers and traders: run them side by side for 15 minutes, 30 minutes or 1 hour on made-up data and keep the results"
+        >
+          🧪 Practices
+        </button>
+        <button
           id="auto-btn"
           class="btn auto-btn"
           type="button"
@@ -3037,6 +3045,119 @@
           </button>
         </div>
         <div id="wd-score" class="small" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <div
+      id="practice-lab"
+      class="modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="pl-heading"
+      hidden
+    >
+      <div class="modal-card wd-card pl-card">
+        <div class="wd-top">
+          <h3 id="pl-heading">🧪 12 practices: creator, developer, trader</h3>
+          <b class="wd-sim">SIMULATED</b>
+          <button
+            id="pl-close"
+            class="btn small-btn"
+            type="button"
+            title="Close"
+          >
+            ✕
+          </button>
+        </div>
+        <p class="small muted">
+          Made-up data only, no wallet and no orders. All 12 run at the same
+          time, and every 20 seconds each choice gets one more result. A longer
+          run holds more results, so small differences show up.
+        </p>
+        <div class="wd-row pl-controls">
+          <button id="pl-go" type="button" class="btn btn-gold">▶ Start</button>
+          <span class="pl-group" role="group" aria-label="Run length">
+            <button type="button" class="btn small-btn" data-pl="minutes:15">
+              15 min
+            </button>
+            <button type="button" class="btn small-btn" data-pl="minutes:30">
+              30 min
+            </button>
+            <button type="button" class="btn small-btn" data-pl="minutes:60">
+              1 hour
+            </button>
+          </span>
+          <span class="pl-group" role="group" aria-label="When a round ends">
+            <button type="button" class="btn small-btn" data-pl="loop:true">
+              🔁 Loop
+            </button>
+            <button type="button" class="btn small-btn" data-pl="loop:false">
+              Once
+            </button>
+          </span>
+          <span
+            class="pl-group"
+            role="group"
+            aria-label="Speed"
+            title="Faster gives the same results in less time"
+          >
+            <button type="button" class="btn small-btn" data-pl="speed:1">
+              Real time
+            </button>
+            <button type="button" class="btn small-btn" data-pl="speed:10">
+              10×
+            </button>
+            <button type="button" class="btn small-btn" data-pl="speed:60">
+              60×
+            </button>
+          </span>
+        </div>
+        <div class="pl-progress"><i id="pl-bar"></i></div>
+        <small id="pl-time" class="muted"></small>
+        <div class="wd-row pl-group" role="group" aria-label="Show">
+          <button type="button" class="btn small-btn" data-pl="role:all">
+            All 12
+          </button>
+          <button type="button" class="btn small-btn" data-pl="role:creator">
+            Creator
+          </button>
+          <button type="button" class="btn small-btn" data-pl="role:developer">
+            Developer
+          </button>
+          <button type="button" class="btn small-btn" data-pl="role:trader">
+            Trader
+          </button>
+        </div>
+        <table id="pl-table" class="pl-table">
+          <thead>
+            <tr>
+              <th>Practice</th>
+              <th>Category</th>
+              <th>Data to observe</th>
+              <th>Results so far</th>
+              <th>Reading</th>
+            </tr>
+          </thead>
+        </table>
+        <div class="wd-row">
+          <small id="pl-saved" class="muted"></small>
+          <button id="pl-csv" type="button" class="btn small-btn">
+            ⬇ Download results (CSV)
+          </button>
+          <button id="pl-clear" type="button" class="btn small-btn">
+            Delete results
+          </button>
+        </div>
+        <p class="small muted">
+          <b>How to read it.</b> "Ahead" means the gap is bigger than luck
+          usually makes, but about 1 reading in 20 is still luck. There is no
+          reading before <span id="pl-few"></span> results.
+          <b>Made-up buyers:</b> how they react is drawn at random each round
+          and shown when it ends, so these train you to read data and don't say
+          what real people will like. <b>Simulator coins:</b> most of them rise
+          right after launch, which flatters fast buys. None of this predicts
+          profit.
+        </p>
       </div>
     </div>
 
