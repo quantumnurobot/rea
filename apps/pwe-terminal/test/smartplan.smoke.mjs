@@ -28,25 +28,28 @@ async function run(sellTargets) {
   await page.waitForSelector("#feed-list .row[data-pool]", {
     state: "attached",
   });
-  await page.evaluate(() =>
-    document.querySelector("#feed-list .row[data-pool]").click(),
-  );
-  await page.waitForTimeout(3500);
-  await page.evaluate(() => document.querySelector("#ot-buy").click());
-  await page.waitForFunction(() => window.pwePlan().pos, null, {
-    timeout: 15_000,
-  });
-  await page.waitForTimeout(3000);
-  const stops = await page.evaluate(() => localStorage.getItem("pwe.stops"));
-  const all = JSON.parse(stops);
-  const [id] = Object.keys(all);
-  const s = all[id];
-  assert.equal(s.tps.length, 3, "the trade has three targets");
+  // A coin can fall to its stop loss within seconds: then try the next one.
+  let all = {};
+  for (let i = 0; i < 6 && !Object.keys(all).length; i++) {
+    await page.evaluate(
+      (k) =>
+        document.querySelectorAll("#feed-list .row[data-pool]")[k]?.click(),
+      i,
+    );
+    await page.waitForTimeout(3500);
+    await page.evaluate(() => document.querySelector("#ot-buy").click());
+    await page.waitForTimeout(4000);
+    all = await page.evaluate(() =>
+      JSON.parse(localStorage.getItem("pwe.stops") || "{}"),
+    );
+  }
+  const [s] = Object.values(all);
+  assert.equal(s?.tps?.length, 3, "a bought coin has three targets");
   Object.assign(s, {
     tps: [0.3, 0.31, 0.32].map((k) => k * s.entry),
     planStop: 0,
     entry: s.entry * 0.25,
-    peak: s.entry,
+    peak: s.entry * 0.25, // no trailing stop yet
   });
   await page.evaluate(
     (v) => localStorage.setItem("pwe.stops", v),

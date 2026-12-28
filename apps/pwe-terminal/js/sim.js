@@ -331,6 +331,44 @@ export const REAL_MIX = [
   ["dud", 0.17],
 ];
 
+// How polished the published profile is, by kind of launch.
+const QUALITY = {
+  runner: [
+    ["strong", 0.5],
+    ["medium", 0.4],
+    ["weak", 0.1],
+  ],
+  pullback: [
+    ["strong", 0.4],
+    ["medium", 0.4],
+    ["weak", 0.2],
+  ],
+  fakeout: [
+    ["strong", 0.2],
+    ["medium", 0.5],
+    ["weak", 0.3],
+  ],
+  rug: [
+    ["strong", 0.2],
+    ["medium", 0.2],
+    ["weak", 0.6],
+  ],
+  slowrug: [
+    ["strong", 0.3],
+    ["medium", 0.4],
+    ["weak", 0.3],
+  ],
+  bundle: [
+    ["strong", 0.25],
+    ["medium", 0.35],
+    ["weak", 0.4],
+  ],
+  dud: [
+    ["medium", 0.5],
+    ["weak", 0.5],
+  ],
+};
+
 function buildCoins() {
   const s = session;
   const rnd = mulberry32(s.seed);
@@ -347,45 +385,7 @@ function buildCoins() {
     } while (used.has(symbol) && used.size < 200);
     used.add(symbol);
     const type = weighted(rnd, s.realistic ? REAL_MIX : CLASSIC_MIX);
-    const quality = weighted(
-      rnd,
-      {
-        runner: [
-          ["strong", 0.5],
-          ["medium", 0.4],
-          ["weak", 0.1],
-        ],
-        pullback: [
-          ["strong", 0.4],
-          ["medium", 0.4],
-          ["weak", 0.2],
-        ],
-        fakeout: [
-          ["strong", 0.2],
-          ["medium", 0.5],
-          ["weak", 0.3],
-        ],
-        rug: [
-          ["strong", 0.2],
-          ["medium", 0.2],
-          ["weak", 0.6],
-        ],
-        slowrug: [
-          ["strong", 0.3],
-          ["medium", 0.4],
-          ["weak", 0.3],
-        ],
-        bundle: [
-          ["strong", 0.25],
-          ["medium", 0.35],
-          ["weak", 0.4],
-        ],
-        dud: [
-          ["medium", 0.5],
-          ["weak", 0.5],
-        ],
-      }[type],
-    );
+    const quality = weighted(rnd, QUALITY[type]);
     const coin = {
       chain,
       type,
@@ -611,6 +611,34 @@ export function demoPath(seed) {
     data: null,
   };
   return { type, price: build(coin).price };
+}
+
+// One whole coin outside any session, for the 🧪 practices: the realistic mix
+// with its rugs and bundles, in a pool of `liq0` dollars, plus what a buyer can
+// check at launch (first buys, published profile).
+export function pathCoin(seed, liq0 = NATIVE.solana.usd * PWE_POOL_SOL * 2) {
+  const rnd = mulberry32(seed ^ 0x3c6ef35f);
+  const type = weighted(rnd, REAL_MIX);
+  const coin = {
+    chain: "solana",
+    type,
+    quality: weighted(rnd, QUALITY[type]),
+    launch: 0,
+    seed: (rnd() * 2 ** 31) | 0,
+    name: "Practice Coin",
+    symbol: "PRACTICE",
+    pool: "practice",
+    p0: liq0 / 2 / (0.8 * SUPPLY),
+    liq0,
+    data: null,
+  };
+  return {
+    type,
+    price: build(coin).price,
+    liquidity: (i) => liquidityAt(coin, i),
+    firstBuys: launchBuys(coin),
+    info: profile(coin).info,
+  };
 }
 
 const idxNow = (coin, now = nowSec()) =>
@@ -881,7 +909,9 @@ export async function trades(pool) {
 // the first 2 seconds; other coins have one or two early buyers.
 export async function launchTrades(pool) {
   const c = loadSession().byPool.get(pool);
-  if (!c) return [];
+  return c ? launchBuys(c) : [];
+}
+function launchBuys(c) {
   const d = build(c);
   const rnd = mulberry32(c.seed ^ 0x1a0c4b);
   const n =
