@@ -24,6 +24,7 @@ try {
     set("pwe.seeded", 1);
     set("pwe.hype.read", false);
     set("pwe.bookPak.v1", true);
+    set("pwe.book5000.v1", true);
     set("pwe.resetAll.v2", true);
     set("pwe.sim.pweOnly", true);
     set("pwe.sim", {

@@ -167,6 +167,7 @@ async function realAndLeave() {
     "pwe.book": "pakwone",
     "pwe.book.v1": true,
     "pwe.bookPak.v1": true,
+    "pwe.book5000.v1": true,
     "pwe.emaWave.v1": true,
     "pwe.beginOnly.v1": true, // already switched to 🏁 Begin once, and back
     "pwe.resetAll.v1": true,

@@ -419,6 +419,7 @@ async function main() {
     // The smoke trades the original book, not the Pakwone book.
     if (!localStorage.getItem("pwe.bookPak.v1"))
       localStorage.setItem("pwe.bookPak.v1", "true");
+    localStorage.setItem("pwe.book5000.v1", "true");
     // The one-time switch to 🏁 Begin has its own check (begin.smoke.mjs).
     localStorage.setItem("pwe.beginOnly.v1", "true");
     localStorage.setItem("pwe.emaWave.v1", "true");

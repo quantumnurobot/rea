@@ -22,6 +22,7 @@ try {
     localStorage.setItem("pwe.hype.read", "false");
     if (location.search !== "?first")
       localStorage.setItem("pwe.bookPak.v1", "true");
+      localStorage.setItem("pwe.book5000.v1", "true");
     localStorage.setItem("pwe.emaWave.v1", "true"); // 🌊 has its own test
     // The same simulated coins on every run.
     if (!localStorage.getItem("pwe.seeded")) {
