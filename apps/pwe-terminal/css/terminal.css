@@ -7529,6 +7529,7 @@ button.hold-lead {
 }
 #crowd:not([hidden]) ~ .chart-state:not([hidden]) + #chart-area.fullpage {
   height: calc(100vh - 84px) !important;
+}
 
 /* 🔺 Axiom list: paste a coin's link */
 .axiom-add {

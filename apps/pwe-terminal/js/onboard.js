@@ -178,6 +178,7 @@ export function settingsFor(a, get) {
     "pwe.stratAuto.v2": true,
     "pwe.scanMode": "strategy",
     "pwe.scanFeeds": p.feeds,
+    "pwe.scanFeeds.areas.v1": true, // the answers pick the lists
     "pwe.begin": false,
     // Nobody is expected to press SELL: every exit may close a trade.
     "pwe.rugOnly": false,

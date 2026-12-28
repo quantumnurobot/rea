@@ -2000,7 +2000,10 @@ const FEEDS = {
 state.scanFeeds = store.get("pwe.scanFeeds", ["list"]);
 // One-time: Auto reads all five areas he wants to paper trade (Eugenius,
 // 2026-12-28), not only the list on screen. Unticked later, it stays so.
-if (!store.get("pwe.scanFeeds.areas.v1", false)) {
+if (
+  !store.get("pwe.scanFeeds.areas.v1", false) &&
+  !store.get("pwe.starter", null) // a newcomer's answers picked the lists
+) {
   state.scanFeeds = [...new Set([...state.scanFeeds, ...PAPER_AREAS])];
   store.set("pwe.scanFeeds", state.scanFeeds);
   store.set("pwe.scanFeeds.areas.v1", true);
