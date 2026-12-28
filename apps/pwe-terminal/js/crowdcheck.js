@@ -178,8 +178,8 @@ function craze(p, { j7, takeover, now }) {
     m5 >= RULE.crazeTrades && (pace === null || pace >= RULE.crazePace);
   why.unshift(
     pace === null
-      ? `${m5} trades in 5 min`
-      : `${m5} trades in 5 min, ${pace.toFixed(1)}× the pace before`,
+      ? `${m5} trade${m5 === 1 ? "" : "s"} in 5 min`
+      : `${m5} trade${m5 === 1 ? "" : "s"} in 5 min, ${pace.toFixed(1)}× the pace before`,
   );
   return {
     ...base,
@@ -190,7 +190,7 @@ function craze(p, { j7, takeover, now }) {
         ? "being posted"
         : pace !== null && pace < 0.7
           ? "cooling off"
-          : pace >= RULE.crazePace
+          : m5 >= RULE.minTrades && pace >= RULE.crazePace
             ? "warming up"
             : "calm",
     why: why.join(", "),
