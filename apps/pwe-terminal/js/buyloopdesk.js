@@ -244,10 +244,12 @@ function paint() {
         ? `held ${signed(round.worth(held, now.price) - held.usd)}`
         : !offered
           ? "not offered"
-          : all
-            ? "BUY"
-            : "waiting";
-      return `<div class="bl-row${offered ? "" : " off"}"><button type="button" class="bl-tick" data-bloffer="${symbol}" aria-pressed="${offered}" aria-label="Offer $${symbol}" title="${offered ? "Offered: click to leave it out" : "Left out: click to offer it"}">${offered ? "✓" : "+"}</button><button type="button" class="bl-coin${symbol === sel ? " active" : ""}${held ? " held" : ""}" data-blcoin="${symbol}" aria-pressed="${symbol === sel}"><b>${symbol === LEAD ? "★ " : ""}$${symbol}</b><span>${fmtPrice(now.price)}</span><i>${now.list.map((q) => `<u class="${q.ok ? "ok" : ""}"></u>`).join("")}</i><em class="${held || (offered && all) ? "up" : "muted"}">${word}</em></button></div>`;
+          : !round.canPay(symbol)
+            ? "needs free money"
+            : all
+              ? "BUY"
+              : "waiting";
+      return `<div class="bl-row${offered ? "" : " off"}"><button type="button" class="bl-tick" data-bloffer="${symbol}" aria-pressed="${offered}" aria-label="Offer $${symbol}" title="${offered ? "Offered: click to leave it out" : "Left out: click to offer it"}">${offered ? "✓" : "+"}</button><button type="button" class="bl-coin${symbol === sel ? " active" : ""}${held ? " held" : ""}" data-blcoin="${symbol}" aria-pressed="${symbol === sel}"><b>${symbol === LEAD ? "★ " : ""}$${symbol}</b><span>${fmtPrice(now.price)}</span><i>${now.list.map((q) => `<u class="${q.ok ? "ok" : ""}"></u>`).join("")}</i><em class="${held || (offered && all && round.canPay(symbol)) ? "up" : "muted"}">${word}</em></button></div>`;
     })
     .join("");
 
@@ -260,10 +262,13 @@ function paint() {
   const go = good === list.length;
   $("bl-verdict").textContent = !cur.offered
     ? "Not offered in this practice"
-    : go
-      ? `✅ ${good} of ${good} positive: BUY`
-      : `${good} of ${list.length} positive: waiting for the turn up`;
-  $("bl-verdict").className = `bl-verdict${go && cur.offered ? " go" : ""}`;
+    : go && !cur.held && !round.canPay(sel)
+      ? `${good} of ${good} positive: waiting for $${TRADE_USD} of free money`
+      : go
+        ? `✅ ${good} of ${good} positive: BUY`
+        : `${good} of ${list.length} positive: waiting for the turn up`;
+  $("bl-verdict").className =
+    `bl-verdict${go && cur.offered && (cur.held || round.canPay(sel)) ? " go" : ""}`;
   $("bl-list").innerHTML = list
     .map(
       (q) =>
@@ -304,6 +309,10 @@ function paint() {
   $("bl-follow").setAttribute("aria-pressed", String(!pinned));
   $("bl-stats").innerHTML = [
     ["Practice money", `$${s.equity.toFixed(2)}`],
+    [
+      "Free to spend",
+      `$${round.cash.toFixed(2)}${round.canPay(LEAD) ? "" : ", waiting for a sale"}`,
+    ],
     ["After fees", `<i class="${tone(s.pnl)}">${signed(s.pnl)}</i>`],
     [
       "Fees paid",

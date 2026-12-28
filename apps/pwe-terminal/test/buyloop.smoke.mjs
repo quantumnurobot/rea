@@ -57,7 +57,7 @@ try {
   await run(240);
   let v = await look();
   assert.equal(v.on, true);
-  assert.ok(v.buys >= 8, `${v.buys} buys in 4 minutes`);
+  assert.ok(v.buys >= 5, `${v.buys} buys in 4 minutes`);
   assert.equal(await page.locator(".bl-coin").count(), 10);
   assert.match(
     await page.locator(".bl-coin b").first().textContent(),
@@ -66,6 +66,14 @@ try {
   assert.match(
     await page.locator("#bl .bl-warn").textContent(),
     /PWE3D is set to climb the most in this simulation/,
+  );
+  assert.equal(
+    await page.locator("#bl-coins", { hasText: "needs free money" }).count(),
+    await page.evaluate(() => {
+      const { round } = window.pweBuyLoop();
+      const waits = (q) => !round.open.has(q) && !round.canPay(q);
+      return round.offered.some(waits) ? 1 : 0;
+    }),
   );
   assert.match(await page.locator("#bl").textContent(), /Fees paid\$\d+\.\d\d/);
   assert.equal(await page.locator("#bl-list div").count(), 9);
@@ -165,7 +173,7 @@ try {
   await run(480);
   v = await look();
   assert.equal(v.n, 2, "round 2 runs");
-  assert.ok(v.past[0].buys >= 8, `${v.past[0].buys} buys in round 1`);
+  assert.ok(v.past[0].buys >= 6, `${v.past[0].buys} buys in round 1`);
   assert.equal(v.past[0].closed, v.past[0].buys);
   await page.locator("#bl-btn").click();
   await run(5);

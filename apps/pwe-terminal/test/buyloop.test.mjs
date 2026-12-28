@@ -12,16 +12,19 @@ import {
 
 const ROUND_S = 900;
 
-test("a round buys all the way through its 15 minutes", () => {
+test("a round buys, holds and sells everything by its end", () => {
   for (const seed of [1, 22, 333, 4444]) {
     const r = replay(seed, ROUND_S);
     assert.ok(r.done);
     assert.equal(r.open.size, 0, "everything is sold at the end");
     assert.equal(r.closed.length, r.buys.length);
-    const at = [0, ...r.buys.map((b) => b.at), ROUND_S];
-    const gap = Math.max(...at.slice(1).map((t, i) => t - at[i]));
-    assert.ok(gap <= 720, `longest wait between buys: ${gap}s`);
-    assert.equal(new Set(r.buys.map((b) => b.symbol)).size, SYMBOLS.length);
+    // $300 buys six at once; more only as trades close.
+    assert.ok(r.buys.length >= 6, `${r.buys.length} buys`);
+    assert.ok(new Set(r.buys.map((b) => b.symbol)).size >= 5);
+    assert.ok(
+      r.buys.some((b) => b.symbol === LEAD),
+      "money is kept for the main coin",
+    );
     assert.ok(
       r.closed.some((c) => c.pnl < 0),
       "good signs don't mean every buy wins",
@@ -126,20 +129,28 @@ test("fees: about 3% for a buy and its sell, and they add up", () => {
   const cost = (1 - back / b.usd) * 100;
   assert.ok(cost > 2.7 && cost < 3.3, `${cost.toFixed(2)}%`);
   const s = r.summary();
-  assert.ok(s.fees > s.buys * 0.6, `${s.fees} for ${s.buys} buys`);
+  assert.ok(s.fees > s.buys * 1.2, `${s.fees} for ${s.buys} buys`);
   // Cash is the start, plus what the trades made, never under zero.
   assert.ok(Math.abs(r.cash - START_USD - s.pnl) < 1e-6);
 });
 
-test("ten coins at once fit in the starting money", () => {
+test("$300 covers about six $50 buys; the other coins wait for a sale", () => {
   const r = new Round(9);
   let most = 0;
+  let short = 0;
   while (!r.done) {
-    r.step();
+    const free = r.canPay(LEAD);
+    const events = r.step();
+    // Nothing is bought without the money, unless a sale paid for it.
+    if (!free && events.some((e) => e.type === "buy"))
+      assert.ok(events.some((e) => e.type === "sell"));
     most = Math.max(most, r.open.size);
+    if (!r.canPay(LEAD)) short++;
     assert.ok(r.cash >= 0);
   }
-  assert.equal(most, 10);
+  assert.ok(r.buys.every((b) => b.usd === 50));
+  assert.ok(most >= 5 && most < 10, `${most} at once`);
+  assert.ok(short > 0);
 });
 
 test("PWE3D, the main coin, is set to climb the most, with pullbacks", () => {

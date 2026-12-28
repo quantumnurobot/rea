@@ -20,9 +20,10 @@ import { scoreNarrative } from "./launch.js";
 
 const MAX_S = 3600; // the longest round
 // About 5 SOL on 2026-12-28: Eugenius, "use $300 for now and adjust the fees".
-// Ten coins held at $25 each still fit.
+// Then "$25 start is too small - increase it to $50", so about six trades fit
+// at once and the other coins wait until one is sold.
 export const START_USD = 300;
-export const TRADE_USD = 25;
+export const TRADE_USD = 50;
 export const BAR_S = 5;
 export const COINS = [
   ["PWE3D", "PWE3D", "3D art"],
@@ -42,7 +43,7 @@ export const LEAD = "PWE3D";
 export const SYMBOLS = COINS.map((c) => c[0]);
 const SUPPLY = 1e9;
 const LEAD_S = 120; // each coin has two minutes of trades before the start
-// With the network fee and the price impact a $25 buy and its sell cost about
+// With the network fee and the price impact a $50 buy and its sell cost about
 // 3%, what the replays on real coins count.
 export const BOT_FEE = 0.01; // trading bot, each way
 export const POOL_FEE = 0.0025; // the pool itself, each way
@@ -318,6 +319,15 @@ export class Round {
     this.buys = []; // oldest first, open and closed
     this.rest = new Map();
   }
+  // Enough free money to buy this coin? One buy's worth is kept back for the
+  // main coin until its first buy, so a round is never without it.
+  canPay(symbol) {
+    const keep =
+      symbol !== LEAD &&
+      this.offered.includes(LEAD) &&
+      !this.buys.some((b) => b.symbol === LEAD);
+    return this.cash >= TRADE_USD * (keep ? 2 : 1);
+  }
   get done() {
     return this.t >= this.lengthS;
   }
@@ -358,7 +368,7 @@ export class Round {
       )
         continue;
       // Cheap check first; the full list is only worked out on a turn.
-      if (!turnOf(c, i).ok || this.cash < TRADE_USD) continue;
+      if (!turnOf(c, i).ok || !this.canPay(c.symbol)) continue;
       const x = ingredients(c, t);
       if (x.list.every((q) => q.ok))
         out.push({ type: "buy", trade: this.buy(c, x) });
