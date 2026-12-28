@@ -57,3 +57,11 @@ test("a look ends early on a coin Auto can't buy, and waits for candles", () => 
   assert.equal(stayOn({ ...base, pick: "A", no: true }).why, "pick");
   assert.equal(stayOn({ ...base, held: true, no: true }).why, "held");
 });
+
+test("the EMA waves plan keeps its coin through wave 2, until Next coin", () => {
+  const wave = { ...base, wave: true, now: 1e12 };
+  assert.equal(stayOn(wave).why, "wave");
+  assert.equal(stayOn({ ...wave, on: false }).why, "wave", "One coin off too");
+  assert.equal(stayOn({ ...wave, freed: "A" }).why, "");
+  assert.match(focusText("wave", "DOG"), /wave 3/);
+});

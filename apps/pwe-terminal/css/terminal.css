@@ -245,6 +245,7 @@ input:focus {
   font-style: normal;
   margin-right: 5px;
 }
+.stage.ew-done,
 .stage.rising,
 .stage.floor {
   color: var(--teal);
@@ -1998,6 +1999,41 @@ body.frozen #scan-stop {
 .auto-block[hidden] {
   display: none;
 }
+/* Full page covers the top of the page, so the line floats over the chart,
+   between the button row and the candles. */
+body.has-fullpage .auto-block {
+  display: none;
+}
+body.has-fullpage:has(#chart-area.fullpage) .auto-block.blocked {
+  display: flex;
+  position: fixed;
+  top: 84px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5002;
+  width: max-content;
+  max-width: min(860px, calc(100vw - 32px));
+  border: 1px solid #ffb020;
+  border-radius: 10px;
+  box-shadow: 0 6px 24px #000a;
+}
+/* Clear of the side panel's cards. */
+body.has-fullpage:has(#chart-area.fullpage.has-rail) .auto-block.blocked {
+  left: calc(50% - 150px);
+  max-width: min(720px, calc(100vw - 340px));
+}
+body.has-fullpage:has(.chart-state:not([hidden])) .auto-block.blocked {
+  top: 132px;
+}
+.chart-pnl .cp-wait {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: #ffe7a3;
+  white-space: normal;
+}
 .auto-block.stuck {
   background: #35120f;
   color: #ffd3cc;
@@ -2172,8 +2208,11 @@ body.scanning {
 }
 .scan-feeds {
   display: inline-flex;
+  flex: none; /* one line, the bar scrolls sideways */
   gap: 8px;
-  flex-wrap: wrap;
+}
+.close-by {
+  flex: none;
 }
 .scan-feeds label {
   display: inline-flex;
