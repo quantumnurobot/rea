@@ -93,3 +93,30 @@ test("coinState tells a live coin from an ended one and an old session's", async
   }
   sim.restart();
 });
+
+test("a session knows when its launches and its coins run out", () => {
+  sim.restart();
+  const real = Date.now;
+  const at = (min) => (Date.now = () => real() + min * 60_000);
+  try {
+    assert.equal(sim.launchesLeft(120), true);
+    at(125);
+    assert.equal(sim.launchesLeft(120), false, "no coin under 2 minutes");
+    assert.equal(sim.coinsLeft(), true, "older coins still trade");
+    at(245);
+    assert.equal(sim.coinsLeft(), false);
+    const old = sim.info().start;
+    assert.ok(sim.renew().start > old);
+    assert.equal(sim.launchesLeft(120), true);
+  } finally {
+    Date.now = real;
+  }
+  sim.restart();
+});
+
+test("renew joins the session another tab already started", () => {
+  const { start } = sim.restart();
+  mem.set("pwe.sim", JSON.stringify({ start: start + 60, seed: 5 }));
+  assert.equal(sim.renew().start, start + 60);
+  sim.restart();
+});
