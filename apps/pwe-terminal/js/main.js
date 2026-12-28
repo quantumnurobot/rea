@@ -2867,6 +2867,9 @@ const tfLockLabel = () => (state.tfLock ? `🔒 ${state.tfLock}` : "🔓 TF");
 function bindTfFloat() {
   const src = $("tf");
   const box = $("tf-float");
+  // 🧠 Auto-pick leads the row (Eugenius, 2026-12-28: "add this to the top of
+  // the chart where the menu is"). The same button is kept on every rebuild.
+  const pick = $("strat-auto");
   const build = () => {
     box.innerHTML =
       // First, so nobody has to scroll the row for it (Eugenius, 2026-12-26)
@@ -2942,6 +2945,7 @@ function bindTfFloat() {
       `<button type="button" data-fib class="${state.fib ? "active" : ""}" aria-pressed="${state.fib}" title="📐 Fibonacci on the last swing: entry zone 0.5-0.786, TP1 swing high, TP2 1.272, TP3 1.618. When on, Auto buys only in the zone and uses these TPs">📐 Fib</button>` +
       `<button type="button" data-light title="Chart background: dark → white → grey">${BG_ICON[state.chartBg] || "🌙"}</button>` +
       `<button type="button" data-to3d title="3D chart with the strategy plan">🧊 3D</button>`;
+    if (pick && !pick.closest(".c3-hud")) box.prepend(pick);
   };
   build();
   box.addEventListener("contextmenu", (e) => {
@@ -6322,6 +6326,10 @@ function syncDock() {
   if (on === !!dock.childElementCount) return;
   if (on) for (const id of DOCK_IDS) dock.append($(id));
   else a.append(...dock.children);
+  // The menu row is hidden there: 🧠 Auto-pick goes beside the 3D view's picker.
+  const pick = $("strat-auto");
+  if (on) document.querySelector("#chart3d .c3-pick").after(pick);
+  else $("tf-float").prepend(pick);
   renderChartStatus();
   renderChartPnl();
 }
@@ -8261,9 +8269,10 @@ function autoSince() {
 // 🏆 PWE Auto record (Eugenius, 2026-12-20: "simply show pwe is a winning
 // auto platform"): the real practice record, whole trades (TP scale-outs
 // count once), vs a 50% coin flip. Past practice only, never a promise.
-let recordCache = { at: 0, text: "" };
+let recordCache = { at: 0, book: null, n: 0, w: 0, text: "" };
 function autoRecord() {
-  if (Date.now() - recordCache.at < 10_000) return recordCache.text;
+  if (recordCache.book === state.book && Date.now() - recordCache.at < 10_000)
+    return recordCache;
   let n = 0;
   let w = 0;
   let pnl = 0;
@@ -8278,11 +8287,24 @@ function autoRecord() {
   const text = n
     ? `🏆 PWE Auto practice record: ${n} trade${n === 1 ? "" : "s"} · ${w} win${w === 1 ? "" : "s"} (${Math.round((w / n) * 100)}% vs a 50% coin flip) · ${signedUsd(pnl)} · past practice, not a forecast`
     : "🏆 PWE Auto practice record: no closed trades yet";
-  recordCache = { at: Date.now(), text };
-  return text;
+  recordCache = { at: Date.now(), book: state.book, n, w, text };
+  return recordCache;
+}
+// The win rate, large, left of the open coins in the P&L box (Eugenius,
+// 2026-12-28: "show win rate larger font"). Same numbers as the 🏆 line.
+function cpWinRate() {
+  const { n, w } = autoRecord();
+  const pct = n ? Math.round((w / n) * 100) : null;
+  const cls = !n || w * 2 === n ? "" : w * 2 > n ? "up" : "down";
+  return (
+    `<div class="cp-win" title="Closed practice trades that ended in profit. Past practice, not a forecast.">` +
+    `<small>Win rate · practice</small>` +
+    `<b class="${cls}">${pct === null ? "–" : `${pct}%`}</b>` +
+    `<small>${n ? `${w} of ${n} trade${n === 1 ? "" : "s"}` : "no closed trades yet"}</small></div>`
+  );
 }
 function paintPaperTime() {
-  const rec = autoRecord();
+  const rec = autoRecord().text;
   for (const el of document.querySelectorAll("[data-record]"))
     el.textContent = rec;
   const now = Date.now();
@@ -9650,10 +9672,10 @@ function renderChartPnl() {
       ? `<button type="button" class="cp-sellnow sell-now" data-sellnow-card title="Close the practice trade on this coin now (Shift+S)">💰 SELL NOW</button>`
       : "") +
     `<span class="cp-total"><b class="${cls(total)}">${signedUsd(total)}</b>${startUsd ? ` <small>${total >= 0 ? "+" : ""}${((total / startUsd) * 100).toFixed(1)}% of $${startUsd}</small>` : ""}</span>` +
-    `<div class="cp-foot"><div class="cp-foot-l">` +
+    `<div class="cp-foot-l">` +
     `<span>Subtotal <b class="${cls(subUsd)}">${signedUsd(subUsd)}</b> <small>closed trades</small></span>` +
     `<span>Today <b class="${cls(todayUsd)}">${signedUsd(todayUsd)}</b> <small>${todayN} trade${todayN === 1 ? "" : "s"}</small></span>` +
-    `</div>${cpTradeName()}</div>` +
+    `</div><div class="cp-foot">${cpWinRate()}${cpTradeName()}</div>` +
     coin;
   el.append(...flashes);
   paintAutoState();
@@ -9958,7 +9980,6 @@ const CARD_SEL = [
   "#pwe-call",
   "#plan-panel",
   "#holders-strip",
-  ".strat-auto-ll",
 ];
 function placeFree(el, cands, ignore = []) {
   const a = $("chart-area").getBoundingClientRect();
@@ -14625,7 +14646,7 @@ async function wave0Tick(p, r, rows) {
   ml.push({ ts: last.time, text: "🌊 WAVE 0 · BUY" });
   stratMarks.set(p.pool, ml.slice(-20));
   notify(
-    `🌊 Wave 0 buy on ${p.token.symbol}: ${why.join(", ")}. Skipped the scorecard and slow checks; the safety check still ran. ${autoRecord()}.`,
+    `🌊 Wave 0 buy on ${p.token.symbol}: ${why.join(", ")}. Skipped the scorecard and slow checks; the safety check still ran. ${autoRecord().text}.`,
     "signal",
   );
   podcastEvent(
@@ -15571,9 +15592,12 @@ function paintStratAuto() {
         ? "🧠 Reading the market…"
         : "🧠 Auto-pick";
   if (b.textContent !== text) b.textContent = text;
-  b.title = state.stratAuto
-    ? "🧠 Auto-pick on: Auto reads the market and picks one strategy for each coin. Only that one may buy, and it stays for that coin. The fit comes from the strategy's own rules, not a forecast. Click to choose the strategy yourself"
-    : "🧠 Auto-pick off: you choose the strategy. Click to let Auto read the market and choose";
+  // The row is narrow: a long reading is cut there and whole here.
+  b.title = `${text}\n${
+    state.stratAuto
+      ? "🧠 Auto-pick on: Auto reads the market and picks one strategy for each coin. Only that one may buy, and it stays for that coin. The fit comes from the strategy's own rules, not a forecast. Click to choose the strategy yourself"
+      : "🧠 Auto-pick off: you choose the strategy. Click to let Auto read the market and choose"
+  }`;
 }
 window.pweStrategy = () => ({
   auto: autoPicking(),
