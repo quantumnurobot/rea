@@ -12,23 +12,23 @@ import {
   REFRESH_MS,
   RISK,
   TRADING,
-} from "./config.js?v=a5cebaf";
-import * as api from "./api.js?v=a5cebaf";
-import * as dexscreener from "./dexscreener.js?v=a5cebaf";
-import { SHARES, costOf, finishPlan, guidePlan, noiseOf } from "./planorder.js?v=a5cebaf";
-import * as smart from "./smartplan.js?v=a5cebaf";
-import { fomoFeed, fomoLine, stopFomo } from "./fomofeed.js?v=a5cebaf";
-import * as paper from "./paper.js?v=a5cebaf";
-import * as signals from "./signals.js?v=a5cebaf";
-import { QuantumView } from "./quantum.js?v=a5cebaf";
-import * as launch from "./launch.js?v=a5cebaf";
-import * as sim from "./sim.js?v=a5cebaf";
-import * as simWallets from "./simwallets.js?v=a5cebaf";
-import * as ct from "./charttypes.js?v=a5cebaf";
-import * as strategy from "./strategy.js?v=a5cebaf";
-import * as sophonics from "./sophonics.js?v=a5cebaf";
-import { flipTest } from "./sophoflip.js?v=a5cebaf";
-import { Bird, birdMomentum } from "./bird.js?v=a5cebaf";
+} from "./config.js?v=a6ce3b90";
+import * as api from "./api.js?v=a6ce3b90";
+import * as dexscreener from "./dexscreener.js?v=a6ce3b90";
+import { SHARES, costOf, finishPlan, guidePlan, noiseOf } from "./planorder.js?v=a6ce3b90";
+import * as smart from "./smartplan.js?v=a6ce3b90";
+import { fomoFeed, fomoLine, stopFomo } from "./fomofeed.js?v=a6ce3b90";
+import * as paper from "./paper.js?v=a6ce3b90";
+import * as signals from "./signals.js?v=a6ce3b90";
+import { QuantumView } from "./quantum.js?v=a6ce3b90";
+import * as launch from "./launch.js?v=a6ce3b90";
+import * as sim from "./sim.js?v=a6ce3b90";
+import * as simWallets from "./simwallets.js?v=a6ce3b90";
+import * as ct from "./charttypes.js?v=a6ce3b90";
+import * as strategy from "./strategy.js?v=a6ce3b90";
+import * as sophonics from "./sophonics.js?v=a6ce3b90";
+import { flipTest } from "./sophoflip.js?v=a6ce3b90";
+import { Bird, birdMomentum } from "./bird.js?v=a6ce3b90";
 import {
   shadeColors,
   momentumSeries,
@@ -41,63 +41,63 @@ import {
   SHADE_SELL_MIN,
   GREEN,
   RED,
-} from "./shades.js?v=a5cebaf";
-import * as upnext from "./upnext.js?v=a5cebaf";
-import { isSlowTf, savedLock, tfTag } from "./chartlock.js?v=a5cebaf";
-import * as draw from "./draw.js?v=a5cebaf";
-import * as pat from "./patterns.js?v=a5cebaf";
-import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=a5cebaf";
-import * as hotkeys from "./hotkeys.js?v=a5cebaf";
+} from "./shades.js?v=a6ce3b90";
+import * as upnext from "./upnext.js?v=a6ce3b90";
+import { isSlowTf, savedLock, tfTag } from "./chartlock.js?v=a6ce3b90";
+import * as draw from "./draw.js?v=a6ce3b90";
+import * as pat from "./patterns.js?v=a6ce3b90";
+import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=a6ce3b90";
+import * as hotkeys from "./hotkeys.js?v=a6ce3b90";
 import {
   isFreezeKey,
   frozenFor,
   frozenText,
   holdState,
   readHidden,
-} from "./freeze.js?v=a5cebaf";
-import { isNotesKey, notesLabel, RESTORE, showsWhileHidden } from "./notes.js?v=a5cebaf";
-import { initSplits } from "./splits.js?v=a5cebaf";
-import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=a5cebaf";
-import "./proscan.js?v=a5cebaf";
-import "./tradecard.js?v=a5cebaf";
-import * as agents from "./agents.js?v=a5cebaf";
-import * as rug from "./rugguard.js?v=a5cebaf";
-import * as erp from "./erp.js?v=a5cebaf";
-import { Chart3D } from "./chart3d.js?v=a5cebaf";
+} from "./freeze.js?v=a6ce3b90";
+import { isNotesKey, notesLabel, RESTORE, showsWhileHidden } from "./notes.js?v=a6ce3b90";
+import { initSplits } from "./splits.js?v=a6ce3b90";
+import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=a6ce3b90";
+import "./proscan.js?v=a6ce3b90";
+import "./tradecard.js?v=a6ce3b90";
+import * as agents from "./agents.js?v=a6ce3b90";
+import * as rug from "./rugguard.js?v=a6ce3b90";
+import * as erp from "./erp.js?v=a6ce3b90";
+import { Chart3D } from "./chart3d.js?v=a6ce3b90";
 import {
   buildReport,
   reportHtml,
   analyzeHours,
   analysisText,
   entryType,
-} from "./report.js?v=a5cebaf";
-import * as pak from "./pakwone.js?v=a5cebaf";
-import { choose, ownerOf, readMarket } from "./autostrat.js?v=a5cebaf";
-import * as smallport from "./smallport.js?v=a5cebaf";
-import * as highcap from "./highcap.js?v=a5cebaf";
-import * as prime from "./primeswing.js?v=a5cebaf";
-import * as mev from "./mev.js?v=a5cebaf";
-import * as top from "./toppicks.js?v=a5cebaf";
-import * as sky from "./skydive.js?v=a5cebaf";
-import * as vcmd from "./voicecmd.js?v=a5cebaf";
-import * as mood from "./mood.js?v=a5cebaf";
-import * as research from "./research.js?v=a5cebaf";
-import * as hold from "./holders.js?v=a5cebaf";
-import { chartTrades, coinPic, TagLayer } from "./tradetags.js?v=a5cebaf";
-import { focusText, stayOn } from "./focus.js?v=a5cebaf";
-import * as devTrader from "./devtrader.js?v=a5cebaf";
-import * as walletTab from "./wallettab.js?v=a5cebaf";
-import * as radarTab from "./radartab.js?v=a5cebaf";
-import * as emaw from "./emawave.js?v=a5cebaf";
-import * as liveDesk from "./livedesk.js?v=a5cebaf";
-import * as forexDesk from "./forexdesk.js?v=a5cebaf";
-import * as buyLoop from "./buyloopdesk.js?v=a5cebaf";
-import { pickCoins } from "./wallets.js?v=a5cebaf";
-import { COPY } from "./copylead.js?v=a5cebaf";
-import { allPros } from "./propicks.js?v=a5cebaf";
-import { fomoPros, loadFomo } from "./fomo.js?v=a5cebaf";
-import * as strategies from "./strategies.js?v=a5cebaf";
-import { sounds, isMuted, setMuted, onMuteChange } from "./sound.js?v=a5cebaf";
+} from "./report.js?v=a6ce3b90";
+import * as pak from "./pakwone.js?v=a6ce3b90";
+import { choose, ownerOf, readMarket } from "./autostrat.js?v=a6ce3b90";
+import * as smallport from "./smallport.js?v=a6ce3b90";
+import * as highcap from "./highcap.js?v=a6ce3b90";
+import * as prime from "./primeswing.js?v=a6ce3b90";
+import * as mev from "./mev.js?v=a6ce3b90";
+import * as top from "./toppicks.js?v=a6ce3b90";
+import * as sky from "./skydive.js?v=a6ce3b90";
+import * as vcmd from "./voicecmd.js?v=a6ce3b90";
+import * as mood from "./mood.js?v=a6ce3b90";
+import * as research from "./research.js?v=a6ce3b90";
+import * as hold from "./holders.js?v=a6ce3b90";
+import { chartTrades, coinPic, TagLayer } from "./tradetags.js?v=a6ce3b90";
+import { focusText, stayOn } from "./focus.js?v=a6ce3b90";
+import * as devTrader from "./devtrader.js?v=a6ce3b90";
+import * as walletTab from "./wallettab.js?v=a6ce3b90";
+import * as radarTab from "./radartab.js?v=a6ce3b90";
+import * as emaw from "./emawave.js?v=a6ce3b90";
+import * as liveDesk from "./livedesk.js?v=a6ce3b90";
+import * as forexDesk from "./forexdesk.js?v=a6ce3b90";
+import * as buyLoop from "./buyloopdesk.js?v=a6ce3b90";
+import { pickCoins } from "./wallets.js?v=a6ce3b90";
+import { COPY } from "./copylead.js?v=a6ce3b90";
+import { allPros } from "./propicks.js?v=a6ce3b90";
+import { fomoPros, loadFomo } from "./fomo.js?v=a6ce3b90";
+import * as strategies from "./strategies.js?v=a6ce3b90";
+import { sounds, isMuted, setMuted, onMuteChange } from "./sound.js?v=a6ce3b90";
 import {
   say,
   setVoice,
@@ -108,26 +108,26 @@ import {
   voiceScore,
   setVoiceName,
   sample as sampleVoice,
-} from "./voice.js?v=a5cebaf";
-import * as fx from "./sessions.js?v=a5cebaf";
-import * as sbox from "./sessionbox.js?v=a5cebaf";
-import * as devw from "./devwatch.js?v=a5cebaf";
-import * as fibm from "./fib.js?v=a5cebaf";
-import * as scalpm from "./scalpi.js?v=a5cebaf";
-import * as pp from "./pumpportal.js?v=a5cebaf";
-import * as hype from "./hype.js?v=a5cebaf";
-import * as xp from "./xpulse.js?v=a5cebaf";
-import * as j7 from "./j7.js?v=a5cebaf";
-import { initAiCam } from "./aicampanel.js?v=a5cebaf";
-import { initSignals } from "./signalspanel.js?v=a5cebaf";
-import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=a5cebaf";
+} from "./voice.js?v=a6ce3b90";
+import * as fx from "./sessions.js?v=a6ce3b90";
+import * as sbox from "./sessionbox.js?v=a6ce3b90";
+import * as devw from "./devwatch.js?v=a6ce3b90";
+import * as fibm from "./fib.js?v=a6ce3b90";
+import * as scalpm from "./scalpi.js?v=a6ce3b90";
+import * as pp from "./pumpportal.js?v=a6ce3b90";
+import * as hype from "./hype.js?v=a6ce3b90";
+import * as xp from "./xpulse.js?v=a6ce3b90";
+import * as j7 from "./j7.js?v=a6ce3b90";
+import { initAiCam } from "./aicampanel.js?v=a6ce3b90";
+import { initSignals } from "./signalspanel.js?v=a6ce3b90";
+import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=a6ce3b90";
 import {
   formatUnits,
   isAddress,
   minOut,
   parseUnits,
   percentOf,
-} from "./abi.js?v=a5cebaf";
+} from "./abi.js?v=a6ce3b90";
 import {
   esc,
   fmtAge,
@@ -140,7 +140,7 @@ import {
   pctClass,
   safeImageUrl,
   shortAddr,
-} from "./format.js?v=a5cebaf";
+} from "./format.js?v=a6ce3b90";
 import {
   connect,
   disconnect,
@@ -152,20 +152,20 @@ import {
   tokenDecimals,
   wallet,
   rpc,
-} from "./wallet.js?v=a5cebaf";
-import { executeSwap, quote } from "./swap.js?v=a5cebaf";
-import * as lv from "./levels.js?v=a5cebaf";
-import { axiomUrl } from "./axiom.js?v=a5cebaf";
-import * as early from "./early.js?v=a5cebaf";
-import * as fc from "./forecast.js?v=a5cebaf";
-import * as fcModel from "./forecast-model.js?v=a5cebaf";
-import { SPEEDS, demoWallet, poolFor, waveStrategy } from "./sellplan.js?v=a5cebaf";
-import { initSellDemo } from "./selldemo.js?v=a5cebaf";
-import { initPracticeLab } from "./practicelab.js?v=a5cebaf";
-import * as podcast from "./podcast.js?v=a5cebaf";
-import * as starter from "./starter.js?v=a5cebaf";
-import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=a5cebaf";
-import { spoken } from "./voice.js?v=a5cebaf";
+} from "./wallet.js?v=a6ce3b90";
+import { executeSwap, quote } from "./swap.js?v=a6ce3b90";
+import * as lv from "./levels.js?v=a6ce3b90";
+import { axiomUrl } from "./axiom.js?v=a6ce3b90";
+import * as early from "./early.js?v=a6ce3b90";
+import * as fc from "./forecast.js?v=a6ce3b90";
+import * as fcModel from "./forecast-model.js?v=a6ce3b90";
+import { SPEEDS, demoWallet, poolFor, waveStrategy } from "./sellplan.js?v=a6ce3b90";
+import { initSellDemo } from "./selldemo.js?v=a6ce3b90";
+import { initPracticeLab } from "./practicelab.js?v=a6ce3b90";
+import * as podcast from "./podcast.js?v=a6ce3b90";
+import * as starter from "./starter.js?v=a6ce3b90";
+import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=a6ce3b90";
+import { spoken } from "./voice.js?v=a6ce3b90";
 import {
   connectSol,
   disconnectSol,
@@ -173,14 +173,14 @@ import {
   listSolWallets,
   onSolChange,
   solWallet,
-} from "./solwallet.js?v=a5cebaf";
+} from "./solwallet.js?v=a6ce3b90";
 import {
   executeSol,
   getJupKey,
   holdingsSol,
   quoteSol,
   setJupKey,
-} from "./solswap.js?v=a5cebaf";
+} from "./solswap.js?v=a6ce3b90";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -3466,9 +3466,43 @@ async function paintTicket() {
   }`;
   pos.className = `ot-pos held ${pnl != null && pnl < 0 ? "loss" : "gain"}`;
 }
+// ⠿ The order box floats on the chart: drag it, or hide it down to a small
+// ⚡ Order tag (Eugenius, 2026-12-28: "floating and draggable and hide").
+let otFolded = store.get("pwe.ot.folded", false) === true;
+function placeOrder() {
+  const el = $("quick-order");
+  if (!el.offsetWidth || dragPos("order", el)) return;
+  el.style.left = el.style.top = el.style.bottom = "";
+}
+function setOrderFolded(on) {
+  otFolded = on;
+  store.set("pwe.ot.folded", on);
+  if (on) quickReset(); // never leave a trade waiting to confirm out of sight
+  paintOrderFold();
+}
+function paintOrderFold() {
+  $("quick-order").classList.toggle("folded", otFolded);
+  const b = $("ot-fold");
+  b.textContent = otFolded ? "▴" : "–";
+  b.title = otFolded ? "Show the order box" : "Hide the order box";
+  b.setAttribute("aria-label", b.title);
+  b.setAttribute("aria-expanded", String(!otFolded));
+  placeOrder();
+}
 function bindQuickOrder() {
   const box = $("quick-order");
+  makeDraggable(box, "order", placeOrder);
+  // The hint belongs to the top line, not to BUY and SELL.
+  box.querySelector(".ot-head").title = box.title;
+  box.removeAttribute("title");
+  paintOrderFold();
   every(1000, paintTicket);
+  every(1000, placeOrder); // the chart may have changed size
+  window.addEventListener("resize", placeOrder);
+  box.addEventListener("click", (e) => {
+    if (otFolded) setOrderFolded(false);
+    else if (e.target.closest("#ot-fold")) setOrderFolded(true);
+  });
   box.addEventListener("click", async (e) => {
     const b = e.target.closest("button");
     if (!b) return;
@@ -9559,8 +9593,13 @@ function dragPos(key, el) {
   const pos = dragSpots[key];
   if (!pos) return false;
   const a = $("chart-area").getBoundingClientRect();
-  el.style.left = `${Math.max(0, Math.min(a.width - 60, pos.x))}px`;
-  el.style.top = `${Math.max(0, Math.min(a.height - 30, pos.y))}px`;
+  // The order box stays whole, so BUY and SELL are never cut off.
+  const whole = key === "order";
+  const w = whole ? el.offsetWidth : 60;
+  const h = whole ? el.offsetHeight : 30;
+  if (whole) el.style.bottom = "auto";
+  el.style.left = `${Math.max(0, Math.min(a.width - w, pos.x))}px`;
+  el.style.top = `${Math.max(0, Math.min(a.height - h, pos.y))}px`;
   return true;
 }
 function makeDraggable(el, key, redraw) {
@@ -9610,6 +9649,8 @@ function makeDraggable(el, key, redraw) {
   );
   el.addEventListener("dblclick", (e) => {
     e.stopPropagation();
+    // Two quick presses on a button are not a reset.
+    if (e.target.closest("button,select,input,a")) return;
     delete dragSpots[key];
     store.set("pwe.drag", dragSpots);
     redraw?.();
@@ -9759,6 +9800,7 @@ const CARD_SEL = [
   "#chart-cross",
   "#chart-badge",
   "#pulley-box",
+  "#quick-order",
   "#pwe-call",
   "#plan-panel",
   "#holders-strip",
