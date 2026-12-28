@@ -42,3 +42,11 @@ test("the Auto bar says why it stays", () => {
   assert.match(focusText("held", "CAT"), /until its trade closes/);
   assert.equal(focusText("look", "CAT"), "");
 });
+
+test("the EMA waves plan keeps its coin through wave 2, until Next coin", () => {
+  const wave = { ...base, wave: true, now: 1e12 };
+  assert.equal(stayOn(wave).why, "wave");
+  assert.equal(stayOn({ ...wave, on: false }).why, "wave", "One coin off too");
+  assert.equal(stayOn({ ...wave, freed: "A" }).why, "");
+  assert.match(focusText("wave", "DOG"), /wave 3/);
+});
