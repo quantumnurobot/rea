@@ -5,7 +5,7 @@
 // candle has no room left, its dot keeps the rest (point at it to read them).
 // Public trade data, information only: nothing here buys, sells or blocks.
 
-import { shortWallet } from "./holders.js?v=58e9f66";
+import { shortWallet } from "./holders.js?v=7532955";
 import {
   esc,
   fmtAge,
@@ -13,7 +13,7 @@ import {
   fmtPrice,
   fmtUsd,
   safeImageUrl,
-} from "./format.js?v=58e9f66";
+} from "./format.js?v=7532955";
 
 export const TAG_H = 17; // height of a row of tags
 const GAP = 9; // from the candle to the first row
@@ -35,7 +35,8 @@ export function coinPic(token) {
 // carry their source candle's time in src).
 // wallets: false leaves the address (and name) off the tags.
 // The newest trade of every candle comes first, then the second newest of each
-// and so on, so one busy candle can't take all the tags.
+// and so on, so one busy candle can't take all the tags. A trade with a label
+// (the simulated developer's buys) shows it for a name and goes before them all.
 // -> [{ ...trade, at, buy, bar (index), text }]
 export function chartTrades(
   trades,
@@ -66,11 +67,14 @@ export function chartTrades(
     t.bar = bar;
     t.turn = turn++;
     const who =
+      t.label ||
       nameOf?.(t.wallet) ||
       (t.wallet ? shortWallet(t.wallet) : "wallet unknown");
-    t.text = `${wallets ? `${who} ` : ""}${t.buy ? "BUY" : "SELL"}${t.usd > 0 ? ` ${fmtUsd(t.usd)}` : ""}`;
+    t.text = `${wallets || t.label ? `${who} ` : ""}${t.buy ? "BUY" : "SELL"}${t.usd > 0 ? ` ${fmtUsd(t.usd)}` : ""}`;
   }
-  return out.sort((a, b) => a.turn - b.turn || b.at - a.at).slice(0, max);
+  return out
+    .sort((a, b) => !!b.label - !!a.label || a.turn - b.turn || b.at - a.at)
+    .slice(0, max);
 }
 
 // spots: [{ id, x, y, buy, width }], most important first; x, y is the end of
