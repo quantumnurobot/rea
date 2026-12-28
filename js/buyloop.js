@@ -15,8 +15,8 @@
 // reload resumes).
 // The readings are not painted green: the made-up numbers go through the
 // terminal's own hype, narrative and scorecard rules.
-import { hypeScore, narrativeLevel } from "./hype.js?v=c33d537";
-import { scoreNarrative } from "./launch.js?v=c33d537";
+import { hypeScore, narrativeLevel } from "./hype.js?v=9f116b4";
+import { scoreNarrative } from "./launch.js?v=9f116b4";
 
 const MAX_S = 3600; // the longest round
 export const START_USD = 1000;
