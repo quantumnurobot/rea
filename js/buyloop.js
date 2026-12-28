@@ -15,8 +15,8 @@
 // reload resumes).
 // The readings are not painted green: the made-up numbers go through the
 // terminal's own hype, narrative and scorecard rules.
-import { hypeScore, narrativeLevel } from "./hype.js?v=9c772f2";
-import { scoreNarrative } from "./launch.js?v=9c772f2";
+import { hypeScore, narrativeLevel } from "./hype.js?v=c7781e8";
+import { scoreNarrative } from "./launch.js?v=c7781e8";
 
 const MAX_S = 3600; // the longest round
 // About 5 SOL on 2026-12-28: Eugenius, "use $300 for now and adjust the fees".
@@ -261,6 +261,28 @@ export function ingredients(c, t, colors = 0) {
         name: "Hype",
         value: `${hype.score}/10`,
         ok: hype.score >= 6,
+      },
+      // Made up like the rest: a practice coin has no real posts or jokes.
+      {
+        key: "funny",
+        icon: "😂",
+        name: "Funny",
+        value: `made-up ${c.theme.toLowerCase()} jokes`,
+        ok: true,
+      },
+      {
+        key: "craze",
+        icon: "🚀",
+        name: "Social craze",
+        value: `${x.m1.buys + x.m1.sells} trades last minute`,
+        ok: true,
+      },
+      {
+        key: "x",
+        icon: "𝕏",
+        name: "X says",
+        value: "early hype (made-up posts)",
+        ok: true,
       },
       {
         key: "community",

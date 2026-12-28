@@ -6477,11 +6477,11 @@ button.hold-lead {
 .bl-coin i {
   display: flex;
   align-items: center;
-  gap: 3px;
+  gap: 2px;
 }
 .bl-coin u {
-  width: 9px;
-  height: 9px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: var(--line);
 }
@@ -7433,4 +7433,110 @@ button.hold-lead {
   .pl-arms li {
     grid-template-columns: 128px 1fr 70px;
   }
+}
+
+/* 🧠 Five checks before a buy, above the chart */
+.crowd {
+  flex: 0 0 auto;
+  position: relative;
+  margin: 0 6px 6px;
+  font-size: 12px;
+}
+.crowd[hidden] {
+  display: none;
+}
+.crowd-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+  gap: 5px;
+}
+.crowd-list div {
+  display: grid;
+  align-content: start;
+  gap: 1px;
+  min-width: 0;
+  padding: 3px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #0b1616;
+}
+.crowd-list b {
+  font-size: 13px;
+}
+.crowd-list small {
+  font-size: 11px;
+  color: var(--muted);
+}
+.crowd-list b,
+.crowd-list small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.crowd-list .crowd-good {
+  border-color: #22e39a88;
+}
+.crowd-list .crowd-bad {
+  border-color: #f2545b;
+}
+.crowd-list .crowd-unknown {
+  border-style: dashed;
+}
+.crowd-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  min-height: 28px;
+  align-items: center;
+  padding-right: 128px;
+}
+#crowd-gate {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+}
+/* Full page: one row along the bottom, and the chart ends above it. */
+.crowd:has(~ #chart-area.fullpage) {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 5001;
+  height: 36px;
+  margin: 0;
+  overflow: hidden;
+  background: #040b0b;
+}
+.crowd:has(~ #chart-area.fullpage) #crowd-body {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 100%;
+  padding: 0 128px 0 8px;
+}
+.crowd:has(~ #chart-area.fullpage) .crowd-list {
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.crowd:has(~ #chart-area.fullpage) .crowd-list div {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  align-items: center;
+}
+.crowd:has(~ #chart-area.fullpage) .crowd-foot {
+  flex: 1 0 auto;
+  flex-wrap: nowrap;
+  padding: 0;
+  white-space: nowrap;
+}
+.crowd:has(~ #chart-area.fullpage) small {
+  display: none;
+}
+#crowd:not([hidden]) ~ #chart-area.fullpage {
+  height: calc(100vh - 36px) !important;
+}
+#crowd:not([hidden]) ~ .chart-state:not([hidden]) + #chart-area.fullpage {
+  height: calc(100vh - 84px) !important;
 }
