@@ -5402,6 +5402,8 @@ window.pweScan = () => ({
   why: scan.why,
 });
 window.pweRug = () => (state.selected ? rugGate(state.selected) : null);
+window.pweSmart = async () =>
+  state.selected && ((await smartBlock(state.selected)) || "may buy");
 window.pweWhy = () => {
   const m = {};
   for (const x of autoWhy) m[x.why] = (m[x.why] || 0) + 1;
