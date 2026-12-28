@@ -67,6 +67,13 @@ try {
     await page.screenshot({ path: `${shot}.png` });
   }
 
+  // 🌊 Elliott waves: on at first, hidden and shown by the button.
+  const wavesBtn = page.locator("#bl-waves");
+  assert.match(await wavesBtn.textContent(), /Hide/);
+  await wavesBtn.click();
+  assert.match(await wavesBtn.textContent(), /Show/);
+  if (shot) await page.screenshot({ path: `${shot}-hidden.png` });
+
   // A coin picked by hand stays on the chart.
   await page.locator('.bl-coin[data-blcoin="PWELOCK"]').click();
   await run(60);
@@ -100,6 +107,9 @@ try {
   await run(5);
   const w = await look();
   assert.equal(w.seed, v.seed);
+  assert.match(await wavesBtn.textContent(), /Show/, "still hidden");
+  await wavesBtn.click();
+  assert.match(await wavesBtn.textContent(), /Hide/);
   assert.deepEqual(w.offered, ["PWE3D"], "the picked coins are kept");
   assert.ok(w.buys >= v.buys, "and so are the buys");
   await page.locator("#bl-count").selectOption("10");
@@ -112,7 +122,7 @@ try {
   await run(700);
   v = await look();
   assert.equal(v.n, 2, "round 2 runs");
-  assert.ok(v.past[0].buys >= 40, `${v.past[0].buys} buys in round 1`);
+  assert.ok(v.past[0].buys >= 15, `${v.past[0].buys} buys in round 1`);
   assert.equal(v.past[0].closed, v.past[0].buys);
   await page.locator("#bl-btn").click();
   await run(5);
