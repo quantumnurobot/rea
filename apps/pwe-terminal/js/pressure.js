@@ -15,8 +15,10 @@ const timeOf = (t) =>
 // meets no known trade left a gap behind it, so the count starts over there.
 export function knownSince(since, batch, known, full, now = Date.now()) {
   if (batch.length < full) return Math.min(since ?? Infinity, now - DAY);
-  if (since !== null && batch.some((t) => known(t.id))) return since;
-  return batch.reduce((a, t) => Math.min(a, timeOf(t)), Infinity);
+  // The simulator lists its labelled developer buys however old they are.
+  const run = batch.filter((t) => !t.label);
+  if (since !== null && run.some((t) => known(t.id))) return since;
+  return run.reduce((a, t) => Math.min(a, timeOf(t)), Infinity);
 }
 
 // rows: the candles on screen ({ time } in seconds), seconds: their length.

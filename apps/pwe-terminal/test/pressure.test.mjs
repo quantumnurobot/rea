@@ -58,4 +58,15 @@ test("known since: full reads, short reads and gaps", () => {
   );
   // Or it doesn't, and trades between the two were missed.
   assert.equal(knownSince(now - 9000, read(1, 2, 3), none, 3, now), now - 3000);
+  // A labelled old buy, listed out of turn, says nothing about the gap.
+  const own = { id: "t900", time: now - 900_000, label: "DEVELOPER" };
+  const old = (id) => id === "t900";
+  assert.equal(
+    knownSince(null, [...read(1, 2, 3), own], none, 3, now),
+    now - 3000,
+  );
+  assert.equal(
+    knownSince(now - 9000, [...read(1, 2, 3), own], old, 3, now),
+    now - 3000,
+  );
 });
