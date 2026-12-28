@@ -67,6 +67,13 @@ try {
     await page.screenshot({ path: `${shot}.png` });
   }
 
+  // 🌊 Elliott waves: on at first, hidden and shown by the button.
+  const wavesBtn = page.locator("#bl-waves");
+  assert.match(await wavesBtn.textContent(), /Hide/);
+  await wavesBtn.click();
+  assert.match(await wavesBtn.textContent(), /Show/);
+  if (shot) await page.screenshot({ path: `${shot}-hidden.png` });
+
   // A coin picked by hand stays on the chart.
   await page.locator('.bl-coin[data-blcoin="PWELOCK"]').click();
   await run(60);
@@ -100,6 +107,9 @@ try {
   await run(5);
   const w = await look();
   assert.equal(w.seed, v.seed);
+  assert.match(await wavesBtn.textContent(), /Show/, "still hidden");
+  await wavesBtn.click();
+  assert.match(await wavesBtn.textContent(), /Hide/);
   assert.deepEqual(w.offered, ["PWE3D"], "the picked coins are kept");
   assert.ok(w.buys >= v.buys, "and so are the buys");
   await page.locator("#bl-count").selectOption("10");

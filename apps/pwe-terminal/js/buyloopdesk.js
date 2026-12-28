@@ -15,8 +15,10 @@ import {
 import { fmtPrice } from "./format.js";
 import { LENGTHS_MIN, LoopTimer, clock } from "./looptimer.js";
 import { sounds } from "./sound.js";
+import { countWaves } from "./wavecount.js";
 
 const KEY = "pwe.buyLoop";
+const WAVES = "pwe.buyLoop.waves"; // 🌊 Elliott numbers shown on the chart
 const KEEP = 30; // finished rounds listed
 const DWELL_MS = 10_000; // the chart stays this long before it follows a buy
 const $ = (id) => document.getElementById(id);
@@ -29,8 +31,11 @@ let fresh = false; // never started on this browser
 let sel = SYMBOLS[0];
 let pinned = false;
 let movedAt = 0;
+let savedAt = 0; // the second of the round last saved
 let chart = null;
 let series = null;
+let waveLine = null;
+let waves = true;
 let drawn = "";
 
 const newSeed = () => (Math.random() * 2 ** 31) | 0;
@@ -40,6 +45,7 @@ const winPct = (r) => (r.closed ? Math.round((r.wins / r.closed) * 100) : 0);
 
 // ---------- saving and running ----------
 function save() {
+  savedAt = round.t;
   x.store.set(KEY, { timer, seed: round.seed, offers: round.offers, past });
 }
 function load() {
@@ -90,7 +96,8 @@ function tick() {
     sounds.fire();
     if (!pinned && Date.now() - movedAt > DWELL_MS) pick(bought.symbol);
   }
-  if (news || round.t % 5 === 0) save();
+  // Also every 5 seconds, counted from the last save: a slow tab skips some.
+  if (news || round.t - savedAt >= 5) save();
   paint();
 }
 function setOn(v) {
@@ -149,6 +156,16 @@ function ensureChart() {
     wickDownColor: "#f2545b",
     priceFormat: { type: "custom", minMove: 1e-9, formatter: fmtPrice },
   });
+  // Same blue as the wave numbers on the terminal's main chart.
+  waveLine = chart.addLineSeries({
+    color: "#60a5fa",
+    lineWidth: 2,
+    lineStyle: 2,
+    priceLineVisible: false,
+    lastValueVisible: false,
+    crosshairMarkerVisible: false,
+    autoscaleInfoProvider: () => null,
+  });
 }
 // The chart library wants times above zero, so round time is shifted an hour.
 const at = (s) => Math.floor(s / BAR_S) * BAR_S + 3600;
@@ -163,7 +180,8 @@ function paintChart() {
       position: "belowBar",
       shape: "arrowUp",
       color: "#22c55e",
-      text: `BUY $${b.usd}`,
+      // The wave number sits right beside it: the arrow alone leaves room.
+      text: waves ? "" : "BUY",
     });
     if (b.exit)
       marks.push({
@@ -174,6 +192,16 @@ function paintChart() {
         text: signed(b.pnl),
       });
   }
+  const count = waves ? countWaves(rows) : [];
+  waveLine.setData(count.map((w) => ({ time: w.time, value: w.price })));
+  for (const w of count.filter((q) => q.n !== null))
+    marks.push({
+      time: w.time,
+      position: w.low ? "belowBar" : "aboveBar",
+      shape: "circle",
+      color: "#60a5fa",
+      text: `(${w.n})`,
+    });
   series.setMarkers(marks.sort((a, b) => a.time - b.time));
   if (id !== drawn && rows.length) {
     drawn = id;
@@ -235,6 +263,10 @@ function paint() {
         `<div class="${q.ok ? "ok" : ""}"><span>${q.icon} ${q.name}</span><b>${q.ok ? "✅" : "⏳"}</b><small>${x.esc(q.value)}</small></div>`,
     )
     .join("");
+  $("bl-waves").textContent = waves
+    ? "🌊 Hide Elliott waves"
+    : "🌊 Show Elliott waves";
+  $("bl-waves").setAttribute("aria-pressed", String(waves));
   $("bl-count").value = String(round.offered.length);
   for (const b of $("bl-len").children)
     b.setAttribute("aria-pressed", String(+b.dataset.blmin === timer.minutes));
@@ -313,6 +345,12 @@ function show(v) {
 export function init(ctx) {
   x = ctx;
   load();
+  waves = x.store.get(WAVES, true) !== false;
+  $("bl-waves").addEventListener("click", () => {
+    waves = !waves;
+    x.store.set(WAVES, waves);
+    paint();
+  });
   $("bl-trade").textContent = `$${TRADE_USD}`;
   $("bl-money").textContent = `$${START_USD.toLocaleString("en-US")}`;
   $("bl-btn").addEventListener("click", () => show(!isOpen));
@@ -371,4 +409,4 @@ export function init(ctx) {
   setInterval(tick, 1_000);
   if (/[#&]buy-practice\b/.test(location.hash)) show(true);
 }
-export const view = () => ({ isOpen, timer, round, past, sel, pinned });
+export const view = () => ({ isOpen, timer, round, past, sel, pinned, waves });
