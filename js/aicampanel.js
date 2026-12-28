@@ -1,8 +1,8 @@
 // 📷 The AI camera's panel: the picture, the call, and the same picture in the
 // PWE3D Studio (vendor/pwe3d), which is only there to watch.
 
-import * as cam from "./aicam.js?v=c28fddf";
-import { esc } from "./format.js?v=c28fddf";
+import * as cam from "./aicam.js?v=fc22581";
+import { esc } from "./format.js?v=fc22581";
 
 const $ = (id) => document.getElementById(id);
 const LOOK_MS = 15_000; // between looks while "keep looking" is on
