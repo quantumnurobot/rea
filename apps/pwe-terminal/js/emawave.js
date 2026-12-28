@@ -4,8 +4,11 @@
 // buy it when it closes at the end of wave 2, buy it on wave 3 and close it
 // when it reaches end of wave 3, then look for next coin possibilities").
 //
-//   wave 0  a candle closes above the EMA after one that closed at or under
-//           it: the line goes on that close, and that is the first buy
+//   wave 0  a candle closes above both the EMA 34 and the EMA 89 (same day:
+//           "buy when coin goes across the EMA 34 and 89") and the one before
+//           it didn't: the line goes on that close, and that is the first buy.
+//           A coin that climbs from its first second never closes under them,
+//           so its wave 0 is the first candle with enough history to tell
 //   wave 1  the climb from there. Nobody can know a top in advance, so its end
 //           is read off the candles: at least `push` % up, then a red candle
 //           that closes under the low of the candle before it. Sell it all
@@ -15,13 +18,13 @@
 //           on the same red-candle turn once price has passed the wave 1 top
 //
 // The count is off, and the next coin's turn comes, when price falls to the
-// stop, falls back to wave 0 in wave 2, or a wave takes longer than `maxMin`. A reading of past candles, not a
-// forecast. Pure functions, unit tested.
+// stop, falls back to wave 0 in wave 2, or a wave takes longer than `maxMin`. A
+// reading of past candles, not a forecast. Pure functions, unit tested.
 
 import { emaSeries } from "./scalpi.js";
 
 export const EMA_WAVE = {
-  len: 34, // the faster EMA line on the chart
+  lens: [34, 89], // the two EMA lines on the chart
   push: 8, // % wave 1 has to climb before a turn can end it
   back: 0.382, // his pullback (2026-12-25: 38.2% or 50%)
   ext: 1.618,
@@ -37,28 +40,58 @@ export const mayBuy = (why) =>
 const STOPPED = "🌊 EMA wave: stop-loss";
 const pct = (a, b) => (a / b - 1) * 100;
 
-// Wave 0 on the last of these closed candles, or null.
-export function crossUp(rows, cfg = EMA_WAVE) {
-  const n = rows.length - 1;
-  if (n + 1 < cfg.minRows) return null;
-  const e = emaSeries(
-    rows.map((r) => r.close),
-    cfg.len,
-  );
-  if (!(rows[n].close > e[n] && rows[n - 1].close <= e[n - 1])) return null;
-  const w0 = rows[n].close;
+// Is candle i the first one to close above both EMAs?
+function firstAbove(rows, cfg) {
+  const closes = rows.map((r) => r.close);
+  const emas = cfg.lens.map((len) => emaSeries(closes, len));
+  const above = (i) => i >= cfg.minRows - 1 && emas.every((e) => closes[i] > e[i]);
+  return (i) => above(i) && !above(i - 1);
+}
+function start(r, cfg) {
+  const w0 = r.close;
   return {
     phase: "w1",
-    w0: { time: rows[n].time, price: w0 },
-    top: { time: rows[n].time, price: w0 },
+    w0: { time: r.time, price: w0 },
+    top: { time: r.time, price: w0 },
     w1: null, // set when wave 1 ends
     w2: null, // set when wave 2 ends
     target: null, // where wave 3 should end
     stop: w0 * (1 - cfg.stopPct / 100),
-    since: rows[n].time, // when this wave began
-    seen: rows[n].time, // last candle read
+    since: r.time, // when this wave began
+    seen: r.time, // last candle read
   };
 }
+// Wave 0 on the last of these closed candles, or null.
+export function crossUp(rows, cfg = EMA_WAVE) {
+  const n = rows.length - 1;
+  return n >= 0 && firstAbove(rows, cfg)(n) ? start(rows[n], cfg) : null;
+}
+
+// A coin you open when its wave 0 has passed: the count from that candle on.
+// `idle` says nothing was bought in wave 1. Price still within `push` % of wave
+// 0 can be bought late; further up, the plan waits for the end of wave 2.
+// -> the run in wave 1 or 2, or null when there is nothing left to wait for
+export function catchUp(rows, cfg = EMA_WAVE) {
+  const first = firstAbove(rows, cfg);
+  let run = null;
+  rows.forEach((r, i) => {
+    if (first(i)) run = start(r, cfg); // a new cross is a new wave 0
+    else if (run) run = step(run, rows[i - 1], r, cfg).run;
+  });
+  return run && ["w1", "w2"].includes(run.phase) ? { ...run, idle: true, missed: true } : null;
+}
+export const nearWave0 = (run, px, cfg = EMA_WAVE) =>
+  run.phase === "w1" && pct(px, run.w0.price) <= cfg.push;
+// Still above both EMAs, on the last closed candle and at the live price? A
+// coin that crossed and fell back under them is no buy.
+export const stillAbove = (rows, px, cfg = EMA_WAVE) =>
+  emasNow(rows, cfg).every((e) => rows.at(-1).close > e && px > e);
+export function emasNow(rows, cfg = EMA_WAVE) {
+  const closes = rows.map((r) => r.close);
+  return cfg.lens.map((len) => emaSeries(closes, len).at(-1));
+}
+// Does the plan hold the coin now?
+export const holding = (run) => ["w1", "w3"].includes(run.phase) && !run.idle;
 
 const over = (run, why) => ({ ...run, phase: "done", why });
 
@@ -70,12 +103,10 @@ export function step(run, prev, r, cfg = EMA_WAVE) {
     why,
   });
   if (run.phase === "done") return is(run);
-  const holding = run.phase !== "w2";
+  const held = run.phase !== "w2";
   if (r.close <= run.stop) {
-    const why = holding
-      ? STOPPED
-      : "price fell under wave 0, so there is no wave 3";
-    return is(over(run, why), holding ? "sell" : "", why);
+    const why = held ? STOPPED : "price fell under wave 0, so there is no wave 3";
+    return is(over(run, why), held ? "sell" : "", why);
   }
   const top =
     r.high > run.top.price ? { time: r.time, price: r.high } : run.top;
@@ -124,6 +155,7 @@ export function step(run, prev, r, cfg = EMA_WAVE) {
         {
           ...run,
           phase: "w3",
+          idle: false,
           low,
           w2: low,
           target: low.price + cfg.ext * height,
@@ -176,9 +208,16 @@ export const timeUp = (run, nowSec, cfg = EMA_WAVE) =>
 // The levels of a run for the chart: number, time, price, and its line's name.
 export function levels(run) {
   if (!run) return [];
-  const out = [{ n: 0, ...run.w0, low: true, text: "🌊 Wave 0 · buy" }];
+  const out = [
+    { n: 0, ...run.w0, low: true, text: `🌊 Wave 0${run.missed ? "" : " · buy"}` },
+  ];
   if (run.w1)
-    out.push({ n: 1, ...run.w1, low: false, text: "🌊 Wave 1 · sold" });
+    out.push({
+      n: 1,
+      ...run.w1,
+      low: false,
+      text: `🌊 Wave 1${run.missed ? "" : " · sold"}`,
+    });
   if (run.w2)
     out.push({ n: 2, ...run.w2, low: true, text: "🌊 Wave 2 · buy again" });
   if (run.target)
@@ -188,7 +227,11 @@ export function levels(run) {
 
 export const phaseText = (run) =>
   ({
-    w1: "in wave 1, sells at its end",
-    w2: "wave 1 sold, waiting for the end of wave 2",
+    w1: run?.idle
+      ? "wave 1 is already far up, so it buys at the end of wave 2"
+      : "in wave 1, sells at its end",
+    w2: run?.idle
+      ? "wave 1 is over, waiting for the end of wave 2 to buy"
+      : "wave 1 sold, waiting for the end of wave 2",
     w3: "in wave 3, sells at its end",
-  })[run?.phase] || "looking for a close above the EMA";
+  })[run?.phase] || "looking for a close above the EMA 34 and 89";

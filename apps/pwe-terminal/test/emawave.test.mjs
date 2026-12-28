@@ -3,10 +3,15 @@ import assert from "node:assert/strict";
 import {
   EMA_WAVE,
   WHY,
+  catchUp,
   crossUp,
+  holding,
   levels,
   liveExit,
   mayBuy,
+  nearWave0,
+  phaseText,
+  stillAbove,
   step,
   timeUp,
 } from "../js/emawave.js";
@@ -46,7 +51,7 @@ const dip = [...flat, 98, 97, 97];
 // Wave 0 at 102, wave 1 to 120, wave 2 back to 110, turn at 115.
 const toWave3 = [...dip, 102, 108, 115, 120, 114, 110, 115];
 
-test("wave 0 is the first candle that closes above the EMA", () => {
+test("wave 0 is the first candle that closes above both EMAs", () => {
   const rows = candles([...dip, 102]);
   const run = crossUp(rows);
   assert.equal(run.phase, "w1");
@@ -134,4 +139,50 @@ test("while it is on only its own Auto buys go through", () => {
   assert.ok(mayBuy("Voice practice buy"));
   assert.ok(!mayBuy("Auto practice buy on 📈 price over the EMAs 34/89"));
   assert.ok(!mayBuy("Auto · 🎯 Agents snipe X"));
+});
+
+test("over the EMA 34 but under the EMA 89 is no wave 0 yet", () => {
+  const fall = Array.from({ length: 60 }, (_, i) => 200 - i * 2);
+  const { acts } = play([...fall, 90, 96, 100, 104, 108, 112]);
+  assert.equal(acts.length, 0);
+  assert.equal(play([...fall, 90, 100, 120, 150]).acts.length, 1);
+});
+
+test("a coin that climbs from its first second is bought too", () => {
+  const climb = Array.from({ length: 30 }, (_, i) => 100 * 1.02 ** i);
+  const { acts } = play(climb);
+  assert.deepEqual(acts, [[EMA_WAVE.minRows - 1, "buy", "wave 0"]]);
+});
+
+test("a coin opened late: near wave 0 it can buy, far up it waits", () => {
+  const near = catchUp(candles([...dip, 102, 104, 106]));
+  assert.equal(near.w0.price, 102);
+  assert.ok(near.idle && !holding(near));
+  assert.ok(nearWave0(near, 106));
+  const far = catchUp(candles([...dip, 102, 108, 115, 120]));
+  assert.ok(!nearWave0(far, 120));
+  assert.match(phaseText(far), /buys at the end of wave 2/);
+  // It then follows the count and buys at the end of wave 2, once.
+  const rows = candles(toWave3);
+  let run = far;
+  const acts = [];
+  for (let i = rows.findIndex((r) => r.time > far.seen); i < rows.length; i++) {
+    const s = step(run, rows[i - 1], rows[i]);
+    if (s.act && (s.act === "buy" || holding(run))) acts.push(s.act);
+    run = s.run;
+  }
+  assert.deepEqual(acts, ["buy"]);
+  assert.ok(holding(run));
+  assert.equal(levels(run)[1].text, "🌊 Wave 1", "never sold");
+  // A new cross starts a new count.
+  const again = catchUp(candles([...toWave3, 90, 80, 70, 130]));
+  assert.equal(again.w0.price, 130);
+  assert.equal(catchUp(candles(dip)), null);
+});
+
+test("a coin back under the EMAs is no buy, however fresh its wave 0", () => {
+  const up = candles([...dip, 102, 104]);
+  assert.ok(stillAbove(up, 104));
+  assert.ok(!stillAbove(up, 95), "live price under them");
+  assert.ok(!stillAbove(candles([...dip, 102, 96]), 103), "closed under them");
 });

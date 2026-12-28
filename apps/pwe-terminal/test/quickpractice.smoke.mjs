@@ -131,6 +131,7 @@ async function check(name, [saved, source, says, wait = 3]) {
         "pwe.bookPak.v1",
         "pwe.book.v1",
         "pwe.beginOnly.v1",
+        "pwe.emaWave.v1",
         "pwe.resetAll.v2",
         "pwe.sig.offv1",
         "pwe.maxOpen.v2",

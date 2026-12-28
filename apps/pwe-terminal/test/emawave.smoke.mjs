@@ -28,6 +28,8 @@ try {
     set("pwe.bookPak.v1", true);
     set("pwe.resetAll.v2", true);
     set("pwe.sim.pweOnly", true);
+    set("pwe.tfLock", "15s");
+    set("pwe.tf", "15s");
     set("pwe.sim", {
       start,
       seed: 15,
@@ -112,7 +114,8 @@ try {
   }
   assert.deepEqual(seen, ["w1", "w2", "w3"]);
   assert.match(b.text, /🌊 EMA waves only/);
-  assert.equal(b.open.length, 0);
+  // It may be in the next coin already.
+  assert.ok(!b.open.some((x) => x.token === b.plan.last?.p.token.address));
   assert.equal(b.closed.length, 2);
   // Newest or oldest first, whichever way the book keeps them.
   const [one, two] = b.closed.sort((x, y) => (x.why < y.why ? -1 : 1));
