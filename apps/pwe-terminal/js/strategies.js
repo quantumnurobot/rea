@@ -55,7 +55,7 @@ export const STRATEGIES = {
   // 🟢 Rules in greenonly.js.
   greenonly: {
     label: "🟢 Green Only",
-    buyLabel: "Green",
+    buyLabel: "White candle",
     stops: { on: true, stopPct: 20, trailPct: 12 },
   },
 };

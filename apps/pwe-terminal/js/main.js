@@ -6882,7 +6882,7 @@ const STRAT_FOLDER = [
         pick: "greenonly",
         name: "🟢 Green Only",
         since: "Dec 28",
-        what: "Buys only green hits: a candle that closes green (3/7 or deeper) right after one that didn't. Every candle since has to be green too, the one still moving included, and the color is read again just before the order. A red candle never buys. One trade per hit, never more than 3 candles or 8% late. Sells the whole trade when a candle closes red, with your stop-loss and the rug alarm underneath. No targets and no trailing stop. Picking it switches off 🌊 EMA waves, 🏁 Begin and 🧠 Auto-pick, because they would keep it from buying. While it's picked, Auto makes no other kind of buy. Practice only, 🔴 Live doesn't copy it: replayed on 255 real coins (one-minute candles, 3% costs), 3 of 100 trades won and the average trade lost 3.2%, because the moves are smaller than the fees.",
+        what: "Buys the white candle at once: the moment a candle turns up after a red one, without waiting for it to close. White is the palest of the 7 shades, where every up move starts. The color is read again just before the order. A red candle never buys. One trade per hit, never more than 3 candles or 8% late. Sells the whole trade when a candle closes red, the first one included, with your stop-loss and the rug alarm underneath. No targets and no trailing stop. Picking it switches off 🌊 EMA waves, 🏁 Begin and 🧠 Auto-pick, because they would keep it from buying. While it's picked, Auto makes no other kind of buy. Practice only, 🔴 Live doesn't copy it: replayed on real trades of 26 coins (1s to 1m candles, 3% costs), 1 to 6 of 100 trades won and the average trade lost about 3%, the same as when it waited for the close, because the moves are smaller than the fees.",
       },
       {
         pick: "custom",
@@ -14757,7 +14757,8 @@ function runStrategy() {
     );
   if (candles) stratLines = drawStrategyOverlay(P, S, V);
   if (r.buy) {
-    const key = `${p.pool}:${state.strategy}:${P.entry}`;
+    // 🟢 Its entry moves with the forming candle: one signal per candle.
+    const key = `${p.pool}:${state.strategy}:${green ? P.entryTime : P.entry}`;
     if (!state.announced.has(key)) {
       state.announced.add(key);
       const icon = S.label.split(" ")[0];
@@ -17617,6 +17618,9 @@ async function practiceBuyOnce(
   // 🌊 The plan's own candles decide when it buys, so the other readings of
   // the chart don't hold it back. The safety checks below all stay.
   const plan = why.startsWith(emaw.WHY);
+  // 🟢 Green Only buys the white candle at once (Eugenius, 2026-12-28), so the
+  // readings that wait for a deeper green or a BUY flash don't hold it back.
+  const white = why.startsWith("Auto") && why.includes(OWN_ONLY.greenonly);
   if (why.startsWith("Auto")) {
     if (isPweCoin(state.selected.token.address)) {
       notify(
@@ -17648,7 +17652,7 @@ async function practiceBuyOnce(
       );
       return;
     }
-    if (!plan) {
+    if (!plan && !white) {
       const sel = state.selected;
       const lf = lastFlashes[lastFlashes.length - 1];
       const c = lastCallPts?.pool === sel.pool ? lastCallPts : null;
@@ -17683,7 +17687,7 @@ async function practiceBuyOnce(
     // 🟩 New coins (under 24 h): Auto buys only when the 1s candle shows mid
     // green (4/7) or deeper and the green is getting darker. Applies to every
     // Auto buy, 🎯 agents snipes too (they come back for another look).
-    if (state.shadeRise && !plan && devw.isNewCoin(state.selected)) {
+    if (state.shadeRise && !plan && !white && devw.isNewCoin(state.selected)) {
       const g = greenDeepening(lastRows);
       if (!g.ok) {
         autoWhy.push({ t: Date.now(), why: `🟩 ${g.why}` });
@@ -17804,7 +17808,8 @@ async function practiceBuyOnce(
     if (
       state.sig.shadeRule !== false &&
       state.scanMode !== "agents" &&
-      !early
+      !early &&
+      !white
     ) {
       const sr = shadeRead(lastRows);
       if (sr && !(sr.dir === "green" && sr.level >= SHADE_BUY_MIN)) {
@@ -17819,7 +17824,8 @@ async function practiceBuyOnce(
     if (
       state.sig.buyOnlyAtBuy !== false &&
       state.scanMode !== "agents" &&
-      !early
+      !early &&
+      !white
     ) {
       const lf = lastFlashes[lastFlashes.length - 1];
       if (lf && lf.side !== "buy") {
@@ -18086,7 +18092,7 @@ async function practiceBuyOnce(
     return; // another buy took the room meanwhile
   // 🟢 The checks and the quote take a moment: still green now?
   let hit = null;
-  if (why.startsWith("Auto") && why.includes(OWN_ONLY.greenonly)) {
+  if (white) {
     const g = greenRun(state.selected, engine().rows);
     if (!g.buy) {
       autoWhy.push({
