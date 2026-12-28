@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  RULES,
   START_USD,
   SYMBOLS,
   Round,
@@ -18,7 +19,7 @@ test("a round buys all the way through its 15 minutes", () => {
     assert.equal(r.closed.length, r.buys.length);
     const at = [0, ...r.buys.map((b) => b.at), ROUND_S];
     const gap = Math.max(...at.slice(1).map((t, i) => t - at[i]));
-    assert.ok(gap <= 75, `longest wait between buys: ${gap}s`);
+    assert.ok(gap <= 240, `longest wait between buys: ${gap}s`);
     assert.equal(new Set(r.buys.map((b) => b.symbol)).size, SYMBOLS.length);
     assert.ok(
       r.closed.some((c) => c.pnl < 0),
@@ -80,14 +81,14 @@ test("30 and 60 minute rounds buy to the end too", () => {
     const r = replay(12, len, len);
     assert.ok(r.done);
     assert.equal(r.open.size, 0);
-    assert.ok(r.buys.at(-1).at > len - 90);
+    assert.ok(r.buys.at(-1).at > len - 300);
     assert.ok(r.cash > 0);
   }
 });
 
 test("only offered coins are bought, and a dropped one is still sold", () => {
   const one = replay(8, ROUND_S, ROUND_S, [[0, ["PWELOCK"]]]);
-  assert.ok(one.buys.length >= 5, `${one.buys.length} buys of one coin`);
+  assert.ok(one.buys.length >= 2, `${one.buys.length} buys of one coin`);
   assert.ok(one.buys.every((b) => b.symbol === "PWELOCK"));
 
   const r = new Round(8);
@@ -101,4 +102,16 @@ test("only offered coins are bought, and a dropped one is still sold", () => {
     assert.ok(r.offered.includes(b.symbol));
   // The change of coins is part of what a reload replays.
   assert.deepEqual(replay(8, ROUND_S, ROUND_S, r.offers).buys, r.buys);
+});
+
+test("the trailing stop sells 20% under the highest price", () => {
+  const trails = replay(5, ROUND_S).closed.filter(
+    (c) => c.why === "trailing stop",
+  );
+  assert.ok(trails.length > 5);
+  assert.equal(RULES.trailPct, 20);
+  for (const c of trails) {
+    const under = (1 - c.exit / c.peak) * 100;
+    assert.ok(under >= 20 && under < 23, `${under.toFixed(1)}% under`);
+  }
 });

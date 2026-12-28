@@ -122,7 +122,7 @@ try {
   await run(700);
   v = await look();
   assert.equal(v.n, 2, "round 2 runs");
-  assert.ok(v.past[0].buys >= 40, `${v.past[0].buys} buys in round 1`);
+  assert.ok(v.past[0].buys >= 15, `${v.past[0].buys} buys in round 1`);
   assert.equal(v.past[0].closed, v.past[0].buys);
   await page.locator("#bl-btn").click();
   await run(5);

@@ -5,6 +5,7 @@
 import {
   BAR_S,
   COINS,
+  RULES,
   START_USD,
   SYMBOLS,
   TRADE_USD,
@@ -351,6 +352,8 @@ export function init(ctx) {
     x.store.set(WAVES, waves);
     paint();
   });
+  $("bl-trail").textContent = `${RULES.trailPct}%`;
+  $("bl-stop").textContent = `${RULES.stopPct}%`;
   $("bl-trade").textContent = `$${TRADE_USD}`;
   $("bl-money").textContent = `$${START_USD.toLocaleString("en-US")}`;
   $("bl-btn").addEventListener("click", () => show(!isOpen));

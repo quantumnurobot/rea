@@ -44,7 +44,9 @@ const NETWORK_USD = 0.05; // network and priority fee, each way
 export const RULES = {
   turnPct: 3, // up this much from the last low
   latePct: 14, // but no later than this
-  trailPct: 7, // under the highest price since the buy
+  // Under the highest price since the buy. Was 7; Eugenius, 2026-12-28:
+  // "actually make it 20%".
+  trailPct: 20,
   stopPct: 9, // under the buy price
   restS: 8, // seconds before the same coin may be bought again
 };
