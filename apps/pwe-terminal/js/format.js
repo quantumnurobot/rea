@@ -29,13 +29,16 @@ export function fmtUsd(value) {
   return `$${n.toFixed(2)}`;
 }
 
-// Profit and loss is shown in full, to the cent: 8612.4 -> $8,612.40.
+// Profit and loss is never shortened to K or M: 1635.4 -> $1,635. Under $1,000
+// the cents stay, because small practice trades move by cents.
 export function fmtUsdFull(value) {
   const n = num(value);
   if (n === null) return "–";
-  const text = Math.abs(n).toLocaleString("en-US", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
+  const abs = Math.abs(n);
+  const digits = abs >= 999.995 ? 0 : 2;
+  const text = abs.toLocaleString("en-US", {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
   });
   return `${n < 0 && text !== "0.00" ? "-" : ""}$${text}`;
 }

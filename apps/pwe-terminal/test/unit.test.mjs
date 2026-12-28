@@ -65,8 +65,10 @@ test("price, usd, pct and age formatting", () => {
   assert.equal(fmt.fmtPrice(2.5), "$2.5");
   assert.equal(fmt.fmtUsd(1_234_567), "$1.23M");
   assert.equal(fmt.fmtUsd(null), "–");
-  assert.equal(fmt.fmtSignedUsd(8612.4), "+$8,612.40");
-  assert.equal(fmt.fmtSignedUsd(-1234567.891), "-$1,234,567.89");
+  assert.equal(fmt.fmtSignedUsd(1635.4), "+$1,635");
+  assert.equal(fmt.fmtSignedUsd(-1234567.891), "-$1,234,568");
+  assert.equal(fmt.fmtSignedUsd(999.999), "+$1,000");
+  assert.equal(fmt.fmtSignedUsd(-635.4), "-$635.40");
   assert.equal(fmt.fmtSignedUsd(-0.001), "+$0.00");
   assert.equal(fmt.fmtSignedUsd(null), "–");
   assert.equal(fmt.fmtSignedUsd(NaN), "–");
