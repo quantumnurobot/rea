@@ -9,7 +9,7 @@
       content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' wss://pumpportal.fun https://api.geckoterminal.com https://api.dexscreener.com https://aggregator-api.kyberswap.com https://api.jup.ag https://api-v3.raydium.io https://base.blockscout.com https://api.rugcheck.xyz https://api.honeypot.is https://api.gopluslabs.io https://mainnet.base.org https://api.kraken.com https://api.hyperliquid.xyz https://api.coinbase.com https://api.frankfurter.dev https://*.workers.dev"
     />
     <link rel="icon" href="assets/favicon-bird.png" type="image/png" />
-    <link rel="stylesheet" href="css/terminal.css?v=fb45b70" />
+    <link rel="stylesheet" href="css/terminal.css?v=6bf097c" />
   </head>
   <body>
     <header class="topbar">
@@ -85,6 +85,15 @@
           title="Show only the chart, full page (F to toggle, Esc to exit)"
         >
           ⛶ Chart only
+        </button>
+        <button
+          id="bl-btn"
+          class="btn"
+          type="button"
+          aria-pressed="false"
+          title="🟢 Buy practice: 1 to 10 PWE coins with every sign made positive on purpose, bought with practice money in rounds of 15, 30 or 60 minutes that start again by themselves. Made-up data."
+        >
+          <span id="bl-btn-text">🟢 Buy practice</span>
         </button>
         <button
           id="fxd-btn"
@@ -3043,6 +3052,94 @@
         <button id="wallet-close" class="btn" type="button">Close</button>
       </div>
     </div>
+    <section id="bl" class="fxd bl" aria-label="Buy practice" hidden>
+      <nav class="fxd-list" aria-label="PWE practice coins">
+        <label class="bl-count"
+          ><b>Coins to trade</b>
+          <select
+            id="bl-count"
+            title="How many coins are offered. Tick the coins below to choose which."
+          ></select
+        ></label>
+        <div id="bl-coins"></div>
+      </nav>
+      <div class="fxd-mid">
+        <p class="bl-warn">
+          <b>Made-up data.</b> Every sign is set to positive on purpose, so the
+          profit here says nothing about real coins. Real ones are rarely this
+          kind.
+        </p>
+        <div class="fxd-head">
+          <b id="bl-name"></b>
+          <span id="bl-full" class="muted"></span>
+          <span id="bl-verdict" class="bl-verdict"></span>
+        </div>
+        <div id="bl-list" class="bl-list"></div>
+        <div id="bl-chart" class="fxd-chart"></div>
+        <h3>Buys this round <small>newest first</small></h3>
+        <div class="dt-scroll">
+          <table class="trades-table">
+            <thead>
+              <tr>
+                <th>At</th>
+                <th>Coin</th>
+                <th>Size</th>
+                <th>Bought at</th>
+                <th>Now or sold at</th>
+                <th>P&amp;L</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="bl-log"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="fxd-side">
+        <div id="bl-clock" class="bl-clock" role="timer">15:00</div>
+        <small id="bl-round" class="muted"></small>
+        <div class="bl-track"><i id="bl-bar"></i></div>
+        <div
+          id="bl-len"
+          class="bl-len"
+          role="group"
+          aria-label="Length of a round"
+        ></div>
+        <div class="bl-go">
+          <button id="bl-start" class="btn btn-buy" type="button">
+            ▶ Start
+          </button>
+          <button id="bl-follow" class="btn small-btn" type="button"></button>
+        </div>
+        <div id="bl-stats" class="fxd-kv"></div>
+        <h3>Finished rounds</h3>
+        <table class="trades-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Length</th>
+              <th>Coins</th>
+              <th>Buys</th>
+              <th>Won</th>
+              <th>P&amp;L</th>
+            </tr>
+          </thead>
+          <tbody id="bl-past"></tbody>
+        </table>
+        <h3>How it buys</h3>
+        <small class="muted"
+          >Eight signs stay positive all round. The ninth, momentum, comes and
+          goes: when the price turns up from a dip and is still near the low,
+          all nine are positive and it buys <span id="bl-trade"></span>. It
+          holds while the price climbs and sells 7% under the highest price, or
+          9% under the buy. Each round starts with
+          <span id="bl-money"></span> of practice money and pays 1% fees each
+          way. Some turns fail, so some buys lose. Fewer coins mean longer waits
+          between buys. It has its own coins and money: your practice books,
+          Auto and your wallet are not touched.</small
+        >
+      </div>
+    </section>
+
     <section id="fxd" class="fxd" aria-label="Forex practice" hidden>
       <nav class="fxd-list" aria-label="Forex pairs">
         <h3>Majors <small>price · since yesterday</small></h3>
@@ -3248,6 +3345,6 @@
         page.</small
       >
     </aside>
-    <script type="module" src="js/main.js?v=fb45b70"></script>
+    <script type="module" src="js/main.js?v=6bf097c"></script>
   </body>
 </html>
