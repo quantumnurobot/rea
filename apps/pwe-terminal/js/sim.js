@@ -73,6 +73,25 @@ export function setPweOnly(on) {
   }
   return restart();
 }
+// 🔥 Quick launches: a new coin every 20 to 40 seconds instead of every 2 to 4
+// minutes, so 🏁 Begin has something to buy right away (Eugenius, 2026-12-28:
+// "still no firing"). Same coins, mix and costs; only the pace differs.
+const QUICK_KEY = "pwe.sim.quick";
+export function isQuick() {
+  try {
+    return JSON.parse(localStorage.getItem(QUICK_KEY)) === true;
+  } catch {
+    return false;
+  }
+}
+export function setQuick(on) {
+  try {
+    localStorage.setItem(QUICK_KEY, JSON.stringify(!!on));
+  } catch {
+    /* private mode */
+  }
+  return restart();
+}
 // Pace: "daily" (Eugenius: PWE3D is the main attraction, then one more coin
 // each day) or "fast" (all nine in one session, 6 minutes apart).
 const PACE_KEY = "pwe.sim.pwePace";
@@ -253,6 +272,7 @@ function loadSession() {
       realistic: isRealistic(),
       pwe: isPweLaunch() || isPweOnly(),
       only: isPweOnly(),
+      quick: isQuick() && !isPweOnly(),
       pace: isPweOnly() ? "fast" : pwePace(),
     };
   if (saved.realistic === undefined) saved.realistic = false;
@@ -276,6 +296,7 @@ export function info() {
     realistic: !!s.realistic,
     pwe: !!s.pwe,
     only: !!s.only,
+    quick: !!s.quick,
     pace: s.pace || "daily",
   };
 }
@@ -375,7 +396,7 @@ function buildCoins() {
   const coins = [];
   const used = new Set();
   const until = s.only ? -Infinity : s.start + SESSION;
-  for (let t = s.start - PRELOAD; t < until;) {
+  for (let t = s.start - (s.quick ? 600 : PRELOAD); t < until;) {
     const chain = rnd() < 0.55 ? "solana" : "base";
     let first, second, symbol;
     do {
@@ -403,7 +424,7 @@ function buildCoins() {
     coins.push(coin);
     s.byPool.set(coin.pool, coin);
     s.byToken.set(coin.token, coin);
-    t += 120 + Math.floor(rnd() * 150);
+    t += s.quick ? 20 + Math.floor(rnd() * 21) : 120 + Math.floor(rnd() * 150);
   }
   if (s.pwe) {
     // Own seed stream, so the regular launches stay the same.
