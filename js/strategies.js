@@ -12,8 +12,8 @@
 //   while ATR expands (swings getting bigger). Stop 2×ATR below entry,
 //   targets +2, +4 and +6 ATR.
 
-import { atr } from "./signals.js?v=28352f7";
-import { detect as detectPatterns } from "./patterns.js?v=28352f7";
+import { atr } from "./signals.js?v=58e9f66";
+import { detect as detectPatterns } from "./patterns.js?v=58e9f66";
 
 export const STRATEGIES = {
   hummingbird: { label: "🐦 PWE Hummingbird Hover", buyLabel: "Dart" },
@@ -55,7 +55,7 @@ export const STRATEGIES = {
   // 🟢 Rules in greenonly.js.
   greenonly: {
     label: "🟢 Green Only",
-    buyLabel: "Green",
+    buyLabel: "White candle",
     stops: { on: true, stopPct: 20, trailPct: 12 },
   },
 };
