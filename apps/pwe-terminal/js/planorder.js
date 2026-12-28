@@ -12,7 +12,7 @@
 
 import { atr } from "./signals.js";
 
-export const SHARES = [0.25, 0.25, 0.5]; // sold at targets 1, 2 and 3
+export const SHARES = [0.5, 0.25, 0.25]; // sold at targets 1, 2 and 3
 export const COST_PCT = 2; // buying and selling once: about 1% each way
 export const MIN_REWARD = 1.5; // the targets pay at least 1.5x the risk
 const MIN_STOP_PCT = 3; // closer than this, one ordinary candle sells it
@@ -43,6 +43,7 @@ export function finishPlan({
   noisePct = 0,
   costPct = COST_PCT,
   fixed = false,
+  minReward = MIN_REWARD,
 }) {
   const no = (why, gainPct = null) => ({
     ok: false,
@@ -68,7 +69,7 @@ export function finishPlan({
   let riskPct = wanted;
   if (!fixed) {
     const floor = Math.max(MIN_STOP_PCT, noisePct);
-    const most = Math.min(capPct, gainPct / MIN_REWARD);
+    const most = Math.min(capPct, gainPct / minReward);
     if (most < floor)
       return no(
         "the targets are too small for the coin's normal swings",

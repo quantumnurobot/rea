@@ -124,13 +124,14 @@ try {
   assert.match(await page.locator("#feed-status").textContent(), /1 finished/);
   await shot("done");
 
-  // Then the next one, never the finished coin again.
-  await page.evaluate(() => document.querySelector("#scan-skip").click());
+  // Then the next one by itself, never the finished coin again, although the
+  // finished one was picked by hand.
   for (let i = 0; i < 120; i++) {
     await run(5);
     b = await book();
     if (b.plan.on_coin) break;
   }
+  if (!b.plan.on_coin) console.log(b.text);
   assert.ok(b.plan.on_coin, "bought another coin");
   assert.notEqual(b.plan.on_coin.p.token.symbol, "PWELOCK");
 

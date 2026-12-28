@@ -15,7 +15,8 @@ import {
 } from "./config.js";
 import * as api from "./api.js";
 import * as dexscreener from "./dexscreener.js";
-import { costOf, finishPlan, guidePlan, noiseOf } from "./planorder.js";
+import { SHARES, costOf, finishPlan, guidePlan, noiseOf } from "./planorder.js";
+import * as smart from "./smartplan.js";
 import { fomoFeed, fomoLine, stopFomo } from "./fomofeed.js";
 import * as paper from "./paper.js";
 import * as signals from "./signals.js";
@@ -349,6 +350,10 @@ const state = {
   axiom: store.get("pwe.axiom", true), // 🔺 Axiom links (Solana, link only)
   flowBuy: store.get("pwe.flowBuy", true), // ⚡ buy on live order flow
   selfTune: store.get("pwe.selfTune", true), // 🧠 pause losing entry types
+  // 🎯 Entry check and measured targets (Eugenius, 2026-12-28).
+  smartPlan: store.get("pwe.smartPlan", true),
+  // Selling at targets 1-3 goes past 🚨 Rug-only: his choice, 2026-12-28.
+  sellTargets: store.get("pwe.sellTargets", true),
   maxLoss: store.get("pwe.maxLoss", true), // 🛑 stop-loss fires under rug-only
   secExits: store.get("pwe.secExits", true), // ⏱ his seconds exit rules
   sizeDown: store.get("pwe.sizeDown", true), // 📉 half size while losing
@@ -373,6 +378,8 @@ const state = {
   strictBuy: store.get("pwe.strictBuy", true),
   begin: store.get("pwe.begin", false), // 🏁 Begin strategy preset
   emaWave: store.get("pwe.emaWave", false), // 🌊 EMA waves preset
+  // How Auto closes: "wave" | "targets" | "rug", see CLOSE_BY.
+  closeBy: store.get("pwe.closeBy", "wave"),
   // ✅ Confirmed needs all of Renko green, PWE CALL +3 and a trigger (true),
   // or 2 of those 3 (false, default since 2026-12-20 "not much firing").
   // GR/GG and the safety check are always required.
@@ -1129,6 +1136,14 @@ function focusPick(pool) {
   scan.pick = pool;
   scan.freed = "";
   store.set("pwe.pick", pool);
+}
+// Next coin, or the 🌊 plan done with it: the pick is over, or Auto would stop
+// on this coin for good the next time its round brings it back here.
+function focusFree() {
+  scan.freed = state.selected?.pool || "";
+  if (scan.pick !== scan.freed) return;
+  scan.pick = "";
+  store.set("pwe.pick", "");
 }
 window.pweFocus = () => ({
   pool: state.selected?.pool || "",
@@ -2065,7 +2080,9 @@ async function scanStep() {
       !(p.token?.address && paper.tokenBalance(p.token.address) > 0n) &&
       // 🏁 Begin buys launch snipes only, so it doesn't spend its turn (30 s a
       // coin with 🎯 One coin on) on coins that it can't buy.
-      (!state.begin || p.agentSnipe),
+      (!state.begin || p.agentSnipe) &&
+      // 🌊 Nor the EMA wave plan on coins whose waves are done.
+      (!state.emaWave || !ewDone.includes(p.token?.address)),
   );
   // Quiet market: nothing rising, so look at the other listed coins anyway
   // (least recently checked first) instead of sitting on one coin.
@@ -2229,7 +2246,7 @@ function bindScan() {
   $("scan-skip").addEventListener("click", () => {
     scan.pausedUntil = 0;
     scan.next = 0;
-    scan.freed = state.selected?.pool || "";
+    focusFree();
     scanTick();
   });
   $("scan-stop").addEventListener("click", () => {
@@ -2448,6 +2465,8 @@ function bindTfFloat() {
       `<button type="button" data-shaderise class="${state.shadeRise ? "active" : ""}" aria-pressed="${state.shadeRise}" title="🟩 New coins (under 24 h): Auto buys only when the 1s candle is mid green (4 of 7 shades) or deeper and the green is getting darker. Practice only">🟩 Mid green</button>` +
       `<button type="button" data-devsell class="${state.devSellExit ? "active" : ""}" aria-pressed="${state.devSellExit}" title="👨‍💻 Dev-sell exit: when the coin's dev wallet sells after Auto bought, the practice trade closes at once (counts as a rug exit, so 🚨 Rug-only lets it through) and Auto never re-buys that coin. Practice only">👨‍💻 Dev sell</button>` +
       `<button type="button" data-secexits class="${state.secExits ? "active" : ""}" aria-pressed="${state.secExits}" title="⏱ Seconds exits (every strategy): a SELL signal after the buy closes; from +150% a give-back of 8% from the top closes and +300% closes (rug zone); wave 1 ends when price falls 23.6% of the wave's vertical height (top − point 0) from the top, which works as the trailing stop; a red candle alone never closes. 🛑 Max loss still works. Practice only">⏱ Sec exits</button>` +
+      `<button type="button" data-smartplan class="${state.smartPlan ? "active" : ""}" aria-pressed="${state.smartPlan}" title="🎯 Smart entry: Auto leaves a real coin alone when it has already run (up 16%+ in an hour, 7%+ in 15 minutes, or far over its average) or swings too wildly, and sets targets 1-3 from the coin's own swings. Off = the strategy's own levels. Practice only">🎯 Smart entry</button>` +
+      `<button type="button" data-selltargets class="${state.sellTargets ? "active" : ""}" aria-pressed="${state.sellTargets}" title="🌺 Sell at targets: 50% at target 1, 25% at target 2, 25% at target 3, even with 🚨 Rug-only on. Off = the targets are lines only while Rug-only is on. Practice only">🌺 Sell at targets</button>` +
       `<button type="button" data-maxloss class="${state.maxLoss ? "active" : ""}" aria-pressed="${state.maxLoss}" title="🛑 Max loss: the planned stop-loss on each practice trade fires even with 🚨 Rug-only on, so a slow bleed can't run far past the plan. Off = rug-only holds through it. Practice only">🛑 Max loss</button>` +
       `<button type="button" data-sizedown class="${state.sizeDown ? "active" : ""}" aria-pressed="${state.sizeDown}" title="📉 Size down: while fewer than 35% of the last 3 hours' practice trades (5+) won, Auto buys half size. Practice only">📉 Size</button>` +
       `<button type="button" data-mevguard class="${state.mevGuard ? "active" : ""}" aria-pressed="${state.mevGuard}" title="🛡 MEV guard: buys go out with the tightest slippage that still fits the coin's usual move, with your priority fee and tip. Auto skips bundled launches and waits while sandwich bots work a pool. Sells keep your full slippage so you can always get out">🛡 MEV</button>` +
@@ -2469,7 +2488,7 @@ function bindTfFloat() {
       `<button type="button" data-ggok class="${state.ggOk ? "active" : ""}" aria-pressed="${state.ggOk}" title="🟢 GG too: a green coin side (GR or GG) counts as long for Auto. RG and RR never buy. Off = GR only">🟢 GR+GG</button>` +
       `<button type="button" data-autowatch title="⭐ Auto watch">⭐ Watch</button>` +
       `<button type="button" data-linespop title="👁 Choose which lines and labels show on the chart, and hide the volume bars">👁 Lines</button>` +
-      `<button type="button" data-rugonly class="${state.rugOnly ? "active" : ""}" aria-pressed="${state.rugOnly}" title="🚨 Rug-only exits: Auto never sells on its own except on a rug alarm. Wave-1 top asks you with a SELL button; 💰 SELL NOW always works. Hard stop, trailing stop, targets and the bird exit are held while this is on. Practice only">🚨 Rug-only</button>` +
+      `<button type="button" data-rugonly class="${state.rugOnly ? "active" : ""}" aria-pressed="${state.rugOnly}" title="🚨 Rug-only exits: Auto never sells on its own except on a rug alarm. Wave-1 top asks you with a SELL button; 💰 SELL NOW always works. Hard stop, trailing stop and the bird exit are held while this is on; targets too, unless 🌺 Sell at targets is on. Practice only">🚨 Rug-only</button>` +
       `<button type="button" data-strictbuy class="${state.strictBuy ? "active" : ""}" aria-pressed="${state.strictBuy}" title="✅ Confirmed buys: Auto buys only on GR/GG with the safety check passed, plus 2 of 3 (or all 3) of: Renko trend green, PWE CALL LONG +3 or higher, an entry trigger. Right-click to switch 2 of 3 ⇄ all 3. Practice only">${strictLabel()}</button>` +
       `<button type="button" data-birdtalk class="${state.birdTalk ? "active" : ""}" aria-pressed="${state.birdTalk}" title="💬 The hummingbird says what Auto is doing and why (and out loud when 🗣 voice is on). Rules, not a forecast">💬 Bird</button>` +
       `<button type="button" data-fib786 class="${state.fib786 ? "active" : ""}" aria-pressed="${state.fib786}" title="📐 0.786 entry: with Auto on, buy when price dips to the 0.786 Fibonacci of the last climb (not under 0.886) and a green candle closes back at it. Practice only">📐 .786</button>` +
@@ -2627,6 +2646,18 @@ function bindTfFloat() {
         "⏱ Seconds exits off",
       ],
       [
+        "smartplan",
+        "smartPlan",
+        "🎯 Smart entry on: no chasing coins that already ran, targets from the coin's own swings",
+        "🎯 Smart entry off: the strategy's own entries and targets",
+      ],
+      [
+        "selltargets",
+        "sellTargets",
+        "🌺 Sell at targets on: 50% at target 1, 25% at target 2, 25% at target 3",
+        "🌺 Sell at targets off: Rug-only holds through the targets",
+      ],
+      [
         "maxloss",
         "maxLoss",
         "🛑 Max loss on: the stop-loss fires even under rug-only",
@@ -2721,6 +2752,13 @@ function bindTfFloat() {
           tradeTagsChanged();
         }
         if (key === "simWallets") simWalletsChanged();
+        // 🚪 The same switch as "How Auto closes", so the two never disagree.
+        if (key === "sellTargets" && state.sellTargets === (state.closeBy === "rug"))
+          setCloseBy(state.sellTargets ? "targets" : "rug");
+        if (key === "smartPlan") {
+          guide = null;
+          runStrategy();
+        }
         if (key === "focus") {
           scan.freed = "";
           // Switched on: the coin on screen is the one to stay on.
@@ -6386,6 +6424,20 @@ const STRAT_FOLDER = [
         what: "Trend check on Renko bricks (size from the brick % setting): Auto buys only while the last brick is up. The entry is still timed on the 1s candles. Agents snipes skip it (brand-new pools have no bricks).",
       },
       {
+        btn: "smartplan",
+        on: () => state.smartPlan,
+        name: "🎯 Smart entry",
+        since: "Dec 28",
+        what: "Learned from real Solana coins, dead ones included. Auto leaves a coin alone when it has already run or swings too wildly, and targets 1-3 come from the coin's own one-minute swings. In a replay it lost less per trade than before; it has not been shown to make money after costs. Doesn't apply to simulated coins' entries, 🏁 Begin or 🎯 Agents snipes.",
+      },
+      {
+        btn: "selltargets",
+        on: () => state.sellTargets,
+        name: "🌺 Sell at targets",
+        since: "Dec 28",
+        what: "Auto sells 50% at target 1, 25% at target 2 and the last 25% at target 3, even with 🚨 Rug-only on. After target 1 the stop loss moves up to where the rest pays its own costs.",
+      },
+      {
         btn: "ggok",
         on: () => state.ggOk,
         name: "🟢 GR + GG",
@@ -6676,7 +6728,7 @@ function stratFolderHtml() {
   };
   return (
     `<p class="muted small pad">Every strategy you're developing, in one folder. Buttons here are the same as on the chart. Practice wallets only, not advice.</p>` +
-    `<div class="sf-set"><label>🔢 Trades at once <select id="sf-maxopen">${Array.from({ length: MAX_OPEN_CAP }, (_, i) => `<option value="${i + 1}"${i + 1 === autoMaxOpen() ? " selected" : ""}>${i + 1}</option>`).join("")}</select></label>` +
+    `<div class="sf-set"><label title="${esc(CLOSE_BY[state.closeBy].what)}">🚪 How Auto closes <select data-closeby>${closeByOptions()}</select></label><label>🔢 Trades at once <select id="sf-maxopen">${Array.from({ length: MAX_OPEN_CAP }, (_, i) => `<option value="${i + 1}"${i + 1 === autoMaxOpen() ? " selected" : ""}>${i + 1}</option>`).join("")}</select></label>` +
     `<label>💵 Buy per trade <input id="sf-size" type="number" min="0" step="0.01" value="${esc(tradeSize())}" /> ${(isSim() && simChain() === "solana") || isSol() ? "SOL" : "ETH"}</label></div>` +
     `<details open class="sf-group sf-lines"><summary>👁 Chart lines and volume (show / hide)</summary><div class="sf-linelist">${lineListHtml()}</div></details>` +
     STRAT_FOLDER.map(
@@ -7080,6 +7132,55 @@ function beginOnce() {
 // wave 1, buy again at the end of wave 2, sell all of it at the end of wave 3,
 // then the next coin. One coin at a time. A preset like 🏁 Begin: while it is
 // on nothing else buys, and switching it off puts the settings back.
+//
+// 🚪 How Auto closes (Eugenius, 2026-12-28: "create options of Elliott wave and
+// the rug close options"). The rug alarm and the stop-loss stay on in all.
+const CLOSE_BY = {
+  wave: {
+    name: "🌊 Elliott wave",
+    what: "🌊 EMA waves trades close at the end of wave 1 and wave 3. Trades of the other strategies sell at targets 1, 2 and 3",
+  },
+  targets: {
+    name: "🎯 Targets 1, 2, 3",
+    what: "Every trade sells 50% at target 1, 25% at target 2 and 25% at target 3. EMA waves then buys at wave 0 only",
+  },
+  rug: {
+    name: "🚨 Rug only",
+    what: "Auto holds until a rug alarm. EMA waves then buys at wave 0 only",
+  },
+};
+const closeByOptions = () =>
+  Object.entries(CLOSE_BY)
+    .map(
+      ([k, v]) =>
+        `<option value="${k}"${k === state.closeBy ? " selected" : ""}>${v.name}</option>`,
+    )
+    .join("");
+function setCloseBy(v) {
+  if (!CLOSE_BY[v]) return;
+  state.closeBy = v;
+  store.set("pwe.closeBy", v);
+  state.sellTargets = v !== "rug";
+  store.set("pwe.sellTargets", state.sellTargets);
+  paintFlag("selltargets", state.sellTargets);
+  for (const el of document.querySelectorAll("[data-closeby]")) {
+    el.value = v;
+    el.title = `${CLOSE_BY[v].what}. The rug alarm and the stop-loss stay on`;
+  }
+  drawStopLine();
+}
+function bindCloseBy() {
+  $("close-by").innerHTML = closeByOptions();
+  document.addEventListener("change", (e) => {
+    if (!e.target.matches?.("[data-closeby]")) return;
+    setCloseBy(e.target.value);
+    toast(
+      `${CLOSE_BY[state.closeBy].name}: ${CLOSE_BY[state.closeBy].what}. The rug alarm and the stop-loss stay on. Practice only`,
+      "soft",
+    );
+  });
+  setCloseBy(state.closeBy);
+}
 const ewCfg = () => ({
   ...emaw.EMA_WAVE,
   stopPct: state.stopCfg.on ? state.stopCfg.stopPct : 100,
@@ -7163,9 +7264,14 @@ function ewEnd(why) {
   ew = null;
   ewSave();
   autoWhy.push({ t: Date.now(), why: `🌊 ${p.token.symbol} done: ${why}` });
-  // A coin you picked yourself keeps the chart; the plan can start on it again.
-  if (state.emaWave && state.selected?.pool === p.pool && scan.pick !== p.pool) {
-    scan.freed = p.pool;
+  // Wave 3 over: on to the next coin, also from one you picked yourself. A
+  // count that broke earlier leaves your pick on the chart to start again.
+  if (
+    state.emaWave &&
+    state.selected?.pool === p.pool &&
+    (ewLast.run.w2 || scan.pick !== p.pool)
+  ) {
+    focusFree();
     scan.next = Date.now();
     setTimeout(scanTick, 0);
   }
@@ -7179,12 +7285,12 @@ async function ewBuy(p, n) {
     await practiceBuyNow(
       await snipeSize(p),
       `${emaw.WHY} ${n}${n ? " end, for wave 3" : `: ${EW_TF} candle closed above the EMA ${emaw.EMA_WAVE.len}`}`,
-      { skipReview: true, early: true },
+      { skipReview: true, early: true, ownPlan: true },
     );
   } finally {
     ewBuying = "";
   }
-  return !!state.stops[stopId(paper.bookKey(), p.token.address)]?.ewave;
+  return paper.tokenBalance(p.token.address) > 0n;
 }
 async function ewSell(s, px, why) {
   if (checkingStops) return false; // tried again in a second
@@ -7228,9 +7334,11 @@ async function ewStart() {
   if (!bought && missedFill === p.pool) return; // tried again in a second
   ewSeen.set(p.pool, run.w0.time);
   if (!bought) return;
+  ewMark(p, run.w0.time, "🌊 WAVE 0 · BUY");
   ew = { p, book, run };
   ewLast = null;
-  ewMark(p, run.w0.time, "🌊 WAVE 0 · BUY");
+  // 🚪 Closed by targets or a rug alarm: the waves have no more to do.
+  if (state.closeBy !== "wave") [ew, ewLast] = [null, ew];
   ewSave();
 }
 async function ewFollow() {
@@ -7281,6 +7389,8 @@ async function ewFollow() {
     }
     ew.run = r.run;
     ewSave();
+    if (r.act === "buy" && state.closeBy !== "wave")
+      return ewEnd("the wave 3 trade closes by your own choice");
     if (r.run.phase === "done") return ewEnd(r.run.why);
   }
 }
@@ -10384,6 +10494,8 @@ const lineShown = (cat) => lineCats[cat] !== false;
 function lineCat(t) {
   if (/^(🟢 YOUR BUY|🎯 TARGET|🌺 TP|🌊 Wave-1 trail|🎯 Trail|🛑 Stop)/.test(t))
     return "trade";
+  // 🌊 The EMA wave plan's own lines: the trade he asked to see drawn.
+  if (/^(🌊 Wave \d|🎯 Wave 3)/.test(t)) return "trade";
   if (t.startsWith("📋")) return "order";
   if (t.startsWith("📐")) return "fib";
   if (/^(PDH|PDL|PWH|PWL)$/.test(t)) return "levels";
@@ -10655,6 +10767,8 @@ function planCost(p) {
 // Entry and targets come from the strategy; the profit check and the stop
 // loss are done after them, in that order (planorder.js).
 function orderPlan(plan, rows) {
+  const own = smartFor(plan.entry, rows);
+  if (own) return { ...plan, ...own, low: plan.low, high: plan.high };
   const check = finishPlan({
     entry: plan.entry,
     tps: [plan.tp1, plan.tp2, plan.tp3],
@@ -10665,6 +10779,39 @@ function orderPlan(plan, rows) {
     fixed: OWN_STOP.includes(state.strategy),
   });
   return { ...plan, stop: check.stop, check };
+}
+
+// 🎯 Targets 1-3 from the coin's own one-minute swings (smartplan.js), or null
+// when it is off, the strategy has its own rules, or the candles can't say.
+function smartFor(entry, rows) {
+  if (!state.smartPlan || waveMode() || OWN_STOP.includes(state.strategy))
+    return null;
+  const minutes = smart.toMinutes(rows);
+  return (
+    minutes &&
+    smart.smartPlan({
+      entry,
+      minutes,
+      capPct: state.stopCfg.stopPct,
+      costPct: planCost(state.selected),
+    })
+  );
+}
+
+// 🎯 Why Auto should leave this coin alone now, or "". Real coins only: the
+// limits come from real coins, and simulated ones move differently.
+async function smartBlock(p) {
+  if (!state.smartPlan || isSim() || p.pweSim) return "";
+  const closed = (rows) =>
+    smart.toMinutes(rows)?.filter((r) => (r.time + 60) * 1000 <= Date.now()) ??
+    [];
+  let minutes = closed(lastRows);
+  // Candles built from live trades reach back a few minutes only.
+  const span = minutes.length ? minutes.at(-1).time - minutes[0].time : 0;
+  if (minutes.length < smart.LIMITS.minRows || span < 3600)
+    minutes = closed(await minuteRows(p));
+  const c = smart.entryCheck(minutes);
+  return c.ok ? "" : c.why;
 }
 
 // The plan for buying now, for a coin whose strategy has no setup yet. Held
@@ -10684,13 +10831,18 @@ function guideNow() {
     guide = {
       pool: p.pool,
       at: Date.now(),
-      plan: guidePlan(rows, {
-        price: px,
-        capPct: state.stopCfg.stopPct,
-        costPct: planCost(p),
-      }),
+      plan: guideFrom(p, rows, px),
     };
   return guide.plan;
+}
+function guideFrom(p, rows, px) {
+  const own = smartFor(px, rows);
+  if (own) return { ...own, guide: true };
+  return guidePlan(rows, {
+    price: px,
+    capPct: state.stopCfg.stopPct,
+    costPct: planCost(p),
+  });
 }
 function drawGuide() {
   if (!state.stratOverlay) return;
@@ -15253,7 +15405,8 @@ function stopLevels(s) {
   let hard = s.entry * (1 - stopPct / 100);
   if (s.planStop > 0) hard = Math.max(hard, s.planStop); // whichever is closer
   // Break even after TP1; 🔱 Prime Swing Pro only after its third target.
-  if (s.tpHit >= (s.prime ? 3 : 1)) hard = Math.max(hard, s.entry);
+  if (s.tpHit >= (s.prime ? 3 : 1))
+    hard = Math.max(hard, s.entry * (s.evenUp || 1));
   const trailOn = trailPct > 0 && s.peak >= s.entry * (1 + trailPct / 100);
   let trail = trailOn ? s.peak * (1 - trailPct / 100) : 0;
   if (state.stopCfg.lock !== false)
@@ -15317,8 +15470,14 @@ const ownStopPct = (s) =>
         ? primeOf(s).stopMaxPct
         : state.stopCfg.stopPct;
 
+// 🎯 A trade on measured targets remembers it, and the price that still pays
+// for the sale (the buy's costs are in the entry already).
+const smartTrade = (plan) =>
+  plan.smart ? { smart: true, evenUp: 1 + plan.check.costPct * 0.004 } : {};
+
 function addStop(p, extra = null) {
-  if (!extra && ewBuying === p.pool) extra = { ewave: true };
+  if (!extra && ewBuying === p.pool && state.closeBy === "wave")
+    extra = { ewave: true };
   tagBuy(p, extra);
   if (!state.stopCfg.on && !extra) return;
   const book = paper.bookKey();
@@ -15376,6 +15535,7 @@ function addStop(p, extra = null) {
       ? {
           tps: [lastPlan.plan.tp1, lastPlan.plan.tp2, lastPlan.plan.tp3],
           planStop: lastPlan.plan.stop,
+          ...smartTrade(lastPlan.plan),
           tpHit: state.stops[id]?.tpHit || 0,
         }
       : !extra && entry > 0
@@ -15389,6 +15549,7 @@ function addStop(p, extra = null) {
               return {
                 tps: [g.tp1, g.tp2, g.tp3],
                 planStop: g.stop,
+                ...smartTrade(g),
                 tpHit: state.stops[id]?.tpHit || 0,
               };
             const r = entry * (state.stopCfg.stopPct / 100);
@@ -15664,7 +15825,8 @@ async function checkStops({ simOnly = false } = {}) {
         s.tps &&
         s.tpHit < (s.ladder ? s.tps.length : 3) &&
         px >= s.tps[s.tpHit] &&
-        (s.ladder || sellColorOk(s.token)) // 🪜 sells into the push
+        // 🪜 and 🎯 sell into the push
+        (s.ladder || state.sellTargets || sellColorOk(s.token))
       )
         await fireTarget(s, px);
     }
@@ -16172,7 +16334,8 @@ async function waveFast() {
 }
 
 // Sells the whole practice position at the current quote.
-// Take profit (Eugenius, 2026-12-16): TP1 sells 25% of the position, TP2
+// 🎯 Sell at targets (his choice, 2026-12-28): 50%, 25%, 25% (planorder.js).
+// With that off, take profit is as he set it on 2026-12-16: TP1 sells 25% of the position, TP2
 // another 25% (a third of what's left), TP3 half of what's left; the last
 // 25% rides long until the trailing stop / profit lock takes it out.
 const TP_SHARE = [4n, 3n, 2n];
@@ -16200,8 +16363,8 @@ async function fireTarget(s, px) {
               label: `🪜 Step ${n + 1} of ${s.tps.length} (+${smallport.SMALL_PORT.rungs[n]}%): took ${smallport.SMALL_PORT.rungPct}% off`,
             }
           : {
-              share: TP_SHARE[n],
-              label: `🌺 TP${n + 1} hit (sold ${TP_TEXT[n]})`,
+              share: (state.sellTargets ? smart.SELL_PARTS : TP_SHARE)[n],
+              label: `🌺 TP${n + 1} hit (sold ${state.sellTargets ? `${SHARES[n] * 100}%` : TP_TEXT[n]})`,
             },
   );
   if (done === false) s.tpHit = n; // 🎮 held for his command
@@ -16218,9 +16381,22 @@ const BIRD_EXIT_MIN_PCT = 3; // wave 1 has to have climbed 3%+ first
 function exitHeld(s, trailing, take) {
   if (take?.manual) return false;
   const label = take?.label || "";
+  // 🚨 "How Auto closes" on Rug only: a rug alarm or the stop-loss, nothing
+  // else. 🏁 Begin keeps the playbook its snipes are made of.
+  if (state.closeBy === "rug" && !(s.agents && state.begin))
+    return trailing || (!!take && !/🚨|⌛|\brug\b/iu.test(label));
+  // 🎯 Targets: a SELL signal or a red candle doesn't close the trade early.
+  if (
+    state.closeBy === "targets" &&
+    !(s.agents && state.begin) &&
+    take &&
+    !/^(🌺|🪜|🚨|⌛|🛑)|\brug\b/iu.test(label)
+  )
+    return true;
   // 🌊 EMA waves closes on its own waves, the stop-loss or a rug alarm.
   if (s.ewave)
     return !!take && !/^(🌊 E|🚨|⌛)/u.test(label) && !/\brug\b/i.test(label);
+  if (state.sellTargets && label.startsWith("🌺")) return false;
   // 🪜 PWE Small Fry sells a slice on the way up, never the whole trade.
   if (label.startsWith("🪜")) return false;
   // 🏔 A held High-Cap Dip trade closes on the rug alarm or its own stop.
@@ -16761,7 +16937,7 @@ async function practiceBuyNow(sizeEth, why = "Practice buy on signal", opts) {
 async function practiceBuyOnce(
   sizeEth,
   why = "Practice buy on signal",
-  { skipReview = false, early = false } = {},
+  { skipReview = false, early = false, ownPlan = false } = {},
 ) {
   if (!state.selected) return;
   let confirmRead = null;
@@ -17115,6 +17291,16 @@ async function practiceBuyOnce(
             "block",
             `🛡 Rug gate blocked ${p.token.symbol}: ${g.fails.join("; ")} (${g.ms} ms)`,
           );
+        return;
+      }
+    }
+    // 🎯 Entry check: counts with 🔓 gates released too, like the MEV guard.
+    if (state.scanMode !== "agents" && !state.begin && !early && !ownPlan) {
+      const p = state.selected;
+      const late = await smartBlock(p);
+      if (state.selected?.pool !== p.pool) return;
+      if (late) {
+        autoWhy.push({ t: Date.now(), why: `🎯 ${p.token.symbol}: ${late}` });
         return;
       }
     }
@@ -19501,6 +19687,7 @@ async function start() {
   initRadarTab();
   initLive();
   initStarter();
+  bindCloseBy();
   beginOnce();
   emaWaveOnce();
   initSimWallets();
