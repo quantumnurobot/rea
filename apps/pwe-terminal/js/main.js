@@ -83,6 +83,7 @@ import { choose, ownerOf, readMarket } from "./autostrat.js";
 import * as smallport from "./smallport.js";
 import * as highcap from "./highcap.js";
 import * as prime from "./primeswing.js";
+import { firstRed, greenOnlyStrategy } from "./greenonly.js";
 import * as mev from "./mev.js";
 import * as top from "./toppicks.js";
 import * as sky from "./skydive.js";
@@ -6878,6 +6879,12 @@ const STRAT_FOLDER = [
         what: "Our own build of the rules in the Prime Trader Academy video (not the original indicator). Buys when a closed candle breaks out of a band around an adaptive average, with the average steeper and price further away than usual. Buys part now and the rest on a small pullback. Sells a slice of what's left at each of three targets, and again each time the move overheats. Edit all the numbers under ⚙️ below. After the third target the stop moves up to your entry. On the opposite signal it asks you to sell. Your code, safety check, seconds exits, max loss and rug alarm stay in charge. Unproven here: the video tested Bitcoin 4h and gold 1h only. While it's picked, Auto makes no other kind of buy.",
       },
       {
+        pick: "greenonly",
+        name: "🟢 Green Only",
+        since: "Dec 28",
+        what: "Buys only green hits: a candle that closes green (3/7 or deeper) right after one that didn't. Every candle since has to be green too, the one still moving included, and the color is read again just before the order. A red candle never buys. One trade per hit, never more than 3 candles or 8% late. Sells the whole trade when a candle closes red, with your stop-loss and the rug alarm underneath. No targets and no trailing stop. Picking it switches off 🌊 EMA waves, 🏁 Begin and 🧠 Auto-pick, because they would keep it from buying. While it's picked, Auto makes no other kind of buy. Practice only, 🔴 Live doesn't copy it: replayed on 255 real coins (one-minute candles, 3% costs), 3 of 100 trades won and the average trade lost 3.2%, because the moves are smaller than the fees.",
+      },
+      {
         pick: "custom",
         name: "⚙️ Custom settings",
         since: "earlier",
@@ -11248,7 +11255,7 @@ function drawStrategyOverlay(P, S, V = P) {
   const tp2IsCeiling = near(P.tp2, P.high);
   overlayRange = {
     min: Math.min(P.low, P.stop ?? P.low),
-    max: Math.max(V.tp3, P.high),
+    max: Math.max(V.tp3 || 0, P.high),
   };
   return [
     tp2IsCeiling ? null : pl(P.high, "#f2545b", 1, 0, "Ceiling / resistance"),
@@ -11288,15 +11295,15 @@ function planLines(P, tag) {
       : null;
   return [
     line(P.entry, "#2dd4bf", 2, 0, `Entry${since}`),
-    line(P.tp1, "#f9a8d4", 1, 2, tp(1, P.tp1)),
-    line(P.tp2, "#f472b6", 1, 2, tp(2, P.tp2)),
-    line(P.tp3, "#ec4899", 1, 2, tp(3, P.tp3)),
+    P.tp1 ? line(P.tp1, "#f9a8d4", 1, 2, tp(1, P.tp1)) : null,
+    P.tp2 ? line(P.tp2, "#f472b6", 1, 2, tp(2, P.tp2)) : null,
+    P.tp3 ? line(P.tp3, "#ec4899", 1, 2, tp(3, P.tp3)) : null,
     P.stop ? line(P.stop, "#f2545b", 2, 2, `Stop loss ${pct(P.stop)}`) : null,
   ].filter(Boolean);
 }
 
 // Strategies whose trades carry their own stop rule keep it.
-const OWN_STOP = ["highcap", "primeswing", "smallport"];
+const OWN_STOP = ["highcap", "primeswing", "smallport", "greenonly"];
 
 // What one practice trade of the usual size costs in this coin's pool. Auto
 // buys less of small coins, so its cost is lower there.
@@ -11311,6 +11318,14 @@ function planCost(p) {
 // Entry and targets come from the strategy; the profit check and the stop
 // loss are done after them, in that order (planorder.js).
 function orderPlan(plan, rows) {
+  // 🟢 No targets to check: it sells on the first red candle.
+  if (state.strategy === "greenonly")
+    return {
+      ...plan,
+      stop: state.stopCfg.on
+        ? plan.entry * (1 - state.stopCfg.stopPct / 100)
+        : null,
+    };
   const own = smartFor(plan.entry, rows);
   if (own) return { ...plan, ...own, low: plan.low, high: plan.high };
   const check = finishPlan({
@@ -14015,17 +14030,83 @@ const OWN_ONLY = {
   smallport: "PWE Small Fry",
   highcap: "High-Cap Dip",
   primeswing: "Prime Swing Pro",
+  greenonly: "Green Only",
 };
 const soloStrat = () =>
   state.scanMode !== "agents" ? OWN_ONLY[state.strategy] || "" : "";
 const smallOnly = () => soloStrat() === OWN_ONLY.smallport;
 const highOnly = () => soloStrat() === OWN_ONLY.highcap;
 const primeOnly = () => soloStrat() === OWN_ONLY.primeswing;
+const greenOnly = () => soloStrat() === OWN_ONLY.greenonly;
 // Which coins Auto looks for follows such a strategy only when you picked it.
 // 🧠 Auto-pick chooses for the coin on screen, never for the hunt.
 const highHunt = () => !state.stratAuto && highOnly();
 const smallHunt = () => !state.stratAuto && smallOnly();
 const primeHunt = () => !state.stratAuto && primeOnly();
+
+// 🟢 Green Only: the pure rules on the strategy's candles. One hit, one trade.
+const greenBought = new Map(); // pool -> time of the hit that was bought
+const greenRun = (p, rows) =>
+  greenOnlyStrategy({ rows, boughtAt: greenBought.get(p.pool) ?? null });
+window.pweGreen = () => {
+  const p = state.selected;
+  if (!p) return null;
+  const rows = engine().rows;
+  return { pool: p.pool, rows, bought: [...greenBought], ...greenRun(p, rows) };
+};
+// Sells a green trade when a candle closes red, on the candles it was bought
+// on. Read every second for the coin on screen, every 5 s for another.
+const greenRead = new Map(); // token -> last read off screen
+let greenBuying = null; // { pool, green } while its order fills
+let greenBusy = false;
+async function greenTick() {
+  if (greenBusy) return;
+  greenBusy = true;
+  try {
+    for (const s of Object.values(state.stops)) {
+      if (!s.green) continue;
+      const { tf, since } = s.green;
+      const eng = engine();
+      const here = state.selected?.pool === s.pool && eng.tf === tf;
+      if (!here) {
+        if (Date.now() - (greenRead.get(s.token) || 0) < 5000) continue;
+        greenRead.set(s.token, Date.now());
+      }
+      const all = here
+        ? eng.rows
+        : await autoRows(
+            { pool: s.pool, side: "base", token: { address: s.token } },
+            tf,
+          );
+      if (!all?.length) continue;
+      const closed = TRADE_TFS[tf] ? ewClosed(all, tf) : all.slice(0, -1);
+      const red = firstRed(closed, since);
+      if (!red || checkingStops) continue;
+      checkingStops = true;
+      try {
+        const px = Number(all.at(-1).close);
+        const up = (px / s.entry - 1) * 100;
+        const label = `🔴 Red candle closed (${fmtPct(up)}): sold 100%`;
+        if ((await fireStop(s, false, px, { share: 1n, label })) === false)
+          continue;
+        ewMark({ pool: s.pool }, red.time, "🔴 RED · SELL", true);
+        announceClose(s, label, up);
+        drawStopLine();
+      } finally {
+        checkingStops = false;
+      }
+    }
+  } finally {
+    greenBusy = false;
+  }
+}
+// It is only ever picked by hand, so what would keep it from buying goes off.
+function greenPicked() {
+  setEmaWave(false, { back: false });
+  setBegin(false);
+  if (state.scanMode === "agents") setScanModeTo("strategy");
+  if (state.stratAuto) setStratAuto(false);
+}
 
 // 🔱 Prime Swing Pro: the pure rules on the chart's own candles, plus the open
 // trade. Targets and overheating sell a slice; the opposite signal asks (his
@@ -14587,18 +14668,20 @@ function runStrategy() {
                 ? highCapRun(p)
                 : state.strategy === "primeswing"
                   ? primeRun(p, rows)
-                  : strategy.hummingbird({
-                      rows,
-                      setups: eng.setups,
-                      launch: L?.ev || null,
-                      flashes: eng.flashes,
-                      ha: rows.length ? ct.heikinAshi(rows.slice(-3)) : [],
-                      score: L ? L.score : null,
-                      reviewScore: state.launch.reviewScore,
-                      reviewed: state.reviewed.includes(p.token.address),
-                      sopho,
-                      mtf: mtfArg,
-                    });
+                  : state.strategy === "greenonly"
+                    ? greenRun(p, rows)
+                    : strategy.hummingbird({
+                        rows,
+                        setups: eng.setups,
+                        launch: L?.ev || null,
+                        flashes: eng.flashes,
+                        ha: rows.length ? ct.heikinAshi(rows.slice(-3)) : [],
+                        score: L ? L.score : null,
+                        reviewScore: state.launch.reviewScore,
+                        reviewed: state.reviewed.includes(p.token.address),
+                        sopho,
+                        mtf: mtfArg,
+                      });
   emit("strategy", { pool: p, result: r, fixed: !!eng.fixed });
   wave0Tick(p, r, rows);
   microPullTick(p, rows);
@@ -14650,16 +14733,21 @@ function runStrategy() {
   const P = orderPlan(r.plan, rows);
   lastPlan = { pool: p.pool, plan: P };
   const V = moveNow() || P; // what the chart shows
+  const green = state.strategy === "greenonly";
   $("strat-plan").innerHTML = [
     ["Entry", V.entry],
-    ["TP1", V.tp1],
-    ["TP2", V.tp2],
-    ["TP3", V.tp3],
+    ...(green
+      ? []
+      : [
+          ["TP1", V.tp1],
+          ["TP2", V.tp2],
+          ["TP3", V.tp3],
+        ]),
     ["Stop loss", V.stop],
   ]
     .map(
       ([k, v]) =>
-        `<div><small>${k}</small><b>${v ? fmtPrice(v) : "none: doesn't pay"}</b></div>`,
+        `<div><small>${k}</small><b>${v ? fmtPrice(v) : green ? "off" : "none: doesn't pay"}</b></div>`,
     )
     .join("")
     .concat(
@@ -14701,10 +14789,11 @@ function runStrategy() {
       // 🏔 A floor lasts for many minutes, so a buy that was held back (sell
       // mode, no free slot) gets another try while the setup is still there.
       // 🔱 A band break lasts three candles: the retry is faster.
-      (highOnly() || primeOnly()) &&
+      // 🟢 So does a green hit.
+      (highOnly() || primeOnly() || greenOnly()) &&
       autoLive() &&
       Date.now() - (highTried.get(p.pool) || 0) >
-        (primeOnly() ? 1000 : 10_000) &&
+        (highOnly() ? 10_000 : 1000) &&
       paper.tokenBalance(p.token.address) === 0n
     ) {
       highTried.set(p.pool, Date.now());
@@ -14838,6 +14927,7 @@ function bindStrategy() {
   $("strategy").addEventListener("change", () => {
     state.strategy = $("strategy").value;
     store.set("pwe.strategy", state.strategy);
+    if (state.strategy === "greenonly") greenPicked();
     $("elliott-mode").hidden = state.strategy !== "elliott";
     if (state.strategy === "hummingbird") {
       applyStrategyPreset();
@@ -15951,7 +16041,8 @@ function lastCandleRed() {
 }
 function stopLevels(s) {
   // 🌊 EMA waves: the plain stop-loss; the waves themselves close the trade.
-  if (s.ewave) {
+  // 🟢 Green Only: the same, a red candle closes it.
+  if (s.ewave || s.green) {
     const pct = state.stopCfg.on ? state.stopCfg.stopPct : 100;
     return { level: s.entry * (1 - pct / 100), trailing: false };
   }
@@ -16050,6 +16141,8 @@ const smartTrade = (plan) =>
 function addStop(p, extra = null) {
   if (!extra && ewBuying === p.pool && state.closeBy === "wave")
     extra = { ewave: true };
+  if (!extra && greenBuying?.pool === p.pool)
+    extra = { green: greenBuying.green };
   tagBuy(p, extra);
   if (!state.stopCfg.on && !extra) return;
   const book = paper.bookKey();
@@ -16367,7 +16460,7 @@ async function checkStops({ simOnly = false } = {}) {
         watchRebuy(s.token, s.peak);
         continue;
       }
-      if (s.ewave) {
+      if (s.ewave || s.green) {
         if (px <= stopLevels(s).level) await fireStop(s, false, px);
         continue;
       }
@@ -16573,7 +16666,8 @@ async function highAdd(s, px) {
 // candles here, so a 5% pullback from the top counts as the sign.
 const WAVE_MIN = 1.05;
 function waveExitWhy(s, px) {
-  if (state.sig.waveExit === false || s.agents || s.ewave) return null;
+  if (state.sig.waveExit === false || s.agents || s.ewave || s.green)
+    return null;
   const p = state.selected;
   // 🌊 Elliott wave-1 mode: signals only arm the exit; the red candle
   // crossing the trail closes it (waveFast / checkStops).
@@ -16727,6 +16821,7 @@ async function secExit(s, px, onScreen) {
     !state.secExits ||
     s.agents ||
     s.ewave ||
+    s.green ||
     s.hold ||
     s.short ||
     !(s.entry > 0)
@@ -16767,7 +16862,7 @@ async function waveFast() {
   const px = Number(lastRows[lastRows.length - 1]?.close);
   if (!p || !(px > 0) || checkingStops) return;
   const list = Object.values(state.stops).filter(
-    (s) => s.token === p.token.address && !s.agents && !s.ewave,
+    (s) => s.token === p.token.address && !s.agents && !s.ewave && !s.green,
   );
   if (!list.length) return;
   checkingStops = true;
@@ -16953,6 +17048,12 @@ const BIRD_EXIT_MIN_PCT = 3; // wave 1 has to have climbed 3%+ first
 function exitHeld(s, trailing, take) {
   if (take?.manual) return false;
   const label = take?.label || "";
+  // 🟢 Green Only sells on a red candle, the stop-loss or a rug alarm.
+  if (s.green)
+    return (
+      trailing ||
+      (!!take && !/^(🔴 Red|🚨|⌛)/u.test(label) && !/\brug\b/i.test(label))
+    );
   // 🚨 "How Auto closes" on Rug only: a rug alarm or the stop-loss, nothing
   // else. 🏁 Begin keeps the playbook its snipes are made of.
   if (state.closeBy === "rug" && !(s.agents && state.begin))
@@ -17983,10 +18084,33 @@ async function practiceBuyOnce(
     !(state.quote.amountInUsd <= starter.roomUsd())
   )
     return; // another buy took the room meanwhile
+  // 🟢 The checks and the quote take a moment: still green now?
+  let hit = null;
+  if (why.startsWith("Auto") && why.includes(OWN_ONLY.greenonly)) {
+    const g = greenRun(state.selected, engine().rows);
+    if (!g.buy) {
+      autoWhy.push({
+        t: Date.now(),
+        why: `🟢 ${state.selected.token.symbol} not bought: ${g.note}`,
+      });
+      return;
+    }
+    hit = g.plan.entryTime;
+    greenBuying = {
+      pool: state.selected.pool,
+      green: { tf: engine().tf, since: hit },
+    };
+  }
   toast(why, "info");
   const pool = state.selected;
   const spend = state.quote.amountIn;
-  await practiceTrade();
+  try {
+    await practiceTrade();
+  } finally {
+    greenBuying = null;
+  }
+  if (hit && paper.tokenBalance(pool.token.address) > 0n)
+    greenBought.set(pool.pool, hit);
   // 🏔 🔱 Auto's own High-Cap Dip and Prime Swing Pro buys keep the other part
   // for one more buy.
   if (
@@ -18008,8 +18132,10 @@ async function practiceBuyOnce(
   if (why.startsWith("Auto") && paper.tokenBalance(pool.token.address)) {
     // 🔴 The same trade for his own wallet, when live is on. Not awaited: he
     // may take seconds to approve, and Auto goes on meanwhile.
-    // 🌊 EMA waves is practice only: it lost money on recorded real coins.
-    if (!plan) liveDesk.follow(pool, Number(sizeEth) / Number(tradeSize()));
+    // 🌊 EMA waves and 🟢 Green Only are practice only: they lost money on
+    // recorded real coins.
+    if (!plan && !hit)
+      liveDesk.follow(pool, Number(sizeEth) / Number(tradeSize()));
     secondFiring(pool);
   }
 }
@@ -20525,6 +20651,7 @@ async function start() {
     c.addEventListener("change", () => setDevEntry(c.checked));
   }
   every(1_000, () => ewTick().catch(() => {}));
+  every(1_000, () => greenTick().catch(() => {}));
   every(3_000, () => ewSweep().catch(() => {}));
   every(2_000, rulesCheckTick);
   every(1_000, flowBuyTick);

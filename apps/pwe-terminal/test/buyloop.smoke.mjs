@@ -263,6 +263,26 @@ try {
     "the side panel fits",
   );
   assert.equal(v.past[0].closed, v.past[0].buys, "all sold at the end");
+  // 🟢🔴 On from the start; off and on again by its button, kept on a reload.
+  const color = () =>
+    page.evaluate(() => {
+      const { round, colors } = window.pweBuyLoop();
+      const why = [...new Set(round.closed.map((b) => b.why))];
+      return { colors, barS: round.colors, why };
+    });
+  let c = await color();
+  assert.equal(c.colors, true);
+  assert.equal(c.barS, 2, "it reads the candles on the chart");
+  await page.locator("#bl-colors").click();
+  assert.equal((await color()).barS, 0);
+  assert.equal(await page.locator("#bl-how-colors").isHidden(), true);
+  await page.locator("#bl-colors").click();
+  await run(60);
+  c = await color();
+  assert.equal(c.barS, 2);
+  assert.ok(c.why.includes("red candle"), c.why.join());
+  if (shot) await page.screenshot({ path: `${shot}-colors.png` });
+
   const all = v.past.reduce((a, q) => a + q.buys, 0);
   assert.match(
     await page.locator("#bl-sum").textContent(),

@@ -201,3 +201,41 @@ test("PKWONE: $5,000 and $500 a buy; the $300 rounds stay as they were", () => {
   );
   assert.equal(new Round(9).cash, START_USD);
 });
+
+test("green and red: buys on a green candle, sells on a red one or the stop", () => {
+  for (const barS of [1, 5, 30]) {
+    const r = replay(11, ROUND_S, ROUND_S, undefined, undefined, [[0, barS]]);
+    assert.ok(r.buys.length > 5, `${r.buys.length} buys on ${barS}s`);
+    for (const b of r.closed) {
+      const rows = r.bars(b.symbol, barS);
+      const bar = (s) =>
+        rows.find((q) => q.time === Math.floor(s / barS) * barS);
+      assert.ok(
+        bar(b.at).close >= bar(b.at).open,
+        "bought under a green candle",
+      );
+      if (b.why === "red candle")
+        assert.ok(
+          bar(b.exitAt).close < bar(b.exitAt).open,
+          "sold on a red one",
+        );
+      else assert.match(b.why, /stop loss|round over/);
+      // Held through green candles only.
+      for (const q of rows)
+        if (q.time > b.at && q.time + barS <= b.exitAt - 1)
+          assert.ok(q.close >= q.open, "no red candle was sat through");
+    }
+  }
+});
+
+test("green and red can be switched during a round and survives a reload", () => {
+  const r = new Round(5, 900);
+  while (r.t < 300) r.step();
+  r.setColors(5);
+  while (r.t < 600) r.step();
+  r.setColors(0);
+  while (r.t < 700) r.step();
+  const again = replay(5, 700, 900, r.offers, undefined, r.colorLog);
+  assert.deepEqual(again.buys, r.buys);
+  assert.deepEqual(again.colorLog, r.colorLog);
+});
