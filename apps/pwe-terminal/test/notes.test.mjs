@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { isNotesKey, notesLabel, showsWhileHidden } from "../js/notes.js";
 
-test("only errors show while notifications are hidden", () => {
+test("only errors and live-trade notices show while notifications are hidden", () => {
   assert.equal(showsWhileHidden("error"), true);
+  assert.equal(showsWhileHidden("soft real"), true);
   for (const k of ["soft", "ok", "info", "warn"])
     assert.equal(showsWhileHidden(k), false);
 });

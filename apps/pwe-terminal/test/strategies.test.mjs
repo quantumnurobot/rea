@@ -152,3 +152,20 @@ test("Pattern: too few candles just waits", () => {
   assert.equal(r.buy, false);
   assert.equal(r.phase, "scout");
 });
+
+test("wave 1: a tall last candle that is itself the low doesn't break the count", () => {
+  const rows = [100, 98, 96, 94, 92, 90, 88].map((c, i) => ({
+    time: i + 1,
+    open: c + 2,
+    close: c,
+    high: c + 2,
+    low: c,
+  }));
+  rows.push({ time: 8, open: 88, close: 86, high: 96, low: 80 });
+  const r = elliottWave({ rows, mode: "w1" });
+  assert.equal(r.buy, false);
+  assert.deepEqual(
+    r.plan.waves.map((w) => w.n),
+    ["0"],
+  );
+});

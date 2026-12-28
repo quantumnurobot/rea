@@ -273,3 +273,25 @@ test("PumpPortal's paid-trades notice and the DEX Screener fallback", () => {
     mcUsd: 5000,
   });
 });
+
+test("top five: one that drops out stays only while its copies are open", () => {
+  const l = (wallet) => ({ name: wallet, wallet });
+  const a = c.nextAuto([], [l("A"), l("B")], () => false);
+  assert.deepEqual(
+    a.map((x) => [x.wallet, !!x.leaving]),
+    [
+      ["A", false],
+      ["B", false],
+    ],
+  );
+  const b = c.nextAuto(a, [l("C")], (id) => id === "A");
+  assert.deepEqual(
+    b.map((x) => [x.wallet, !!x.leaving]),
+    [
+      ["C", false],
+      ["A", true],
+    ],
+  );
+  assert.equal(c.nextAuto(b, [l("C")], () => false).length, 1);
+  assert.equal(c.nextAuto(b, [l("A")], () => true)[0].leaving, undefined);
+});

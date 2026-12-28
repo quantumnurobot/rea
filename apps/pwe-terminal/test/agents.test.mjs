@@ -125,3 +125,19 @@ test("funding tracker arms a fresh dev wallet and the token it creates", async (
   );
   assert.ok(tr.events.some((e) => /armed dev wallet/.test(e.text)));
 });
+
+test("🏁 Begin on: Auto buys only its own snipes, your own buys still work", () => {
+  assert.ok(
+    ag.mayBuyInBegin(`${ag.SNIPE_WHY} TOKEN: Launch Scout: new pool 2m old`),
+  );
+  for (const why of [
+    "Auto practice buy on 📣 PWE CALL LONG +5",
+    "Auto practice buy on 📈 price over the EMAs 34/89",
+    "Auto practice buy on ⚡ Flow: X 20 buys / 3 sells",
+    "Auto practice buy on 🎭 Copy: a wallet bought X",
+    "Auto practice buy on signal",
+  ])
+    assert.equal(ag.mayBuyInBegin(why), false, why);
+  assert.ok(ag.mayBuyInBegin("Practice buy on signal"));
+  assert.ok(ag.mayBuyInBegin("Voice practice buy"));
+});

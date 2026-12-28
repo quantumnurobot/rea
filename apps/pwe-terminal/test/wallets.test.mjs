@@ -142,3 +142,38 @@ test("a pasted list: lines with names, exported JSON, no markup", () => {
   );
   assert.deepEqual(w.parseWallets("0xabc and nothing else"), []);
 });
+
+test("top five: best first, removed ones out, places kept between renewals", () => {
+  const rows = ["a", "b", "c", "d", "e", "f", "g"].map((wallet) => ({
+    wallet,
+  }));
+  const ids = (l) => l.map((r) => r.wallet).join("");
+  assert.equal(ids(w.topFive(rows)), "abcde");
+  assert.equal(ids(w.topFive(rows, [], { skip: ["b"] })), "acdef");
+  const had = ["c", "d", "e", "f", "g"];
+  assert.equal(ids(w.topFive(rows, had, { renew: false })), "cdefg");
+  assert.equal(
+    ids(w.topFive(rows, had, { renew: false, skip: ["g"] })),
+    "acdef",
+  );
+  assert.equal(ids(w.topFive(rows, had)), "abcde");
+  assert.equal(ids(w.topFive(rows.slice(0, 2))), "ab");
+});
+
+test("recent coins: newest first, profit only where a sale was seen", () => {
+  const b = w.newBook();
+  play(b, "W", "A", 300);
+  w.addTrades(b, coin("B"), [tr("W", "buy", 500, 10, 60)]);
+  assert.deepEqual(
+    w.recent(b, "W").map((r) => [r.symbol, r.buys, r.sells, r.pnl]),
+    [
+      ["B", 1, 0, null],
+      ["A", 1, 1, 300],
+    ],
+  );
+  assert.deepEqual(w.recent(b, "nobody"), []);
+  assert.equal(
+    w.solscan("W", true),
+    "https://solscan.io/account/W#defiactivities",
+  );
+});

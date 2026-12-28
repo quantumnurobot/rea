@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Start PWE Auto in practice</title>
+    <meta
+      name="description"
+      content="Four questions, one button. PWE Auto starts with practice money."
+    />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'"
+    />
+    <link rel="icon" href="assets/favicon-bird.png" type="image/png" />
+    <link rel="stylesheet" href="css/start.css" />
+  </head>
+  <body>
+    <header class="top">
+      <a class="home" href="app.html">
+        <img src="assets/hummingbird.png" alt="" width="44" height="34" />
+        <span>PWE <b>App</b></span>
+      </a>
+      <a href="how.html">How it works</a>
+    </header>
+    <main>
+      <p id="problem" class="problem" role="alert" hidden></p>
+      <div id="step" aria-live="polite">
+        <noscript>Turn JavaScript on to answer the questions.</noscript>
+      </div>
+    </main>
+    <footer>
+      Your answers stay in this browser. We never ask for your name, email,
+      wallet key or recovery phrase.
+    </footer>
+    <script type="module" src="js/start.js"></script>
+  </body>
+</html>

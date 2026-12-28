@@ -55,6 +55,16 @@ export function decideExit(pos, valueEth, nowSec, cfg) {
   return { exit: false, pnlPct, peakPct };
 }
 
+// ---------- 🏁 Begin only ----------
+// While Begin is on, Auto buys nothing but its own snipes. Your own buys (the
+// button, voice) don't start with "Auto" and still work.
+// 🏁 Begin buys only in a coin's first two minutes (Eugenius, 2026-12-26): in
+// the simulator later buys lost most of the gain (tools/begin-sim.mjs).
+export const BEGIN_MAX_AGE_MIN = 2;
+export const SNIPE_WHY = "Auto · 🎯 Agents snipe";
+export const mayBuyInBegin = (why) =>
+  !String(why).startsWith("Auto") || String(why).startsWith(SNIPE_WHY);
+
 // ---------- watch lists ----------
 // "0xOperator:0.03-0.26:fresh:sprayer" per line or comma (the .env format).
 export function parseOperators(text) {

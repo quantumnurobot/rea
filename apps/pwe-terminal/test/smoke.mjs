@@ -419,6 +419,8 @@ async function main() {
     // The smoke trades the original book, not the Pakwone book.
     if (!localStorage.getItem("pwe.bookPak.v1"))
       localStorage.setItem("pwe.bookPak.v1", "true");
+    // The one-time switch to 🏁 Begin has its own check (begin.smoke.mjs).
+    localStorage.setItem("pwe.beginOnly.v1", "true");
     // The cloud test box can't reach PumpPortal's websocket.
     if (localStorage.getItem("pwe.pumpLive") == null)
       localStorage.setItem("pwe.pumpLive", "false");
@@ -429,6 +431,8 @@ async function main() {
     }
     if (localStorage.getItem("pwe.hype.read") == null)
       localStorage.setItem("pwe.hype.read", "false");
+    // These checks read the whole New pairs list, not the 🌱 Early one.
+    localStorage.setItem("pwe.early", "false");
     localStorage.setItem("pwe.popout", "false");
     localStorage.setItem("pwe.autoTf", JSON.stringify("2m"));
     localStorage.setItem("pwe.tfLock", JSON.stringify(""));
@@ -1068,6 +1072,8 @@ async function main() {
   await page.locator("#feed-list .row").first().click();
   await page.waitForSelector(".th-main h2");
   assert.match(await page.locator("#token-head").innerText(), /Solscan/);
+  // These fake coins have Base-style addresses, so there is no Axiom page.
+  assert.equal(await page.locator("#token-head .axiom-link").count(), 0);
   if (
     !(await page.evaluate(() => document.body.classList.contains("practice")))
   ) {
@@ -1265,7 +1271,7 @@ async function main() {
     /practice wallet only/,
   );
   await page.click("#scan-stop");
-  assert.match(await page.locator("#scan-text").innerText(), /paused/);
+  assert.match(await page.locator("#scan-text").innerText(), /🎯 staying on/);
   await page.click("#auto-btn");
   assert.ok(
     await page.locator("#scan-bar").isHidden(),

@@ -54,6 +54,25 @@ export function setPweLaunch(on) {
   }
   return restart();
 }
+// 🚀 PWE coins only (Eugenius, 2026-12-26: "trade only the PWE coins, as a
+// simulation only"): a session with the nine simulated PWE launches and no
+// other coin, all nine 6 minutes apart.
+const ONLY_KEY = "pwe.sim.pweOnly";
+export function isPweOnly() {
+  try {
+    return JSON.parse(localStorage.getItem(ONLY_KEY)) ?? false;
+  } catch {
+    return false;
+  }
+}
+export function setPweOnly(on) {
+  try {
+    localStorage.setItem(ONLY_KEY, JSON.stringify(!!on));
+  } catch {
+    /* private mode */
+  }
+  return restart();
+}
 // Pace: "daily" (Eugenius: PWE3D is the main attraction, then one more coin
 // each day) or "fast" (all nine in one session, 6 minutes apart).
 const PACE_KEY = "pwe.sim.pwePace";
@@ -96,7 +115,7 @@ function pweDay0() {
 }
 export function pweSchedule(now = Date.now()) {
   const d0 = pweDay0();
-  const daily = pwePace() === "daily";
+  const daily = pwePace() === "daily" && !isPweOnly();
   const days = Math.floor((now - d0) / 86_400_000);
   return PWE_SIM_COINS.map(([symbol, name], k) => ({
     symbol,
@@ -232,8 +251,9 @@ function loadSession() {
       start: now,
       seed: (Math.random() * 2 ** 31) | 0,
       realistic: isRealistic(),
-      pwe: isPweLaunch(),
-      pace: pwePace(),
+      pwe: isPweLaunch() || isPweOnly(),
+      only: isPweOnly(),
+      pace: isPweOnly() ? "fast" : pwePace(),
     };
   if (saved.realistic === undefined) saved.realistic = false;
   if (saved.pwe === undefined) saved.pwe = false;
@@ -255,6 +275,7 @@ export function info() {
     count: s.coins.length,
     realistic: !!s.realistic,
     pwe: !!s.pwe,
+    only: !!s.only,
     pace: s.pace || "daily",
   };
 }
@@ -295,7 +316,8 @@ function buildCoins() {
   const rnd = mulberry32(s.seed);
   const coins = [];
   const used = new Set();
-  for (let t = s.start - PRELOAD; t < s.start + SESSION;) {
+  const until = s.only ? -Infinity : s.start + SESSION;
+  for (let t = s.start - PRELOAD; t < until;) {
     const chain = rnd() < 0.55 ? "solana" : "base";
     let first, second, symbol;
     do {
@@ -550,6 +572,27 @@ function build(coin) {
   return coin.data;
 }
 
+// A price path on its own, outside any session, for the 💰 sell plan demo:
+// one of your coins, so no rug, slow rug or bundle dump among them.
+const DEMO_MIX = [
+  ["runner", 0.2],
+  ["pullback", 0.25],
+  ["fakeout", 0.3],
+  ["dud", 0.25],
+];
+export function demoPath(seed) {
+  const rnd = mulberry32(seed ^ 0x51f15e);
+  const type = weighted(rnd, DEMO_MIX);
+  const coin = {
+    type,
+    seed: (rnd() * 2 ** 31) | 0,
+    p0: 1,
+    liq0: 1000,
+    data: null,
+  };
+  return { type, price: build(coin).price };
+}
+
 const idxNow = (coin, now = nowSec()) =>
   Math.max(0, Math.min(LIFE, now - coin.launch));
 
@@ -745,6 +788,17 @@ export async function ohlcv(pool, label) {
   return rows.slice(-300);
 }
 
+// Every price of a coin since it launched, one a second, up to now.
+export function priceLine(pool) {
+  const c = loadSession().byPool.get(pool);
+  if (!c) return null;
+  return {
+    start: c.launch,
+    price: Array.from(build(c).price.slice(0, idxNow(c) + 1)),
+    liquidity: c.liq0,
+  };
+}
+
 export async function trades(pool) {
   const c = loadSession().byPool.get(pool);
   if (!c) return [];
@@ -897,6 +951,54 @@ export async function tokenPrices(tokens) {
     if (c && c.launch <= nowSec()) out[t] = build(c).price[idxNow(c)];
   }
   return out;
+}
+
+// One coin now, read at once (the 🧪 simulation wallets check every second).
+export function readCoin(token) {
+  const c = loadSession().byToken.get(token);
+  if (!c || c.launch > nowSec()) return null;
+  const i = idxNow(c);
+  return {
+    pool: c.pool,
+    symbol: c.symbol,
+    chain: c.chain,
+    price: build(c).price[i],
+    liquidity: liquidityAt(c, i),
+    launch: c.launch,
+  };
+}
+
+// Made-up X posts for a made-up coin, in the shape xpulse.js reads. Picked at
+// random on purpose: tied to how the coin turns out, practice would teach that
+// hype predicts the price.
+export function xRead(token) {
+  const c = loadSession().byToken.get(token);
+  if (!c) return null;
+  const rnd = mulberry32(c.seed ^ 0x2545f491);
+  const r = rnd();
+  const n = Math.round(20 + rnd() * 60);
+  const sample = { posts: 10, authors: 9, copies: 0, weak: 2, named: 3 };
+  const read = (h1, m10, s = null, beforePerH = 0) => ({
+    h1,
+    m10,
+    prev50: h1 - m10,
+    beforePerH,
+    sample: s,
+  });
+  if (r < 0.35) return read(0, 0);
+  if (r < 0.55) return read(1 + Math.floor(rnd() * 4), 0);
+  if (r < 0.7) return read(n, Math.round(n * 0.1), sample);
+  if (r < 0.85) return read(n, n - 5, { ...sample, copies: 7, weak: 6 });
+  if (r < 0.9) return read(n, 5, sample, n);
+  return read(n, Math.round(n * 0.6), sample);
+}
+
+// Where a held simulated coin stands: "live", "ended" (its 2 hours are over,
+// so the price never moves again) or "gone" (it was in an earlier session).
+export function coinState(token) {
+  const c = loadSession().byToken.get(token);
+  if (!c) return "gone";
+  return nowSec() - c.launch >= LIFE ? "ended" : "live";
 }
 
 // Practice fill estimate from a price and pool liquidity: 0.3% pool fee plus

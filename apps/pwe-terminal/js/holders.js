@@ -83,7 +83,7 @@ export function isOnCurve(address) {
 
 // ---------- holder lists ----------
 // -> { holders: [{ wallet, pct, amount, label, creator, insider }], left: { n, pct }, total }
-function finish(rows, total) {
+function finish(rows, total, keep = LIST_N) {
   const by = new Map();
   const left = { n: 0, pct: 0 };
   for (const r of rows) {
@@ -103,13 +103,13 @@ function finish(rows, total) {
     }
   }
   return {
-    holders: [...by.values()].sort((a, b) => b.pct - a.pct).slice(0, LIST_N),
+    holders: [...by.values()].sort((a, b) => b.pct - a.pct).slice(0, keep),
     left,
     total: num(total),
   };
 }
 
-export function fromRugCheck(report) {
+export function fromRugCheck(report, keep = LIST_N) {
   if (!Array.isArray(report?.topHolders)) return null;
   const known = report.knownAccounts || {};
   return finish(
@@ -129,6 +129,7 @@ export function fromRugCheck(report) {
       };
     }),
     report.totalHolders,
+    keep,
   );
 }
 
@@ -340,6 +341,30 @@ export function sides(holders, trades) {
   });
 }
 
+// ---------- labels beside the thumbnails on the candles ----------
+// spots: [{ left, top, text }] of 20px thumbnails, most important first.
+// -> per spot { dx, width } (dx from the thumbnail's left edge), or null when
+// the label would cover a thumbnail or another label.
+export function placeLabels(spots, chartWidth) {
+  const PIC = 20;
+  const taken = spots.map((s) => [s.left, s.top, PIC]);
+  return spots.map((s) => {
+    const width = Math.min(190, Math.ceil(s.text.length * 6.8) + 12);
+    for (const dx of [PIC + 3, -width - 3]) {
+      const x = s.left + dx;
+      if (x < 0 || x + width > chartWidth) continue;
+      const hit = taken.some(
+        ([l, t, w]) =>
+          x < l + w && l < x + width && Math.abs(t - s.top) < PIC - 2,
+      );
+      if (hit) continue;
+      taken.push([x, s.top, width]);
+      return { dx, width };
+    }
+    return null;
+  });
+}
+
 // ---------- thumbnail ----------
 // A 5×5 mirrored pattern from the address, as an SVG data URL.
 export function thumb(wallet) {
@@ -386,6 +411,13 @@ export async function fetchHolderList(token, chain, fetchFn = fetch) {
   ]);
   return fromBlockscout(list, info);
 }
+
+// Every wallet RugCheck lists (up to 20), for the 📡 radar.
+export const fetchAllHolders = async (token, fetchFn = fetch) =>
+  fromRugCheck(
+    await getJson(`${RUGCHECK}/tokens/${token}/report`, fetchFn),
+    20,
+  );
 
 // { native, coins } of one Solana wallet.
 export const fetchSolanaWallet = async (wallet, fetchFn = fetch) =>

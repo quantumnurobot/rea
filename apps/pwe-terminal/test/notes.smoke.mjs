@@ -23,6 +23,8 @@ try {
     await page.goto(`http://127.0.0.1:${port}/?sim=1`);
     await page.waitForSelector("#feed-list .row .chain-tag");
   };
+  // Read the whole New pairs list, not the 🌱 Early one, which can be empty.
+  await ctx.addInitScript(() => localStorage.setItem("pwe.early", "false"));
   await load();
   const btn = page.locator("#notes-btn");
   const cards = page.locator("#toasts .toast:not(.error)");

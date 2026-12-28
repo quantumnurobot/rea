@@ -58,6 +58,19 @@ export function leaderProblem(wallet, list = []) {
   return "";
 }
 
+// The followed top five of the 🏅 wallet tracker changes. One that drops out
+// while copies of it are open stays, marked `leaving`: its sale still closes
+// them, and no new copy opens. `busy(wallet)` = copies of it are open.
+export function nextAuto(now, want, busy) {
+  const wanted = new Set(want.map((w) => w.wallet));
+  return [
+    ...want.map(({ name, wallet }) => ({ name, wallet, auto: true })),
+    ...now
+      .filter((l) => !wanted.has(l.wallet) && busy(l.wallet))
+      .map((l) => ({ ...l, leaving: true })),
+  ];
+}
+
 // { native, coins: [{ address, amount }] } (holders.fromJupiterHoldings) ->
 // { at, sol, dollars, coins: Map }.
 export function snapshot(w, at = Date.now()) {

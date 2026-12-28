@@ -1,6 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isFreezeKey, frozenFor, frozenText, holdState } from "../js/freeze.js";
+import {
+  isFreezeKey,
+  frozenFor,
+  frozenText,
+  holdState,
+  readHidden,
+} from "../js/freeze.js";
 
 test("Shift+F is the freeze key, plain F and browser shortcuts are not", () => {
   assert.equal(isFreezeKey({ key: "F", shiftKey: true }), true);
@@ -69,4 +75,10 @@ test("a trade that isn't held never reads as held", () => {
     holdState({ trade: {}, strategy: "highcap", highHold: true, cfg }),
     null,
   );
+});
+
+test("banners show unless this browser saved them as hidden", () => {
+  assert.deepEqual(readHidden(null), { freeze: false, hold: false });
+  assert.deepEqual(readHidden("junk"), { freeze: false, hold: false });
+  assert.deepEqual(readHidden({ hold: true }), { freeze: false, hold: true });
 });
