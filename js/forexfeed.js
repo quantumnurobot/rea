@@ -4,8 +4,8 @@
 //    trades a day and is pips to yen off.
 //  - NZD: Coinbase's published rate (it can sit still for minutes) and the
 //    European Central Bank's one price a day from Frankfurter for the chart.
-import { FINER, TF_SEC, crossCandles, inUsd, pairOf } from "./forex.js?v=0dee7ff";
-import { marketOpen } from "./sessions.js?v=0dee7ff";
+import { FINER, TF_SEC, crossCandles, inUsd, pairOf } from "./forex.js?v=697f92c";
+import { marketOpen } from "./sessions.js?v=697f92c";
 
 const KRAKEN = "https://api.kraken.com/0/public";
 const HYPER = "https://api.hyperliquid.xyz/info";
