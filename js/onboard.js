@@ -7,7 +7,7 @@
 // real SOL the answers can only lower 🔴 Live's limits; switching Live on and
 // approving each trade stays with the person and their own wallet.
 
-import { LIMITS, readLimits } from "./livecap.js?v=ad71d5c";
+import { LIMITS, readLimits } from "./livecap.js?v=382c519";
 
 export const BOOK = "starter";
 export const START_USD = 1000; // practice money
@@ -163,6 +163,7 @@ export function settingsFor(a, get) {
     "pwe.maxOpen.v2": true,
     "pwe.maxOpen.v3": true,
     "pwe.maxOpen.v5": true,
+    "pwe.maxOpen.v10": true,
     "pwe.signals": {
       ...get("pwe.signals"),
       auto: false, // switched on by the terminal once it is ready
