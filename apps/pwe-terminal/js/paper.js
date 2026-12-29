@@ -170,6 +170,7 @@ export function positions(list = closed()) {
     g.pattern = g.pattern || t.pattern || null;
     g.area = g.area || t.area || null;
     g.entryWhy = g.entryWhy || t.entryWhy || null;
+    g.rules = g.rules ?? t.rules ?? null;
     // Rows are newest first: the first exit seen is the last one.
     g.exitWhy = g.exitWhy || t.exitWhy || null;
     byKey.set(key, g);
@@ -215,6 +216,13 @@ export function journalStats(list = closed()) {
 // Per-strategy scorecard over finished trades: win rate, average R, average
 // P&L and progress toward the 200-trade proof gate. Not a forecast.
 export const PROOF_TRADES = 200;
+// Goes up when practice fills change so much that older results can't be
+// compared. 2 (2026-12-29): the full price move on real coins, and no more
+// closes at another coin's price.
+export const FILL_RULES = 2;
+// Sells kept in the journal. 200 trades sold in three parts are 600 rows; the
+// simulator's many books stay shorter to save the browser's space.
+const JOURNAL_ROWS = () => (KEY.startsWith("pwe.paper.sim.") ? 300 : 600);
 export function presetStats(list = closed()) {
   const out = new Map();
   for (const g of positions(list).filter((x) => !x.open)) {
@@ -287,7 +295,10 @@ export function applyTrade({
     b.eth = (BigInt(b.eth) - amountIn).toString();
     h.amount = (held + amountOut).toString();
     h.costUsd += Number.isFinite(usdIn) ? usdIn : 0;
-    if (held === 0n || !h.openedAt) h.openedAt = new Date().toISOString();
+    if (held === 0n || !h.openedAt) {
+      h.openedAt = new Date().toISOString();
+      h.rules = FILL_RULES;
+    }
   } else {
     if (amountIn > held)
       throw new Error(`Not enough practice ${symbol} for this trade`);
@@ -322,12 +333,14 @@ export function applyTrade({
       pattern: h.tag?.pattern || null,
       area: h.tag?.area || null, // the coin list it came from (areas.js)
       entryWhy: h.tag?.why || null,
+      rules: h.rules ?? null, // the fill rules it was bought under
       x: h.tag?.x || null,
       exitWhy: why || null,
     });
-    b.closed = b.closed.slice(0, 300);
+    b.closed = b.closed.slice(0, JOURNAL_ROWS());
     if (BigInt(h.amount) === 0n) {
       delete h.openedAt;
+      delete h.rules;
       delete h.tag;
     }
     result = {
@@ -458,7 +471,7 @@ export function coverShort(id, px, why = "") {
     partial: false,
     why,
   });
-  b.closed = b.closed.slice(0, 300);
+  b.closed = b.closed.slice(0, JOURNAL_ROWS());
   b.history.unshift({
     side: "cover",
     symbol: s.symbol,
