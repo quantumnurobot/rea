@@ -11,15 +11,15 @@
 // buyers in those candles. A coin with too few candles gets no mark.
 // Pure functions, unit tested. A check of rules, not a forecast.
 
-import * as signals from "./signals.js?v=d541f46";
-import * as ct from "./charttypes.js?v=d541f46";
-import * as strategies from "./strategies.js?v=d541f46";
-import { hummingbird } from "./strategy.js?v=d541f46";
-import { smallPortStrategy } from "./smallport.js?v=d541f46";
-import { PRIME, primeSwingStrategy } from "./primeswing.js?v=d541f46";
-import { greenOnlyStrategy } from "./greenonly.js?v=d541f46";
-import { buyRule, EMA_WAVE } from "./emawave.js?v=d541f46";
-import { fmtUsd } from "./format.js?v=d541f46";
+import * as signals from "./signals.js?v=437513d5";
+import * as ct from "./charttypes.js?v=437513d5";
+import * as strategies from "./strategies.js?v=437513d5";
+import { hummingbird } from "./strategy.js?v=437513d5";
+import { smallPortStrategy } from "./smallport.js?v=437513d5";
+import { PRIME, primeSwingStrategy } from "./primeswing.js?v=437513d5";
+import { greenOnlyStrategy } from "./greenonly.js?v=437513d5";
+import { buyRule, EMA_WAVE } from "./emawave.js?v=437513d5";
+import { fmtUsd } from "./format.js?v=437513d5";
 
 export const BACK = 2; // candles before the signal that still count for it
 

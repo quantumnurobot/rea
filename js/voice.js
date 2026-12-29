@@ -1,6 +1,6 @@
 // Spoken call-outs with the browser's own speech (nothing is sent anywhere).
 // Off when muted. Remembered in localStorage ("pwe.voice").
-import { isMuted } from "./sound.js?v=d541f46";
+import { isMuted } from "./sound.js?v=437513d5";
 
 let on = (() => {
   try {

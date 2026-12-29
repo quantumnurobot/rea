@@ -16,8 +16,8 @@
 // evidence for other timeframes. Pure functions, unit tested. For study and
 // practice, not advice.
 
-import { atr } from "./signals.js?v=d541f46";
-import { rsi } from "./levels.js?v=d541f46";
+import { atr } from "./signals.js?v=437513d5";
+import { rsi } from "./levels.js?v=437513d5";
 
 export const PRIME = {
   eff: 10, // candles for the baseline's efficiency reading
