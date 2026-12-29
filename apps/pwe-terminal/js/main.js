@@ -128,6 +128,7 @@ import * as hype from "./hype.js";
 import * as xp from "./xpulse.js";
 import { crowdCheck } from "./crowdcheck.js";
 import * as fake from "./fakecheck.js";
+import * as legit from "./legit.js";
 import * as j7 from "./j7.js";
 import { initAiCam } from "./aicampanel.js";
 import { initSignals } from "./signalspanel.js";
@@ -2955,7 +2956,7 @@ function bindTfFloat() {
         ? `<button type="button" data-simwallets class="${state.simWallets ? "active" : ""}" aria-pressed="${state.simWallets}" title="👛 Wallet address on the simulated buys and sells: on the 2D and 3D chart's trade tags, the full-wave orders and the wave demo. Off leaves BUY or SELL and the amount">👛 Wallet address</button>`
         : "") +
       `<button type="button" data-tradetags class="${state.tradeTags ? "active" : ""}" aria-pressed="${state.tradeTags}" title="👥 Trade tags: a tag on every buyer (under the candle) and seller (over it) with the wallet, BUY or SELL and the amount, on the 2D and the 3D chart. Click one to open the trade in the explorer. Information only">👥 Trade tags</button>` +
-      `<button type="button" data-fakemarks class="${state.fakeMarks ? "active" : ""}" aria-pressed="${state.fakeMarks}" title="🚫 FAKE marks: a large red FAKE next to the candle when a buy signal doesn't meet the rules of the strategy in use, or when sentiment, X or social media says NO. It also says when the developer is the one buying. Marks only: Auto's own checks stay as they are">🚫 FAKE marks</button>` +
+      `<button type="button" data-fakemarks class="${state.fakeMarks ? "active" : ""}" aria-pressed="${state.fakeMarks}" title="🚫 FAKE marks: a large red FAKE next to the candle when a buy signal doesn't meet the rules of the strategy in use, or when sentiment, X or social media says NO. It also says when the developer is the one buying. Marks only: Auto's own checks stay as they are. A green LEGIT CAUSE strip means the project and its market standing hold up all the same: see ⚖ above the chart">🚫 FAKE marks</button>` +
       `<button type="button" data-focus class="${state.focus ? "active" : ""}" aria-pressed="${state.focus}" title="🎯 One coin: the chart stays on the coin you pick, and on a coin Auto buys until its trade closes. Before a buy Auto gives each coin at least 30 seconds. Next coin moves on. Off = Auto jumps between coins every few seconds">🎯 One coin</button>` +
       [...src.querySelectorAll("[data-tf]")]
         .map(
@@ -7259,7 +7260,7 @@ const STRAT_FOLDER = [
         on: () => state.fakeMarks,
         name: "🚫 FAKE marks (information only)",
         since: "Dec 29",
-        what: "Puts a large red FAKE next to the candle when a buy signal (⚡ LONG, ⚡ SCALPI LONG or the pullback BUY) doesn't meet the rules of the strategy in use on that candle or the two before it, read from the chart's own candles. A signal is also FAKE when sentiment, X or social media says NO and none of them says yes. If the coin's developer wallet is one of the buyers, the mark says DEVELOPER BUYING. What can't be read never counts. 🏔 High-Cap Dip reads other candles, so its rules aren't checked here. The mark on the forming candle can still change until it closes. It never changes what Auto buys or sells, and a signal without the mark can still lose.",
+        what: "Puts a large red FAKE next to the candle when a buy signal (⚡ LONG, ⚡ SCALPI LONG or the pullback BUY) doesn't meet the rules of the strategy in use on that candle or the two before it, read from the chart's own candles. A signal is also FAKE when sentiment, X or social media says NO and none of them says yes. If the coin's developer wallet is one of the buyers, the mark says DEVELOPER BUYING. A green LEGIT CAUSE strip on the mark means the coin still has a legitimate offering (own website and X account, or verified) and a real market standing (pool, holders, age), with nothing against the developer's record. Press ⚖ above the chart for the evidence. What can't be read never counts. 🏔 High-Cap Dip reads other candles, so its rules aren't checked here. The mark on the forming candle can still change until it closes. It never changes what Auto buys or sells, and a signal without the mark can still lose.",
       },
       {
         btn: "forecast",
@@ -9469,6 +9470,7 @@ function initCrowd() {
   read();
   every(60_000, read);
   every(1_000, renderCrowd);
+  every(1_000, renderLegit);
 }
 // The checks at the moment of the first buy stay with the trade.
 function crowdRemember(p) {
@@ -10983,6 +10985,101 @@ function coinDev(p) {
     null
   );
 }
+// ⚖ Legit cause (js/legit.js): what stands behind the coin that is open now.
+const LEGIT_REFRESH_MS = 5 * 60_000;
+// The full research can wait a minute behind GeckoTerminal's limit. Jupiter and
+// DEX Screener answer at once, so they are read first.
+const legitEarly = new Map(); // token -> { at, facts } (facts null: on its way)
+async function readLegitEarly(p) {
+  const token = p.token.address;
+  if (p.sim || legitEarly.has(token)) return;
+  legitEarly.set(token, { at: Date.now(), facts: null });
+  if (legitEarly.size > 200) legitEarly.delete(legitEarly.keys().next().value);
+  const [jup, links] = await Promise.all([
+    isSol() ? jupToken(token) : null,
+    p.links ||
+      cached(`links:${p.pool}`, 600_000, async () => {
+        const q = await dexscreener.getPool(p.pool);
+        return q?.links || null;
+      }).catch(() => null),
+  ]);
+  if (!jup && !links) return;
+  legitEarly.set(token, {
+    at: Date.now(),
+    facts: {
+      project: research.projectFacts({ links, jup }),
+      rec: legit.jupRecord(jup),
+      market: { holders: jup?.holderCount ?? null },
+    },
+  });
+}
+function legitFor(p) {
+  const full = researchCache.get(p.token.address)?.res?.facts;
+  const f = full || legitEarly.get(p.token.address)?.facts;
+  const dev = coinDev(p);
+  const low = String(dev || "").toLowerCase();
+  const n = { buy: new Set(), sell: new Set() };
+  if (dev && state.selected?.pool === p.pool)
+    for (const t of tradesSeen(p))
+      if (String(t.wallet || "").toLowerCase() === low)
+        n[t.kind]?.add(t.tx || t.id || `${t.time}:${t.usd}`);
+  return legit.legitCheck({
+    project: f?.project,
+    early: !full,
+    rec: f?.rec,
+    market: {
+      liquidity: p.liquidity,
+      holders: f?.market?.holders,
+      born: Date.parse(p.createdAt || "") || null,
+      buys: p.txns?.h24?.buys,
+      sells: p.txns?.h24?.sells,
+    },
+    dev: dev ? { buys: n.buy.size, sells: n.sell.size } : null,
+  });
+}
+let legitHtml = "";
+let legitAsked = 0;
+function renderLegit() {
+  const p = state.selected;
+  if (!p?.token || p.placeholder) return;
+  if (!document.hidden && !frozen()) readLegitEarly(p).catch(() => {});
+  const early = legitEarly.get(p.token.address);
+  const hit =
+    researchCache.get(p.token.address) || (early?.facts ? early : null);
+  // A coin that stays open is read again, so an old answer doesn't stand.
+  if (
+    hit &&
+    !p.sim &&
+    !document.hidden &&
+    !frozen() &&
+    Date.now() - Math.max(hit.at, legitAsked) > LEGIT_REFRESH_MS
+  ) {
+    legitAsked = Date.now();
+    runResearch(p).catch(() => {});
+  }
+  const c = legitFor(p);
+  const btn = $("legit-btn");
+  btn.textContent = `⚖ ${c.title}`;
+  btn.dataset.is = c.state;
+  const html =
+    `<b>⚖ ${esc(p.token.symbol)}: ${esc(c.title)}</b>` +
+    c.parts
+      .map(
+        (q) =>
+          `<section class="legit-${q.state}"><h4>${CROWD_MARK[q.state === "mixed" ? "weak" : q.state]} ${q.name}: ${{ good: "good", mixed: "not enough yet", bad: "against it", unknown: "unknown" }[q.state]}</h4><ul>${q.notes.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></section>`,
+      )
+      .join("") +
+    `<small>${
+      p.sim
+        ? "Simulated coin: made-up evidence."
+        : hit
+          ? `Read at ${new Date(hit.at).toLocaleTimeString()} from Jupiter, ${hit === early ? "" : "GeckoTerminal, "}DEX Screener and the trades seen here.`
+          : "Still being read."
+    } This is evidence of today. It can't prove a developer is honest, and it doesn't say the price will rise. Auto doesn't use it.</small>`;
+  if (html === legitHtml) return;
+  legitHtml = html;
+  $("legit-pop").innerHTML = html;
+}
 // only: check these signals instead of the ones on the chart.
 function readFakes(only = null) {
   const p = state.selected;
@@ -11086,6 +11183,10 @@ function fakeSpot(f) {
 function paintFakes(redraw = true) {
   if (!candles) return;
   fakes = readFakes();
+  if (fakes.length) {
+    const c = legitFor(state.selected);
+    fakes = fake.withCause(fakes, { ok: c.state === "yes", text: c.short });
+  }
   if (fakePrim?.series !== candles) {
     const prim = new FakePrimitive();
     candles.attachPrimitive(prim);
@@ -13669,6 +13770,7 @@ async function runResearch(p, { force = false } = {}) {
     fresh,
     jupBuyers: research.jupBuyerFacts(jup),
     project: research.projectFacts({ info, links, jup }),
+    rec: legit.jupRecord(jup),
     market: {
       liquidity: p.liquidity,
       holders: info?.holders?.count ?? jup?.holderCount ?? null,
