@@ -7,7 +7,7 @@
 // listens to the feed and answers with counts. This page knows only that
 // server's address and an access code.
 
-import { cleanUrl } from "./xpulse.js?v=a73d31c7";
+import { cleanUrl } from "./xpulse.js?v=d29ea5c";
 
 const STORE = "pwe.j7.server";
 const GAP_MS = 12_000;

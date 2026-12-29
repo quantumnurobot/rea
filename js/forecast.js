@@ -5,7 +5,7 @@
 // this one did, not a promise about this one: most of what moves a meme coin
 // (one big seller, one post) is not in these numbers.
 
-import { isPrelaunch } from "./early.js?v=a73d31c7";
+import { isPrelaunch } from "./early.js?v=d29ea5c";
 
 export const HORIZON_MS = 10 * 60_000;
 export const MOVE = 0.05; // up / down = 5% or more from the price now
