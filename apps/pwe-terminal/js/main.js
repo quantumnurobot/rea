@@ -8782,6 +8782,9 @@ function ensureChart() {
   chart = LC.createChart($("chart"), {
     autoSize: true,
     layout: {
+      // No logo on the chart: the footer in index.html carries the library's
+      // required credit and link instead. Keep one or the other.
+      attributionLogo: false,
       background: { color: "#0b1414" },
       textColor: "#9fb8b4",
       fontFamily: "Inter, system-ui, sans-serif",
