@@ -11,15 +11,15 @@
 // buyers in those candles. A coin with too few candles gets no mark.
 // Pure functions, unit tested. A check of rules, not a forecast.
 
-import * as signals from "./signals.js?v=d29ea5c";
-import * as ct from "./charttypes.js?v=d29ea5c";
-import * as strategies from "./strategies.js?v=d29ea5c";
-import { hummingbird } from "./strategy.js?v=d29ea5c";
-import { smallPortStrategy } from "./smallport.js?v=d29ea5c";
-import { PRIME, primeSwingStrategy } from "./primeswing.js?v=d29ea5c";
-import { greenOnlyStrategy } from "./greenonly.js?v=d29ea5c";
-import { buyRule, EMA_WAVE } from "./emawave.js?v=d29ea5c";
-import { fmtUsd } from "./format.js?v=d29ea5c";
+import * as signals from "./signals.js?v=72b55cf";
+import * as ct from "./charttypes.js?v=72b55cf";
+import * as strategies from "./strategies.js?v=72b55cf";
+import { hummingbird } from "./strategy.js?v=72b55cf";
+import { smallPortStrategy } from "./smallport.js?v=72b55cf";
+import { PRIME, primeSwingStrategy } from "./primeswing.js?v=72b55cf";
+import { greenOnlyStrategy } from "./greenonly.js?v=72b55cf";
+import { buyRule, EMA_WAVE } from "./emawave.js?v=72b55cf";
+import { fmtUsd } from "./format.js?v=72b55cf";
 
 export const BACK = 2; // candles before the signal that still count for it
 
@@ -186,9 +186,10 @@ const GREY = "#3a4448";
 // Where each mark goes, newest first, so a busy chart keeps the latest.
 // spots: [{ x, y (the candle's low), up (its high), w, h }] oldest first. Under
 // the candle, else over it; the newest one always gets a place.
+// keep: boxes { left, top, w, h } no mark may cover, such as ENTRY BUY.
 // -> per spot { left, top }, or null when there is no room.
-export function placeFakes(spots, { width, height }) {
-  const taken = [];
+export function placeFakes(spots, { width, height, keep = [] }) {
+  const taken = [...keep];
   const out = spots.map(() => null);
   for (let k = spots.length - 1; k >= 0; k--) {
     const s = spots[k];
@@ -217,7 +218,7 @@ export function placeFakes(spots, { width, height }) {
 const BIG = "900 28px system-ui, sans-serif";
 const SMALL = "800 11px system-ui, sans-serif";
 // Draws the marks on a chart canvas. -> the boxes drawn. at(mark) -> { x, y, up } or null when off it.
-export function drawFakes(ctx, marks, at, { width, height }) {
+export function drawFakes(ctx, marks, at, { width, height, keep = [] }) {
   const list = [];
   marks.forEach((m, k) => {
     const p = at(m);
@@ -240,7 +241,7 @@ export function drawFakes(ctx, marks, at, { width, height }) {
       h: 34 + lines.length * 14 + strip,
     });
   });
-  const spots = placeFakes(list, { width, height });
+  const spots = placeFakes(list, { width, height, keep });
   ctx.save();
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";

@@ -10,8 +10,8 @@
 // Pure functions, unit tested. For practice, not advice: targets are often
 // not reached.
 
-import { atr } from "./signals.js?v=d29ea5c";
-import { impactOf } from "./safety.js?v=d29ea5c";
+import { atr } from "./signals.js?v=72b55cf";
+import { impactOf } from "./safety.js?v=72b55cf";
 
 export const SHARES = [0.5, 0.25, 0.25]; // sold at targets 1, 2 and 3
 export const COST_PCT = 2; // buying and selling once: about 1% each way

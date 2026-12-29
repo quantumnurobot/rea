@@ -3,7 +3,7 @@
 // charts at once over the page. ⛶ makes one of them large, ▦ goes back.
 // It only shows charts. The terminal underneath keeps running, and nothing
 // here buys, sells or changes the coin Auto is on.
-import { esc, fmtPrice } from "./format.js?v=d29ea5c";
+import { esc, fmtPrice } from "./format.js?v=72b55cf";
 
 export const MAX = 4;
 export const SECONDS = {

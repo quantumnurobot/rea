@@ -13,9 +13,9 @@
 // It shows where a rise began. It can't tell how far it goes.
 // Pure functions, unit tested.
 
-import { atr } from "./signals.js?v=d29ea5c";
-import { COST_PCT, finishPlan } from "./planorder.js?v=d29ea5c";
-import { STOP, TARGETS, swingOf, toMinutes } from "./smartplan.js?v=d29ea5c";
+import { atr } from "./signals.js?v=72b55cf";
+import { COST_PCT, finishPlan } from "./planorder.js?v=72b55cf";
+import { STOP, TARGETS, swingOf, toMinutes } from "./smartplan.js?v=72b55cf";
 
 const WARM = 5; // candles before a start can be called
 const START = 1; // in average candles: 1.5 to 3 drew it later and reached no more targets

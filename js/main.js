@@ -12,31 +12,38 @@ import {
   REFRESH_MS,
   RISK,
   TRADING,
-} from "./config.js?v=d29ea5c";
-import * as api from "./api.js?v=d29ea5c";
-import * as dexscreener from "./dexscreener.js?v=d29ea5c";
-import { SHARES, costOf, finishPlan, guidePlan, noiseOf } from "./planorder.js?v=d29ea5c";
-import * as smart from "./smartplan.js?v=d29ea5c";
-import { movePlan, stillOn } from "./moveplan.js?v=d29ea5c";
+} from "./config.js?v=72b55cf";
+import * as api from "./api.js?v=72b55cf";
+import * as dexscreener from "./dexscreener.js?v=72b55cf";
+import {
+  CENTER_MARGINS,
+  centerOnPrice,
+  fitSpan,
+  newestTrade,
+  viewWithRoom,
+} from "./pricecenter.js?v=72b55cf";
+import { SHARES, costOf, finishPlan, guidePlan, noiseOf } from "./planorder.js?v=72b55cf";
+import * as smart from "./smartplan.js?v=72b55cf";
+import { movePlan, stillOn } from "./moveplan.js?v=72b55cf";
 import {
   MAX_COINS,
   PriceWatch,
   WATCH_MS,
   jupiterPrices,
-} from "./pricewatch.js?v=d29ea5c";
-import { fomoFeed, fomoLine, stopFomo } from "./fomofeed.js?v=d29ea5c";
-import * as paper from "./paper.js?v=d29ea5c";
-import * as signals from "./signals.js?v=d29ea5c";
-import { QuantumView } from "./quantum.js?v=d29ea5c";
-import * as launch from "./launch.js?v=d29ea5c";
-import * as sim from "./sim.js?v=d29ea5c";
-import * as simWallets from "./simwallets.js?v=d29ea5c";
-import * as devCopy from "./devcopydesk.js?v=d29ea5c";
-import * as ct from "./charttypes.js?v=d29ea5c";
-import * as strategy from "./strategy.js?v=d29ea5c";
-import * as sophonics from "./sophonics.js?v=d29ea5c";
-import { flipTest } from "./sophoflip.js?v=d29ea5c";
-import { Bird, birdMomentum } from "./bird.js?v=d29ea5c";
+} from "./pricewatch.js?v=72b55cf";
+import { fomoFeed, fomoLine, stopFomo } from "./fomofeed.js?v=72b55cf";
+import * as paper from "./paper.js?v=72b55cf";
+import * as signals from "./signals.js?v=72b55cf";
+import { QuantumView } from "./quantum.js?v=72b55cf";
+import * as launch from "./launch.js?v=72b55cf";
+import * as sim from "./sim.js?v=72b55cf";
+import * as simWallets from "./simwallets.js?v=72b55cf";
+import * as devCopy from "./devcopydesk.js?v=72b55cf";
+import * as ct from "./charttypes.js?v=72b55cf";
+import * as strategy from "./strategy.js?v=72b55cf";
+import * as sophonics from "./sophonics.js?v=72b55cf";
+import { flipTest } from "./sophoflip.js?v=72b55cf";
+import { Bird, birdMomentum } from "./bird.js?v=72b55cf";
 import {
   shadeColors,
   momentumSeries,
@@ -49,56 +56,56 @@ import {
   SHADE_SELL_MIN,
   GREEN,
   RED,
-} from "./shades.js?v=d29ea5c";
-import * as upnext from "./upnext.js?v=d29ea5c";
-import { isSlowTf, savedLock, tfTag } from "./chartlock.js?v=d29ea5c";
-import * as draw from "./draw.js?v=d29ea5c";
-import * as pat from "./patterns.js?v=d29ea5c";
-import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=d29ea5c";
-import * as hotkeys from "./hotkeys.js?v=d29ea5c";
+} from "./shades.js?v=72b55cf";
+import * as upnext from "./upnext.js?v=72b55cf";
+import { isSlowTf, savedLock, tfTag } from "./chartlock.js?v=72b55cf";
+import * as draw from "./draw.js?v=72b55cf";
+import * as pat from "./patterns.js?v=72b55cf";
+import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=72b55cf";
+import * as hotkeys from "./hotkeys.js?v=72b55cf";
 import {
   isFreezeKey,
   frozenFor,
   frozenText,
   holdState,
   readHidden,
-} from "./freeze.js?v=d29ea5c";
-import { isNotesKey, notesLabel, RESTORE, showsWhileHidden } from "./notes.js?v=d29ea5c";
-import { initSplits } from "./splits.js?v=d29ea5c";
-import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=d29ea5c";
-import "./proscan.js?v=d29ea5c";
-import "./tradecard.js?v=d29ea5c";
-import * as agents from "./agents.js?v=d29ea5c";
-import * as rug from "./rugguard.js?v=d29ea5c";
-import * as erp from "./erp.js?v=d29ea5c";
-import { Chart3D } from "./chart3d.js?v=d29ea5c";
+} from "./freeze.js?v=72b55cf";
+import { isNotesKey, notesLabel, RESTORE, showsWhileHidden } from "./notes.js?v=72b55cf";
+import { initSplits } from "./splits.js?v=72b55cf";
+import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=72b55cf";
+import "./proscan.js?v=72b55cf";
+import "./tradecard.js?v=72b55cf";
+import * as agents from "./agents.js?v=72b55cf";
+import * as rug from "./rugguard.js?v=72b55cf";
+import * as erp from "./erp.js?v=72b55cf";
+import { Chart3D } from "./chart3d.js?v=72b55cf";
 import {
   buildReport,
   reportHtml,
   analyzeHours,
   analysisText,
   entryType,
-} from "./report.js?v=d29ea5c";
-import * as pak from "./pakwone.js?v=d29ea5c";
-import { choose, ownerOf, readMarket } from "./autostrat.js?v=d29ea5c";
-import * as smallport from "./smallport.js?v=d29ea5c";
-import * as highcap from "./highcap.js?v=d29ea5c";
-import * as prime from "./primeswing.js?v=d29ea5c";
-import { firstRed, greenOnlyStrategy } from "./greenonly.js?v=d29ea5c";
-import * as mev from "./mev.js?v=d29ea5c";
-import * as top from "./toppicks.js?v=d29ea5c";
-import * as sky from "./skydive.js?v=d29ea5c";
-import * as vcmd from "./voicecmd.js?v=d29ea5c";
-import * as mood from "./mood.js?v=d29ea5c";
-import * as research from "./research.js?v=d29ea5c";
-import * as hold from "./holders.js?v=d29ea5c";
-import { chartTrades, coinPic, TagLayer } from "./tradetags.js?v=d29ea5c";
-import { LOOK_MIN_MS, crashed, focusText, stayOn } from "./focus.js?v=d29ea5c";
-import * as devTrader from "./devtrader.js?v=d29ea5c";
-import * as walletTab from "./wallettab.js?v=d29ea5c";
-import * as radarTab from "./radartab.js?v=d29ea5c";
-import * as emaw from "./emawave.js?v=d29ea5c";
-import * as liveDesk from "./livedesk.js?v=d29ea5c";
+} from "./report.js?v=72b55cf";
+import * as pak from "./pakwone.js?v=72b55cf";
+import { choose, ownerOf, readMarket } from "./autostrat.js?v=72b55cf";
+import * as smallport from "./smallport.js?v=72b55cf";
+import * as highcap from "./highcap.js?v=72b55cf";
+import * as prime from "./primeswing.js?v=72b55cf";
+import { firstRed, greenOnlyStrategy } from "./greenonly.js?v=72b55cf";
+import * as mev from "./mev.js?v=72b55cf";
+import * as top from "./toppicks.js?v=72b55cf";
+import * as sky from "./skydive.js?v=72b55cf";
+import * as vcmd from "./voicecmd.js?v=72b55cf";
+import * as mood from "./mood.js?v=72b55cf";
+import * as research from "./research.js?v=72b55cf";
+import * as hold from "./holders.js?v=72b55cf";
+import { chartTrades, coinPic, TagLayer } from "./tradetags.js?v=72b55cf";
+import { LOOK_MIN_MS, crashed, focusText, stayOn } from "./focus.js?v=72b55cf";
+import * as devTrader from "./devtrader.js?v=72b55cf";
+import * as walletTab from "./wallettab.js?v=72b55cf";
+import * as radarTab from "./radartab.js?v=72b55cf";
+import * as emaw from "./emawave.js?v=72b55cf";
+import * as liveDesk from "./livedesk.js?v=72b55cf";
 import {
   LISTS,
   Migrated,
@@ -109,16 +116,16 @@ import {
   offerCoins,
   offerSignal,
   worthReading,
-} from "./offer.js?v=d29ea5c";
-import * as forexDesk from "./forexdesk.js?v=d29ea5c";
-import * as buyLoop from "./buyloopdesk.js?v=d29ea5c";
-import * as splitView from "./splitview.js?v=d29ea5c";
-import { pickCoins } from "./wallets.js?v=d29ea5c";
-import { COPY } from "./copylead.js?v=d29ea5c";
-import { allPros } from "./propicks.js?v=d29ea5c";
-import { fomoPros, loadFomo } from "./fomo.js?v=d29ea5c";
-import * as strategies from "./strategies.js?v=d29ea5c";
-import { sounds, isMuted, setMuted, onMuteChange } from "./sound.js?v=d29ea5c";
+} from "./offer.js?v=72b55cf";
+import * as forexDesk from "./forexdesk.js?v=72b55cf";
+import * as buyLoop from "./buyloopdesk.js?v=72b55cf";
+import * as splitView from "./splitview.js?v=72b55cf";
+import { pickCoins } from "./wallets.js?v=72b55cf";
+import { COPY } from "./copylead.js?v=72b55cf";
+import { allPros } from "./propicks.js?v=72b55cf";
+import { fomoPros, loadFomo } from "./fomo.js?v=72b55cf";
+import * as strategies from "./strategies.js?v=72b55cf";
+import { sounds, isMuted, setMuted, onMuteChange } from "./sound.js?v=72b55cf";
 import {
   say,
   callOut,
@@ -134,32 +141,32 @@ import {
   voiceScore,
   setVoiceName,
   sample as sampleVoice,
-} from "./voice.js?v=d29ea5c";
-import * as fx from "./sessions.js?v=d29ea5c";
-import * as sbox from "./sessionbox.js?v=d29ea5c";
-import * as devw from "./devwatch.js?v=d29ea5c";
-import * as fibm from "./fib.js?v=d29ea5c";
-import * as scalpm from "./scalpi.js?v=d29ea5c";
-import * as pp from "./pumpportal.js?v=d29ea5c";
-import * as hype from "./hype.js?v=d29ea5c";
-import * as xp from "./xpulse.js?v=d29ea5c";
-import { crowdCheck } from "./crowdcheck.js?v=d29ea5c";
-import * as fake from "./fakecheck.js?v=d29ea5c";
-import { addDrop, scorePlan } from "./planscore.js?v=d29ea5c";
-import * as legit from "./legit.js?v=d29ea5c";
-import * as j7 from "./j7.js?v=d29ea5c";
-import { initAiCam } from "./aicampanel.js?v=d29ea5c";
-import { initSignals } from "./signalspanel.js?v=d29ea5c";
-import { lockFloor, lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=d29ea5c";
-import * as rail from "./guardrail.js?v=d29ea5c";
-import * as gain from "./holdgain.js?v=d29ea5c";
+} from "./voice.js?v=72b55cf";
+import * as fx from "./sessions.js?v=72b55cf";
+import * as sbox from "./sessionbox.js?v=72b55cf";
+import * as devw from "./devwatch.js?v=72b55cf";
+import * as fibm from "./fib.js?v=72b55cf";
+import * as scalpm from "./scalpi.js?v=72b55cf";
+import * as pp from "./pumpportal.js?v=72b55cf";
+import * as hype from "./hype.js?v=72b55cf";
+import * as xp from "./xpulse.js?v=72b55cf";
+import { crowdCheck } from "./crowdcheck.js?v=72b55cf";
+import * as fake from "./fakecheck.js?v=72b55cf";
+import { addDrop, scorePlan } from "./planscore.js?v=72b55cf";
+import * as legit from "./legit.js?v=72b55cf";
+import * as j7 from "./j7.js?v=72b55cf";
+import { initAiCam } from "./aicampanel.js?v=72b55cf";
+import { initSignals } from "./signalspanel.js?v=72b55cf";
+import { lockFloor, lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=72b55cf";
+import * as rail from "./guardrail.js?v=72b55cf";
+import * as gain from "./holdgain.js?v=72b55cf";
 import {
   formatUnits,
   isAddress,
   minOut,
   parseUnits,
   percentOf,
-} from "./abi.js?v=d29ea5c";
+} from "./abi.js?v=72b55cf";
 import {
   esc,
   fmtAge,
@@ -172,7 +179,7 @@ import {
   pctClass,
   safeImageUrl,
   shortAddr,
-} from "./format.js?v=d29ea5c";
+} from "./format.js?v=72b55cf";
 import {
   connect,
   disconnect,
@@ -184,10 +191,10 @@ import {
   tokenDecimals,
   wallet,
   rpc,
-} from "./wallet.js?v=d29ea5c";
-import { executeSwap, quote } from "./swap.js?v=d29ea5c";
-import * as lv from "./levels.js?v=d29ea5c";
-import { axiomUrl } from "./axiom.js?v=d29ea5c";
+} from "./wallet.js?v=72b55cf";
+import { executeSwap, quote } from "./swap.js?v=72b55cf";
+import * as lv from "./levels.js?v=72b55cf";
+import { axiomUrl } from "./axiom.js?v=72b55cf";
 import {
   AREAS,
   CURVE_DEX,
@@ -196,20 +203,20 @@ import {
   coinFromText,
   fillDepth,
   inArea,
-} from "./areas.js?v=d29ea5c";
-import * as safety from "./safety.js?v=d29ea5c";
-import * as proof from "./proof.js?v=d29ea5c";
-import * as win from "./winner.js?v=d29ea5c";
-import * as early from "./early.js?v=d29ea5c";
-import * as fc from "./forecast.js?v=d29ea5c";
-import * as fcModel from "./forecast-model.js?v=d29ea5c";
-import { SPEEDS, demoWallet, poolFor, waveStrategy } from "./sellplan.js?v=d29ea5c";
-import { initSellDemo } from "./selldemo.js?v=d29ea5c";
-import { initPracticeLab } from "./practicelab.js?v=d29ea5c";
-import * as podcast from "./podcast.js?v=d29ea5c";
-import * as starter from "./starter.js?v=d29ea5c";
-import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=d29ea5c";
-import { spoken } from "./voice.js?v=d29ea5c";
+} from "./areas.js?v=72b55cf";
+import * as safety from "./safety.js?v=72b55cf";
+import * as proof from "./proof.js?v=72b55cf";
+import * as win from "./winner.js?v=72b55cf";
+import * as early from "./early.js?v=72b55cf";
+import * as fc from "./forecast.js?v=72b55cf";
+import * as fcModel from "./forecast-model.js?v=72b55cf";
+import { SPEEDS, demoWallet, poolFor, waveStrategy } from "./sellplan.js?v=72b55cf";
+import { initSellDemo } from "./selldemo.js?v=72b55cf";
+import { initPracticeLab } from "./practicelab.js?v=72b55cf";
+import * as podcast from "./podcast.js?v=72b55cf";
+import * as starter from "./starter.js?v=72b55cf";
+import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=72b55cf";
+import { spoken } from "./voice.js?v=72b55cf";
 import {
   connectSol,
   disconnectSol,
@@ -217,14 +224,14 @@ import {
   listSolWallets,
   onSolChange,
   solWallet,
-} from "./solwallet.js?v=d29ea5c";
+} from "./solwallet.js?v=72b55cf";
 import {
   executeSol,
   getJupKey,
   holdingsSol,
   quoteSol,
   setJupKey,
-} from "./solswap.js?v=d29ea5c";
+} from "./solswap.js?v=72b55cf";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -6714,21 +6721,81 @@ async function refreshPool() {
 
 // ---------- chart ----------
 let chart, candles, volumes;
+const AFTER_CLOSE_S = 120; // a closed trade stays in full view this long
+const TRADE_ROOM_RIGHT = 90; // pixels free after the newest candle in a trade
 const RIGHT_GAP = 14; // bars of space after the latest candle
 let shownCount = 0; // candles currently on the chart
 let shownTimes = []; // their times, oldest first
 let fullPlan = false; // double-click: show the whole plan, TP3 to stop
+// The current price sits in the middle of the chart: on for every new chart and
+// after a double-click or ◎ Live, off while you drag the price up or down.
+let centered = true;
+let tradeFrom = Infinity; // when that trade was bought, in seconds
+let tradeHeld = false;
+let planShown = false; // no trade: the view starts at the plan's entry
+let tradeView = false; // the chart shows a trade, from its buy to now
+let currentPx = null; // the newest candle's price
+let fittedFor = ""; // the chart that was fitted when it opened
 let autoFitFocus = null; // { lo, hi } prices auto-fit keeps on screen
 let autoFitKey = "";
+
+// Pixels to keep free left of the buy candle, so the drawing tools and the
+// cards on the left side of the chart don't cover it (Eugenius, 2026-12-29:
+// "show buy and current candles"). Grows within a trade, never shrinks, so the
+// chart doesn't jump.
+let buyRoomNow = { id: "", px: 0 };
+function buyRoom(pool, candle) {
+  const id = `${pool}|${tradeFrom}`;
+  if (buyRoomNow.id !== id) buyRoomNow = { id, px: 0 };
+  const c = $("chart").getBoundingClientRect();
+  // The candle and the ENTRY BUY mark under it.
+  const top = c.top + (candles.priceToCoordinate(candle?.high) ?? 0) - 10;
+  const bottom =
+    c.top + (candles.priceToCoordinate(candle?.low) ?? c.height) + 80;
+  let px = 0;
+  for (const el of document.querySelectorAll([".draw-bar", ...CARD_SEL])) {
+    const r = el.getBoundingClientRect();
+    if (!r.width || r.left - c.left > c.width * 0.1) continue;
+    const covers = top < r.bottom && bottom > r.top;
+    // A card wider than a third of the chart would leave no room to trade.
+    if (covers && r.right - c.left < c.width / 3)
+      px = Math.max(px, r.right - c.left + 12);
+  }
+  buyRoomNow.px = Math.max(buyRoomNow.px, px, 24);
+  return buyRoomNow.px;
+}
+// The same on the right: the 📋 Trade plan opens there, over the newest candle.
+let liveRoomNow = { id: "", px: 0 };
+function liveRoom(pool, candle) {
+  const id = `${pool}|${tradeFrom}`;
+  if (liveRoomNow.id !== id) liveRoomNow = { id, px: 0 };
+  const c = $("chart").getBoundingClientRect();
+  const width = chart.timeScale().width();
+  const right = c.left + width;
+  const top = c.top + (candles.priceToCoordinate(candle?.high) ?? 0) - 10;
+  const bottom =
+    c.top + (candles.priceToCoordinate(candle?.low) ?? c.height) + 10;
+  let px = Math.min(TRADE_ROOM_RIGHT, width * 0.1);
+  for (const el of document.querySelectorAll(CARD_SEL)) {
+    const r = el.getBoundingClientRect();
+    if (!r.width || right - r.right > width * 0.1) continue;
+    const covers = top < r.bottom && bottom > r.top;
+    if (covers && r.left < right && right - r.left < width / 3)
+      px = Math.max(px, right - r.left + 12);
+  }
+  liveRoomNow.px = Math.max(liveRoomNow.px, px);
+  return liveRoomNow.px;
+}
 
 // 📌 Auto-fit: what a double-click does, done for you every 1.5 s. Shows the
 // candles from your open practice buy (or the latest BUY marker) up to the
 // live price, and keeps the entry price and the live price on the scale.
 // A drag pauses it for 10 s.
-function autoFitTick() {
+// once: also with 📌 off. trade: only when there is a trade to show.
+function autoFitTick({ once = false, trade = false } = {}) {
   drawBuyLine();
   drawFib();
-  if (!state.autoFit || !chart || !shownTimes.length) return;
+  if (!(state.autoFit || once || trade) || !chart || !shownTimes.length) return;
   if (Date.now() - lastDragAt < 10_000) return;
   const p = state.selected;
   if (!p) return;
@@ -6742,38 +6809,71 @@ function autoFitTick() {
     const units = Number(held.amount) / 10 ** (held.decimals ?? 18);
     entry = units > 0 && held.costUsd > 0 ? held.costUsd / units : null;
     if (held.openedAt) start = Math.floor(Date.parse(held.openedAt) / 1000);
+  } else {
+    // A trade that just closed stays in view, from its buy.
+    const t = newestTrade(
+      paper.history().filter((x) => x.token === p.token.address),
+    );
+    if (t?.to && Date.now() / 1000 - t.to < AFTER_CLOSE_S)
+      start = Math.floor(t.from);
   }
+  // The whole move from the buy to now fills the chart, up and down as well
+  // (Eugenius, 2026-12-29: "so i can see the total chart movements").
+  // No trade: from the entry of the plan on the chart (Eugenius, 2026-12-29:
+  // "scale it to see entry to current coin rate").
+  const plan = start === null ? planEntry() : null;
+  planShown = Boolean(plan);
+  if (plan) {
+    start = plan.entryTime;
+    entry = plan.entry;
+  }
+  tradeView = start !== null;
+  tradeHeld = Boolean(held);
+  tradeFrom = start ?? Infinity;
+  if (trade && !tradeView) return;
   if (start === null) {
     const buys = baseMarkers
       .filter((m) => /BUY/.test(m.text || ""))
       .map((m) => m.time);
     if (buys.length) start = Math.max(...buys);
   }
-  // The next take-profit line stays on screen too.
-  const st = held
-    ? state.stops[stopId(paper.bookKey(), p.token.address)]
-    : null;
+  // The next take-profit line stays on screen too, except in a trade's own
+  // view, where a far target would squash its candles.
+  const st =
+    held && !tradeView
+      ? state.stops[stopId(paper.bookKey(), p.token.address)]
+      : null;
   const nextTp = st?.tps?.[st.tpHit || 0] || 0;
   if (entry && last > 0)
     autoFitFocus = {
-      lo: Math.min(entry, last) * 0.995,
-      hi: Math.max(entry, last, nextTp) * 1.005,
+      lo: Math.min(entry, last) * (tradeView ? 1 : 0.995),
+      hi: Math.max(entry, last, nextTp) * (tradeView ? 1 : 1.005),
     };
   else autoFitFocus = null;
+  // The candle it was bought on: the last one that started by then.
   let idx =
     start === null
       ? Math.max(0, shownCount - 60)
-      : shownTimes.findIndex((t) => t >= start);
-  if (idx < 0) idx = Math.max(0, shownCount - 1);
+      : Math.max(
+          0,
+          shownTimes.findLastIndex((t) => t <= start),
+        );
   // Keep at least 20 candles on screen so it never zooms in too far.
   idx = Math.min(idx, Math.max(0, shownCount - 20));
-  const from = Math.max(-1, idx - 4);
-  const to = shownCount - 1 + RIGHT_GAP;
-  const key = `${p.pool}|${from}|${to}|${autoFitFocus?.lo}|${autoFitFocus?.hi}`;
+  const { from, to } = tradeView
+    ? viewWithRoom(
+        idx,
+        shownCount - 1,
+        chart.timeScale().width(),
+        buyRoom(p.pool, candles.data()[idx]),
+        liveRoom(p.pool, candles.data().at(-1)),
+      )
+    : { from: Math.max(-1, idx - 4), to: shownCount - 1 + RIGHT_GAP };
+  const key = `${p.pool}|${tradeView}|${from}|${to}|${autoFitFocus?.lo}|${autoFitFocus?.hi}`;
   if (key === autoFitKey) return;
   autoFitKey = key;
-  priceView = null;
-  chart.priceScale("right").applyOptions({ autoScale: true });
+  centered = true; // also after a drag, once its 10 s are over
+  fitPrice();
   chart.timeScale().setVisibleLogicalRange({ from, to });
   candles.applyOptions({});
 }
@@ -6806,6 +6906,35 @@ window.pweFit = () => ({
   vis: chart?.timeScale().getVisibleLogicalRange(),
   focus: autoFitFocus,
   key: autoFitKey,
+  centered,
+  trade: tradeView,
+  held: tradeHeld,
+  plan: planShown,
+  buy: shownTimes.findLastIndex((t) => t <= tradeFrom),
+  buyX: chart
+    ?.timeScale()
+    .logicalToCoordinate(shownTimes.findLastIndex((t) => t <= tradeFrom)),
+  buyY: candles?.priceToCoordinate(
+    candles.data()[shownTimes.findLastIndex((t) => t <= tradeFrom)]?.low ?? 0,
+  ),
+  marks: baseMarkers
+    .map((m) => m.text)
+    .filter((t) => /ENTRY BUY|Entry Buy|YOU SELL/.test(t)),
+  room: buyRoomNow.px,
+  roomRight: liveRoomNow.px,
+  width: chart?.timeScale().width(),
+  liveX: chart?.timeScale().logicalToCoordinate(shownCount - 1),
+  fakes: fakeDrawn,
+  n: shownCount,
+  ...fitSpan(
+    candles,
+    chart,
+    shownCount,
+    autoFitFocus ? [autoFitFocus.lo, autoFitFocus.hi] : [],
+  ),
+  px: currentPx,
+  y: currentPx ? candles?.priceToCoordinate(currentPx) : null,
+  h: chart ? $("chart").clientHeight - chart.timeScale().height() : 0,
 });
 // 📐 Fibonacci levels on the chart (and in Auto's entry and TPs when on).
 let fibLines = [];
@@ -9396,6 +9525,35 @@ function setAxisMc(on) {
     b.setAttribute("aria-pressed", String(on));
   }
 }
+// The prices that fit on the chart: candles, open buy and nearby plan lines.
+function fitInfo(orig) {
+  const o0 = orig();
+  // 📌 Auto-fit: the buy (entry) and the live price always stay inside.
+  const o =
+    o0 && state.autoFit && autoFitFocus
+      ? {
+          ...o0,
+          priceRange: {
+            minValue: Math.min(o0.priceRange.minValue, autoFitFocus.lo),
+            maxValue: Math.max(o0.priceRange.maxValue, autoFitFocus.hi),
+          },
+        }
+      : o0;
+  // A trade's own view is its candles and its buy: they fill the height.
+  if (!o || !overlayRange || tradeView) return o;
+  // Auto-scale keeps the candles big: plan lines far from price (a
+  // distant TP3 or stop) don't squash them; those show when you drag.
+  const lo = o.priceRange.minValue;
+  const hi = o.priceRange.maxValue;
+  const pad = fullPlan ? Infinity : (hi - lo) * 0.6;
+  return {
+    ...o,
+    priceRange: {
+      minValue: Math.min(lo, Math.max(overlayRange.min, lo - pad)),
+      maxValue: Math.max(hi, Math.min(overlayRange.max, hi + pad)),
+    },
+  };
+}
 function ensureChart() {
   if (chart) return;
   const LC = window.LightweightCharts;
@@ -9429,31 +9587,8 @@ function ensureChart() {
     // stop stay on screen).
     autoscaleInfoProvider: (orig) => {
       if (priceView) return { priceRange: { ...priceView } };
-      const o0 = orig();
-      // 📌 Auto-fit: the buy (entry) and the live price always stay inside.
-      const o =
-        o0 && state.autoFit && autoFitFocus
-          ? {
-              ...o0,
-              priceRange: {
-                minValue: Math.min(o0.priceRange.minValue, autoFitFocus.lo),
-                maxValue: Math.max(o0.priceRange.maxValue, autoFitFocus.hi),
-              },
-            }
-          : o0;
-      if (!o || !overlayRange) return o;
-      // Auto-scale keeps the candles big: plan lines far from price (a
-      // distant TP3 or stop) don't squash them; those show when you drag.
-      const lo = o.priceRange.minValue;
-      const hi = o.priceRange.maxValue;
-      const pad = fullPlan ? Infinity : (hi - lo) * 0.6;
-      return {
-        ...o,
-        priceRange: {
-          minValue: Math.min(lo, Math.max(overlayRange.min, lo - pad)),
-          maxValue: Math.max(hi, Math.min(overlayRange.max, hi + pad)),
-        },
-      };
+      const info = fitInfo(orig);
+      return centered && !tradeView ? centerOnPrice(info, currentPx) : info;
     },
     upColor: "#2dd4bf",
     downColor: "#f2545b",
@@ -9595,19 +9730,16 @@ function fitPrice() {
   priceView = null;
   chart.priceScale("right").applyOptions({
     autoScale: true,
-    scaleMargins: { top: 0.2, bottom: 0.1 },
+    scaleMargins: centered ? CENTER_MARGINS : { top: 0.2, bottom: 0.1 },
   });
   candles.applyOptions({});
 }
 state.autoScale = store.get("pwe.autoScale", true);
 
 function fitChart() {
-  priceView = null;
   fullPlan = true;
-  chart.priceScale("right").applyOptions({
-    autoScale: true,
-    scaleMargins: { top: 0.2, bottom: 0.1 },
-  });
+  centered = true;
+  fitPrice();
   // Every candle in view, with the gap after the latest one kept clear.
   if (shownCount > 0)
     chart
@@ -9615,6 +9747,31 @@ function fitChart() {
       .setVisibleLogicalRange({ from: -1, to: shownCount - 1 + RIGHT_GAP });
   else chart.timeScale().fitContent();
   candles.applyOptions({}); // re-run autoscale with the full range
+  // With a trade on the coin: from its buy to now, not every candle.
+  fitTrade();
+}
+// Shows the trade on this coin now, if there is one.
+function fitTrade() {
+  const was = [lastDragAt, autoFitKey, fullPlan];
+  lastDragAt = 0;
+  autoFitKey = "";
+  fullPlan = false; // far plan lines would squash the candles
+  autoFitTick({ trade: true });
+  if (!tradeView) [lastDragAt, autoFitKey, fullPlan] = was;
+}
+
+// A new coin or timeframe: the current price in the middle and both axes
+// scaled, as a double-click does. Once per chart, so it never undoes your own
+// zoom or drag afterwards. With a trade on the coin it shows the trade.
+function fitNewChart(id) {
+  fittedFor = id;
+  tradeView = false;
+  fitChart();
+  fullPlan = false; // far plan lines would squash the candles
+  // 📌 Auto-fit picks its candles now, not in a second jump 1.5 s later.
+  lastDragAt = 0;
+  autoFitKey = "";
+  autoFitTick({ once: true });
 }
 
 // ◎ Live: back to the newest candle, price scale on auto, right side clear.
@@ -9622,7 +9779,7 @@ function goLive() {
   fitChart();
   fullPlan = false;
   candles.applyOptions({});
-  chart.timeScale().scrollToRealTime();
+  if (!tradeView) chart.timeScale().scrollToRealTime();
   if (state.upnextOn) {
     state.upnextOn = false;
     store.set("pwe.upnext", false);
@@ -11354,6 +11511,11 @@ function bindPlanPanel() {
 }
 
 let lastDragAt = 0;
+// You moved or zoomed the chart: auto-fit waits 10 s, then fits it again.
+function handMoved() {
+  lastDragAt = Date.now();
+  autoFitKey = "";
+}
 function placeLiveBtn() {
   const btn = $("chart-live");
   const chartEl = $("chart");
@@ -11366,7 +11528,9 @@ function placeLiveBtn() {
   btn.style.top = `${Math.max(0, c.bottom - a.top - chart.timeScale().height() - 44)}px`;
   // Lit up when you have scrolled or dragged away from the live view.
   const away =
-    !!priceView || (chart.timeScale().scrollPosition?.() ?? 0) < RIGHT_GAP - 1;
+    !!priceView ||
+    (chart.timeScale().scrollPosition?.() ?? 0) <
+      (tradeView ? 0 : RIGHT_GAP - 1);
   btn.classList.toggle("away", away);
   placeChartStatus();
 }
@@ -11392,31 +11556,39 @@ function bindChartMouse() {
     if (e.button !== 0) return;
     const paneW = chart.timeScale().width();
     const r = el.getBoundingClientRect();
-    if (e.clientX - r.left > paneW) return; // the price axis keeps its own drag-to-scale
+    if (e.clientX - r.left > paneW) {
+      // The price axis keeps its own drag-to-scale; auto-fit waits for it.
+      lastDragAt = Date.now();
+      return;
+    }
     const h = el.clientHeight - chart.timeScale().height();
     const top = candles.coordinateToPrice(0);
     const bottom = candles.coordinateToPrice(h);
     if (!Number.isFinite(top) || !Number.isFinite(bottom) || h <= 0) return;
-    drag = { y: e.clientY, top, bottom, h };
+    drag = { x: e.clientX, y: e.clientY, top, bottom, h };
   });
   // Horizontal panning is the chart's own; this adds the vertical part.
   window.addEventListener("pointermove", (e) => {
     if (!drag || !(e.buttons & 1)) return;
+    if (Math.abs(e.clientX - drag.x) > 2) handMoved();
     const dy = e.clientY - drag.y;
     if (Math.abs(dy) < 2 && !priceView) return;
     const shift = ((drag.top - drag.bottom) * dy) / drag.h;
+    centered = false;
     if (!priceView)
       // The dragged range already includes the margins; don't add them twice.
       chart
         .priceScale("right")
         .applyOptions({ scaleMargins: { top: 0, bottom: 0 } });
     priceView = { minValue: drag.bottom + shift, maxValue: drag.top + shift };
-    lastDragAt = Date.now();
+    handMoved();
     fullPlan = false;
     candles.applyOptions({});
   });
   window.addEventListener("pointerup", () => (drag = null));
   el.addEventListener("dblclick", fitChart);
+  // Zooming with the wheel pauses auto-fit, as a drag does.
+  el.addEventListener("wheel", handMoved, { passive: true });
 }
 
 // 1m candles of the coin, for when its live trades are still too few.
@@ -11494,6 +11666,7 @@ async function loadChart({ quiet = false } = {}) {
     shownCount = shown.length;
     shownTimes = shown.map((r) => r.time);
     const shades = state.candleShades ? shadeColors(shown) : null;
+    currentPx = rows.at(-1)?.close ?? null;
     candles.setData(
       shown.map(({ time, open, high, low, close }, i) => ({
         time,
@@ -11519,7 +11692,6 @@ async function loadChart({ quiet = false } = {}) {
       })),
     );
     chart.timeScale().applyOptions({ secondsVisible: isTradeTf() });
-    if (!quiet) fitChart();
     $("chart-status").textContent = fellBack
       ? `1m ${state.ctype === "ha" ? "Heikin Ashi" : state.ctype === "renko" ? `Renko · brick ${fmtPrice(brick)}` : "candles"} for now: only ${state.tradeBuf.size} live trades so far, the ${state.tf} chart takes over once enough arrive`
       : rows.length
@@ -11531,6 +11703,13 @@ async function loadChart({ quiet = false } = {}) {
     runSignals(rows);
     drawStopLine();
     drawEwLines();
+    // Also when the first candles come after the chart opened empty, or when
+    // the live seconds candles take over from the 1m ones.
+    const chartId = `${chartFor}|${fellBack}`;
+    if (rows.length && (!quiet || fittedFor !== chartId)) fitNewChart(chartId);
+    // Every candle movement scales the chart again, not only the 1.5 s timer
+    // (Eugenius, 2026-12-29: "scale it every candle movement").
+    else if (rows.length) autoFitTick();
     if (!rows.length) retryBlank();
   } catch (err) {
     if (state.selected?.pool !== p.pool || state.tf !== tf) return;
@@ -11782,7 +11961,7 @@ const fakeCrowd = new Map(); // "pool|candle" -> what the crowd said then
 const FAKE_MAX = 40; // newest signals checked
 const isBuySignal = (m) =>
   m.position === "belowBar" &&
-  m.text !== "YOU BUY" &&
+  !/ENTRY BUY/.test(m.text || "") &&
   /BUY|LONG/.test(m.text || "");
 // The arrow of a FAKE signal turns red and gives its place to the mark.
 function fakeLook(list) {
@@ -11975,12 +12154,23 @@ class FakePrimitive {
             target.useMediaCoordinateSpace(({ context, mediaSize }) => {
               fakeDrawn = [];
               if (!candles || !fakes.length) return;
-              fakeDrawn = fake.drawFakes(context, fakes, fakeSpot, mediaSize);
+              fakeDrawn = fake.drawFakes(context, fakes, fakeSpot, {
+                ...mediaSize,
+                keep: buyMarkBox(),
+              });
             }),
         }),
       },
     ];
   }
+}
+// Where the ENTRY BUY mark is, so no FAKE box covers it. -> [box], or none.
+function buyMarkBox() {
+  const i = tradeView ? shownTimes.findLastIndex((t) => t <= tradeFrom) : -1;
+  const x = chart.timeScale().logicalToCoordinate(Math.max(i, 0));
+  const y = candles.priceToCoordinate(candles.data()[Math.max(i, 0)]?.low ?? 0);
+  if (!tradeView || x === null || y === null) return [];
+  return [{ left: x - 40, top: y - 4, w: 80, h: 54 }];
 }
 function fakeSpot(f) {
   // On Renko the mark sits on the brick its candle made.
@@ -12069,7 +12259,7 @@ function drawWaveNumbers(waves, onChart) {
   showMarkers([...baseMarkers, ...wm]);
 }
 
-// Keeps the trade on screen: when a BUY / YOU BUY / YOU SELL marker sits left
+// Keeps the trade on screen: when a BUY / ENTRY BUY / YOU SELL marker sits left
 // of the visible candles, zoom out so entry to now fits in one view. Runs once
 // per new marker and not while you are dragging the chart yourself.
 let inViewKey = "";
@@ -12106,6 +12296,31 @@ function keepTradeInView(markers) {
   });
 }
 
+// The entry of the plan drawn on a move that is on now, when you hold none of
+// the coin. Null when its lines are not on the chart.
+function planEntry() {
+  const p = state.selected;
+  if (!p || paper.tokenBalance(p.token.address) > 0n) return null;
+  if (otherEntry() || planDropped(p.token.address)) return null;
+  return moveNow();
+}
+// "Entry Buy" where the plan's entry is (Eugenius, 2026-12-29). It says plan:
+// nothing was bought there, and no code reads it as a BUY signal.
+function planMarkers(rows) {
+  const plan = planEntry();
+  if (!plan || !rows.length) return [];
+  const at = rows.findLast((r) => r.time <= plan.entryTime);
+  return [
+    {
+      time: (at ?? rows[0]).time,
+      position: "belowBar",
+      color: "#fde047",
+      shape: "square",
+      text: `${at ? "" : "◀ "}Entry Buy (plan)`,
+    },
+  ];
+}
+
 // Your own practice buys and sells on this coin, on the candle they filled in.
 function tradeMarkers(rows) {
   const p = state.selected;
@@ -12115,17 +12330,20 @@ function tradeMarkers(rows) {
   for (const t of paper.history()) {
     if (t.token !== p.token.address) continue;
     const ts = Math.floor(Date.parse(t.time) / 1000);
-    if (!(ts >= first)) continue;
-    let at = null;
+    const buy = t.side === "buy";
+    // The trade on screen was bought before the first candle there is: its
+    // buy mark goes on that candle, so the buy always shows.
+    const before = buy && !planShown && ts < first && ts >= tradeFrom;
+    if (!(ts >= first) && !before) continue;
+    let at = before ? first : null;
     for (const r of rows) if (r.time <= ts) at = r.time;
     if (at === null) continue;
-    const buy = t.side === "buy";
     out.push({
       time: at,
       position: buy ? "belowBar" : "aboveBar",
       color: buy ? "#86efac" : "#fca5a5",
       shape: "square",
-      text: buy ? "YOU BUY" : "YOU SELL",
+      text: before ? "◀ ENTRY BUY" : buy ? "ENTRY BUY" : "YOU SELL",
     });
   }
   return out;
@@ -12133,7 +12351,7 @@ function tradeMarkers(rows) {
 
 // Strategy BUY marks (Eugenius, 2026-12-19: "MOWHALE did not have buy and
 // signal"): an Auto buy on a strategy step (dart, breakout...) used to leave
-// no BUY arrow, only the YOU BUY square. Each strategy buy signal is now
+// no BUY arrow, only the ENTRY BUY square. Each strategy buy signal is now
 // marked on the candle where it fired, kept for this page session.
 const stratMarks = new Map(); // pool -> [{ ts, text }]
 function stratBuyMarkers(rows) {
@@ -17452,9 +17670,15 @@ function placeLivePrice() {
     roomRight >= w + 12
       ? c.right - a.left + 8
       : c.right - a.left - scale - w - 8;
+  // A trade fills the chart up to its right side, so there the label sits over
+  // the price line after a climb and under it after a fall, off the candles.
+  const beside = roomRight >= w + 12 || !tradeView;
+  const near = chartRows.slice(-12, -1);
+  const climbed = near.filter((r) => r.close <= last).length >= near.length / 2;
+  const off = beside ? -h / 2 : climbed ? -h - 34 : 34;
   const top = Math.max(
     c.top - a.top + 34,
-    Math.min(c.top - a.top + y - h / 2, c.bottom - a.top - h - 40),
+    Math.min(c.top - a.top + y + off, c.bottom - a.top - h - 40),
   );
   box.style.left = `${left}px`;
   box.style.top = `${top}px`;
@@ -19462,6 +19686,7 @@ function runSignals(rows) {
     ...quantumFlashMarkers(rows),
     ...strat,
     ...tradeMarkers(rows),
+    ...planMarkers(rows),
   ];
   if (!state.sig.on || !rows.length) {
     baseMarkers = flashMarkers;

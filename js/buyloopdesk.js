@@ -15,19 +15,25 @@ import {
   EMA_LENS,
   ingredients,
   replay,
-} from "./buyloop.js?v=d29ea5c";
-import { fmtPrice, fmtUsdFull } from "./format.js?v=d29ea5c";
-import { LENGTHS_MIN, LoopTimer, clock } from "./looptimer.js?v=d29ea5c";
+} from "./buyloop.js?v=72b55cf";
+import { fmtPrice, fmtUsdFull } from "./format.js?v=72b55cf";
+import { LENGTHS_MIN, LoopTimer, clock } from "./looptimer.js?v=72b55cf";
+import {
+  CENTER_MARGINS,
+  centerOnPrice,
+  fitSpan,
+  viewWithRoom,
+} from "./pricecenter.js?v=72b55cf";
 import {
   GREEN,
   RED,
   momentumSeries,
   shadeColors,
   shadeLevel,
-} from "./shades.js?v=d29ea5c";
-import { emaSeries } from "./scalpi.js?v=d29ea5c";
-import { sounds } from "./sound.js?v=d29ea5c";
-import { countWaves } from "./wavecount.js?v=d29ea5c";
+} from "./shades.js?v=72b55cf";
+import { emaSeries } from "./scalpi.js?v=72b55cf";
+import { sounds } from "./sound.js?v=72b55cf";
+import { countWaves } from "./wavecount.js?v=72b55cf";
 
 const KEY = "pwe.buyLoop"; // the $300 account; the others add their name
 const ACCOUNT = "pwe.buyLoop.account"; // the account on screen
@@ -65,6 +71,7 @@ const TFS = {
 const HASH = "#buy-practice"; // opens this screen
 const CHECK_MS = 3 * 60_000; // how often to look for a new version
 const KEEP = 30; // finished rounds listed
+const AFTER_CLOSE = 30; // candles a closed trade stays in full view
 const DWELL_MS = 10_000; // the chart stays this long before it follows a buy
 const $ = (id) => document.getElementById(id);
 let x = null; // ctx from main.js
@@ -88,7 +95,12 @@ let waves = true;
 let rule = "ema";
 let tf = "5s";
 let wmSpot = null; // share of the chart, { x, y }; null = the middle
-let drawn = "";
+let drawn = ""; // the chart that was fitted when it opened
+let currentPx = null; // the newest candle's price, the middle of the chart
+let tradeBuy = -1; // the candle that trade was bought on
+let tradeView = false; // the chart shows a trade, from its buy to now
+let moved = 0; // when you last zoomed or dragged this chart
+let fitKey = "";
 
 const newSeed = () => (Math.random() * 2 ** 31) | 0;
 const signed = (v) => `${v < 0 ? "−" : "+"}${fmtUsdFull(Math.abs(v))}`;
@@ -313,7 +325,23 @@ function ensureChart() {
     borderVisible: false,
     wickUpColor: "#2dd4bf",
     wickDownColor: "#f2545b",
-    priceFormat: { type: "custom", minMove: 1e-9, formatter: fmtPrice },
+    priceFormat: {
+      type: "custom",
+      minMove: 1e-9,
+      formatter: (v) => (v < 0 ? "" : fmtPrice(v)),
+    },
+    autoscaleInfoProvider: (orig) =>
+      tradeView ? orig() : centerOnPrice(orig(), currentPx),
+  });
+  const el = $("bl-chart");
+  el.addEventListener("dblclick", () => {
+    moved = 0;
+    fitKey = "";
+    paintChart();
+  });
+  el.addEventListener("wheel", () => (moved = Date.now()), { passive: true });
+  el.addEventListener("pointermove", (e) => {
+    if (e.buttons & 1) moved = Date.now();
   });
   emaLines = EMA_COLORS.map((color, k) =>
     chart.addLineSeries({
@@ -349,6 +377,7 @@ function paintChart() {
     .map((r) => ({ ...r, time: r.time + 3600 }));
   // The main chart's shades: an up candle starts white and turns green.
   const shades = shadeColors(rows);
+  currentPx = rows.at(-1)?.close ?? null;
   series.setData(rows.map((r, i) => ({ ...r, ...shades[i] })));
   const closes = rows.map((r) => r.close);
   emaLines.forEach((line, k) => {
@@ -415,10 +444,48 @@ function paintChart() {
   series.setMarkers(marks.sort((a, b) => a.time - b.time));
   if (id !== drawn && rows.length) {
     drawn = id;
-    chart
-      .timeScale()
-      .setVisibleLogicalRange({ from: rows.length - 60, to: rows.length + 10 });
+    moved = 0;
+    fitKey = "";
   }
+  if (moved && Date.now() - moved > 10_000) {
+    moved = 0;
+    fitKey = "";
+  }
+  if (rows.length && !moved) fitChart(rows);
+}
+// Both axes scaled on every candle movement. A zoom or drag pauses it for 10
+// seconds; a double-click or the next coin starts it again at once. From the buy to now while a trade is open and for a while
+// after it closes, so its whole move shows (Eugenius, 2026-12-29: "show the
+// coin candles from buy to current"). Otherwise the last 60 candles, with the
+// current price in the middle.
+function fitChart(rows) {
+  const last = rows.length - 1;
+  const b = round.buys.findLast((q) => q.symbol === sel);
+  const shown =
+    b && (!b.exit || (round.t - b.exitAt) / barS() < AFTER_CLOSE)
+      ? rows.findIndex((r) => r.time >= at(b.at))
+      : -1;
+  tradeView = shown >= 0;
+  tradeBuy = shown;
+  const { from, to } = tradeView
+    ? viewWithRoom(
+        Math.min(shown, Math.max(0, last - 19)),
+        last,
+        chart.timeScale().width(),
+        70,
+        150, // the YOUR BUY label
+      )
+    : { from: last - 59, to: last + 11 };
+  const key = `${from}|${last}|${tradeView}`;
+  if (key === fitKey) return;
+  fitKey = key;
+  chart.priceScale("right").applyOptions({
+    autoScale: true,
+    // The BUY and CLOSE marks already keep room above and below.
+    scaleMargins: tradeView ? { top: 0.05, bottom: 0.05 } : CENTER_MARGINS,
+  });
+  chart.timeScale().setVisibleLogicalRange({ from, to });
+  series.applyOptions({}); // scale again for the new view
 }
 
 // Room a word needs on the chart, so two of them don't overlap.
@@ -881,6 +948,16 @@ export const view = () => ({
   sel,
   pinned,
   waves,
+  // For tests and the console: where the current price sits on the chart.
+  fit: () => ({
+    vis: chart?.timeScale().getVisibleLogicalRange(),
+    trade: tradeView,
+    buy: tradeBuy,
+    n: series?.data().length || 0,
+    ...fitSpan(series, chart, series?.data().length || 0),
+    y: currentPx ? series?.priceToCoordinate(currentPx) : null,
+    h: chart ? $("bl-chart").clientHeight - chart.timeScale().height() : 0,
+  }),
   rule,
   series,
   emaLines,
