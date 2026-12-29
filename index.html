@@ -9,7 +9,7 @@
       content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' wss://pumpportal.fun https://api.geckoterminal.com https://api.dexscreener.com https://aggregator-api.kyberswap.com https://api.jup.ag https://lite-api.jup.ag https://api-v3.raydium.io https://base.blockscout.com https://api.rugcheck.xyz https://api.honeypot.is https://api.gopluslabs.io https://mainnet.base.org https://api.kraken.com https://api.hyperliquid.xyz https://api.coinbase.com https://api.frankfurter.dev https://*.workers.dev"
     />
     <link rel="icon" href="assets/favicon-bird.png" type="image/png" />
-    <link rel="stylesheet" href="css/terminal.css?v=0bee966" />
+    <link rel="stylesheet" href="css/terminal.css?v=db36156" />
   </head>
   <body>
     <header class="topbar">
@@ -33,7 +33,7 @@
         <input
           id="search"
           type="search"
-          placeholder="Search token name, symbol or paste a 0x address"
+          placeholder="Search token name, symbol or paste an address or link"
           autocomplete="off"
         />
       </form>
@@ -473,6 +473,14 @@
           >
             🔥 FOMO
           </button>
+          <button
+            class="tab"
+            data-feed="axiom"
+            role="tab"
+            title="Coins you found on Axiom: paste the coin's link to paper trade it here. Nothing is sent to Axiom"
+          >
+            🔺 Axiom
+          </button>
           <button class="tab" data-feed="pwe" role="tab">PWE coins</button>
           <button
             class="tab"
@@ -545,6 +553,16 @@
           >
           <span id="feed-status" class="muted small"></span>
         </div>
+        <form id="axiom-add" class="axiom-add" hidden>
+          <input
+            id="axiom-link"
+            type="text"
+            placeholder="Paste a coin link from Axiom"
+            aria-label="Coin link from Axiom"
+            autocomplete="off"
+          />
+          <button class="btn small-btn" type="submit">Add coin</button>
+        </form>
         <div
           class="feed-head"
           title="Click a header to sort; click again to reverse, a third time to reset"
@@ -3679,6 +3697,6 @@
         or sells, and Auto doesn't listen to it.</small
       >
     </aside>
-    <script type="module" src="js/main.js?v=0bee966"></script>
+    <script type="module" src="js/main.js?v=db36156"></script>
   </body>
 </html>

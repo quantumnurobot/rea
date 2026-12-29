@@ -12,30 +12,30 @@ import {
   REFRESH_MS,
   RISK,
   TRADING,
-} from "./config.js?v=0bee966";
-import * as api from "./api.js?v=0bee966";
-import * as dexscreener from "./dexscreener.js?v=0bee966";
-import { SHARES, costOf, finishPlan, guidePlan, noiseOf } from "./planorder.js?v=0bee966";
-import * as smart from "./smartplan.js?v=0bee966";
-import { movePlan, stillOn } from "./moveplan.js?v=0bee966";
+} from "./config.js?v=db36156";
+import * as api from "./api.js?v=db36156";
+import * as dexscreener from "./dexscreener.js?v=db36156";
+import { SHARES, costOf, finishPlan, guidePlan, noiseOf } from "./planorder.js?v=db36156";
+import * as smart from "./smartplan.js?v=db36156";
+import { movePlan, stillOn } from "./moveplan.js?v=db36156";
 import {
   MAX_COINS,
   PriceWatch,
   WATCH_MS,
   jupiterPrices,
-} from "./pricewatch.js?v=0bee966";
-import { fomoFeed, fomoLine, stopFomo } from "./fomofeed.js?v=0bee966";
-import * as paper from "./paper.js?v=0bee966";
-import * as signals from "./signals.js?v=0bee966";
-import { QuantumView } from "./quantum.js?v=0bee966";
-import * as launch from "./launch.js?v=0bee966";
-import * as sim from "./sim.js?v=0bee966";
-import * as simWallets from "./simwallets.js?v=0bee966";
-import * as ct from "./charttypes.js?v=0bee966";
-import * as strategy from "./strategy.js?v=0bee966";
-import * as sophonics from "./sophonics.js?v=0bee966";
-import { flipTest } from "./sophoflip.js?v=0bee966";
-import { Bird, birdMomentum } from "./bird.js?v=0bee966";
+} from "./pricewatch.js?v=db36156";
+import { fomoFeed, fomoLine, stopFomo } from "./fomofeed.js?v=db36156";
+import * as paper from "./paper.js?v=db36156";
+import * as signals from "./signals.js?v=db36156";
+import { QuantumView } from "./quantum.js?v=db36156";
+import * as launch from "./launch.js?v=db36156";
+import * as sim from "./sim.js?v=db36156";
+import * as simWallets from "./simwallets.js?v=db36156";
+import * as ct from "./charttypes.js?v=db36156";
+import * as strategy from "./strategy.js?v=db36156";
+import * as sophonics from "./sophonics.js?v=db36156";
+import { flipTest } from "./sophoflip.js?v=db36156";
+import { Bird, birdMomentum } from "./bird.js?v=db36156";
 import {
   shadeColors,
   momentumSeries,
@@ -48,64 +48,64 @@ import {
   SHADE_SELL_MIN,
   GREEN,
   RED,
-} from "./shades.js?v=0bee966";
-import * as upnext from "./upnext.js?v=0bee966";
-import { isSlowTf, savedLock, tfTag } from "./chartlock.js?v=0bee966";
-import * as draw from "./draw.js?v=0bee966";
-import * as pat from "./patterns.js?v=0bee966";
-import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=0bee966";
-import * as hotkeys from "./hotkeys.js?v=0bee966";
+} from "./shades.js?v=db36156";
+import * as upnext from "./upnext.js?v=db36156";
+import { isSlowTf, savedLock, tfTag } from "./chartlock.js?v=db36156";
+import * as draw from "./draw.js?v=db36156";
+import * as pat from "./patterns.js?v=db36156";
+import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=db36156";
+import * as hotkeys from "./hotkeys.js?v=db36156";
 import {
   isFreezeKey,
   frozenFor,
   frozenText,
   holdState,
   readHidden,
-} from "./freeze.js?v=0bee966";
-import { isNotesKey, notesLabel, RESTORE, showsWhileHidden } from "./notes.js?v=0bee966";
-import { initSplits } from "./splits.js?v=0bee966";
-import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=0bee966";
-import "./proscan.js?v=0bee966";
-import "./tradecard.js?v=0bee966";
-import * as agents from "./agents.js?v=0bee966";
-import * as rug from "./rugguard.js?v=0bee966";
-import * as erp from "./erp.js?v=0bee966";
-import { Chart3D } from "./chart3d.js?v=0bee966";
+} from "./freeze.js?v=db36156";
+import { isNotesKey, notesLabel, RESTORE, showsWhileHidden } from "./notes.js?v=db36156";
+import { initSplits } from "./splits.js?v=db36156";
+import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=db36156";
+import "./proscan.js?v=db36156";
+import "./tradecard.js?v=db36156";
+import * as agents from "./agents.js?v=db36156";
+import * as rug from "./rugguard.js?v=db36156";
+import * as erp from "./erp.js?v=db36156";
+import { Chart3D } from "./chart3d.js?v=db36156";
 import {
   buildReport,
   reportHtml,
   analyzeHours,
   analysisText,
   entryType,
-} from "./report.js?v=0bee966";
-import * as pak from "./pakwone.js?v=0bee966";
-import { choose, ownerOf, readMarket } from "./autostrat.js?v=0bee966";
-import * as smallport from "./smallport.js?v=0bee966";
-import * as highcap from "./highcap.js?v=0bee966";
-import * as prime from "./primeswing.js?v=0bee966";
-import { firstRed, greenOnlyStrategy } from "./greenonly.js?v=0bee966";
-import * as mev from "./mev.js?v=0bee966";
-import * as top from "./toppicks.js?v=0bee966";
-import * as sky from "./skydive.js?v=0bee966";
-import * as vcmd from "./voicecmd.js?v=0bee966";
-import * as mood from "./mood.js?v=0bee966";
-import * as research from "./research.js?v=0bee966";
-import * as hold from "./holders.js?v=0bee966";
-import { chartTrades, coinPic, TagLayer } from "./tradetags.js?v=0bee966";
-import { LOOK_MIN_MS, focusText, stayOn } from "./focus.js?v=0bee966";
-import * as devTrader from "./devtrader.js?v=0bee966";
-import * as walletTab from "./wallettab.js?v=0bee966";
-import * as radarTab from "./radartab.js?v=0bee966";
-import * as emaw from "./emawave.js?v=0bee966";
-import * as liveDesk from "./livedesk.js?v=0bee966";
-import * as forexDesk from "./forexdesk.js?v=0bee966";
-import * as buyLoop from "./buyloopdesk.js?v=0bee966";
-import { pickCoins } from "./wallets.js?v=0bee966";
-import { COPY } from "./copylead.js?v=0bee966";
-import { allPros } from "./propicks.js?v=0bee966";
-import { fomoPros, loadFomo } from "./fomo.js?v=0bee966";
-import * as strategies from "./strategies.js?v=0bee966";
-import { sounds, isMuted, setMuted, onMuteChange } from "./sound.js?v=0bee966";
+} from "./report.js?v=db36156";
+import * as pak from "./pakwone.js?v=db36156";
+import { choose, ownerOf, readMarket } from "./autostrat.js?v=db36156";
+import * as smallport from "./smallport.js?v=db36156";
+import * as highcap from "./highcap.js?v=db36156";
+import * as prime from "./primeswing.js?v=db36156";
+import { firstRed, greenOnlyStrategy } from "./greenonly.js?v=db36156";
+import * as mev from "./mev.js?v=db36156";
+import * as top from "./toppicks.js?v=db36156";
+import * as sky from "./skydive.js?v=db36156";
+import * as vcmd from "./voicecmd.js?v=db36156";
+import * as mood from "./mood.js?v=db36156";
+import * as research from "./research.js?v=db36156";
+import * as hold from "./holders.js?v=db36156";
+import { chartTrades, coinPic, TagLayer } from "./tradetags.js?v=db36156";
+import { LOOK_MIN_MS, focusText, stayOn } from "./focus.js?v=db36156";
+import * as devTrader from "./devtrader.js?v=db36156";
+import * as walletTab from "./wallettab.js?v=db36156";
+import * as radarTab from "./radartab.js?v=db36156";
+import * as emaw from "./emawave.js?v=db36156";
+import * as liveDesk from "./livedesk.js?v=db36156";
+import * as forexDesk from "./forexdesk.js?v=db36156";
+import * as buyLoop from "./buyloopdesk.js?v=db36156";
+import { pickCoins } from "./wallets.js?v=db36156";
+import { COPY } from "./copylead.js?v=db36156";
+import { allPros } from "./propicks.js?v=db36156";
+import { fomoPros, loadFomo } from "./fomo.js?v=db36156";
+import * as strategies from "./strategies.js?v=db36156";
+import { sounds, isMuted, setMuted, onMuteChange } from "./sound.js?v=db36156";
 import {
   say,
   setVoice,
@@ -116,27 +116,27 @@ import {
   voiceScore,
   setVoiceName,
   sample as sampleVoice,
-} from "./voice.js?v=0bee966";
-import * as fx from "./sessions.js?v=0bee966";
-import * as sbox from "./sessionbox.js?v=0bee966";
-import * as devw from "./devwatch.js?v=0bee966";
-import * as fibm from "./fib.js?v=0bee966";
-import * as scalpm from "./scalpi.js?v=0bee966";
-import * as pp from "./pumpportal.js?v=0bee966";
-import * as hype from "./hype.js?v=0bee966";
-import * as xp from "./xpulse.js?v=0bee966";
-import { crowdCheck } from "./crowdcheck.js?v=0bee966";
-import * as j7 from "./j7.js?v=0bee966";
-import { initAiCam } from "./aicampanel.js?v=0bee966";
-import { initSignals } from "./signalspanel.js?v=0bee966";
-import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=0bee966";
+} from "./voice.js?v=db36156";
+import * as fx from "./sessions.js?v=db36156";
+import * as sbox from "./sessionbox.js?v=db36156";
+import * as devw from "./devwatch.js?v=db36156";
+import * as fibm from "./fib.js?v=db36156";
+import * as scalpm from "./scalpi.js?v=db36156";
+import * as pp from "./pumpportal.js?v=db36156";
+import * as hype from "./hype.js?v=db36156";
+import * as xp from "./xpulse.js?v=db36156";
+import { crowdCheck } from "./crowdcheck.js?v=db36156";
+import * as j7 from "./j7.js?v=db36156";
+import { initAiCam } from "./aicampanel.js?v=db36156";
+import { initSignals } from "./signalspanel.js?v=db36156";
+import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=db36156";
 import {
   formatUnits,
   isAddress,
   minOut,
   parseUnits,
   percentOf,
-} from "./abi.js?v=0bee966";
+} from "./abi.js?v=db36156";
 import {
   esc,
   fmtAge,
@@ -149,7 +149,7 @@ import {
   pctClass,
   safeImageUrl,
   shortAddr,
-} from "./format.js?v=0bee966";
+} from "./format.js?v=db36156";
 import {
   connect,
   disconnect,
@@ -161,20 +161,29 @@ import {
   tokenDecimals,
   wallet,
   rpc,
-} from "./wallet.js?v=0bee966";
-import { executeSwap, quote } from "./swap.js?v=0bee966";
-import * as lv from "./levels.js?v=0bee966";
-import { axiomUrl } from "./axiom.js?v=0bee966";
-import * as early from "./early.js?v=0bee966";
-import * as fc from "./forecast.js?v=0bee966";
-import * as fcModel from "./forecast-model.js?v=0bee966";
-import { SPEEDS, demoWallet, poolFor, waveStrategy } from "./sellplan.js?v=0bee966";
-import { initSellDemo } from "./selldemo.js?v=0bee966";
-import { initPracticeLab } from "./practicelab.js?v=0bee966";
-import * as podcast from "./podcast.js?v=0bee966";
-import * as starter from "./starter.js?v=0bee966";
-import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=0bee966";
-import { spoken } from "./voice.js?v=0bee966";
+} from "./wallet.js?v=db36156";
+import { executeSwap, quote } from "./swap.js?v=db36156";
+import * as lv from "./levels.js?v=db36156";
+import { axiomUrl } from "./axiom.js?v=db36156";
+import {
+  AREAS,
+  CURVE_DEX,
+  PAPER_AREAS,
+  areaStats,
+  coinFromText,
+  fillDepth,
+  inArea,
+} from "./areas.js?v=db36156";
+import * as early from "./early.js?v=db36156";
+import * as fc from "./forecast.js?v=db36156";
+import * as fcModel from "./forecast-model.js?v=db36156";
+import { SPEEDS, demoWallet, poolFor, waveStrategy } from "./sellplan.js?v=db36156";
+import { initSellDemo } from "./selldemo.js?v=db36156";
+import { initPracticeLab } from "./practicelab.js?v=db36156";
+import * as podcast from "./podcast.js?v=db36156";
+import * as starter from "./starter.js?v=db36156";
+import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=db36156";
+import { spoken } from "./voice.js?v=db36156";
 import {
   connectSol,
   disconnectSol,
@@ -182,14 +191,14 @@ import {
   listSolWallets,
   onSolChange,
   solWallet,
-} from "./solwallet.js?v=0bee966";
+} from "./solwallet.js?v=db36156";
 import {
   executeSol,
   getJupKey,
   holdingsSol,
   quoteSol,
   setJupKey,
-} from "./solswap.js?v=0bee966";
+} from "./solswap.js?v=db36156";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -557,6 +566,7 @@ async function baseEthUsd() {
   return ethUsdCache.v;
 }
 let solUsdCache = { t: 0, v: null };
+const solUsdKnown = () => (isSol() ? solUsdCache.v : 0);
 async function solUsd() {
   if (Date.now() - solUsdCache.t < 60_000 && solUsdCache.v)
     return solUsdCache.v;
@@ -1141,7 +1151,6 @@ const SCAN_MIN_LIQ = 5_000;
 const minLiqFor = (p) => (p?.pweSim || p?.pumpFun ? 0 : SCAN_MIN_LIQ);
 // Bonding-curve launches (pump.fun, Meteora DBC, LaunchLab…) show no pool
 // liquidity in the data; their market cap stands in (HITLER, 2026-12-21).
-const CURVE_DEX = /pump|dbc|launch|bonk|moonshot|believe/i;
 const liqOk = (p) =>
   !p?.liquidity && CURVE_DEX.test(p?.dex || "")
     ? (p.marketCap || p.fdv || 0) >= SCAN_MIN_LIQ
@@ -2003,14 +2012,32 @@ const isPweCoin = (addr) =>
 // Auto can read several screener lists at once (each cached for a minute).
 const FEEDS = {
   list: ["This list", null],
-  new: ["New pairs", () => market().newPools()],
-  trending: ["Trending", () => market().trendingPools()],
+  new: ["New pairs", () => sharedFeed("new", () => market().newPools())],
+  trending: [
+    "Trending",
+    () => sharedFeed("trending", () => market().trendingPools()),
+  ],
   launch: ["Launch scan", () => launchFeed()],
+  axiom: ["🔺 Axiom (coins you pasted)", () => axiomPools()],
+  fomo: [
+    "🔥 FOMO",
+    async () => (state.fomoOn ? (await loadFomoFeed()).pools : []),
+  ],
   watch: ["Watchlist", () => market().getPools(state.watch.map((w) => w.pool))],
   pwe: ["PWE coins (watch and alert only)", () => loadPweCoins()],
   pwelaunch: ["🚀 Launch only (simulated PWE coins)", () => pweLaunchFeed()],
 };
 state.scanFeeds = store.get("pwe.scanFeeds", ["list"]);
+// One-time: Auto reads all five areas he wants to paper trade (Eugenius,
+// 2026-12-28), not only the list on screen. Unticked later, it stays so.
+if (
+  !store.get("pwe.scanFeeds.areas.v1", false) &&
+  !store.get("pwe.starter", null) // a newcomer's answers picked the lists
+) {
+  state.scanFeeds = [...new Set([...state.scanFeeds, ...PAPER_AREAS])];
+  store.set("pwe.scanFeeds", state.scanFeeds);
+  store.set("pwe.scanFeeds.areas.v1", true);
+}
 const feedCache = new Map();
 // A stale list is served at once and refreshed in the background, and a
 // first fetch gives up after 8 s, so Auto never stands still waiting in the
@@ -2023,7 +2050,10 @@ function feedFetch(key) {
     .then(() => FEEDS[key][1]())
     .catch(() => c?.pools || [])
     .then((pools) => {
-      const out = (pools || []).filter((p) => !p.placeholder);
+      const out = inArea(
+        (pools || []).filter((p) => !p.placeholder),
+        key,
+      );
       if (key === "pwe") for (const p of out) if (!p.pweSim) p.pweWatch = true;
       feedCache.set(key, { at: Date.now(), pools: out });
       return out;
@@ -2115,18 +2145,24 @@ async function pumpPools({ minBuys = 4, minBuyers = 3 } = {}) {
   return out;
 }
 registerScanSource("pump", "🔴 pump.fun live launches (Solana)", async () =>
-  pumpPools(),
+  inArea(await pumpPools(), "launch"),
 );
 
 registerScanSource("strategy", "Strategy scan", async () => {
   const keys = state.scanFeeds.length ? state.scanFeeds : ["list"];
   const byPool = new Map();
   for (const k of keys)
-    for (const p of await feedPools(k)) byPool.set(p.pool, p);
+    // A coin on several lists belongs to the first one that has it.
+    for (const p of await feedPools(k))
+      byPool.set(p.pool, { ...p, area: byPool.get(p.pool)?.area || p.area });
   if (state.early && !highHunt())
-    for (const p of await earlyForAuto()) byPool.set(p.pool, p);
+    for (const p of await earlyForAuto())
+      byPool.set(p.pool, {
+        ...p,
+        area: byPool.get(p.pool)?.area || "early",
+      });
   const all = [...byPool.values()];
-  const pumpHot = await pumpPools().catch(() => []);
+  const pumpHot = inArea(await pumpPools().catch(() => []), "launch");
   // 📣 High-buzz coins are looked at first.
   const cands = scanCandidates(all.filter((p) => !p.pweWatch))
     .map((p, i) => ({ p, i, b: buzzScore(p).score }))
@@ -2186,7 +2222,7 @@ async function scanQueue() {
         if (c.launch > now || held.has(c.token)) continue;
         if (out.some((p) => p.pool === c.pool)) continue;
         const pool = await sim.getPool(c.pool);
-        if (pool) out.push(pool);
+        if (pool) out.push({ ...pool, area: "pwelaunch" });
       }
       out.sort(
         (a, b) =>
@@ -4494,17 +4530,22 @@ const agentStats = {
 };
 async function scoutPools() {
   const feeds = isSim()
-    ? [["Simulator", () => sim.newPools()]]
+    ? [["Simulator", () => sim.newPools(), "new"]]
     : [
-        ["GeckoTerminal new pools", () => api.newPools()],
-        ["DEX Screener latest", () => dexscreener.newPools()],
-        ["DEX Screener boosted", () => dexscreener.trendingPools()],
-        ...(isSol() ? [["pump.fun live (PumpPortal)", () => pumpPools()]] : []),
+        ["GeckoTerminal new pools", () => api.newPools(), "new"],
+        ["DEX Screener latest", () => dexscreener.newPools(), "new"],
+        ["DEX Screener boosted", () => dexscreener.trendingPools(), "trending"],
+        ...(isSol()
+          ? [["pump.fun live (PumpPortal)", () => pumpPools(), "launch"]]
+          : []),
       ];
   const lists = await Promise.all(
-    feeds.map(async ([name, fn]) => {
+    feeds.map(async ([name, fn, area]) => {
       try {
-        const l = await fn();
+        const l = (await fn()).map((p) => ({
+          ...p,
+          area: p.pweSim ? "pwelaunch" : area,
+        }));
         agentStats.sources[name] = `ok · ${l.length}`;
         return l;
       } catch (err) {
@@ -5024,7 +5065,7 @@ function rugWatchAdd(p) {
     symbol: p.token.symbol,
     sim: !!p.sim,
     chain: p.sim ? "sim" : CHAIN.key,
-    liq: p.liquidity || 0,
+    liq: p.sim ? p.liquidity || 0 : fillDepth(p, solUsdKnown()),
     liqEntry: p.liquidity || 0,
     px: [],
     since: Date.now(),
@@ -5288,6 +5329,7 @@ function feedRow(p) {
       ${img ? `<img src="${esc(img)}" alt="" loading="lazy" />` : `<i class="ph">${esc(p.token.symbol.slice(0, 2))}</i>`}
       <span><b>${p.pweFeatured ? "⭐ " : p.pweSim ? "🚀 " : ""}${esc(p.token.symbol)}</b><small>${ewDone.includes(p.token.address) ? `<i class="stage ew-done" title="🌊 EMA waves traded this coin through wave 3 and closed. It isn't bought again">✅ Waves done</i>` : ""}${p.pweFeatured ? "Main attraction · PWE launch (sim) · " : p.pweSim ? "PWE launch (sim) · " : ""}${stage}${esc(p.token.name || p.name)} · ${esc(p.pair.symbol)}</small></span>
       <button class="star${watched ? " on" : ""}" data-star="${esc(p.pool)}" title="Watchlist" aria-label="Toggle watchlist">★</button>
+      ${state.feed === "axiom" ? axiomDrop(p.pool, p.token.symbol) : ""}
     </span>
     <span class="rb-cell" data-rb="${esc(p.token.address)}">${researchBadge(p.token.address)}</span>
     <span>${p.sim ? `<i class="chain-tag ${p.chain}">${p.chain === "solana" ? "SOL" : "BASE"}</i>` : ""}${buzzTag(p)}${xCell(p)} ${fmtAge(p.createdAt)}</span>
@@ -5332,11 +5374,12 @@ function renderFeed() {
           p.placeholder
             ? `<li class="row placeholder"><span class="tok"><i class="ph">${esc(p.symbol.slice(0, 2))}</i><span><b>${esc(
                 p.symbol,
-              )}</b><small>${esc(p.name)}${/sim launch|unlocks/.test(p.name) ? "" : ` · not live on ${CHAIN.key === "solana" ? "Solana" : "Base"} yet`}</small></span></span></li>`
+              )}</b><small>${esc(p.name)}${/sim launch|unlocks/.test(p.name) ? "" : ` · ${esc(p.why || `not live on ${CHAIN.key === "solana" ? "Solana" : "Base"} yet`)}`}</small></span></span>${p.axiomPool ? axiomDrop(p.axiomPool, p.symbol) : ""}</li>`
             : feedRow(p),
         )
         .join("")
-    : `<li class="muted small pad">${state.feed === "watch" ? "Star a pair to add it here." : onEarly ? (state.feedPools.length ? "No coin is just starting to rise right now. This list checks again every 10 seconds." : "Looking for coins that just started rising…") : "No pairs match."}</li>`;
+    : `<li class="muted small pad">${feedWaiting ? `Loading ${esc(AREAS[state.feed] || "the list")}…` : state.feed === "watch" ? "Star a pair to add it here." : onEarly ? (state.feedPools.length ? "No coin is just starting to rise right now. This list checks again every 10 seconds." : "Looking for coins that just started rising…") : state.feed === "axiom" ? (isSim() || CHAIN.key !== "solana" ? "" : "Copy a coin's link on Axiom and paste it above. It opens here with live prices, ready for a practice trade.") : "No pairs match."}</li>`;
+  $("axiom-add").hidden = state.feed !== "axiom";
   if (hidden)
     $("feed-list").insertAdjacentHTML(
       "beforeend",
@@ -5408,6 +5451,7 @@ function bindFeedSort() {
 }
 
 let feedToken = 0;
+let feedWaiting = false; // the list on screen hasn't answered yet
 // Live lists: when two windows are open (⧉ split screen) they share one
 // fetch through localStorage, so the free GeckoTerminal limit (about 10
 // calls a minute for both) isn't spent twice and the lists stay current.
@@ -5429,6 +5473,24 @@ function sharedFeed(kind, fetcher) {
     return pools;
   });
 }
+// GeckoTerminal's line can hold a list for half a minute, and the tab stood
+// empty all that time (measured 2026-12-28). After 4 s the same kind of list
+// from DEX Screener stands in, and `later` runs once the real one is here.
+async function quickFeed(kind, fn, later) {
+  const main = sharedFeed(kind, () => market()[fn]());
+  if (state.source !== "gecko" || !later) return main;
+  main.catch(() => {}); // awaited below, or not needed any more
+  const quick = new Promise((r) => setTimeout(r, 4000))
+    .then(() => dexscreener[fn]())
+    .catch(() => []);
+  let standIn = true;
+  const got = await Promise.race([
+    main.then((l) => ((standIn = false), l)),
+    quick.then((l) => (l.length ? l : main)),
+  ]);
+  if (standIn) main.then(later, () => {});
+  return got;
+}
 let feedAt = 0; // when the list on screen was fetched
 let rowsAt = 0; // when the rows' prices and % were last refreshed
 const ago = (t) => {
@@ -5440,6 +5502,7 @@ function paintFeedAge() {
   if (
     !el ||
     !feedAt ||
+    feedWaiting ||
     !["early", "new", "trending", "watch"].includes(state.feed)
   )
     return;
@@ -5534,20 +5597,30 @@ async function refreshFeedRows() {
 async function loadFeed({ quiet = false } = {}) {
   if (quiet && frozen()) return;
   const mine = ++feedToken;
-  if (!quiet) $("feed-status").textContent = "Loading…";
+  if (!quiet) {
+    $("feed-status").textContent = "Loading…";
+    feedWaiting = !state.feedPools.length;
+    if (feedWaiting) renderFeed();
+  }
+  // Only a list that is still empty needs a stand-in.
+  const later = state.feedPools.length
+    ? null
+    : () => mine === feedToken && loadFeed({ quiet: true });
   try {
     let pools;
     let status = "";
     const t0 = Date.now();
     if (state.feed === "early") pools = await earlyCoins();
     else if (state.feed === "new")
-      pools = await sharedFeed("new", () => market().newPools());
+      pools = await quickFeed("new", "newPools", later);
     else if (state.feed === "trending")
-      pools = await sharedFeed("trending", () => market().trendingPools());
+      pools = await quickFeed("trending", "trendingPools", later);
     else if (state.feed === "watch")
       pools = await market().getPools(state.watch.map((w) => w.pool));
     else if (state.feed === "pwe") pools = await loadPweCoins();
-    else if (state.feed === "launch") pools = await launchFeed();
+    else if (state.feed === "launch") pools = await launchFeed(later);
+    else if (state.feed === "axiom")
+      ({ pools, status } = await loadAxiomFeed());
     else if (state.feed === "pwelaunch") {
       pools = await pweLaunchFeed();
       status = isSim()
@@ -5557,6 +5630,8 @@ async function loadFeed({ quiet = false } = {}) {
       ({ pools, status } = await loadFomoFeed());
     else return; // search results stay until the user picks another tab
     if (mine !== feedToken || (quiet && frozen())) return;
+    feedWaiting = false;
+    pools = inArea(pools, state.feed);
     state.feedPools = pools;
     if (state.feed !== "early") earlySee(pools);
     renderFeed();
@@ -5567,8 +5642,107 @@ async function loadFeed({ quiet = false } = {}) {
         `${pools.length} launches under ${state.launch.maxAgeHours}h, biggest first push first. Open a coin for the full launch check.`;
     else paintFeedAge();
   } catch (err) {
-    if (mine === feedToken) $("feed-status").textContent = err.message;
+    if (mine !== feedToken) return;
+    feedWaiting = false;
+    if (!quiet) renderFeed();
+    $("feed-status").textContent = err.message;
   }
+}
+
+// 🔺 Axiom tab (Eugenius, 2026-12-28: paper trade Axiom's coins too). Axiom has
+// no public list a page may read, so these are the coins he finds there and
+// pastes the link of. Nothing is sent to Axiom.
+const AXIOM_MAX = 30;
+state.axiomCoins = store.get("pwe.axiom.coins", []); // [{ pool, symbol, name }]
+const saveAxiom = () => store.set("pwe.axiom.coins", state.axiomCoins);
+const axiomDrop = (pool, symbol) =>
+  `<button type="button" class="star" data-axdrop="${esc(pool)}" title="Take ${esc(symbol)} off this list. A practice trade on it stays open" aria-label="Take ${esc(symbol)} off the Axiom list">✕</button>`;
+// DEX Screener first: GeckoTerminal's line is the slow one.
+async function axiomPools() {
+  const want = state.axiomCoins.map((c) => c.pool);
+  if (!want.length || !isSol()) return [];
+  const got = await dexscreener.getPools(want).catch(() => []);
+  const have = new Set(got.map((p) => p.pool));
+  const left = want.filter((a) => !have.has(a));
+  if (left.length) got.push(...(await api.getPools(left).catch(() => [])));
+  const by = new Map(got.map((p) => [p.pool, p]));
+  return state.axiomCoins.map(
+    (c) =>
+      by.get(c.pool) || {
+        placeholder: true,
+        axiomPool: c.pool,
+        symbol: c.symbol,
+        name: c.name || c.symbol,
+        why: "no price right now",
+      },
+  );
+}
+async function loadAxiomFeed() {
+  if (isSim())
+    return {
+      pools: [],
+      status: "Axiom coins are real. Switch Data to GeckoTerminal to use them.",
+    };
+  if (CHAIN.key !== "solana")
+    return {
+      pools: [],
+      status: "Axiom coins are on Solana. Switch the chain to Solana.",
+    };
+  const pools = await axiomPools();
+  const n = pools.length;
+  return {
+    pools,
+    status: n
+      ? `${n} coin${n === 1 ? "" : "s"} you added from Axiom · live prices`
+      : "Axiom has no public list to read, so paste the coins you find there",
+  };
+}
+// The pool of a pasted address, which may be the pool's own or the coin's.
+async function poolOf(address) {
+  for (const src of [dexscreener, api]) {
+    const own = await src.getPool(address).catch(() => null);
+    if (own) return own;
+    const best = (await src.tokenPools(address).catch(() => []))[0];
+    if (best) return best;
+  }
+  return null;
+}
+async function addAxiomCoin(text) {
+  const say = (t) => ($("feed-status").textContent = t);
+  const c = coinFromText(text);
+  if (!c)
+    return say("That isn't a coin link. Copy the coin's page link on Axiom");
+  if (isSim())
+    return say(
+      "Axiom coins are real. Switch Data to GeckoTerminal, then paste it again",
+    );
+  if (c.chain !== "solana" || CHAIN.key !== "solana")
+    return say("Axiom coins are on Solana. Switch the chain to Solana first");
+  const mine = ++feedToken;
+  say("Looking the coin up…");
+  const p = await poolOf(c.address);
+  if (!p) {
+    if (mine === feedToken)
+      say("No price for this coin yet. Brand-new coins take about a minute");
+    return;
+  }
+  state.axiomCoins = [
+    { pool: p.pool, symbol: p.token.symbol, name: p.token.name },
+    ...state.axiomCoins.filter((x) => x.pool !== p.pool),
+  ].slice(0, AXIOM_MAX);
+  saveAxiom();
+  feedCache.delete("axiom");
+  $("axiom-link").value = "";
+  if (mine !== feedToken) return; // he went on to another list meanwhile
+  scanPause("you opened a coin");
+  selectPool({ ...p, area: "axiom" });
+  document.querySelector('.tab[data-feed="axiom"]').click();
+}
+function bindAxiom() {
+  $("axiom-add").addEventListener("submit", (e) => {
+    e.preventDefault();
+    addAxiomCoin($("axiom-link").value);
+  });
 }
 
 // 🔥 FOMO tab: coins the top FOMO traders hold (Eugenius, 2026-12-22 "add
@@ -5622,8 +5796,8 @@ function launchScan(pools) {
 }
 // 🚀 Launch scan feed; with PWE launch practice on, every simulated PWE coin
 // that has launched is listed too, at the top (Eugenius, 2026-12-19).
-async function launchFeed() {
-  const pools = [...(await market().newPools())];
+async function launchFeed(later = null) {
+  const pools = [...(await quickFeed("new", "newPools", later))];
   if (isSim() && sim.info().pwe) {
     const now = Date.now() / 1000;
     const have = new Set(pools.map((p) => p.pool));
@@ -5684,9 +5858,15 @@ async function loadPweCoins() {
 }
 
 async function runSearch(query) {
-  const q = query.trim();
+  let q = query.trim();
   if (!q) return;
+  // A pasted link: an Axiom one goes to the 🔺 Axiom list, any other site's is
+  // looked up by the address in it.
+  const link = coinFromText(q);
+  if (link?.axiom) return addAxiomCoin(q);
+  if (link) q = link.address;
   feedToken++;
+  feedWaiting = false;
   state.feed = "search";
   document
     .querySelectorAll(".tab")
@@ -5797,7 +5977,13 @@ function renderHead() {
 
 // auto: Auto opened it, not you.
 async function selectPool(p, { auto = false } = {}) {
-  if (state.selected?.pool !== p.pool) oldRows = rowsKey(engine().rows);
+  if (state.selected?.pool !== p.pool) {
+    oldRows = rowsKey(engine().rows);
+    // The last coin's candles go now, not when the new ones arrive: a trade
+    // opened in between was closed at the LAST coin's price (a paper buy ended
+    // at a false +576% within a second on live data, 2026-12-28).
+    lastRows = [];
+  }
   state.selected = p;
   scan.since = Date.now();
   scan.freed = "";
@@ -5880,7 +6066,7 @@ async function refreshPool() {
   try {
     const fresh = await market().getPool(state.selected.pool);
     if (fresh && fresh.pool === state.selected?.pool) {
-      state.selected = fresh;
+      state.selected = { ...fresh, area: state.selected.area };
       renderHead();
     }
   } catch {
@@ -8322,9 +8508,9 @@ function autoRecord() {
   return recordCache;
 }
 // The win rate, large, left of the open coins in the P&L box (Eugenius,
-// 2026-12-28: "show win rate larger font"). Same numbers as the 🏆 line.
-function cpWinRate() {
-  const { n, w } = autoRecord();
+// 2026-12-28: "show win rate larger font"). Same numbers as the 🏆 line, or
+// those of the area picked in the box.
+function cpWinRate(n, w) {
   const pct = n ? Math.round((w / n) * 100) : null;
   const cls = !n || w * 2 === n ? "" : w * 2 > n ? "up" : "down";
   return (
@@ -9708,10 +9894,17 @@ function standbyWhy() {
   if (!state.sig.auto) return "Auto is off, so nothing is bought";
   return b.stuck ? `Not buying: ${b.text}` : `Auto is ${b.text}`;
 }
-function cpTradeName() {
-  const open = paper.holdings().filter((h) => h.amount > 0n && h.symbol);
+function cpTradeName(area) {
+  const open = paper
+    .holdings()
+    .filter(
+      (h) =>
+        h.amount > 0n && h.symbol && (area === "all" || h.tag?.area === area),
+    );
   const here = state.selected?.token.address;
   open.sort((a, b) => (b.address === here) - (a.address === here));
+  if (!open.length && area !== "all")
+    return `<b class="cp-sym standby">no open trade<small class="cp-wait">${esc(AREAS[area])}</small></b>`;
   if (!open.length)
     // No open trade (Eugenius, 2026-12-20): "stand-by", pink.
     // Under it, what Auto waits for (2026-12-28: "$0.00 and stand by").
@@ -9762,11 +9955,44 @@ async function openHeldCoin(token) {
   if (state.sig.auto) scan.next = Date.now() + 20_000;
   return selectPool(p);
 }
+// 🗂 Area tabs, top right in the P&L box (Eugenius, 2026-12-28: "add the area
+// that is paper trading on the top right of Quick P&L as a tab filter").
+state.pnlArea = store.get("pwe.pnl.area", "all");
+function pnlOf(area) {
+  const rows = paper.closedFrom(journalBooks());
+  const held = paper.holdingsFrom(journalBooks());
+  const s = areaStats(area, {
+    rows,
+    trades: paper.positions(rows),
+    open: held.map((h) => ({
+      area: h.tag?.area,
+      pnl: openPnlMemo.get(`${h.book}:${h.address}`) ?? 0,
+    })),
+  });
+  // Everything: the account's own total, paper shorts included.
+  return area === "all" ? { ...s, total: bookTotalPnl().total } : s;
+}
+const pnlTabs = (area) =>
+  `<span class="cp-areas" role="group" aria-label="Show practice results of">` +
+  Object.entries({ all: "All", ...AREAS })
+    .filter(([k]) => k !== "fomo" || state.fomoOn)
+    .map(
+      ([k, name]) =>
+        `<button type="button" data-pnlarea="${k}" aria-pressed="${k === area}" title="${k === "all" ? "Every practice trade" : `Practice trades on coins from ${esc(name)}. Trades from before Dec 28, 2026 have no list saved and count under All only`}">${esc(name)}</button>`,
+    )
+    .join("") +
+  `</span>`;
+let pnlTabAt = 0; // when a tab was last pressed
+function setPnlArea(k) {
+  state.pnlArea = k;
+  store.set("pwe.pnl.area", k);
+  renderChartPnl();
+}
 function renderChartPnl() {
   const el = $("chart-pnl");
   if (!el) return;
-  const area = $("chart-area");
-  const off = !state.paper || !state.selected || !lastJournal || noCards(area);
+  const box = $("chart-area");
+  const off = !state.paper || !state.selected || !lastJournal || noCards(box);
   el.hidden = off;
   if (off) return;
   const cls = (v) => (v > 0 ? "up" : v < 0 ? "down" : "");
@@ -9774,18 +10000,9 @@ function renderChartPnl() {
     rememberOpenPnl({
       [state.selected.token.address]: Number(state.selected.priceUsd),
     });
-  const { total } = bookTotalPnl();
+  const area = AREAS[state.pnlArea] ? state.pnlArea : "all";
+  const { total, realized, today, todayN, n, wins } = pnlOf(area);
   const startUsd = BOOKS[state.book]?.usd || null;
-  const day = new Date().toDateString();
-  const today = paper
-    .closedFrom(journalBooks())
-    .filter((t) => t.closedAt && new Date(t.closedAt).toDateString() === day);
-  const todayUsd = today.reduce(
-    (s, t) => s + (Number.isFinite(t.pnlUsd) ? t.pnlUsd : 0),
-    0,
-  );
-  const todayN = paper.positions(today).length;
-  const subUsd = realizedSubtotal();
   // This coin's open practice trade, in dollars and percent.
   const p = state.selected;
   const last =
@@ -9805,27 +10022,38 @@ function renderChartPnl() {
   }
   const bookName = state.book ? state.book.toUpperCase() : "Practice";
   const flashes = [...el.querySelectorAll(".cp-flash")];
+  const focused = el.contains(document.activeElement)
+    ? document.activeElement.dataset.pnlarea
+    : null;
   el.innerHTML =
     `<small class="cp-head">📒 ${esc(bookName)} P&amp;L · practice</small>` +
     `<span class="auto-state" data-auto-state></span>` +
     `<small class="paper-time" data-paper-time></small>` +
-    `<small class="paper-time" data-record></small>` +
+    // The 🏆 record is the whole account's.
+    (area === "all" ? `<small class="paper-time" data-record></small>` : "") +
+    `<div class="cp-mid">` +
     (state.selected && paper.tokenBalance(state.selected.token.address) > 0n
       ? `<button type="button" class="cp-sellnow sell-now" data-sellnow-card title="Close the practice trade on this coin now (Shift+S)">💰 SELL NOW</button>`
       : "") +
-    `<span class="cp-total"><b class="${cls(total)}">${signedUsd(total)}</b>${startUsd ? ` <small>${total >= 0 ? "+" : ""}${((total / startUsd) * 100).toFixed(1)}% of $${startUsd}</small>` : ""}</span>` +
+    pnlTabs(area) +
+    `</div>` +
+    `<span class="cp-total"><b class="${cls(total)}">${signedUsd(total)}</b>${area !== "all" ? ` <small>${esc(AREAS[area])}</small>` : startUsd ? ` <small>${total >= 0 ? "+" : ""}${((total / startUsd) * 100).toFixed(1)}% of $${startUsd}</small>` : ""}</span>` +
     `<div class="cp-foot-l">` +
-    `<span>Subtotal <b class="${cls(subUsd)}">${signedUsd(subUsd)}</b> <small>closed trades</small></span>` +
-    `<span>Today <b class="${cls(todayUsd)}">${signedUsd(todayUsd)}</b> <small>${todayN} trade${todayN === 1 ? "" : "s"}</small></span>` +
-    `</div><div class="cp-foot">${cpWinRate()}${cpTradeName()}</div>` +
+    `<span>Subtotal <b class="${cls(realized)}">${signedUsd(realized)}</b> <small>closed trades</small></span>` +
+    `<span>Today <b class="${cls(today)}">${signedUsd(today)}</b> <small>${todayN} trade${todayN === 1 ? "" : "s"}</small></span>` +
+    `</div><div class="cp-foot">${cpWinRate(n, wins)}${cpTradeName(area)}</div>` +
     coin;
   el.append(...flashes);
+  if (focused)
+    el.querySelector(`[data-pnlarea="${focused}"]`)?.focus({
+      preventScroll: true,
+    });
   paintAutoState();
   // Top right of the chart, left of the price axis and under ⏭ Up next
   // (Eugenius, 2026-12-19); drag it anywhere, double-click to reset.
   if (dragPos("pnl", el)) return;
   const c = $("chart").getBoundingClientRect();
-  const a = area.getBoundingClientRect();
+  const a = box.getBoundingClientRect();
   const scale = chart?.priceScale("right").width() || 64;
   // Below ⏭ Up next (its tab, and its list when that is open).
   let top = c.top - a.top + 52;
@@ -16285,6 +16513,7 @@ function stopLevels(s) {
 function tagBuy(p, extra) {
   const h = paper.holdings().find((x) => x.address === p.token.address);
   if (!h || h.amount === 0n || h.tag?.preset) return;
+  if (AREAS[p.area]) paper.tagPosition(p.token.address, { area: p.area });
   const qty = Number(h.amount) / 10 ** h.decimals;
   const entry = qty > 0 && h.costUsd > 0 ? h.costUsd / qty : p.priceUsd;
   let riskPct = null;
@@ -16352,7 +16581,8 @@ function addStop(p, extra = null) {
     symbol: p.token.symbol,
     sim: !!p.sim,
     chain: p.sim ? "sim" : CHAIN.key,
-    liq: p.liquidity || 0,
+    // What its sells are priced against.
+    liq: p.sim ? p.liquidity || 0 : fillDepth(p, solUsdKnown()),
     entry,
     peak: Math.max(state.stops[id]?.peak || 0, entry),
     at: state.stops[id]?.at || Date.now(), // when the trade opened
@@ -17054,7 +17284,8 @@ async function waveFast() {
   const px = Number(lastRows[lastRows.length - 1]?.close);
   if (!p || !(px > 0) || checkingStops) return;
   const list = Object.values(state.stops).filter(
-    (s) => s.token === p.token.address && !s.agents && !s.ewave && !s.green,
+    // The same coin can have a second pool at quite another price.
+    (s) => s.pool === p.pool && !s.agents && !s.ewave && !s.green,
   );
   if (!list.length) return;
   checkingStops = true;
@@ -18937,6 +19168,25 @@ function renderBalanceLine() {
   else el.textContent = "";
 }
 
+// What a practice fill on a real Solana coin pays. A list's price can be a
+// minute old, and a new coin moves several times its price in that time, so:
+// the coin's newest trade if it is under 30 s old, else DEX Screener's price
+// (which also prices the exits), else the list's.
+async function freshPrice(p) {
+  const last = [...state.tradeBuf.values()]
+    .filter((t) => t.priceUsd > 0)
+    .sort((a, b) => Date.parse(b.time) - Date.parse(a.time))[0];
+  if (
+    state.selected?.pool === p.pool &&
+    Date.now() - Date.parse(last?.time) < 30_000
+  )
+    return last.priceUsd;
+  const now = await dexscreener
+    .tokenPrices([p.token.address], { [p.token.address]: p.pool })
+    .catch(() => ({}));
+  return now[p.token.address] || p.priceUsd;
+}
+
 let quoteTimer;
 let quoteSeq = 0;
 function scheduleQuote() {
@@ -18975,8 +19225,8 @@ async function getQuote() {
     else if (isSol() && state.paper)
       q = sim.estimateQuote({
         side: state.side,
-        priceUsd: p.priceUsd,
-        liquidity: p.liquidity,
+        priceUsd: await freshPrice(p),
+        liquidity: fillDepth(p, await solUsd()),
         nativeUsd: await solUsd(),
         amountIn,
       });
@@ -19189,7 +19439,15 @@ window.pweMev = () =>
     : null;
 
 async function onTradeClick() {
-  if (state.paper) return practiceTrade();
+  if (state.paper) {
+    // An old quote is filled at today's price, not the one it was typed at.
+    if (isSol() && state.quote && Date.now() - state.quote.at > 5000) {
+      const pool = state.selected?.pool;
+      await getQuote();
+      if (state.selected?.pool !== pool) return;
+    }
+    return practiceTrade();
+  }
   if (isSol()) {
     if (!solWallet.connected) return openWalletPicker();
   } else if (!wallet.connected) return openWalletPicker();
@@ -20373,6 +20631,7 @@ function bind() {
     }),
   );
   bindFomo();
+  bindAxiom();
   $("f-minliq").addEventListener("input", renderFeed);
   if (!(state.source in SOURCES)) state.source = "gecko";
   $("source").value = sourcePick();
@@ -20455,6 +20714,13 @@ function bind() {
   $("early-on").addEventListener("change", (e) => setEarly(e.target.checked));
   const pick = (e) => {
     if (e.target.closest("[data-early-off]")) return setEarly(false);
+    const drop = e.target.closest("[data-axdrop]")?.dataset.axdrop;
+    if (drop) {
+      state.axiomCoins = state.axiomCoins.filter((c) => c.pool !== drop);
+      saveAxiom();
+      feedCache.delete("axiom");
+      return loadFeed();
+    }
     const star = e.target.closest("[data-star]");
     if (star) {
       e.stopPropagation();
@@ -20742,7 +21008,19 @@ async function start() {
     store.set("pwe.chartStrat.folded", chartStratFolded);
     renderChartStrat();
   });
+  // The box is redrawn every 2 s, which would swallow a slow click, so the
+  // press itself picks the tab. detail 0 is the keyboard.
+  $("chart-pnl").addEventListener("pointerdown", (e) => {
+    const t = e.target.closest("[data-pnlarea]");
+    if (t && e.button === 0) {
+      pnlTabAt = Date.now();
+      setPnlArea(t.dataset.pnlarea);
+    }
+  });
   $("chart-pnl").addEventListener("click", (e) => {
+    if (e.detail && Date.now() - pnlTabAt < 1500) return (pnlTabAt = 0);
+    const t = e.target.closest("[data-pnlarea]");
+    if (t) return setPnlArea(t.dataset.pnlarea);
     // A coin name in the P&L box opens that coin on the chart (Eugenius,
     // 2026-12-21: "give links to those ... to get that coin on the chart").
     const c = e.target.closest("[data-opencoin]");

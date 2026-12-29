@@ -1,7 +1,7 @@
 // Market data from the public GeckoTerminal API (no key; the free tier allows a few calls a minute, so calls are spaced out).
 
-import { API, CHAIN, QUOTE_TOKENS, normAddr } from "./config.js?v=0bee966";
-import { num } from "./format.js?v=0bee966";
+import { API, CHAIN, QUOTE_TOKENS, normAddr } from "./config.js?v=db36156";
+import { num } from "./format.js?v=db36156";
 
 const INCLUDE = "include=base_token,quote_token,dex";
 const MIN_GAP_MS = 2100;
@@ -121,6 +121,8 @@ async function geckoFetch(path) {
   try {
     return await fetch(`${API.gecko}${path}`, {
       headers: { Accept: "application/json;version=20230302" },
+      // One call at a time: a hung one would hold every list and chart.
+      signal: AbortSignal.timeout(12_000),
     });
   } catch {
     noteRateLimit();
