@@ -15,9 +15,9 @@ import {
   BEGIN_MAX_AGE_MIN,
   SNIPE_WHY,
   decideExit,
-} from "./agents.js?v=db36156";
-import { devSoldSince, launchBundle } from "./devwatch.js?v=db36156";
-import { RUG_DEFAULTS, rugAlarm } from "./rugguard.js?v=db36156";
+} from "./agents.js?v=f98bdef";
+import { devSoldSince, launchBundle } from "./devwatch.js?v=f98bdef";
+import { RUG_DEFAULTS, rugAlarm } from "./rugguard.js?v=f98bdef";
 
 export const START_USD = 1000;
 export const SIZES_USD = [10, 15, 20, 25, 30, 40, 50, 75, 100, 150];

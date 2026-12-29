@@ -12,30 +12,30 @@ import {
   REFRESH_MS,
   RISK,
   TRADING,
-} from "./config.js?v=db36156";
-import * as api from "./api.js?v=db36156";
-import * as dexscreener from "./dexscreener.js?v=db36156";
-import { SHARES, costOf, finishPlan, guidePlan, noiseOf } from "./planorder.js?v=db36156";
-import * as smart from "./smartplan.js?v=db36156";
-import { movePlan, stillOn } from "./moveplan.js?v=db36156";
+} from "./config.js?v=f98bdef";
+import * as api from "./api.js?v=f98bdef";
+import * as dexscreener from "./dexscreener.js?v=f98bdef";
+import { SHARES, costOf, finishPlan, guidePlan, noiseOf } from "./planorder.js?v=f98bdef";
+import * as smart from "./smartplan.js?v=f98bdef";
+import { movePlan, stillOn } from "./moveplan.js?v=f98bdef";
 import {
   MAX_COINS,
   PriceWatch,
   WATCH_MS,
   jupiterPrices,
-} from "./pricewatch.js?v=db36156";
-import { fomoFeed, fomoLine, stopFomo } from "./fomofeed.js?v=db36156";
-import * as paper from "./paper.js?v=db36156";
-import * as signals from "./signals.js?v=db36156";
-import { QuantumView } from "./quantum.js?v=db36156";
-import * as launch from "./launch.js?v=db36156";
-import * as sim from "./sim.js?v=db36156";
-import * as simWallets from "./simwallets.js?v=db36156";
-import * as ct from "./charttypes.js?v=db36156";
-import * as strategy from "./strategy.js?v=db36156";
-import * as sophonics from "./sophonics.js?v=db36156";
-import { flipTest } from "./sophoflip.js?v=db36156";
-import { Bird, birdMomentum } from "./bird.js?v=db36156";
+} from "./pricewatch.js?v=f98bdef";
+import { fomoFeed, fomoLine, stopFomo } from "./fomofeed.js?v=f98bdef";
+import * as paper from "./paper.js?v=f98bdef";
+import * as signals from "./signals.js?v=f98bdef";
+import { QuantumView } from "./quantum.js?v=f98bdef";
+import * as launch from "./launch.js?v=f98bdef";
+import * as sim from "./sim.js?v=f98bdef";
+import * as simWallets from "./simwallets.js?v=f98bdef";
+import * as ct from "./charttypes.js?v=f98bdef";
+import * as strategy from "./strategy.js?v=f98bdef";
+import * as sophonics from "./sophonics.js?v=f98bdef";
+import { flipTest } from "./sophoflip.js?v=f98bdef";
+import { Bird, birdMomentum } from "./bird.js?v=f98bdef";
 import {
   shadeColors,
   momentumSeries,
@@ -48,64 +48,64 @@ import {
   SHADE_SELL_MIN,
   GREEN,
   RED,
-} from "./shades.js?v=db36156";
-import * as upnext from "./upnext.js?v=db36156";
-import { isSlowTf, savedLock, tfTag } from "./chartlock.js?v=db36156";
-import * as draw from "./draw.js?v=db36156";
-import * as pat from "./patterns.js?v=db36156";
-import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=db36156";
-import * as hotkeys from "./hotkeys.js?v=db36156";
+} from "./shades.js?v=f98bdef";
+import * as upnext from "./upnext.js?v=f98bdef";
+import { isSlowTf, savedLock, tfTag } from "./chartlock.js?v=f98bdef";
+import * as draw from "./draw.js?v=f98bdef";
+import * as pat from "./patterns.js?v=f98bdef";
+import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=f98bdef";
+import * as hotkeys from "./hotkeys.js?v=f98bdef";
 import {
   isFreezeKey,
   frozenFor,
   frozenText,
   holdState,
   readHidden,
-} from "./freeze.js?v=db36156";
-import { isNotesKey, notesLabel, RESTORE, showsWhileHidden } from "./notes.js?v=db36156";
-import { initSplits } from "./splits.js?v=db36156";
-import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=db36156";
-import "./proscan.js?v=db36156";
-import "./tradecard.js?v=db36156";
-import * as agents from "./agents.js?v=db36156";
-import * as rug from "./rugguard.js?v=db36156";
-import * as erp from "./erp.js?v=db36156";
-import { Chart3D } from "./chart3d.js?v=db36156";
+} from "./freeze.js?v=f98bdef";
+import { isNotesKey, notesLabel, RESTORE, showsWhileHidden } from "./notes.js?v=f98bdef";
+import { initSplits } from "./splits.js?v=f98bdef";
+import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=f98bdef";
+import "./proscan.js?v=f98bdef";
+import "./tradecard.js?v=f98bdef";
+import * as agents from "./agents.js?v=f98bdef";
+import * as rug from "./rugguard.js?v=f98bdef";
+import * as erp from "./erp.js?v=f98bdef";
+import { Chart3D } from "./chart3d.js?v=f98bdef";
 import {
   buildReport,
   reportHtml,
   analyzeHours,
   analysisText,
   entryType,
-} from "./report.js?v=db36156";
-import * as pak from "./pakwone.js?v=db36156";
-import { choose, ownerOf, readMarket } from "./autostrat.js?v=db36156";
-import * as smallport from "./smallport.js?v=db36156";
-import * as highcap from "./highcap.js?v=db36156";
-import * as prime from "./primeswing.js?v=db36156";
-import { firstRed, greenOnlyStrategy } from "./greenonly.js?v=db36156";
-import * as mev from "./mev.js?v=db36156";
-import * as top from "./toppicks.js?v=db36156";
-import * as sky from "./skydive.js?v=db36156";
-import * as vcmd from "./voicecmd.js?v=db36156";
-import * as mood from "./mood.js?v=db36156";
-import * as research from "./research.js?v=db36156";
-import * as hold from "./holders.js?v=db36156";
-import { chartTrades, coinPic, TagLayer } from "./tradetags.js?v=db36156";
-import { LOOK_MIN_MS, focusText, stayOn } from "./focus.js?v=db36156";
-import * as devTrader from "./devtrader.js?v=db36156";
-import * as walletTab from "./wallettab.js?v=db36156";
-import * as radarTab from "./radartab.js?v=db36156";
-import * as emaw from "./emawave.js?v=db36156";
-import * as liveDesk from "./livedesk.js?v=db36156";
-import * as forexDesk from "./forexdesk.js?v=db36156";
-import * as buyLoop from "./buyloopdesk.js?v=db36156";
-import { pickCoins } from "./wallets.js?v=db36156";
-import { COPY } from "./copylead.js?v=db36156";
-import { allPros } from "./propicks.js?v=db36156";
-import { fomoPros, loadFomo } from "./fomo.js?v=db36156";
-import * as strategies from "./strategies.js?v=db36156";
-import { sounds, isMuted, setMuted, onMuteChange } from "./sound.js?v=db36156";
+} from "./report.js?v=f98bdef";
+import * as pak from "./pakwone.js?v=f98bdef";
+import { choose, ownerOf, readMarket } from "./autostrat.js?v=f98bdef";
+import * as smallport from "./smallport.js?v=f98bdef";
+import * as highcap from "./highcap.js?v=f98bdef";
+import * as prime from "./primeswing.js?v=f98bdef";
+import { firstRed, greenOnlyStrategy } from "./greenonly.js?v=f98bdef";
+import * as mev from "./mev.js?v=f98bdef";
+import * as top from "./toppicks.js?v=f98bdef";
+import * as sky from "./skydive.js?v=f98bdef";
+import * as vcmd from "./voicecmd.js?v=f98bdef";
+import * as mood from "./mood.js?v=f98bdef";
+import * as research from "./research.js?v=f98bdef";
+import * as hold from "./holders.js?v=f98bdef";
+import { chartTrades, coinPic, TagLayer } from "./tradetags.js?v=f98bdef";
+import { LOOK_MIN_MS, focusText, stayOn } from "./focus.js?v=f98bdef";
+import * as devTrader from "./devtrader.js?v=f98bdef";
+import * as walletTab from "./wallettab.js?v=f98bdef";
+import * as radarTab from "./radartab.js?v=f98bdef";
+import * as emaw from "./emawave.js?v=f98bdef";
+import * as liveDesk from "./livedesk.js?v=f98bdef";
+import * as forexDesk from "./forexdesk.js?v=f98bdef";
+import * as buyLoop from "./buyloopdesk.js?v=f98bdef";
+import { pickCoins } from "./wallets.js?v=f98bdef";
+import { COPY } from "./copylead.js?v=f98bdef";
+import { allPros } from "./propicks.js?v=f98bdef";
+import { fomoPros, loadFomo } from "./fomo.js?v=f98bdef";
+import * as strategies from "./strategies.js?v=f98bdef";
+import { sounds, isMuted, setMuted, onMuteChange } from "./sound.js?v=f98bdef";
 import {
   say,
   setVoice,
@@ -116,27 +116,28 @@ import {
   voiceScore,
   setVoiceName,
   sample as sampleVoice,
-} from "./voice.js?v=db36156";
-import * as fx from "./sessions.js?v=db36156";
-import * as sbox from "./sessionbox.js?v=db36156";
-import * as devw from "./devwatch.js?v=db36156";
-import * as fibm from "./fib.js?v=db36156";
-import * as scalpm from "./scalpi.js?v=db36156";
-import * as pp from "./pumpportal.js?v=db36156";
-import * as hype from "./hype.js?v=db36156";
-import * as xp from "./xpulse.js?v=db36156";
-import { crowdCheck } from "./crowdcheck.js?v=db36156";
-import * as j7 from "./j7.js?v=db36156";
-import { initAiCam } from "./aicampanel.js?v=db36156";
-import { initSignals } from "./signalspanel.js?v=db36156";
-import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=db36156";
+} from "./voice.js?v=f98bdef";
+import * as fx from "./sessions.js?v=f98bdef";
+import * as sbox from "./sessionbox.js?v=f98bdef";
+import * as devw from "./devwatch.js?v=f98bdef";
+import * as fibm from "./fib.js?v=f98bdef";
+import * as scalpm from "./scalpi.js?v=f98bdef";
+import * as pp from "./pumpportal.js?v=f98bdef";
+import * as hype from "./hype.js?v=f98bdef";
+import * as xp from "./xpulse.js?v=f98bdef";
+import { crowdCheck } from "./crowdcheck.js?v=f98bdef";
+import * as fake from "./fakecheck.js?v=f98bdef";
+import * as j7 from "./j7.js?v=f98bdef";
+import { initAiCam } from "./aicampanel.js?v=f98bdef";
+import { initSignals } from "./signalspanel.js?v=f98bdef";
+import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=f98bdef";
 import {
   formatUnits,
   isAddress,
   minOut,
   parseUnits,
   percentOf,
-} from "./abi.js?v=db36156";
+} from "./abi.js?v=f98bdef";
 import {
   esc,
   fmtAge,
@@ -149,7 +150,7 @@ import {
   pctClass,
   safeImageUrl,
   shortAddr,
-} from "./format.js?v=db36156";
+} from "./format.js?v=f98bdef";
 import {
   connect,
   disconnect,
@@ -161,10 +162,10 @@ import {
   tokenDecimals,
   wallet,
   rpc,
-} from "./wallet.js?v=db36156";
-import { executeSwap, quote } from "./swap.js?v=db36156";
-import * as lv from "./levels.js?v=db36156";
-import { axiomUrl } from "./axiom.js?v=db36156";
+} from "./wallet.js?v=f98bdef";
+import { executeSwap, quote } from "./swap.js?v=f98bdef";
+import * as lv from "./levels.js?v=f98bdef";
+import { axiomUrl } from "./axiom.js?v=f98bdef";
 import {
   AREAS,
   CURVE_DEX,
@@ -173,17 +174,17 @@ import {
   coinFromText,
   fillDepth,
   inArea,
-} from "./areas.js?v=db36156";
-import * as early from "./early.js?v=db36156";
-import * as fc from "./forecast.js?v=db36156";
-import * as fcModel from "./forecast-model.js?v=db36156";
-import { SPEEDS, demoWallet, poolFor, waveStrategy } from "./sellplan.js?v=db36156";
-import { initSellDemo } from "./selldemo.js?v=db36156";
-import { initPracticeLab } from "./practicelab.js?v=db36156";
-import * as podcast from "./podcast.js?v=db36156";
-import * as starter from "./starter.js?v=db36156";
-import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=db36156";
-import { spoken } from "./voice.js?v=db36156";
+} from "./areas.js?v=f98bdef";
+import * as early from "./early.js?v=f98bdef";
+import * as fc from "./forecast.js?v=f98bdef";
+import * as fcModel from "./forecast-model.js?v=f98bdef";
+import { SPEEDS, demoWallet, poolFor, waveStrategy } from "./sellplan.js?v=f98bdef";
+import { initSellDemo } from "./selldemo.js?v=f98bdef";
+import { initPracticeLab } from "./practicelab.js?v=f98bdef";
+import * as podcast from "./podcast.js?v=f98bdef";
+import * as starter from "./starter.js?v=f98bdef";
+import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=f98bdef";
+import { spoken } from "./voice.js?v=f98bdef";
 import {
   connectSol,
   disconnectSol,
@@ -191,14 +192,14 @@ import {
   listSolWallets,
   onSolChange,
   solWallet,
-} from "./solwallet.js?v=db36156";
+} from "./solwallet.js?v=f98bdef";
 import {
   executeSol,
   getJupKey,
   holdingsSol,
   quoteSol,
   setJupKey,
-} from "./solswap.js?v=db36156";
+} from "./solswap.js?v=f98bdef";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -354,6 +355,7 @@ const state = {
     store.get("pwe.holderTrades", store.get("pwe.holderPics", true)),
   // 👥 A tag on every buyer and seller, 2D and 3D (Eugenius, 2026-12-25).
   tradeTags: store.get("pwe.tradeTags", true),
+  fakeMarks: store.get("pwe.fakeMarks", true), // 🚫 FAKE beside weak buy signals
   // 🟢 Buy zone only on the turning views, 3D and Quantum (Eugenius, 2026-12-26)
   buyOnly: store.get("pwe.buyOnly", true),
   // 👛 Wallet address on simulated buys and sells (Eugenius, 2026-12-25)
@@ -2944,6 +2946,7 @@ function bindTfFloat() {
         ? `<button type="button" data-simwallets class="${state.simWallets ? "active" : ""}" aria-pressed="${state.simWallets}" title="👛 Wallet address on the simulated buys and sells: on the 2D and 3D chart's trade tags, the full-wave orders and the wave demo. Off leaves BUY or SELL and the amount">👛 Wallet address</button>`
         : "") +
       `<button type="button" data-tradetags class="${state.tradeTags ? "active" : ""}" aria-pressed="${state.tradeTags}" title="👥 Trade tags: a tag on every buyer (under the candle) and seller (over it) with the wallet, BUY or SELL and the amount, on the 2D and the 3D chart. Click one to open the trade in the explorer. Information only">👥 Trade tags</button>` +
+      `<button type="button" data-fakemarks class="${state.fakeMarks ? "active" : ""}" aria-pressed="${state.fakeMarks}" title="🚫 FAKE marks: a large red FAKE next to the candle when a buy signal doesn't meet the rules of the strategy in use, or when sentiment, X or social media says NO. It also says when the developer is the one buying. Marks only: Auto's own checks stay as they are">🚫 FAKE marks</button>` +
       `<button type="button" data-focus class="${state.focus ? "active" : ""}" aria-pressed="${state.focus}" title="🎯 One coin: the chart stays on the coin you pick, and on a coin Auto buys until its trade closes. Before a buy Auto gives each coin at least 30 seconds. Next coin moves on. Off = Auto jumps between coins every few seconds">🎯 One coin</button>` +
       [...src.querySelectorAll("[data-tf]")]
         .map(
@@ -3220,6 +3223,12 @@ function bindTfFloat() {
         "👥 Trade tags off",
       ],
       [
+        "fakemarks",
+        "fakeMarks",
+        "🚫 FAKE marks on: a buy signal that fails your strategy's rules gets a red FAKE",
+        "🚫 FAKE marks off",
+      ],
+      [
         "forecast",
         "forecast",
         "🔮 Forecast on: chances for the next 10 minutes on every coin, and Auto uses them",
@@ -3260,6 +3269,7 @@ function bindTfFloat() {
           tradeTagsChanged();
         }
         if (key === "simWallets") simWalletsChanged();
+        if (key === "fakeMarks") paintFakes();
         // 🚪 The same switch as "How Auto closes", so the two never disagree.
         if (
           key === "sellTargets" &&
@@ -7243,6 +7253,13 @@ const STRAT_FOLDER = [
         what: "Puts a tag on every buyer and seller on the 2D and the 3D chart: the wallet, BUY or SELL, and the dollar amount. Buys sit under the candle in green, sells over it in red, up to the newest 60 trades we can read. Where a candle has no room left its dot gets a yellow ring; point at it to read the rest. Click a tag to open that trade in the explorer.",
       },
       {
+        btn: "fakemarks",
+        on: () => state.fakeMarks,
+        name: "🚫 FAKE marks (information only)",
+        since: "Dec 29",
+        what: "Puts a large red FAKE next to the candle when a buy signal (⚡ LONG, ⚡ SCALPI LONG or the pullback BUY) doesn't meet the rules of the strategy in use on that candle or the two before it, read from the chart's own candles. A signal is also FAKE when sentiment, X or social media says NO and none of them says yes. If the coin's developer wallet is one of the buyers, the mark says DEVELOPER BUYING. What can't be read never counts. 🏔 High-Cap Dip reads other candles, so its rules aren't checked here. The mark on the forming candle can still change until it closes. It never changes what Auto buys or sells, and a signal without the mark can still lose.",
+      },
+      {
         btn: "forecast",
         on: () => state.forecast,
         name: "🔮 Forecast (Auto uses it)",
@@ -10915,7 +10932,8 @@ function renkoSource(rows) {
 let shownRenko = null; // bricks on screen when the chart type is Renko
 
 // Renko bricks have their own times: move each marker to the brick its candle made.
-function mapMarkers(list) {
+function mapMarkers(all) {
+  const list = fakeLook(all);
   let out = list;
   if (shownRenko) {
     out = [];
@@ -10928,6 +10946,165 @@ function mapMarkers(list) {
   return out
     .map((m) => (state.chartLight ? { ...m, color: lc(m.color) } : m))
     .sort((a, b) => a.time - b.time);
+}
+
+// ---------- 🚫 FAKE marks ----------
+// The rules are in fakecheck.js. Here: which signals are on the chart, what is
+// known about the coin right now, and the drawing.
+let fakes = [];
+let fakeKey = "";
+let fakePrim = null; // { series, prim }
+let fakeDrawn = []; // boxes on screen, the trade tags stay off them
+let fakeOwn = []; // candles with a buy of the strategy itself
+const fakeSeen = new Map(); // verdict of a closed candle: it stays
+const fakeCrowd = new Map(); // "pool|candle" -> what the crowd said then
+const FAKE_MAX = 40; // newest signals checked
+const isBuySignal = (m) =>
+  m.position === "belowBar" &&
+  m.text !== "YOU BUY" &&
+  /BUY|LONG/.test(m.text || "");
+// The arrow of a FAKE signal turns red and gives its place to the mark.
+function fakeLook(list) {
+  if (!fakes.length) return list;
+  const at = new Set(fakes.map((f) => f.time));
+  return list.map((m) =>
+    at.has(m.time) && isBuySignal(m) ? { ...m, color: "#e11d2e", text: "" } : m,
+  );
+}
+function coinDev(p) {
+  return (
+    p.devAddr ||
+    pumpDevs.get(p.token.address) ||
+    (p.sim ? sim.devOf?.(p.token.address) : null) ||
+    rugCache.get(p.token.address)?.res?.devAddr ||
+    null
+  );
+}
+// only: check these signals instead of the ones on the chart.
+function readFakes(only = null) {
+  const p = state.selected;
+  const rows = chartRows;
+  if (!state.fakeMarks || !p?.token || p.placeholder || rows.length < 2)
+    return [];
+  const key = state.emaWave ? "ema" : activeStrategy();
+  const step = Math.max(1, rows.at(-1).time - rows.at(-2).time);
+  const id = `${p.pool}|${state.tf}|${key}|${state.elliottMode}`;
+  const from = rows[0].time;
+  const times =
+    only ||
+    baseMarkers
+      .filter((m) => m.time >= from && isBuySignal(m))
+      .map((m) => m.time)
+      .slice(-FAKE_MAX);
+  if (!times.length) return [];
+  const trades = tradesSeen(p);
+  const ctx = {
+    elliottMode: state.elliottMode,
+    sigOpts: sigOpts(),
+    brickPct: Number(state.sig.brickPct) || 0,
+    primeCfg,
+    emaCfg: ewCfg(),
+    mc: capOf(p),
+    createdAt: p.createdAt,
+    trades,
+    step,
+  };
+  const fresh = Date.now() / 1000 - Math.max(10, 3 * step);
+  const dev = coinDev(p);
+  return fake.fakeMarks(rows, {
+    times,
+    own: fakeOwn,
+    verdict: (i) => {
+      if (!key) return { ok: null, why: "" }; // 🧠 still reading the market
+      const k = `${id}|${rows[i].time}`;
+      const old = fakeSeen.get(k);
+      if (old) return old;
+      const v = fake.meetsStrategy(rows, i, key, ctx);
+      if (i < rows.length - 1 && v.ok !== null) {
+        fakeSeen.set(k, v);
+        if (fakeSeen.size > 1000) fakeSeen.delete(fakeSeen.keys().next().value);
+      }
+      return v;
+    },
+    // The crowd is only known now, so an old candle keeps what was read then.
+    crowd: (time) => {
+      const k = `${p.pool}|${time}`;
+      if (time >= fresh) {
+        fakeCrowd.set(k, fake.crowdNo(crowdFor(p).list));
+        if (fakeCrowd.size > 500)
+          fakeCrowd.delete(fakeCrowd.keys().next().value);
+      }
+      return fakeCrowd.get(k) || "";
+    },
+    dev: (i) => fake.devBuying(trades, dev, rows, i, step),
+  });
+}
+class FakePrimitive {
+  attached({ requestUpdate }) {
+    this.req = requestUpdate;
+  }
+  detached() {
+    this.req = null;
+  }
+  update() {
+    this.req?.();
+  }
+  updateAllViews() {}
+  paneViews() {
+    return [
+      {
+        zOrder: () => "top",
+        renderer: () => ({
+          draw: (target) =>
+            target.useMediaCoordinateSpace(({ context, mediaSize }) => {
+              fakeDrawn = [];
+              if (!candles || !fakes.length) return;
+              fakeDrawn = fake.drawFakes(context, fakes, fakeSpot, mediaSize);
+            }),
+        }),
+      },
+    ];
+  }
+}
+function fakeSpot(f) {
+  // On Renko the mark sits on the brick its candle made.
+  const bar = shownRenko
+    ? shownRenko.findLast((b) => b.src <= f.time)
+    : chartRows[f.i]?.time === f.time
+      ? chartRows[f.i]
+      : chartRows.find((r) => r.time === f.time);
+  if (!bar) return null;
+  const x = chart.timeScale().timeToCoordinate(bar.time);
+  const y = candles.priceToCoordinate(bar.low);
+  const up = candles.priceToCoordinate(bar.high);
+  return x === null || y === null || up === null ? null : { x, y, up };
+}
+// redraw: also put the arrows on again when the marks changed.
+function paintFakes(redraw = true) {
+  if (!candles) return;
+  fakes = readFakes();
+  if (fakePrim?.series !== candles) {
+    const prim = new FakePrimitive();
+    candles.attachPrimitive(prim);
+    fakePrim = { series: candles, prim };
+  }
+  const key = JSON.stringify(fakes);
+  const changed = key !== fakeKey;
+  fakeKey = key;
+  if (redraw && changed) showMarkers(shownMarkers);
+  fakePrim.prim.update();
+}
+// For the tests: the marks, how many are on screen, and every signal checked.
+window.pweFakes = () => ({
+  marks: fakes,
+  drawn: fakeDrawn.length,
+  signals: baseMarkers.filter(isBuySignal).map((m) => m.time),
+});
+
+let shownMarkers = [];
+function showMarkers(list) {
+  shownMarkers = list;
+  candles.setMarkers(mapMarkers(list));
 }
 
 // 🌊 Elliott wave numbers (0, 1, 2, 3) on the candles they belong to. Only
@@ -10953,7 +11130,7 @@ function drawWaveNumbers(waves, onChart) {
         text: `(${w.n})`,
       }))
     : [];
-  candles.setMarkers(mapMarkers([...baseMarkers, ...wm]));
+  showMarkers([...baseMarkers, ...wm]);
 }
 
 // Keeps the trade on screen: when a BUY / YOU BUY / YOU SELL marker sits left
@@ -11170,11 +11347,15 @@ function announceFlash(f) {
     () => document.body.classList.remove("flash-buy", "flash-sell"),
     3000,
   );
+  const isFake =
+    f.side === "buy" && readFakes([f.time]).find((x) => x.time === f.time);
   notify(
     f.side === "buy"
-      ? `🟢 ⚡ LONG flash on ${p.token.symbol}`
+      ? isFake
+        ? `🚫 FAKE ⚡ LONG flash on ${p.token.symbol}: ${isFake.why}`
+        : `🟢 ⚡ LONG flash on ${p.token.symbol}`
       : `🔴 ⚡ SHORT flash on ${p.token.symbol}: sell signal`,
-    f.side === "buy" ? "signal" : "sell",
+    f.side !== "buy" ? "sell" : isFake ? "review" : "signal",
   );
   if (f.side !== "buy") flashExit(p, f);
   else consensusFire(p);
@@ -12882,8 +13063,8 @@ function drawTradeTags() {
     height: `${height}px`,
   });
   tagLayer.set(chartTrades(d.trades, bars, d).map(d.tagOf), d.tagLink);
-  // Stay off the cards that float over the chart.
-  const keep = [];
+  // Stay off the FAKE marks and the cards that float over the chart.
+  const keep = [...fakeDrawn];
   for (const el of $("chart-area").children) {
     if (el === chartEl || el === tagLayer.el || el.offsetParent === null)
       continue;
@@ -13874,7 +14055,9 @@ function render3d() {
     colors: state.candleShades ? shadeColors(rows) : [],
     plan,
     planFrom,
-    markers: baseMarkers,
+    markers: fakeLook(baseMarkers).map((m) =>
+      m.color === "#e11d2e" && !m.text ? { ...m, text: "🚫 FAKE" } : m,
+    ),
     ...tagData(),
     buyOnly: state.buyOnly,
     buys: p ? tradesSeen(p).filter((t) => t.kind === "buy") : [],
@@ -15235,7 +15418,7 @@ function drawFullWave(r) {
       text: `(${w.n})`,
     }))
     .filter((w) => w.time !== undefined);
-  candles.setMarkers(mapMarkers([...baseMarkers, ...wm]));
+  showMarkers([...baseMarkers, ...wm]);
   if (!state.stratOverlay) return;
   const look = {
     buy: ["#22c55e", `🌊 Buy ${state.waveBack}%`],
@@ -17778,15 +17961,18 @@ function runSignals(rows) {
   lastSetup = null;
   $("sig-buy").hidden = true;
   drawScalpi(rows);
+  const strat = stratBuyMarkers(rows);
+  fakeOwn = strat.filter(isBuySignal).map((m) => m.time);
   const flashMarkers = [
     ...scalpiMarkers(rows),
     ...quantumFlashMarkers(rows),
-    ...stratBuyMarkers(rows),
+    ...strat,
     ...tradeMarkers(rows),
   ];
   if (!state.sig.on || !rows.length) {
     baseMarkers = flashMarkers;
-    candles.setMarkers(mapMarkers(flashMarkers));
+    paintFakes(false);
+    showMarkers(flashMarkers);
     keepTradeInView(flashMarkers);
     feedQuantumSignals([]);
     $("sig-status").textContent = state.sig.on
@@ -17829,7 +18015,8 @@ function runSignals(rows) {
       });
   }
   baseMarkers = [...markers, ...flashMarkers];
-  candles.setMarkers(mapMarkers(baseMarkers));
+  paintFakes(false);
+  showMarkers(baseMarkers);
   keepTradeInView(baseMarkers);
   feedQuantumSignals(setups);
   const last = setups[setups.length - 1];
@@ -21066,6 +21253,7 @@ async function start() {
     });
   every(2000, render3d);
   initTradeTags();
+  every(1_000, paintFakes);
   every(1500, autoFitTick);
   every(1000, stratAutoTick);
   every(20_000, forecastSettle);
