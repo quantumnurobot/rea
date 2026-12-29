@@ -6445,6 +6445,15 @@ button.hold-lead {
 .bl-totals .fxd-kv {
   margin: 6px 0 0;
 }
+.bl-past-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#bl-reset.confirm {
+  border-color: #f2545b;
+  color: #f2545b;
+}
 #bl-log-sum td,
 #bl-sum td {
   border-top: 1px solid var(--teal);

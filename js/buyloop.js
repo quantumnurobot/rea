@@ -15,8 +15,9 @@
 // reload resumes).
 // The readings are not painted green: the made-up numbers go through the
 // terminal's own hype, narrative and scorecard rules.
-import { hypeScore, narrativeLevel } from "./hype.js?v=384758b";
-import { scoreNarrative } from "./launch.js?v=384758b";
+import { hypeScore, narrativeLevel } from "./hype.js?v=ad5f257";
+import { scoreNarrative } from "./launch.js?v=ad5f257";
+import { candleUp, momentumSeries, shadeLevel } from "./shades.js?v=ad5f257";
 
 const MAX_S = 3600; // the longest round
 // About 5 SOL on 2026-12-28: Eugenius, "use $300 for now and adjust the fees".
@@ -68,21 +69,44 @@ export const RULES = {
   restS: 8, // seconds before the same coin may be bought again
 };
 
-// 🟢🔴 Green and red (Eugenius, 2026-12-28: "buy at green and sell at red", and
-// "do not follow the numbers of the elliott wave but show only"). Buys as
-// soon as a candle turns up, while it is still white and forming ("as soon as
-// you see the white candle", same day). Sells all of it when one closes red,
-// with the stop loss underneath. The candles are the ones on the chart, `barS`
-// seconds each; red is read on a candle's last second.
-// Off (0), the rules above decide.
+// 🟢⚪ Green and white (Eugenius, 2026-12-29: "buy at green and sell at white on
+// the practices screens", and white is the "white candle"). Reads the shades on
+// the chart, on candles of `barS` seconds, while the candle is still forming:
+// a move is drawn white, then green, white again as it runs out, then red. Buys
+// once the candle is green, sells all of it once it is white, or red when the
+// price drops too fast to show a white one. The stop loss is underneath. Off
+// (0), the rules above decide.
+//
+// This replaces buying at the white candle and selling at the red one (Dec 28).
+// Still from then: "do not follow the numbers of the elliott wave but show only".
+//
+// The color at every second, worked out once per coin and candle size.
 function candleOf(c, i, barS) {
-  const sec = i - LEAD_S;
-  const start = Math.floor(sec / barS) * barS;
-  const from = Math.max(1, start + LEAD_S);
-  return {
-    ends: sec - start === barS - 1,
-    green: c.price[i] > c.price[from - 1],
-  };
+  c.shades ||= {};
+  return (c.shades[barS] ||= shadesOf(c.price, barS))[i];
+}
+function shadesOf(price, barS) {
+  const rows = []; // the newest candles: the shade reads back 10 and 1 more
+  let time = null;
+  return Array.from(price, (px, i) => {
+    const at = Math.floor((i - LEAD_S) / barS);
+    const last = rows.at(-1);
+    if (at === time) {
+      last.high = Math.max(last.high, px);
+      last.low = Math.min(last.low, px);
+      last.close = px;
+    } else {
+      const open = last ? last.close : px;
+      const high = Math.max(open, px);
+      rows.push({ open, high, low: Math.min(open, px), close: px });
+      if (rows.length > 16) rows.shift();
+      time = at;
+    }
+    const k = rows.length - 1;
+    const up = candleUp(rows, k);
+    if (!shadeLevel(up, momentumSeries(rows)[k])) return "white";
+    return up ? "green" : "red";
+  });
 }
 
 function mulberry32(a) {
@@ -236,7 +260,7 @@ export function ingredients(c, t, colors = 0) {
   });
   const share = x.m1.buys / (x.m1.buys + x.m1.sells);
   const turn = turnOf(c, x.i);
-  const green = colors && candleOf(c, x.i, colors).green;
+  const candle = colors && candleOf(c, x.i, colors);
   return {
     ...x,
     turn,
@@ -324,8 +348,8 @@ export function ingredients(c, t, colors = 0) {
             key: "candle",
             icon: "🕯",
             name: "Candle",
-            value: green ? "green" : "red: no buy",
-            ok: green,
+            value: candle === "green" ? "green" : `${candle}: no buy`,
+            ok: candle === "green",
           }
         : {
             key: "momentum",
@@ -369,7 +393,7 @@ export class Round {
     this.t = 0;
     this.offers = []; // [second, symbols]: what was offered from when
     this.offer(offered);
-    this.colorLog = []; // [second, candle seconds]: 🟢🔴 since when, 0 = off
+    this.colorLog = []; // [second, candle seconds]: 🟢⚪ since when, 0 = off
     this.setColors(0);
     const make = (ahead) => (c, k) =>
       (c[0] === LEAD) === !!ahead ? makeCoin(c, k, seed, ahead) : null;
@@ -382,6 +406,7 @@ export class Round {
     this.closed = []; // oldest first
     this.buys = []; // oldest first, open and closed
     this.rest = new Map();
+    this.turned = new Set(); // 🟢⚪ sold, and still green since
   }
   // Enough free money to buy this coin? One buy's worth is kept back for the
   // main coin until its first buy, so a round is never without it.
@@ -425,15 +450,16 @@ export class Round {
             : px <= held.entry * (1 - RULES.stopPct / 100)
               ? "stop loss"
               : bar
-                ? bar.ends && !bar.green
-                  ? "red candle"
-                  : ""
+                ? bar === "green"
+                  ? ""
+                  : `${bar} candle`
                 : px <= held.peak * (1 - RULES.trailPct / 100)
                   ? "trailing stop"
                   : "";
         if (why) out.push({ type: "sell", trade: this.sell(c, held, px, why) });
         continue;
       }
+      if (bar && bar !== "green") this.turned.delete(c.symbol);
       // No new buys in the last seconds: there is no time left to sell them.
       if (
         !this.offered.includes(c.symbol) ||
@@ -442,7 +468,9 @@ export class Round {
       )
         continue;
       // Cheap check first; the full list is only worked out on a turn.
-      const go = bar ? bar.green : turnOf(c, i).ok;
+      const go = bar
+        ? bar === "green" && !this.turned.has(c.symbol)
+        : turnOf(c, i).ok;
       if (!go || !this.canPay(c.symbol)) continue;
       const x = ingredients(c, t, this.colors);
       if (x.list.every((q) => q.ok))
@@ -480,6 +508,7 @@ export class Round {
     this.fees += trade.qty * px * FEE + NETWORK_USD;
     this.open.delete(c.symbol);
     this.rest.set(c.symbol, this.t + RULES.restS);
+    this.turned.add(c.symbol);
     this.closed.push(trade);
     return trade;
   }
