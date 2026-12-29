@@ -8058,3 +8058,110 @@ button.hold-lead {
   min-width: 32px;
   min-height: 32px;
 }
+
+/* ▦ Split view: one to four coins' charts over the page */
+.sv {
+  position: fixed;
+  inset: 0;
+  z-index: 4500;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px;
+  background: var(--bg);
+}
+.sv[hidden],
+.sv-pane[hidden] {
+  display: none;
+}
+.sv-on {
+  overflow: hidden;
+}
+.sv-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+#sv-close {
+  margin-left: auto;
+}
+.sv-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+}
+.sv-grid[data-n="1"] {
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+.sv-grid[data-n="2"] {
+  grid-template-rows: minmax(0, 1fr);
+}
+.sv-grid[data-n="3"] > :first-child {
+  grid-row: span 2;
+}
+.sv-pane {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  overflow: hidden;
+}
+.sv-pane.held {
+  border-color: var(--gold);
+}
+.sv-pane > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 4px 6px;
+}
+.sv-pane select {
+  font: inherit;
+  color: var(--text);
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 3px 4px;
+}
+.sv-coin {
+  max-width: 180px;
+  font-weight: 700 !important;
+}
+.sv-px {
+  font-size: 15px;
+}
+.sv-tf {
+  margin-left: auto;
+}
+.sv-chart {
+  flex: 1;
+  min-height: 0;
+}
+.sv-note {
+  position: absolute;
+  left: 10px;
+  bottom: 30px;
+  z-index: 3;
+  margin: 0;
+  color: var(--muted);
+  pointer-events: none;
+}
+@media (max-width: 760px) {
+  .sv-grid:not(.one):not([data-n="1"]) {
+    grid-template: none / minmax(0, 1fr);
+    grid-auto-rows: 300px;
+    overflow-y: auto;
+  }
+  .sv-grid[data-n="3"] > :first-child {
+    grid-row: auto;
+  }
+}
