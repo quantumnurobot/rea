@@ -8,10 +8,13 @@ import { AGENT_DEFAULTS, decideExit, snipeTargets } from "../js/agents.js";
 import { extendedTarget, risingWell, targetLock } from "../js/guardrail.js";
 import {
   GIVE,
+  MOVE_MIN,
   addPrice,
+  entryNow,
   holdStop,
   mediumGreen,
   mediumRed,
+  moved,
 } from "../js/holdgain.js";
 
 const COST = 0.03;
@@ -93,29 +96,35 @@ function play(ticks, arm, pre = []) {
 
 const ARMS = {
   "today (50/25/25 at targets)": {},
-  "red 4/7 after TP1": { give: GIVE, medium: 1, red: 3 },
-  "red 3/7 after TP1": { give: GIVE, medium: 1, red: 2 },
-  "red 4/7 any time": { give: GIVE, medium: 0, red: 3 },
-  "red 3/7 any time": { give: GIVE, medium: 0, red: 2 },
+  "red 3/7 after TP1": { give: GIVE, medium: 1 },
+  "red 3/7 any time": { give: GIVE, medium: 0 },
 };
 
-// The buy: at once, and after the first closed green candle of 4/7 or deeper.
-function entries(coin, ticks, barS = 5, extra = {}) {
+// The buy: at once, on a green candle, on a white or green one, and the last
+// with the 9% move of 💸 Beat the fees. before: the prices of the five minutes
+// ahead of the first tick.
+const HOWS = {
+  "green 4/7": (r) => mediumGreen(r.slice(0, -1), 3),
+  "green 3/7": (r) => mediumGreen(r.slice(0, -1)),
+  "white or green 3/7": (r) => entryNow(r),
+  "green 3/7 + 9% move": (r) =>
+    moved(r) >= MOVE_MIN && mediumGreen(r.slice(0, -1)),
+  "white or green 3/7 + 9% move": (r) => moved(r) >= MOVE_MIN && entryNow(r),
+};
+function entries(coin, ticks, barS = 5, extra = {}, before = []) {
   const out = [{ coin, ticks, how: "at once", ...extra }];
-  for (const min of [2, 3]) {
+  for (const [how, ok] of Object.entries(HOWS)) {
     const rows = [];
+    for (const [t, px] of before) addPrice(rows, t, px, barS, 1e9);
     for (let i = 0; i < ticks.length && ticks[i][0] - ticks[0][0] < 300; i++) {
-      const n = rows.length;
       addPrice(rows, ticks[i][0], ticks[i][1], barS, 1e9);
-      if (rows.length === n || n < 3) continue;
-      const c = rows.slice(0, -1);
-      if (!mediumGreen(c, min)) continue;
+      if (rows.length < 4 || !ok(rows)) continue;
       if (i + 21 < ticks.length)
         out.push({
           coin,
           ticks: ticks.slice(i + 1),
-          how: `green ${min + 1}/7`,
-          pre: c.slice(-12).map((r) => ({ ...r })),
+          how,
+          pre: rows.slice(-13, -1).map((r) => ({ ...r })),
           ...extra,
         });
       break;
@@ -124,7 +133,7 @@ function entries(coin, ticks, barS = 5, extra = {}) {
   return out;
 }
 function report(all) {
-  for (const how of ["at once", "green 3/7", "green 4/7"]) {
+  for (const how of ["at once", ...Object.keys(HOWS)]) {
     console.log(`Bought ${how}:`);
     table(all.filter((b) => b.how === how));
   }
@@ -242,7 +251,13 @@ if (mode === "one") {
       for (let i = 0; i < c.t.length - 20; i++)
         if (c.t[i][0] >= next && end - c.t[i][0] >= 600) {
           buys.push(
-            ...entries(c.pool, c.t.slice(i + 1), 5, { young: age <= 30 }),
+            ...entries(
+              c.pool,
+              c.t.slice(i + 1),
+              5,
+              { young: age <= 30 },
+              c.t.slice(0, i + 1).filter((x) => x[0] > c.t[i][0] - 300),
+            ),
           );
           next = c.t[i][0] + 600;
         }

@@ -138,7 +138,7 @@ const wait = async () => {
     await run(5);
     const w = await page.evaluate(() => Object.keys(window.pweWhy()));
     for (const x of w) {
-      if (/green candle of 3\/7/.test(x)) said.add("green");
+      if (/a white or green candle of 3\/7/.test(x)) said.add("green");
       if (/the fees need \d+%/.test(x)) said.add("fees");
     }
   }

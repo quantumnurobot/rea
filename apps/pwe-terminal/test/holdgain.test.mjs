@@ -7,7 +7,7 @@ import {
   holdStop,
   mediumGreen,
   mediumRed,
-  greenNow,
+  entryNow,
   moveNeeded,
   moved,
   reached,
@@ -130,7 +130,7 @@ test("a longer hold needs a price over the buy and buyers", () => {
   assert.equal(credible({ ...ok, warning: "bot-like posts on X" }).ok, false);
 });
 
-test("a green candle of the last ten seconds still buys, a red one after it doesn't", () => {
+test("the buy: a white candle at once, a closed green one of 3/7", () => {
   const bar = (time, open, close) => ({
     time,
     open,
@@ -139,12 +139,29 @@ test("a green candle of the last ten seconds still buys, a red one after it does
     low: Math.min(open, close),
   });
   const up = [0, 1, 2, 3, 4, 5].map((t) => bar(t, 100 + t * 4, 104 + t * 4));
-  assert.equal(greenNow(up), true);
-  const pause = [...up, bar(8, 124, 124.1)];
-  assert.equal(greenNow(pause), true);
+  const next = bar(6, 124, 124.1); // forming
+  assert.equal(entryNow([...up, next]), "green");
+  assert.equal(
+    entryNow([...up, bar(8, 124, 124.1), bar(9, 124.1, 124.2)]),
+    "green",
+  );
+  // Over ten seconds ago, or the price fell back under it.
   const flat = Array.from({ length: 15 }, (_, k) => bar(20 + k, 124, 124.001));
-  assert.equal(greenNow([...up, ...flat]), false);
-  assert.equal(greenNow([...up, bar(6, 124, 100), bar(7, 100, 80)]), false);
+  assert.equal(entryNow([...up, ...flat]), "");
+  assert.equal(entryNow([...up, bar(6, 124, 100), bar(7, 100, 80)]), "");
+  // White: the first up candle after red ones, still forming.
+  const down = [0, 1, 2, 3, 4, 5].map((t) => bar(t, 124 - t * 4, 120 - t * 4));
+  assert.equal(entryNow([...down, bar(6, 100, 99)]), "");
+  assert.equal(entryNow([...down, bar(6, 100, 101)]), "white");
+  // It stays an entry for the next look, until a deep red candle.
+  assert.equal(
+    entryNow([...down, bar(6, 100, 101), bar(7, 101, 101.2)]),
+    "white",
+  );
+  const fell = [...down, bar(6, 100, 101), bar(7, 101, 90), bar(8, 90, 90)];
+  assert.equal(entryNow(fell), "");
+  assert.equal(entryNow([...down, bar(6, 100, 101)], false), "", "white off");
+  assert.equal(entryNow([]), "");
 });
 
 test("shade 3 of 7 trades, shade 2 doesn't", () => {

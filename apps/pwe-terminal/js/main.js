@@ -414,6 +414,8 @@ const state = {
   feeGuard: store.get("pwe.feeGuard", true),
   // 🟢 Auto buys only on a closed green candle of 3/7 or deeper.
   buyMedium: store.get("pwe.buyMedium", true),
+  // ⚪ ... or on a white candle turning up after a red one, at once.
+  buyWhite: store.get("pwe.buyWhite", true),
   // 🛤 TP4 and the looser trail on strong momentum (Eugenius, 2026-12-29).
   guardRail: store.get("pwe.guardRail", true),
   maxLoss: store.get("pwe.maxLoss", true), // 🛑 stop-loss fires under rug-only
@@ -3379,6 +3381,7 @@ function bindTfFloat() {
       `<button type="button" data-hype title="🔥 Hype score 1-10 for this coin (click to read it)">🔥 <b class="hype-n">–</b></button>` +
       `<button type="button" data-classic class="${state.classicFire ? "active" : ""}" aria-pressed="${state.classicFire}" title="🔁 Classic firing: the earlier, looser Auto gates. Pakwone doesn't block (non-GR buys at half size, snipes skip it), no bearish-pattern skip. Stops and the color rule stay. Practice only">🔁 Classic</button>` +
       `<button type="button" data-buymedium class="${state.buyMedium ? "active" : ""}" aria-pressed="${state.buyMedium}" title="🟢 Buy at 3/7: Auto buys only after a closed green candle of shade 3 of 7 or deeper. EMA waves, Green Only and the offer setting buy on their own candles. Practice only">🟢 Buy at 3/7</button>` +
+      `<button type="button" data-buywhite class="${state.buyWhite ? "active" : ""}" aria-pressed="${state.buyWhite}" title="⚪ White buys too: with 🟢 Buy at 3/7 on, Auto also buys at once when a candle turns up white after a red one, whichever comes first. The five checks and 💸 Beat the fees still come first. On recorded real coins the white buys did slightly worse, within the error. Practice only">⚪ White buys too</button>` +
       `<button type="button" data-redanytime class="${state.redAnytime ? "active" : ""}" aria-pressed="${state.redAnytime}" title="🔴 Sell at 3/7 any time: a closed red candle of shade 3/7 sells everything from the moment of the buy. Off: only after target 1. On recorded real coins selling any time won fewer trades (29 instead of 46 in 100) with about the same average result. Needs 💎 Hold the gain. Practice only">🔴 Sell at 3/7 any time</button>` +
       `<button type="button" data-longhold class="${state.longHold ? "active" : ""}" aria-pressed="${state.longHold}" title="⏳ Longer hold: when a snipe's own time limit is over it stays open, up to 30 minutes, while the coin is credible: price not under the buy, buyers not outnumbered, no warning from the five checks. Practice only">⏳ Longer hold</button>` +
       `<button type="button" data-whitered class="${state.whiteRed ? "active" : ""}" aria-pressed="${state.whiteRed}" title="⚪→🔴 Exit hold: on the coin on screen, SELL signals, wave exits, targets and the trailing stop wait until a candle turns white and then red and the hummingbird has been red for 5 seconds. The hard stop-loss still fires. Practice only">⚪→🔴 Exit</button>` +
@@ -3673,6 +3676,12 @@ function bindTfFloat() {
         "buyMedium",
         "🟢 Auto buys only on a closed green candle of 3/7 or deeper",
         "🟢 Auto's other buy rules decide without the 3/7 green candle",
+      ],
+      [
+        "buywhite",
+        "buyWhite",
+        "⚪ A white candle turning up buys too, besides green 3/7",
+        "⚪ White doesn't buy. Auto waits for green 3/7",
       ],
       [
         "tradetags",
@@ -5282,8 +5291,10 @@ async function asideSnipe(p) {
   if (crowd) return wait(`🧠 ${symbol}: ${crowd}, waiting`);
   if (state.buyMedium || state.feeGuard) {
     const rows = await sim.ohlcv(p.pool, "1s");
-    if (state.buyMedium && !gain.greenNow(rows.slice(0, -1)))
-      return wait(`🟢 ${symbol}: waiting for a green candle of 3/7 or deeper`);
+    if (state.buyMedium && !gain.entryNow(rows, state.buyWhite))
+      return wait(
+        `🟢 ${symbol}: waiting for ${state.buyWhite ? "a white or" : "a"} green candle of 3/7`,
+      );
     const quiet = state.feeGuard && tooQuiet(p, rows);
     if (quiet) return wait(quiet);
   }
@@ -7964,6 +7975,13 @@ const STRAT_FOLDER = [
         name: "🟢 Buy at green 3/7",
         since: "Dec 29",
         what: "Auto buys only after a closed green candle of shade 3 of 7 or deeper, also with 🔓 gates off. EMA waves, Green Only and the offer setting buy on their own candles.",
+      },
+      {
+        btn: "buywhite",
+        on: () => state.buyWhite,
+        name: "⚪ White buys too",
+        since: "Dec 29",
+        what: "Besides green 3/7, Auto buys at once when a candle turns up white after a red one, whichever comes first. One buy, not two. The five checks and 💸 Beat the fees still come first. Needs 🟢 Buy at green 3/7 on.",
       },
       {
         btn: "feeguard",
@@ -19624,14 +19642,14 @@ async function practiceBuyOnce(
       }
     }
     // 🟢 Medium green (Eugenius, 2026-12-29): every Auto buy that reads the
-    // seconds candles waits for a closed green one of 3/7 or deeper, with 🔓
+    // seconds candles waits for a green one of 3/7 or a white one, with 🔓
     // gates off as well. 🌊 EMA waves, 🟢 Green Only and 📋 the offer setting
     // buy on their own candles.
     if (state.buyMedium && !plan && !white && !own) {
-      if (!gain.greenNow(lastRows.slice(0, -1))) {
+      if (!gain.entryNow(lastRows, state.buyWhite)) {
         autoWhy.push({
           t: Date.now(),
-          why: `🟢 ${state.selected.token.symbol}: waiting for a closed green candle of 3/7 or deeper`,
+          why: `🟢 ${state.selected.token.symbol}: waiting for ${state.buyWhite ? "a white or" : "a"} green candle of 3/7`,
         });
         if (state.scanMode === "agents")
           shadeWait.add(state.selected.token.address);

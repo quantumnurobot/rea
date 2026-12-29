@@ -56,20 +56,37 @@ export const mediumRed = (rows = [], min = SHADE_TRADE) =>
   shadeAt(rows, false) >= min;
 export const mediumGreen = (rows = [], min = SHADE_TRADE) =>
   shadeAt(rows, true) >= min;
-// The buy. Auto looks at a coin every few seconds, and 1-second candles come and
-// go in between, so the last medium candle of the past ten seconds counts: green
-// buys, red doesn't, and neither does a price back under that green candle. On
-// slower candles that is simply the last closed one.
+// A white candle turning up: the palest shade, after a red candle.
+const whiteUp = (rows) => {
+  const last = rows.at(-1);
+  const before = rows.at(-2);
+  return (
+    shadeAt(rows, true) === 0 &&
+    !candleUp(rows, rows.length - 2) &&
+    (last.close > last.open || last.close > before.close)
+  );
+};
+// The buy: "fire the buy even it is white and 3rd shade on green as a entry
+// also" (Eugenius, 2026-12-29). rows: candles, the last one still forming.
+//   white  counts at once, while it forms: waiting for its close is a green
+//   green  counts closed, from SHADE_TRADE on
+// Auto looks at a coin every few seconds, and 1-second candles come and go in
+// between, so the newest of these in the past ten seconds counts. A red candle
+// of SHADE_TRADE after it cancels it, and so does a price back under it.
 export const GREEN_S = 10;
-export function greenNow(rows = []) {
+export function entryNow(rows = [], white = true) {
+  const px = rows.at(-1)?.close;
   const end = rows.at(-1)?.time;
   for (let n = rows.length; n > 3; n--) {
-    if (n < rows.length && end - rows[n - 1].time >= GREEN_S) break;
+    if (n < rows.length - 1 && end - rows[n - 1].time > GREEN_S) break;
     const c = rows.slice(Math.max(0, n - 40), n);
-    if (mediumRed(c)) return false;
-    if (mediumGreen(c)) return rows.at(-1).close >= c.at(-1).open;
+    const forming = n === rows.length;
+    if (!forming && mediumRed(c)) return "";
+    const hit =
+      white && whiteUp(c) ? "white" : !forming && mediumGreen(c) ? "green" : "";
+    if (hit) return px >= c.at(-1).open ? hit : "";
   }
-  return false;
+  return "";
 }
 
 // 💸 Beat the fees (Eugenius, 2026-12-29: "we should not be taking small wins
