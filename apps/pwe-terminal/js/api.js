@@ -121,6 +121,8 @@ async function geckoFetch(path) {
   try {
     return await fetch(`${API.gecko}${path}`, {
       headers: { Accept: "application/json;version=20230302" },
+      // One call at a time: a hung one would hold every list and chart.
+      signal: AbortSignal.timeout(12_000),
     });
   } catch {
     noteRateLimit();

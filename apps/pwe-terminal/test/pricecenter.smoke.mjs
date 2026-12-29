@@ -11,7 +11,7 @@ const browser = await chromium.launch();
 const shot = process.argv[2];
 const base = `http://127.0.0.1:${server.address().port}/`;
 
-async function open(path, flags = {}) {
+async function open(path, flags = {}, clock = false) {
   const page = await browser.newPage({
     viewport: { width: 1500, height: 950 },
     deviceScaleFactor: shot ? 2 : 1,
@@ -19,6 +19,8 @@ async function open(path, flags = {}) {
   page.errors = [];
   page.on("pageerror", (e) => page.errors.push(e.stack));
   await page.route(/^https:|^wss:/, (r) => r.abort());
+  if (clock)
+    await page.clock.install({ time: new Date("2026-12-29T13:00:00Z") });
   await page.goto(base);
   await page.evaluate((f) => {
     for (const [k, v] of Object.entries({
@@ -36,6 +38,48 @@ async function open(path, flags = {}) {
 }
 const middle = ({ y, h }, what) =>
   assert.ok(Math.abs(y / h - 0.5) < 0.02, `${what}: price at ${y} of ${h}`);
+
+// Every candle from the buy to now is in view, and its highs and lows use most
+// of the height.
+const wholeTrade = (f, what) => {
+  assert.equal(f.trade, true, `${what}: shows the trade`);
+  assert.ok(f.vis.from <= f.buy, `${what}: from ${f.vis.from}, buy ${f.buy}`);
+  assert.ok(f.vis.to >= f.n - 1, `${what}: the newest candle is in view`);
+  assert.ok(f.top >= 0 && f.bottom <= f.h, `${what}: ${f.top}-${f.bottom}`);
+  const used = (f.bottom - f.top) / f.h;
+  assert.ok(
+    used > 0.45,
+    `${what}: candles use ${used.toFixed(2)} of the height`,
+  );
+};
+
+async function trade() {
+  const page = await open("?sim=1", { "pwe.tfLock": "1s", "pwe.paper": true });
+  await page.waitForSelector("#feed-list .row .chain-tag");
+  await page.evaluate(() =>
+    document.querySelectorAll("#feed-list .row")[1].click(),
+  );
+  await page.waitForFunction(() => window.pweFit().times[2] > 20);
+  await page.locator("button", { hasText: "Full chart" }).first().click();
+  const order = (side) =>
+    page.evaluate((q) => document.querySelector(`#ot-${q}`).click(), side);
+  const fit = () => page.evaluate(() => window.pweFit());
+  await order("buy");
+  await page.waitForFunction(() => window.pweFit().trade, null, {
+    timeout: 20_000,
+  });
+  await page.waitForTimeout(25_000);
+  wholeTrade(await fit(), "open trade");
+  if (shot) await page.screenshot({ path: `${shot}-trade.png` });
+  await order("sell");
+  await page.waitForFunction(() => !window.pweFit().held, null, {
+    timeout: 20_000,
+  });
+  await page.waitForTimeout(4000);
+  wholeTrade(await fit(), "closed trade");
+  assert.deepEqual(page.errors, []);
+  await page.close();
+}
 
 async function terminal() {
   const page = await open("?sim=1", { "pwe.tfLock": "5s" });
@@ -109,20 +153,34 @@ async function terminal() {
 }
 
 async function practice() {
-  const page = await open("#buy-practice");
-  await page.waitForSelector("#bl-chart canvas");
+  const page = await open("#buy-practice", {}, true);
+  await page.waitForSelector("#bl-chart canvas", { state: "attached" });
+  const run = async (seconds) => {
+    for (let i = 0; i < seconds; i += 5) {
+      await page.clock.fastForward(5000);
+      await page.evaluate(() => 0);
+    }
+  };
+  await run(420);
   const fit = () => page.evaluate(() => window.pweBuyLoop().fit());
-  for (const n of [0, 4]) {
+  let seen = 0;
+  for (let n = 0; n < 10; n++) {
     await page.locator(".bl-coin").nth(n).click();
-    await page.waitForTimeout(1500);
-    middle(await fit(), `practice coin ${n}`);
-    if (shot) await page.screenshot({ path: `${shot}-practice${n}.png` });
+    await run(5);
+    await page.waitForTimeout(200);
+    const f = await fit();
+    if (f.trade) wholeTrade(f, `practice coin ${n}`);
+    else middle(f, `practice coin ${n}`);
+    if (shot && f.trade && !seen)
+      await page.screenshot({ path: `${shot}-practice.png` });
+    seen += f.trade ? 1 : 0;
   }
+  assert.ok(seen > 0, "a practice coin is in a trade");
   const box = await page.locator("#bl-chart").boundingBox();
   await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.7);
   const before = await fit();
   await page.mouse.wheel(0, -400);
-  await page.waitForTimeout(2500);
+  await run(20);
   const f = await fit();
   assert.ok(
     f.vis.to - f.vis.from < (before.vis.to - before.vis.from) * 0.95,
@@ -133,8 +191,7 @@ async function practice() {
 }
 
 try {
-  await terminal();
-  await practice();
+  await Promise.all([terminal(), trade(), practice()]);
   console.log("pricecenter smoke ok");
 } finally {
   await browser.close();

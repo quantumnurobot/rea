@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { centerOnPrice } from "../js/pricecenter.js";
+import { centerOnPrice, newestTrade } from "../js/pricecenter.js";
 
 const info = (minValue, maxValue, margins) => ({
   priceRange: { minValue, maxValue },
@@ -29,4 +29,19 @@ test("no candles or no price: left as it is", () => {
   assert.equal(centerOnPrice(null, 3), null);
   const i = info(1, 2);
   assert.equal(centerOnPrice(i, undefined), i);
+});
+
+test("the newest trade runs from its first buy to its last sell", () => {
+  const at = (s) => new Date(s * 1000).toISOString();
+  const t = [
+    { side: "sell", time: at(70) },
+    { side: "buy", time: at(10) },
+    { side: "sell", time: at(20) },
+    { side: "buy", time: at(50) },
+    { side: "buy", time: at(55) },
+    { side: "sell", time: at(60) },
+  ];
+  assert.deepEqual(newestTrade(t), { from: 50, to: 70 });
+  assert.deepEqual(newestTrade(t.slice(1, 5)), { from: 50, to: null });
+  assert.equal(newestTrade([]), null);
 });

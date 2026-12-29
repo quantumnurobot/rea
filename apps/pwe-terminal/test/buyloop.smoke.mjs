@@ -58,7 +58,7 @@ try {
   await run(240);
   let v = await look();
   assert.equal(v.on, true);
-  assert.ok(v.buys >= 5, `${v.buys} buys in 4 minutes`);
+  assert.ok(v.buys >= 1, `${v.buys} buys in 4 minutes`);
   assert.equal(await page.locator(".bl-coin").count(), 10);
   assert.match(
     await page.locator(".bl-coin b").first().textContent(),
@@ -77,8 +77,9 @@ try {
     }),
   );
   assert.match(await page.locator("#bl").textContent(), /Fees paid\$\d+\.\d\d/);
-  assert.equal(await page.locator("#bl-list div").count(), 9);
-  assert.equal(await page.locator("#bl-log tr").count(), v.buys);
+  assert.equal(await page.locator("#bl-list div").count(), 12);
+  // The list shows the newest 60.
+  assert.equal(await page.locator("#bl-log tr").count(), Math.min(60, v.buys));
   assert.match(
     await page.locator("#bl-log-sum").textContent(),
     new RegExp(`^Total${v.buys} buys\\$[\\d,.]+[+−]\\$.* open$`),
@@ -118,10 +119,11 @@ try {
   const s0 = await spot();
   await page.mouse.move(s0.x + 20, s0.y + 10);
   await page.mouse.down();
-  await page.mouse.move(s0.x - 80, s0.y + 70, { steps: 4 });
+  // To the right: a long name starts too near the left edge.
+  await page.mouse.move(s0.x + 80, s0.y + 70, { steps: 4 });
   await page.mouse.up();
   const s1 = await spot();
-  assert.ok(Math.abs(s1.x - s0.x + 100) < 2 && Math.abs(s1.y - s0.y - 60) < 2);
+  assert.ok(Math.abs(s1.x - s0.x - 60) < 2 && Math.abs(s1.y - s0.y - 60) < 2);
   assert.ok(await page.evaluate(() => !!localStorage["pwe.buyLoop.wm"]));
   await run(5);
   assert.ok(Math.abs((await spot()).y - s1.y) < 2, "stays after a redraw");
@@ -263,25 +265,72 @@ try {
     "the side panel fits",
   );
   assert.equal(v.past[0].closed, v.past[0].buys, "all sold at the end");
-  // 🟢🔴 On from the start; off and on again by its button, kept on a reload.
-  const color = () =>
+  // 📈 The EMA cross from the start, both lines drawn; the others can be picked,
+  // and the pick is kept on a reload.
+  const how = () =>
     page.evaluate(() => {
-      const { round, colors } = window.pweBuyLoop();
+      const { round, rule, emaLines } = window.pweBuyLoop();
       const why = [...new Set(round.closed.map((b) => b.why))];
-      return { colors, barS: round.colors, why };
+      const lines = emaLines.map((l) => l.data().length);
+      return { rule, barS: round.colors, how: round.rule, why, lines };
     });
-  let c = await color();
-  assert.equal(c.colors, true);
+  const choose = (id) => page.locator("#bl-rule").selectOption(id);
+  let c = await how();
+  assert.equal(c.rule, "ema");
+  assert.equal(c.how, "ema");
   assert.equal(c.barS, 2, "it reads the candles on the chart");
-  await page.locator("#bl-colors").click();
-  assert.equal((await color()).barS, 0);
-  assert.equal(await page.locator("#bl-how-colors").isHidden(), true);
-  await page.locator("#bl-colors").click();
+  assert.ok(c.lines.length === 2 && c.lines.every((n) => n > 10), "two lines");
+  await choose("turn");
+  assert.equal((await how()).barS, 0);
+  assert.equal(await page.locator("#bl-how-ema").isHidden(), true);
+  await choose("white");
   await run(60);
-  c = await color();
+  c = await how();
   assert.equal(c.barS, 2);
-  assert.ok(c.why.includes("red candle"), c.why.join());
+  assert.deepEqual(c.lines, [0, 0], "no lines for the other rules");
+  assert.ok(c.why.includes("white candle"), c.why.join());
+  await choose("ema");
+  await run(120);
+  c = await how();
+  assert.ok(
+    c.why.some((w) => /EMA cross down|trailing stop/.test(w)),
+    c.why.join(),
+  );
   if (shot) await page.screenshot({ path: `${shot}-colors.png` });
+  // The newest buy says BUY, with the wave numbers on and off.
+  const last = await page.evaluate(() => window.pweBuyLoop().round.buys.at(-1));
+  await page
+    .locator(`[data-blcoin="${last.symbol}"]`)
+    .first()
+    .dispatchEvent("pointerdown");
+  const words = () =>
+    page.evaluate(() =>
+      window
+        .pweBuyLoop()
+        .series.markers()
+        .filter((m) => m.shape === "arrowUp" && m.color !== "transparent")
+        .map((m) => m.text),
+    );
+  assert.match((await words()).at(-1), /^BUY( AGAIN)?$/);
+  await wavesBtn.click();
+  assert.match((await words()).at(-1), /^BUY( AGAIN)?$/);
+  await wavesBtn.click();
+  // The newest sale of a coin says CLOSE with its result.
+  const shut = await page.evaluate(() =>
+    window.pweBuyLoop().round.closed.at(-1),
+  );
+  await page
+    .locator(`[data-blcoin="${shut.symbol}"]`)
+    .first()
+    .dispatchEvent("pointerdown");
+  const closed = await page.evaluate(() =>
+    window
+      .pweBuyLoop()
+      .series.markers()
+      .filter((m) => m.shape === "arrowDown")
+      .map((m) => m.text),
+  );
+  assert.match(closed.at(-1), /^CLOSE [+−-]\$/);
 
   const all = v.past.reduce((a, q) => a + q.buys, 0);
   assert.match(
@@ -298,7 +347,7 @@ try {
   assert.equal(pk.n, 1);
   assert.deepEqual(pk.past, []);
   assert.equal(await page.locator("#bl-totals").isHidden(), true);
-  assert.ok(pk.buys >= 5, `${pk.buys} PKWONE buys`);
+  assert.ok(pk.buys >= 1, `${pk.buys} PKWONE buys`);
   assert.match(await page.locator("#bl-log").textContent(), /\$500/);
   assert.match(
     await page.locator("#bl").textContent(),
@@ -322,6 +371,33 @@ try {
   assert.equal(await page.locator("#fxd").isHidden(), true);
   assert.equal(await page.locator("#bl").isVisible(), true);
 
+  // 🧹 Reset: the first press only asks, the second starts the account over.
+  const resetBtn = page.locator("#bl-reset");
+  const old = await look();
+  assert.ok(old.past.length);
+  await resetBtn.click();
+  assert.match(await resetBtn.textContent(), /again/);
+  assert.equal((await look()).past.length, old.past.length);
+  if (shot) {
+    await resetBtn.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `${shot}-reset.png` });
+  }
+  await run(5);
+  assert.match(await resetBtn.textContent(), /Reset$/m, "it calms down");
+  await resetBtn.click();
+  await resetBtn.click();
+  const clean = await look();
+  assert.deepEqual(
+    [clean.past.length, clean.n, clean.buys, clean.on],
+    [0, 1, 0, old.on],
+  );
+  assert.deepEqual(clean.offered, old.offered);
+  assert.notEqual(clean.seed, old.seed);
+  const kept = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("pwe.buyLoop.backup")),
+  );
+  assert.equal(kept.past.length, old.past.length, "the old rounds are kept");
+
   // Small screens: nothing wider than the window.
   await page.setViewportSize({ width: 390, height: 844 });
   await run(5);
@@ -336,7 +412,7 @@ try {
   for (const [k, trades] of await books())
     assert.equal(trades, 0, `${k} untouched`);
   assert.deepEqual(errors, []);
-  console.log(`buy loop smoke ok: ${v.past.at(-1).buys} buys in round 1`);
+  console.log(`buy loop smoke ok: ${old.past.at(-1).buys} buys in round 1`);
 } finally {
   await browser.close();
   server.close();

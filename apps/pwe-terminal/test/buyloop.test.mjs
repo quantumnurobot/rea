@@ -4,12 +4,16 @@ import {
   LEAD,
   RULES,
   ACCOUNTS,
+  EMA_LENS,
   START_USD,
   SYMBOLS,
   Round,
+  climbs,
   ingredients,
   replay,
 } from "../js/buyloop.js";
+import { emaSeries } from "../js/scalpi.js";
+import { GREEN, shadeColors } from "../js/shades.js";
 
 const ROUND_S = 900;
 
@@ -202,39 +206,51 @@ test("PKWONE: $5,000 and $500 a buy; the $300 rounds stay as they were", () => {
   assert.equal(new Round(9).cash, START_USD);
 });
 
-test("green and red: buys as a candle turns up, sells on a red one or the stop", () => {
+test("green and white: buys green, sells white or red, as the chart shows it", () => {
   for (const barS of [1, 5, 30]) {
-    const r = replay(11, ROUND_S, ROUND_S, undefined, undefined, [[0, barS]]);
-    assert.ok(r.buys.length > 5, `${r.buys.length} buys on ${barS}s`);
-    for (const b of r.closed) {
-      const rows = r.bars(b.symbol, barS);
-      const bar = (s) =>
-        rows.find((q) => q.time === Math.floor(s / barS) * barS);
-      const c = r.coins.find((q) => q.symbol === b.symbol);
-      assert.ok(
-        c.price[b.at + 120] > bar(b.at).open,
-        "bought while the candle was up",
-      );
-      if (b.why === "red candle")
-        assert.ok(
-          bar(b.exitAt).close < bar(b.exitAt).open,
-          "sold on a red one",
-        );
-      else assert.match(b.why, /stop loss|round over/);
-      // Held through green candles only.
-      for (const q of rows)
-        if (q.time >= b.at && q.time + barS <= b.exitAt - 1)
-          assert.ok(q.close >= q.open, "no red candle was sat through");
+    const r = new Round(11, ROUND_S);
+    r.setColors(barS);
+    // The newest candle on the chart, as the screen colors it.
+    const shade = (symbol) => {
+      const c = shadeColors(r.bars(symbol, barS)).at(-1);
+      if (c.level === 0) return "white";
+      return GREEN.includes(c.color) ? "green" : "red";
+    };
+    let sold = 0;
+    while (!r.done) {
+      const held = [...r.open.keys()];
+      const news = r.step();
+      for (const { type, trade } of news) {
+        const now = shade(trade.symbol);
+        if (type === "buy") assert.equal(now, "green");
+        else if (/candle/.test(trade.why)) {
+          assert.equal(trade.why, `${now} candle`);
+          assert.notEqual(now, "green");
+          sold += now === "white";
+        } else assert.match(trade.why, /stop loss|round over/);
+      }
+      if (r.t % 7 === 0)
+        for (const s of held.filter((q) => r.open.has(q)))
+          assert.equal(shade(s), "green", "held only while green");
     }
+    assert.ok(sold > 5, `${sold} sold at white on ${barS}s`);
   }
 });
 
-test("green and red: doesn't wait for the candle to close", () => {
+test("green and white: fees don't sink a round on any candle size", () => {
+  for (const barS of [1, 2, 5, 15, 30, 60, 300])
+    for (const seed of [3, 17, 91]) {
+      const r = replay(seed, 3600, 3600, undefined, undefined, [[0, barS]]);
+      assert.ok(r.summary().pnl > 0, `${barS}s, seed ${seed}`);
+    }
+});
+
+test("green and white: doesn't wait for the candle to close", () => {
   const r = replay(11, ROUND_S, ROUND_S, undefined, undefined, [[0, 30]]);
   assert.ok(r.buys.some((b) => b.at % 30 !== 29));
 });
 
-test("green and red can be switched during a round and survives a reload", () => {
+test("green and white can be switched during a round and survives a reload", () => {
   const r = new Round(5, 900);
   while (r.t < 300) r.step();
   r.setColors(5);
@@ -244,4 +260,82 @@ test("green and red can be switched during a round and survives a reload", () =>
   const again = replay(5, 700, 900, r.offers, undefined, r.colorLog);
   assert.deepEqual(again.buys, r.buys);
   assert.deepEqual(again.colorLog, r.colorLog);
+});
+
+test("EMA cross: buys the cross or a finished pullback, sells by its rules", () => {
+  const why = new Set();
+  let again = 0;
+  for (const barS of [1, 5, 30])
+    for (const seed of [11, 12, 13]) {
+      const r = new Round(seed, 3600);
+      r.setColors(barS, "ema");
+      // Where the price is against the two lines on the chart.
+      const side = (symbol) => {
+        const closes = r.bars(symbol, barS).map((q) => q.close);
+        const lines = EMA_LENS.map((n) => emaSeries(closes, n).at(-1));
+        const px = closes.at(-1);
+        return px > Math.max(...lines) ? 1 : px < Math.min(...lines) ? -1 : 0;
+      };
+      const stops = new Map();
+      while (!r.done) {
+        for (const { type, trade } of r.step()) {
+          const loss = trade.entry * 0.91;
+          if (type === "buy") {
+            assert.equal(side(trade.symbol), 1, "over both lines");
+            again += trade.again;
+          } else {
+            why.add(trade.why);
+            if (trade.why === "stop loss") assert.ok(trade.exit <= loss);
+            else if (trade.why !== "round over") assert.ok(trade.exit > loss);
+            if (trade.why === "EMA cross down")
+              assert.equal(side(trade.symbol), -1, "under both lines");
+            stops.delete(trade.symbol);
+          }
+        }
+        for (const s of r.open.keys()) {
+          const { price } = r.stopOf(s);
+          assert.ok(price < r.priceOf(s), "over its stop while held");
+          assert.ok(price >= (stops.get(s) || 0) - 1e-15, "never moves down");
+          stops.set(s, price);
+          if (r.t % 50 === 0) assert.notEqual(side(s), -1);
+        }
+      }
+    }
+  assert.ok(again > 0);
+  assert.deepEqual([...why].sort(), [
+    "EMA cross down",
+    "round over",
+    "stop loss",
+    "trailing stop",
+  ]);
+});
+
+test("climbs: held to 50% back, sold under it, and turning up from 38-50%", () => {
+  const last = (...p) => climbs(p).at(-1);
+  assert.equal(last(100, 104).stop, 0, "too small a climb");
+  assert.equal(last(100, 120).stop, 110);
+  assert.equal(last(100, 120, 111).broke, false);
+  assert.equal(last(100, 120, 109).broke, true);
+  assert.equal(last(100, 120, 111, 112).again, false, "not turned up yet");
+  assert.equal(last(100, 120, 111, 115).again, true);
+  assert.equal(last(100, 120, 114, 118).again, false, "under 38.2% back");
+  // A new high: the next climb starts at the pullback's low.
+  assert.equal(last(100, 120, 111, 131).stop, 121);
+});
+
+test("EMA cross: a reload keeps the rule, and old rounds stay green and white", () => {
+  const r = new Round(5, 900);
+  r.setColors(5);
+  while (r.t < 300) r.step();
+  r.setColors(5, "ema");
+  while (r.t < 700) r.step();
+  const again = replay(5, 700, 900, r.offers, undefined, r.colorLog);
+  assert.equal(again.rule, "ema");
+  assert.deepEqual(again.buys, r.buys);
+  // A log saved before the EMA cross has no rule in it.
+  const old = replay(5, 300, 900, r.offers, undefined, [[0, 5]]);
+  assert.deepEqual(
+    old.buys,
+    replay(5, 300, 900, r.offers, undefined, r.colorLog).buys,
+  );
 });

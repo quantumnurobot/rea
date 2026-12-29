@@ -156,6 +156,7 @@ async function check(name, [saved, source, says, wait = 3]) {
         "pwe.maxOpen.v2",
         "pwe.maxOpen.v3",
         "pwe.maxOpen.v5",
+        "pwe.maxOpen.v10",
       ])
         set(k, true);
       set("pwe.hype.read", false);

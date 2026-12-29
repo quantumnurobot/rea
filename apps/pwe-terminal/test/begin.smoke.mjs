@@ -102,7 +102,11 @@ try {
   for (const w of [...t.open, ...t.closed].map((x) => x.why))
     assert.match(w, /^Auto · 🎯 Agents snipe/);
   for (const c of t.closed)
-    assert.match(c.exitWhy, /^(🎯 Agents |🚨 RUG-WATCH)/, "Begin's own exits");
+    assert.match(
+      c.exitWhy,
+      /^(🎯 Agents |🚨 RUG-WATCH|🌺 TP|🛑 Stop-loss)/,
+      "Begin's own exits",
+    );
   for (const x of [...t.open, ...t.closed]) {
     assert.ok(t.coins.includes(x.token), "simulated PWE coins only");
     if (x.main) assert.ok(x.usd < 60, `at most 5% of the pool: $${x.usd}`);

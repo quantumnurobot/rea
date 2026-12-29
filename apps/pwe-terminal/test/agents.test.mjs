@@ -141,3 +141,9 @@ test("🏁 Begin on: Auto buys only its own snipes, your own buys still work", (
   assert.ok(ag.mayBuyInBegin("Practice buy on signal"));
   assert.ok(ag.mayBuyInBegin("Voice practice buy"));
 });
+
+test("a snipe's targets split its own take profit", () => {
+  assert.deepEqual(ag.snipeTargets(2, { takeProfitPct: 150 }), [3, 4, 5]);
+  assert.equal(ag.snipeTargets(2, { takeProfitPct: 0 }), null);
+  assert.equal(ag.snipeTargets(0, { takeProfitPct: 150 }), null);
+});
