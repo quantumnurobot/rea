@@ -129,3 +129,99 @@ test("quick launches come every 20 to 40 seconds, with the same mix", () => {
   assert.equal(sim.info().quick, false);
   assert.ok(sim.info().count < 80);
 });
+
+// 👨‍💻 Developer buys (Eugenius, 2026-12-28): 25% of the SOL in the coin's own
+// pool at 30 seconds and at 1 minute after launch, and at no other time.
+const START = Math.floor(Date.now() / 1000);
+async function pweSession(devAdds, seed, realistic = true) {
+  mem.set(
+    "pwe.sim",
+    JSON.stringify({
+      start: START,
+      seed,
+      realistic,
+      pwe: true,
+      only: true,
+      pace: "fast",
+      devAdds,
+    }),
+  );
+  const s = await import(`../js/sim.js?dev=${devAdds}-${seed}-${realistic}`);
+  s.info(); // reads the session while it is the saved one
+  return s;
+}
+const until = async (sec, fn) => {
+  const real = Date.now;
+  Date.now = () => (START + sec) * 1000;
+  try {
+    return await fn();
+  } finally {
+    Date.now = real;
+  }
+};
+
+test("the developer buys 25% of the pool's SOL at 30 s and 1 minute", async () => {
+  const on = await pweSession(true, 11);
+  const off = await pweSession(false, 11);
+  await until(3600, async () => {
+    for (const c of on.pweLaunches()) {
+      const buys = on.devBuys(c.pool);
+      assert.deepEqual(
+        buys.map((b) => b.at),
+        [30, 60],
+      );
+      assert.deepEqual(off.devBuys(c.pool), []);
+      const a = on.priceLine(c.pool).price;
+      const b = off.priceLine(c.pool).price;
+      // The pool holds 2 SOL at launch; its SOL follows the root of the price.
+      const sol = (px) => 2 * Math.sqrt(px / (360 / 0.8e9));
+      assert.ok(Math.abs(buys[0].sol - sol(b[30]) * 0.25) < 1e-9);
+      assert.ok(Math.abs(buys[1].sol - sol(b[60] * 1.25 ** 2) * 0.25) < 1e-9);
+      // Its price moves by those two buys and by nothing else.
+      const near = (x, y) => assert.ok(Math.abs(x / y - 1) < 1e-9);
+      near(a[29], b[29]);
+      near(a[30], b[30] * 1.25 ** 2);
+      near(a[59], b[59] * 1.25 ** 2);
+      near(a[60], b[60] * 1.25 ** 4);
+      near(a.at(-1), b.at(-1) * 1.25 ** 4);
+    }
+  });
+});
+
+test("a simulated PWE coin's developer makes no other buy, and is labelled", async () => {
+  const types = new Set();
+  for (let seed = 1; seed <= 12; seed++) {
+    const s = await pweSession(true, seed);
+    for (const c of s.pweLaunches()) {
+      types.add(c.type);
+      for (const age of [29, 31, 90, 400, 3000])
+        await until(c.launch - START + age, async () => {
+          const dev = s.devOf(c.token);
+          const all = await s.trades(c.pool);
+          const buys = all.filter((t) => t.wallet === dev && t.kind === "buy");
+          assert.deepEqual(
+            buys.map((t) => Date.parse(t.time) / 1000 - c.launch),
+            [60, 30].filter((x) => x <= age),
+            `${c.type} at ${age} s`,
+          );
+          assert.ok(buys.every((t) => /DEVELOPER/.test(t.label)));
+          assert.ok(all.every((t) => !t.label || buys.includes(t)));
+        });
+    }
+  }
+  assert.ok(types.has("bundle") && types.has("rug"), [...types].join());
+});
+
+test("developer buys: on by default, can be off, only the PWE coins", async () => {
+  sim.setPweOnly(false);
+  sim.setPweLaunch(true);
+  assert.equal(sim.info().devAdds, true);
+  for (const p of await sim.newPools())
+    assert.equal(sim.devBuys(p.pool).length, p.pweSim ? 2 : 0, p.name);
+  assert.equal(sim.setDevAdds(false).devAdds, false);
+  sim.setDevAdds(true);
+  // A session saved before this existed keeps its prices.
+  mem.set("pwe.sim", JSON.stringify({ start: START, seed: 5, pwe: true }));
+  assert.equal((await import("../js/sim.js?before")).info().devAdds, false);
+  sim.setPweLaunch(false);
+});

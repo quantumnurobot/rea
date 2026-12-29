@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   LEAD,
   RULES,
+  ACCOUNTS,
   START_USD,
   SYMBOLS,
   Round,
@@ -72,6 +73,15 @@ test("a reload picks the same round up at the same second", () => {
 });
 
 test("candles have no gaps and hold their open and close", () => {
+  const one = replay(3, 300).bars("PWEVVUE", 1);
+  const min = replay(3, 300).bars("PWEVVUE", 60);
+  assert.equal(one.length, 421);
+  assert.equal(min.length, 8);
+  assert.equal(min.at(-1).close, one.at(-1).close);
+  assert.equal(
+    Math.max(...min.map((r) => r.high)),
+    Math.max(...one.map((r) => r.high)),
+  );
   const rows = replay(3, 300).bars("PWEVVUE");
   rows.forEach((k, i) => {
     assert.ok(k.low <= Math.min(k.open, k.close));
@@ -172,4 +182,66 @@ test("PWE3D, the main coin, is set to climb the most, with pullbacks", () => {
     }
     assert.ok(first >= 18, `the best in ${first} of 20 rounds of ${length}s`);
   }
+});
+
+test("PKWONE: $5,000 and $500 a buy; the $300 rounds stay as they were", () => {
+  const a = ACCOUNTS.pkwone;
+  const r = new Round(9, 900, undefined, a);
+  assert.equal(r.cash, 5000);
+  while (!r.done) r.step();
+  const s = r.summary();
+  assert.ok(r.buys.length > 5 && r.buys.every((b) => b.usd === 500));
+  assert.ok(Math.abs(r.cash - 5000 - s.pnl) < 1e-6);
+  assert.ok(Math.abs(s.equity - r.cash) < 1e-6);
+  const again = replay(9, 400, 900, undefined, a);
+  assert.equal(again.account, a);
+  assert.deepEqual(
+    again.buys.map((b) => [b.symbol, b.at]),
+    r.buys.filter((b) => b.at <= 400).map((b) => [b.symbol, b.at]),
+  );
+  assert.equal(new Round(9).cash, START_USD);
+});
+
+test("green and red: buys as a candle turns up, sells on a red one or the stop", () => {
+  for (const barS of [1, 5, 30]) {
+    const r = replay(11, ROUND_S, ROUND_S, undefined, undefined, [[0, barS]]);
+    assert.ok(r.buys.length > 5, `${r.buys.length} buys on ${barS}s`);
+    for (const b of r.closed) {
+      const rows = r.bars(b.symbol, barS);
+      const bar = (s) =>
+        rows.find((q) => q.time === Math.floor(s / barS) * barS);
+      const c = r.coins.find((q) => q.symbol === b.symbol);
+      assert.ok(
+        c.price[b.at + 120] > bar(b.at).open,
+        "bought while the candle was up",
+      );
+      if (b.why === "red candle")
+        assert.ok(
+          bar(b.exitAt).close < bar(b.exitAt).open,
+          "sold on a red one",
+        );
+      else assert.match(b.why, /stop loss|round over/);
+      // Held through green candles only.
+      for (const q of rows)
+        if (q.time >= b.at && q.time + barS <= b.exitAt - 1)
+          assert.ok(q.close >= q.open, "no red candle was sat through");
+    }
+  }
+});
+
+test("green and red: doesn't wait for the candle to close", () => {
+  const r = replay(11, ROUND_S, ROUND_S, undefined, undefined, [[0, 30]]);
+  assert.ok(r.buys.some((b) => b.at % 30 !== 29));
+});
+
+test("green and red can be switched during a round and survives a reload", () => {
+  const r = new Round(5, 900);
+  while (r.t < 300) r.step();
+  r.setColors(5);
+  while (r.t < 600) r.step();
+  r.setColors(0);
+  while (r.t < 700) r.step();
+  const again = replay(5, 700, 900, r.offers, undefined, r.colorLog);
+  assert.deepEqual(again.buys, r.buys);
+  assert.deepEqual(again.colorLog, r.colorLog);
 });

@@ -4,6 +4,7 @@
 // Usage: node test/buyloop.smoke.mjs [screenshot-prefix]
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
+import { fmtUsdFull } from "../js/format.js";
 import { startServer } from "../serve.mjs";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
@@ -76,8 +77,23 @@ try {
     }),
   );
   assert.match(await page.locator("#bl").textContent(), /Fees paid\$\d+\.\d\d/);
-  assert.equal(await page.locator("#bl-list div").count(), 9);
+  assert.equal(await page.locator("#bl-list div").count(), 12);
   assert.equal(await page.locator("#bl-log tr").count(), v.buys);
+  assert.match(
+    await page.locator("#bl-log-sum").textContent(),
+    new RegExp(`^Total${v.buys} buys\\$[\\d,.]+[+−]\\$.* open$`),
+  );
+  // ⏱ The main chart's candle sizes; ones too long for the round are off.
+  const names = (q) => page.locator(`#bl-tfs button${q}`).allTextContents();
+  const main = await page.locator("#tf button").allTextContents();
+  assert.deepEqual(
+    await names(""),
+    main.map((q) => q.trim()),
+  );
+  assert.deepEqual(await names(":disabled"), ["15m", "30m", "1h", "4h", "1d"]);
+  assert.deepEqual(await names('[aria-pressed="true"]'), ["5s"]);
+  await page.locator('[data-bltf="1s"]').click();
+  assert.deepEqual(await names('[aria-pressed="true"]'), ["1s"]);
   if (shot) {
     await page.evaluate(() => document.querySelector("#bl-follow").click());
     await page.evaluate(() => document.querySelector("#bl-follow").click());
@@ -90,6 +106,28 @@ try {
   await wavesBtn.click();
   assert.match(await wavesBtn.textContent(), /Show/);
   if (shot) await page.screenshot({ path: `${shot}-hidden.png` });
+
+  // The coin's name on the chart: the coin shown, dragged, kept, put back.
+  const wm = page.locator("#bl-wm");
+  assert.equal(
+    (await page.locator("#bl-wm-name").textContent()).replace(" ▲", ""),
+    (await look()).sel,
+  );
+  const spot = () => wm.boundingBox();
+  await wm.scrollIntoViewIfNeeded();
+  const s0 = await spot();
+  await page.mouse.move(s0.x + 20, s0.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(s0.x - 80, s0.y + 70, { steps: 4 });
+  await page.mouse.up();
+  const s1 = await spot();
+  assert.ok(Math.abs(s1.x - s0.x + 100) < 2 && Math.abs(s1.y - s0.y - 60) < 2);
+  assert.ok(await page.evaluate(() => !!localStorage["pwe.buyLoop.wm"]));
+  await run(5);
+  assert.ok(Math.abs((await spot()).y - s1.y) < 2, "stays after a redraw");
+  if (shot) await page.screenshot({ path: `${shot}-name.png` });
+  await wm.dblclick({ position: { x: 20, y: 10 } });
+  assert.ok(Math.abs((await spot()).y - s0.y) < 2, "back in the middle");
 
   // A coin picked by hand stays on the chart.
   await page.locator('.bl-coin[data-blcoin="PWELOCK"]').click();
@@ -178,6 +216,20 @@ try {
   await page.locator("#bl-btn").click();
   await run(5);
   assert.equal(await page.locator("#bl-past tr").count(), 1);
+  // 🧾 The totals of the round that ended.
+  const p = v.past[0];
+  const totals = await page.locator("#bl-totals").textContent();
+  assert.match(totals, /Round 1 totals/);
+  for (const text of [
+    `Trades${p.closed}`,
+    `Won${p.wins} (`,
+    `Lost${p.closed - p.wins}`,
+    `Fees paid$${p.fees.toFixed(2)}`,
+    `Ending balance${fmtUsdFull(p.equity)}`,
+  ])
+    assert.ok(totals.includes(text), `${text} in ${totals}`);
+  assert.ok(Math.abs(p.equity - 300 - p.pnl) < 0.01);
+  if (shot) await page.screenshot({ path: `${shot}-totals.png` });
 
   // Stop stays stopped, and Start goes on from the same second.
   await page.locator("#bl-start").click();
@@ -194,11 +246,73 @@ try {
   assert.match(await page.locator("#bl-clock").textContent(), /^5\d:\d\d$/);
   await run(1000);
   assert.equal((await look()).n, 2, "still round 2");
+  await page.locator('[data-bltf="15m"]').click();
+  assert.deepEqual(await names('[aria-pressed="true"]'), ["15m"]);
   await page.locator('[data-blmin="15"]').click();
   await run(5);
   v = await look();
   assert.equal(v.n, 3);
+  assert.deepEqual(await names('[aria-pressed="true"]'), ["5m"]);
+  await page.locator('[data-bltf="2s"]').click();
+  // The profit column is not cut off.
+  assert.ok(
+    await page.evaluate(() => {
+      const side = document.querySelector("#bl .fxd-side");
+      return side.scrollWidth <= side.clientWidth;
+    }),
+    "the side panel fits",
+  );
   assert.equal(v.past[0].closed, v.past[0].buys, "all sold at the end");
+  // 🟢🔴 On from the start; off and on again by its button, kept on a reload.
+  const color = () =>
+    page.evaluate(() => {
+      const { round, colors } = window.pweBuyLoop();
+      const why = [...new Set(round.closed.map((b) => b.why))];
+      return { colors, barS: round.colors, why };
+    });
+  let c = await color();
+  assert.equal(c.colors, true);
+  assert.equal(c.barS, 2, "it reads the candles on the chart");
+  await page.locator("#bl-colors").click();
+  assert.equal((await color()).barS, 0);
+  assert.equal(await page.locator("#bl-how-colors").isHidden(), true);
+  await page.locator("#bl-colors").click();
+  await run(60);
+  c = await color();
+  assert.equal(c.barS, 2);
+  assert.ok(c.why.includes("red candle"), c.why.join());
+  if (shot) await page.screenshot({ path: `${shot}-colors.png` });
+
+  const all = v.past.reduce((a, q) => a + q.buys, 0);
+  assert.match(
+    await page.locator("#bl-sum").textContent(),
+    new RegExp(`^Total\\d+m${all}`),
+  );
+
+  // 💼 PKWONE: its own $5,000 and rounds; the $300 round waits meanwhile.
+  const small = await look();
+  await page.locator('[data-blaccount="pkwone"]').click();
+  await run(240);
+  const pk = await look();
+  assert.equal(pk.on, true);
+  assert.equal(pk.n, 1);
+  assert.deepEqual(pk.past, []);
+  assert.equal(await page.locator("#bl-totals").isHidden(), true);
+  assert.ok(pk.buys >= 5, `${pk.buys} PKWONE buys`);
+  assert.match(await page.locator("#bl-log").textContent(), /\$500/);
+  assert.match(
+    await page.locator("#bl").textContent(),
+    /starts with\s+\$5,000/,
+  );
+  if (shot) await page.screenshot({ path: `${shot}-pkwone.png` });
+  await page.goto(`${url}?pk#buy-practice`);
+  await run(5);
+  assert.equal((await look()).seed, pk.seed, "PKWONE is still open");
+  await page.locator('[data-blaccount="small"]').click();
+  const back = await look();
+  assert.equal(back.seed, small.seed);
+  assert.equal(back.past.length, small.past.length);
+  assert.ok(back.t - small.t <= 2, `${small.t}s, then ${back.t}s`);
 
   // One desk at a time.
   await page.locator("#fxd-btn").click();
