@@ -12,6 +12,7 @@ import {
   RULES,
   SYMBOLS,
   Round,
+  EMA_LENS,
   ingredients,
   replay,
 } from "./buyloop.js";
@@ -24,6 +25,7 @@ import {
   shadeColors,
   shadeLevel,
 } from "./shades.js";
+import { emaSeries } from "./scalpi.js";
 import { sounds } from "./sound.js";
 import { countWaves } from "./wavecount.js";
 
@@ -31,7 +33,15 @@ const KEY = "pwe.buyLoop"; // the $300 account; the others add their name
 const ACCOUNT = "pwe.buyLoop.account"; // the account on screen
 const WAVES = "pwe.buyLoop.waves"; // 🌊 Elliott numbers shown on the chart
 const WM = "pwe.buyLoop.wm"; // where the coin name was dragged to
-const COLORS = "pwe.buyLoop.colors"; // 🟢⚪ buy at green, sell at white
+const RULE = "pwe.buyLoop.rule"; // the buy and sell rule picked
+// 📈 the EMA cross is his newest (2026-12-29) and the default; the two before it
+// can still be picked. `wait`: what a buy waits for.
+const RULE_NAMES = {
+  ema: { name: "📈 EMA 34 + 89 cross", wait: "EMA cross" },
+  white: { name: "🟢⚪ Buy green, sell white", wait: "green candle" },
+  turn: { name: "↗ Buy the turn up from a dip", wait: "turn up" },
+};
+const EMA_COLORS = ["#2dd4bf", "#f5c04a"]; // the 34 and the 89
 const TF = "pwe.buyLoop.tf"; // candle size on the chart
 // The main chart's timeframes (Eugenius, 2026-12-28: "add seconds of time
 // also", "the main chart is sample"). One is offered when a round has room for
@@ -71,9 +81,11 @@ let savedAt = 0; // the second of the round last saved
 let chart = null;
 let series = null;
 let waveLine = null;
+let emaLines = [];
+let stopLine = null; // 📈 its stop loss or trailing stop
 let buyLine = null; // 🟢 YOUR BUY, as on the main chart
 let waves = true;
-let colors = true;
+let rule = "ema";
 let tf = "5s";
 let wmSpot = null; // share of the chart, { x, y }; null = the middle
 let drawn = "";
@@ -149,10 +161,11 @@ function paintMoney() {
   for (const b of $("bl-account").children)
     b.setAttribute("aria-pressed", String(b.dataset.blaccount === account));
 }
-// The green and white rule reads the candles on the chart.
+// The EMA cross and green and white read the candles on the chart.
 function syncColors() {
-  const want = colors ? barS() : 0;
-  if (round.colors !== want) round.setColors(want);
+  const want = rule === "turn" ? 0 : barS();
+  const how = rule === "ema" ? "ema" : "white";
+  if (round.colors !== want || round.rule !== how) round.setColors(want, how);
 }
 function tick() {
   if (!timer.on) return;
@@ -302,6 +315,16 @@ function ensureChart() {
     wickDownColor: "#f2545b",
     priceFormat: { type: "custom", minMove: 1e-9, formatter: fmtPrice },
   });
+  emaLines = EMA_COLORS.map((color, k) =>
+    chart.addLineSeries({
+      color,
+      lineWidth: 2,
+      priceLineVisible: false,
+      lastValueVisible: false,
+      crosshairMarkerVisible: false,
+      autoscaleInfoProvider: () => null,
+    }),
+  );
   // Same blue as the wave numbers on the terminal's main chart.
   waveLine = chart.addLineSeries({
     color: "#60a5fa",
@@ -327,33 +350,43 @@ function paintChart() {
   // The main chart's shades: an up candle starts white and turns green.
   const shades = shadeColors(rows);
   series.setData(rows.map((r, i) => ({ ...r, ...shades[i] })));
+  const closes = rows.map((r) => r.close);
+  emaLines.forEach((line, k) => {
+    const ema = rule === "ema" ? emaSeries(closes, EMA_LENS[k]) : [];
+    line.setData(ema.map((value, i) => ({ time: rows[i].time, value })));
+  });
   paintBuyLine(round.open.get(sel), rows.at(-1)?.close);
   paintName(rows, round.open.has(sel));
   const marks = [];
   const bought = round.buys.filter((q) => q.symbol === sel);
+  // The EMA cross says BUY AGAIN when it is back in a coin after a pullback.
+  const again = new Set(
+    bought.filter((b) => rule === "ema" && b.again).map((b) => at(b.at)),
+  );
   // One arrow a candle, however often a long candle was traded.
   const buyAt = new Set(bought.map((b) => at(b.at)));
-  const said = spaced([...buyAt], BUY_PX);
+  const said = spaced([...buyAt], again.size ? AGAIN_PX : BUY_PX);
   for (const time of buyAt)
     marks.push({
       time,
       position: "belowBar",
       shape: "arrowUp",
       color: "#22c55e",
-      text: said.has(time) ? "BUY" : "",
+      text: !said.has(time) ? "" : again.has(time) ? "BUY AGAIN" : "BUY",
     });
-  // Eugenius, 2026-12-29: "when closing on the buy show closed signal".
+  // Eugenius, 2026-12-29: "when closing on the buy show closed signal", then
+  // "add buy and close text".
   const closedAt = new Map();
   for (const b of bought.filter((q) => q.exit))
     closedAt.set(at(b.exitAt), (closedAt.get(at(b.exitAt)) || 0) + b.pnl);
-  const shut = spaced([...closedAt.keys()], CLOSED_PX);
+  const shut = spaced([...closedAt.keys()], CLOSE_PX);
   for (const [time, pnl] of closedAt)
     marks.push({
       time,
       position: "aboveBar",
       shape: "arrowDown",
       color: pnl > 0 ? "#2dd4bf" : "#f5c04a",
-      text: shut.has(time) ? `CLOSED ${signed(pnl)}` : "",
+      text: shut.has(time) ? `CLOSE ${signed(pnl)}` : "",
     });
   const count = waves ? countWaves(rows) : [];
   waveLine.setData(count.map((w) => ({ time: w.time, value: w.price })));
@@ -390,10 +423,11 @@ function paintChart() {
 
 // Room a word needs on the chart, so two of them don't overlap.
 const BUY_PX = 32;
-const CLOSED_PX = 110;
+const AGAIN_PX = 84;
+const CLOSE_PX = 110;
 const near = (a, b, px) =>
   (Math.abs(a - b) / barS()) * chart.timeScale().options().barSpacing < px;
-// Which arrows say BUY (Eugenius, 2026-12-28) or CLOSED: all of them, but where
+// Which arrows say BUY (Eugenius, 2026-12-28) or CLOSE: all of them, but where
 // they are too close to read, the newest of them speaks for the others.
 function spaced(times, px) {
   const said = new Set();
@@ -403,8 +437,9 @@ function spaced(times, px) {
 }
 
 function paintBuyLine(held, px) {
-  if (buyLine) series.removePriceLine(buyLine);
-  buyLine = null;
+  for (const line of [buyLine, stopLine])
+    if (line) series.removePriceLine(line);
+  buyLine = stopLine = null;
   if (!held) return;
   const pct = (px / held.entry - 1) * 100;
   buyLine = series.createPriceLine({
@@ -415,6 +450,16 @@ function paintBuyLine(held, px) {
     axisLabelVisible: true,
     // Short, so it fits beside the newest candles and their BUY.
     title: `YOUR BUY ${pct >= 0 ? "+" : ""}${pct.toFixed(1)}%`,
+  });
+  if (rule !== "ema") return;
+  const stop = round.stopOf(sel);
+  stopLine = series.createPriceLine({
+    price: stop.price,
+    color: "#f2545b",
+    lineWidth: 2,
+    lineStyle: 2,
+    axisLabelVisible: true,
+    title: stop.name,
   });
 }
 
@@ -500,7 +545,7 @@ function paint() {
   const reads = COINS.map(([symbol], k) => ({
     symbol,
     coin: round.coins[k],
-    now: ingredients(round.coins[k], t, round.colors),
+    now: ingredients(round.coins[k], t, round.colors, round.rule),
     held: round.open.get(symbol),
     offered: round.offered.includes(symbol),
   }));
@@ -534,7 +579,7 @@ function paint() {
       ? `${good} of ${good} positive: waiting for $${round.trade} of free money`
       : go
         ? `✅ ${good} of ${good} positive: BUY`
-        : `${good} of ${list.length} positive: waiting for ${colors ? "a green candle" : "the turn up"}`;
+        : `${good} of ${list.length} positive: waiting for the ${RULE_NAMES[rule].wait}`;
   $("bl-verdict").className =
     `bl-verdict${go && cur.offered && (cur.held || round.canPay(sel)) ? " go" : ""}`;
   $("bl-list").innerHTML = list
@@ -547,11 +592,10 @@ function paint() {
     ? "🌊 Hide Elliott waves"
     : "🌊 Show Elliott waves";
   $("bl-waves").setAttribute("aria-pressed", String(waves));
-  $("bl-colors").textContent =
-    `🟢⚪ Buy green, sell white: ${colors ? "ON" : "OFF"}`;
-  $("bl-colors").setAttribute("aria-pressed", String(colors));
-  $("bl-how-colors").hidden = !colors;
-  $("bl-how-turn").hidden = colors;
+  $("bl-rule").value = rule;
+  $("bl-emas").hidden = $("bl-how-ema").hidden = rule !== "ema";
+  $("bl-how-colors").hidden = rule !== "white";
+  $("bl-how-turn").hidden = rule !== "turn";
   for (const b of $("bl-tfs").children) {
     b.disabled = !fits(b.dataset.bltf);
     b.title = b.disabled
@@ -574,7 +618,7 @@ function paint() {
         return `<tr><td>${clock(b.at)}</td><td><button type="button" class="fxd-link" data-blcoin="${b.symbol}">$${b.symbol}</button></td><td>$${b.usd}</td><td>${fmtPrice(b.entry)}</td><td>${fmtPrice(px)}</td><td class="${tone(pnl)}">${signed(pnl)}</td><td>${b.exit ? `${b.why}, ${clock(b.exitAt)}` : "open"}</td></tr>`;
       })
       .join("") ||
-    `<tr><td colspan="7" class="muted">${on ? `Watching for the first ${colors ? "green candle" : "turn up"}…` : "Press Start to begin"}</td></tr>`;
+    `<tr><td colspan="7" class="muted">${on ? `Watching for the first ${RULE_NAMES[rule].wait}…` : "Press Start to begin"}</td></tr>`;
 
   $("bl-log-sum").innerHTML = s.buys
     ? `<tr><td>Total</td><td>${s.buys} buys</td><td>${fmtUsdFull(s.buys * round.trade)}</td><td></td><td></td><td class="${tone(s.pnl)}">${signed(s.pnl)}</td><td>${s.closed} sold, ${s.buys - s.closed} open</td></tr>`
@@ -714,7 +758,8 @@ export function init(ctx) {
   x = ctx;
   const saved = x.store.get(ACCOUNT, "small");
   if (Object.hasOwn(ACCOUNTS, saved)) account = saved;
-  colors = x.store.get(COLORS, true) !== false;
+  const savedRule = x.store.get(RULE, "ema");
+  if (Object.hasOwn(RULE_NAMES, savedRule)) rule = savedRule;
   load();
   waves = x.store.get(WAVES, true) !== false;
   $("bl-waves").addEventListener("click", () => {
@@ -725,9 +770,12 @@ export function init(ctx) {
   const savedTf = x.store.get(TF, "5s");
   if (Object.hasOwn(TFS, savedTf)) tf = savedTf;
   syncColors();
-  $("bl-colors").addEventListener("click", () => {
-    colors = !colors;
-    x.store.set(COLORS, colors);
+  $("bl-rule").innerHTML = Object.entries(RULE_NAMES)
+    .map(([id, r]) => `<option value="${id}">${r.name}</option>`)
+    .join("");
+  $("bl-rule").addEventListener("change", (e) => {
+    rule = e.target.value;
+    x.store.set(RULE, rule);
     syncColors();
     save();
     paint();
@@ -833,6 +881,7 @@ export const view = () => ({
   sel,
   pinned,
   waves,
-  colors,
+  rule,
   series,
+  emaLines,
 });

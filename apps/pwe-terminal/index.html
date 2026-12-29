@@ -3333,13 +3333,14 @@
             aria-pressed="true"
             title="🌊 Elliott wave numbers: 0 is the low, 1, 3 and 5 are tops, 2 and 4 are pullbacks. A number shows once the price has turned 5% from it, and the count starts again at 0 when a wave rule breaks. It doesn't decide the buys."
           ></button>
-          <button
-            id="bl-colors"
-            class="btn small-btn"
-            type="button"
-            aria-pressed="true"
-            title="🟢⚪ On: buys when the candle on this chart turns green and sells it all when it turns white. Off: buys the turn up from a dip and sells by the trailing stop. The stop loss works in both."
-          ></button>
+          <select
+            id="bl-rule"
+            aria-label="When to buy and sell"
+            title="When it buys and sells. 📈 EMA 34 + 89: buys the candle that crosses up through both lines and sells when the price is back under both, at the stop loss, or after a pullback deeper than 50%. 🟢⚪: buys green, sells white. ↗: buys the turn up from a dip, sells by the trailing stop."
+          ></select>
+          <small id="bl-emas"
+            ><b class="ema34">━ EMA 34</b> <b class="ema89">━ EMA 89</b></small
+          >
         </div>
         <div
           id="bl-tfs"
@@ -3441,7 +3442,20 @@
         <small class="muted"
           >Eleven signs stay positive all round; the last comes and goes. When
           all twelve are positive it buys <span id="bl-trade"></span>.
-          <span id="bl-how-colors"
+          <span id="bl-how-ema"
+            >The last is the EMA cross: it buys on the candle that crosses up
+            through both the EMA 34 and the EMA 89 on the chart, without waiting
+            for it to close, and sells when the price is back under both. The
+            red line is its stop. It starts as the stop loss. Once the climb is
+            8% or more it can become the trailing stop, half way down the climb:
+            a pullback down to 50% is held through, a deeper one sells. It also
+            buys, or buys again after a sale, when a pullback of 38.2% to 50%
+            ends and the price turns up 3%, still over both lines. The Elliott
+            numbers are only shown. Replayed on the recorded trades of 155 real
+            coins with 3% costs, about 1 or 2 of 100 such trades won and the
+            average trade lost about 3%. A stop can't help when a real coin
+            drops to nothing in one trade.</span
+          ><span id="bl-how-colors"
             >The last is the candle: it buys when the candle on the chart turns
             green and sells it all when it turns white, the palest shade, where
             a move runs out. It also sells when the price drops so fast that the
