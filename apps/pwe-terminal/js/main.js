@@ -609,16 +609,23 @@ const sizeFor = (ethSize) =>
     : String(ethSize);
 // Practice size for signal and auto buys, in the selected coin's own coin:
 // ETH on Base, SOL on Solana (each set in Settings).
-const tradeSize = (chain = simChain()) =>
-  // A book with `split` buys an equal share of its starting balance per
-  // trade (PWE5K: $5,000 ÷ 5 = $1,000 a trade).
-  BOOKS[state.book]?.split
-    ? String(
-        +(Number(paper.startAmount()) / BOOKS[state.book].split).toPrecision(4),
-      )
-    : (isSim() && chain === "solana") || isSol()
-      ? String(state.sig.sizeSol ?? +(Number(state.sig.size) * 20).toFixed(4))
-      : String(state.sig.size);
+const sizeSet = (chain) =>
+  Number(
+    (isSim() && chain === "solana") || isSol()
+      ? (state.sig.sizeSol ?? +(Number(state.sig.size) * 20).toFixed(4))
+      : state.sig.size,
+  );
+// A book with `split` buys an equal share of its starting balance per trade
+// (PWE5K: $5,000 ÷ 5 = $1,000 a trade). Over five trades at once the money has
+// to cover them all, with 2% left for fees: $5,000 for ten is $490 a trade.
+const tradeSize = (chain = simChain()) => {
+  const start = Number(paper.startAmount());
+  const { split } = BOOKS[state.book] || {};
+  const n = maxPick();
+  const share = n > 5 ? start / (n * 1.02) : Infinity;
+  const size = Math.min(split ? start / split : sizeSet(chain), share);
+  return String(split || size === share ? +size.toPrecision(4) : size);
+};
 const decOf = (token) =>
   isSim() || (isSol() && state.paper)
     ? Promise.resolve(18)
@@ -637,17 +644,17 @@ const BOOKS = {
   // with 5 trading multiple paper trading" → "name the paper trading to
   // Pakwone and another account to Denise B same amounts": $1,000 a trade,
   // 5 at once, each.
-  pakwone: { label: "🧭 Pakwone · $5,000 · 5 trades", usd: 5000, split: 5 },
-  deniseb: { label: "💼 Denise B · $5,000 · 5 trades", usd: 5000, split: 5 },
+  pakwone: { label: "🧭 Pakwone · $5,000", usd: 5000, split: 5 },
+  deniseb: { label: "💼 Denise B · $5,000", usd: 5000, split: 5 },
   // Eugenius (2026-12-28): "create a paper trading account of $5,000", a new
   // one with no trades in it; the same five $1,000 trades as the two above.
   // He named it PKWONE the same day; 🧭 Pakwone above is his older account.
   // Opened only by picking it; 🟢 Buy practice has a PKWONE of its own.
-  pwe5000: { label: "💵 PKWONE · new $5,000 · 5 trades", usd: 5000, split: 5 },
+  pwe5000: { label: "💵 PKWONE · new $5,000", usd: 5000, split: 5 },
   // Eugenius (2026-12-28): "add trades to maximum to 10 coins and create a
   // paper trading account and adjust the qty of solana needed": ten trades of
   // $500 need $5,000, and buying and selling all ten costs about $100 in fees.
-  // `max` is this book's own limit on coins held at once, Auto and by hand.
+  // `max`: buys by hand stop at this many coins too, not only Auto's.
   pwe10: {
     label: "🔟 PWE 10 Coins · $5,100 · 10 trades of $500",
     usd: 5100,
@@ -2987,7 +2994,7 @@ function bindTfFloat() {
       `<button type="button" data-podcast class="${state.podcast ? "active" : ""}" aria-pressed="${state.podcast}" title="🎙 PWE Podcast: two hosts talk you through what's happening, once every 30 seconds (trades, the coin on screen, strength, hype, Auto's scan). Close talk is the exit rules, not a forecast. Uses your browser's voices; follows Mute">🎙 Podcast</button>` +
       `<button type="button" data-music class="${state.music ? "active" : ""}" aria-pressed="${state.music}" title="🎵 Trading music: original music made in your browser that follows the trade (calm while scanning, build-up when a buy is close, upbeat in profit, darker in the red). Ducks under the podcast. Right-click for volume. Follows Mute">🎵 ${"▁▃▅"[state.musicVol] || "▁"}</button>` +
       `<button type="button" data-emalines class="${state.emaLines ? "active" : ""}" aria-pressed="${state.emaLines}" title="〰 EMA 34 and EMA 89 on the chart: green while price is over a rising line, red otherwise">〰 EMA</button>` +
-      `<button type="button" data-maxopen title="🔢 How many practice trades Auto may hold at once (different coins). Click: one more · right-click: one less (1 to 5, or 10 in the 🔟 account)">🔢 ${maxPick()} trade${maxPick() === 1 ? "" : "s"}</button>` +
+      `<button type="button" data-maxopen title="🔢 How many practice trades Auto may hold at once (different coins). Click: one more · right-click: one less (1 to 10)">🔢 ${maxPick()} trade${maxPick() === 1 ? "" : "s"}</button>` +
       `<button type="button" data-sellnow class="sell-now" title="💰 SELL NOW: close the practice trade on this coin at once (also Shift+S, or say &quot;sell&quot;)">💰 SELL NOW</button>` +
       `<button type="button" data-myexits class="${state.myExits ? "active" : ""}" aria-pressed="${state.myExits}" title="🐦 My rules: buy on 1s at the 0.786 Fib or Elliott wave 0 (GR only). Close only when the bird turns red after the wave-1 top, or the trailing stop goes red. TPs, SELL signals and the other exits wait. Rug-watch, the hard stop-loss and 💰 SELL NOW always close. Click to turn off">🐦 My rules</button>` +
       `<button type="button" data-pakalways class="${state.pakAlways ? "active" : ""}" aria-pressed="${state.pakAlways}" title="🧭 Pakwone always: every Auto buy needs GR (long). RG closes an Auto long and opens a practice short, covered on GR. Practice only">🧭 GR/RG</button>` +
@@ -4849,9 +4856,11 @@ async function asideSnipe(p) {
     const open = paper.holdings().filter((h) => h.amount > 0n);
     // Full: not marked done, so it is still bought if a trade closes in time.
     if (open.length >= autoMaxOpen()) return;
-    const size = Math.min(
-      Number(tradeSize(p.chain)) * factor,
-      (p.liquidity * BEGIN_POOL_SHARE) / px,
+    const size = affordable(
+      Math.min(
+        Number(tradeSize(p.chain)) * factor,
+        (p.liquidity * BEGIN_POOL_SHARE) / px,
+      ),
     );
     const amountIn = parseUnits(String(+size.toPrecision(3)), 18);
     if (paper.ethBalance() < amountIn)
@@ -5160,7 +5169,8 @@ function devAddrOf(w) {
   if (a) w.dev = a;
   return a;
 }
-let devFetchTick = 0;
+let devFetching = false;
+const devTrades = new Map(); // pool -> its last read, used once
 async function devSellAlarm(w) {
   if (!state.devSellExit) return null;
   const dev = devAddrOf(w);
@@ -5170,10 +5180,21 @@ async function devSellAlarm(w) {
   if (state.selected?.token.address === w.token)
     tr = [...state.tradeBuf.values()];
   else if (w.sim) tr = await sim.trades(w.pool).catch(() => null);
-  else if (Date.now() - (w.devAt || 0) > 45_000 && devFetchTick !== rugTickN) {
-    devFetchTick = rugTickN;
-    w.devAt = Date.now();
-    tr = await api.trades(w.pool, w.token).catch(() => null);
+  else {
+    // One read at a time, never waited for: a slow answer must not hold up the
+    // price checks of the other open coins. It is used on the next round.
+    tr = devTrades.get(w.pool) || null;
+    devTrades.delete(w.pool);
+    const gap = Math.max(45_000, Object.keys(state.rugWatch).length * 9_000);
+    if (!tr && !devFetching && Date.now() - (w.devAt || 0) > gap) {
+      devFetching = true;
+      w.devAt = Date.now();
+      api
+        .trades(w.pool, w.token)
+        .then((got) => devTrades.set(w.pool, got))
+        .catch(() => {})
+        .finally(() => (devFetching = false));
+    }
   }
   if (!tr) return null;
   earlyFeed(w.token, tr);
@@ -5182,14 +5203,23 @@ async function devSellAlarm(w) {
     ? `dev wallet sold${ds.usd > 0 ? ` $${Math.round(ds.usd).toLocaleString()}` : ""} after the buy`
     : null;
 }
-let rugTickN = 0;
+// Base addresses come back in mixed case; Solana's are case-sensitive.
+const poolId = (a) => (/^0x/i.test(a) ? a.toLowerCase() : a);
 async function rugWatchTick() {
-  rugTickN++;
   rugWatchAdopt();
   const list = Object.entries(state.rugWatch);
   if (!list.length || rugBusy) return;
   rugBusy = true;
   try {
+    // All open coins in one request (up to 30), so ten are read as fast as one.
+    const t0 = Date.now();
+    const real = list.filter(([, w]) => !w.sim && w.chain === CHAIN.key);
+    const live = new Map();
+    for (let i = 0; i < real.length; i += 30)
+      for (const p of await dexscreener
+        .getPools(real.slice(i, i + 30).map(([, w]) => w.pool))
+        .catch(() => []))
+        live.set(poolId(p.pool), p);
     for (const [id, w] of list) {
       if (!w.sim && w.chain !== CHAIN.key) continue;
       paper.useBook(w.book, w.start);
@@ -5199,10 +5229,9 @@ async function rugWatchTick() {
         delete state.rugWatch[id];
         continue;
       }
-      const t0 = Date.now();
-      const pool = await (
-        w.sim ? sim.getPool(w.pool) : dexscreener.getPool(w.pool)
-      ).catch(() => null);
+      const pool = w.sim
+        ? await sim.getPool(w.pool).catch(() => null)
+        : live.get(poolId(w.pool));
       if (!pool) continue;
       w.lastMs = Date.now() - t0;
       w.px.push({ t: Date.now(), px: pool.priceUsd });
@@ -7531,7 +7560,7 @@ function bindStratFolder() {
       store.set("pwe.signals", state.sig);
       refreshSigUi?.();
       toast(
-        `💵 Auto buys ${v} ${sol ? "SOL" : "ETH"} per practice trade`,
+        `💵 Auto buys ${tradeSize()} ${sol ? "SOL" : "ETH"} per practice trade${Number(tradeSize()) < v ? `, so the money covers ${maxPick()} trades` : ""}`,
         "soft",
       );
     }
@@ -9971,7 +10000,7 @@ function cpTradeName(area) {
     // Under it, what Auto waits for (2026-12-28: "$0.00 and stand by").
     return `<b class="cp-sym standby" title="No open practice trade">stand-by<small class="cp-wait">${esc(standbyWhy())}</small></b>`;
   // Each open trade with its live P&L (his "show p&L on it too").
-  const size = open.length === 1 ? 24 : open.length === 2 ? 18 : 15;
+  const size = [24, 18, 15, 15, 15][open.length - 1] || 13;
   const rows = open.slice(0, maxCap()).map((h) => {
     const px =
       h.address === here && Number(state.selected.priceUsd) > 0
@@ -16982,6 +17011,7 @@ function applyProfile(key) {
       .join("");
   });
   $("sopho-require").checked = state.sophoRequire;
+  paintMaxOpen();
   refreshSigUi();
   refreshStopUi();
   showProfile();
@@ -18641,30 +18671,35 @@ if (!store.get("pwe.maxOpen.v3", false)) {
   store.set("pwe.signals", state.sig);
   store.set("pwe.maxOpen.v3", true);
 }
+// One-time: 10 trades (Eugenius, 2026-12-29: "increase to 10 coin offering and
+// monitoring"). 🌱 The starter book keeps the number from its own answers.
+if (!store.get("pwe.maxOpen.v10", false)) {
+  if (state.book !== "starter") {
+    state.sig.maxOpen = 10;
+    store.set("pwe.signals", state.sig);
+  }
+  store.set("pwe.maxOpen.v10", true);
+}
 // 🔢 Trades at once (Eugenius, 2026-12-20: "activate multiple trading and
 // create qty of trades to buy"): how many practice positions may be open at the
-// same time, each bought with the practice size per trade. A book with its own
-// `max` (🔟) keeps its own choice, so the other books stay as they were set.
-const MAX_OPEN_CAP = 5; // his "max for 5"
+// same time, each bought with the practice size per trade. One number for all
+// practice books, so it stays as picked when the book changes ("I thought i
+// selected 9 trades", 2026-12-29).
 const ownMax = () => BOOKS[state.book]?.max || 0;
-const maxCap = () => ownMax() || MAX_OPEN_CAP;
-const maxPick = () =>
-  ownMax()
-    ? Math.max(
-        1,
-        Math.min(
-          ownMax(),
-          Number(store.get(`pwe.maxOpen.${state.book}`, 0)) || ownMax(),
-        ),
-      )
-    : Math.min(Number(state.sig.maxOpen) || 5, 5);
-// The 🔟 book counts coins on both chains (the simulator buys on both).
+function maxCap() {
+  return state.book === "starter" ? 5 : 10;
+}
+function maxPick() {
+  return Math.max(1, Math.min(maxCap(), Number(state.sig.maxOpen) || maxCap()));
+}
+// The simulator buys on both chains at once: both count.
 const heldElsewhere = () =>
-  paper.holdingsFrom(journalBooks().filter((k) => k !== paper.bookKey()))
-    .length;
+  isSim()
+    ? paper.holdingsFrom(journalBooks().filter((k) => k !== paper.bookKey()))
+        .length
+    : 0;
 // Auto buys stop at this many open positions in the open book.
-const autoMaxOpen = () =>
-  ownMax() ? Math.max(0, maxPick() - heldElsewhere()) : maxPick();
+const autoMaxOpen = () => Math.max(0, maxPick() - heldElsewhere());
 // Its limit is for buys by hand too: another coin when all places are taken.
 const overOwnMax = (token) =>
   ownMax() > 0 &&
@@ -18686,16 +18721,20 @@ function paintMaxOpen() {
 }
 function setMaxOpen(n) {
   n = Math.max(1, Math.min(maxCap(), Math.round(Number(n) || 3)));
-  if (ownMax()) store.set(`pwe.maxOpen.${state.book}`, n);
-  else {
-    state.sig.maxOpen = n;
-    store.set("pwe.signals", state.sig);
-  }
+  state.sig.maxOpen = n;
+  store.set("pwe.signals", state.sig);
   paintMaxOpen();
   toast(
-    `🔢 Auto may hold ${n} practice trade${n === 1 ? "" : "s"} at once (different coins). Click to add, right-click to lower`,
+    `🔢 Auto may hold ${n} practice trade${n === 1 ? "" : "s"} at once (different coins), up to ${tradeSize()} ${nativeSym()} each. Click to add, right-click to lower${n > 1 && state.focus ? ". 🎯 One coin is on, so the chart's own buys still go one at a time" : ""}`,
     "soft",
   );
+}
+
+// After losses the last places have less than a full trade left: Auto then buys
+// with what is there, down to a quarter of the size.
+function affordable(size) {
+  const left = Math.floor((Number(paper.ethBalance()) / 1e18) * 1e4) / 1e4;
+  return left < size && left >= size / 4 ? left : size;
 }
 
 const shadeWait = new Set(); // agents snipes held back by 🟩, retried later
@@ -19279,6 +19318,7 @@ async function practiceBuyOnce(
     sizeEth = fit.size;
   }
   if (!state.paper) setPractice(true);
+  if (why.startsWith("Auto")) sizeEth = String(affordable(Number(sizeEth)));
   setSide("buy");
   $("amount").value = String(sizeEth);
   state.sellRaw = null;

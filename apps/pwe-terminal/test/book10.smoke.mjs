@@ -1,6 +1,7 @@
 // "add trades to maximum to 10 coins and create a paper trading account and
 // adjust the qty of solana needed" (Eugenius, 2026-12-28): 🔟 PWE 10 Coins
-// holds ten coins, by hand and by Auto; every other account keeps its five.
+// holds ten coins, by hand and by Auto. "increase to 10 coin offering and
+// monitoring" (2026-12-29): so do the other accounts, with one number for all.
 // node test/book10.smoke.mjs [shot.png]
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -70,11 +71,11 @@ async function open() {
     await run(8);
     assert.equal(await get("pwe.book"), name);
   };
-  // Coins held in the 🔟 book, on both chains.
-  const held = async () => {
+  // Coins held in a book, on both chains.
+  const held = async (name = "pwe10") => {
     let n = 0;
     for (const ch of ["solana", "base"]) {
-      const b = await get(`pwe.paper.sim.${ch}.pwe10`);
+      const b = await get(`pwe.paper.sim.${ch}.${name}`);
       for (const h of Object.values(b?.tokens || {}))
         if (BigInt(h.amount) > 0n) n++;
     }
@@ -120,8 +121,28 @@ const chosen = (page) => page.locator("#qo-maxopen").inputValue();
 try {
   {
     const { page, run, get, pick, held, hold, errors, close } = await open();
-    assert.equal(await options(page), 5, "the other accounts keep 5");
-    assert.equal(await chosen(page), "3");
+    // Raised to ten once, in the account he uses; the money covers all ten.
+    assert.equal(await options(page), 10);
+    assert.equal(await chosen(page), "10");
+    const size = () =>
+      page.evaluate(
+        () =>
+          /up to ([\d.]+) SOL each/.exec(
+            document.querySelector("#toasts").textContent,
+          )?.[1],
+      );
+    const choose = async (n) => {
+      await page.evaluate(() =>
+        document.querySelector("#toasts").replaceChildren(),
+      );
+      await page.locator("#qo-maxopen").evaluate((s, n) => {
+        s.value = n;
+        s.dispatchEvent(new Event("change", { bubbles: true }));
+      }, n);
+      return size();
+    };
+    assert.equal(await choose("5"), "5.556"); // a fifth of the $5,000, as before
+    assert.equal(await choose("10"), "2.723"); // $490: a tenth, 2% kept for fees
     await pick("pwe10");
     const usd = await page.evaluate(
       async () => (await import("./js/sim.js")).NATIVE.solana.usd,
@@ -131,19 +152,17 @@ try {
     assert.equal(await options(page), 10);
     assert.equal(await chosen(page), "10");
 
-    // Its own count: fewer here changes nothing in the other accounts.
-    await page.locator("#qo-maxopen").evaluate((s) => {
-      s.value = "8";
-      s.dispatchEvent(new Event("change", { bubbles: true }));
-    });
-    assert.equal(await get("pwe.maxOpen.pwe10"), 8);
+    // One number for every account, also after opening another one.
+    await choose("9");
     await pick("pakwone");
-    assert.equal(await options(page), 5);
-    assert.equal(await chosen(page), "3");
-    assert.equal((await get("pwe.signals")).maxOpen, 3);
+    assert.equal(await chosen(page), "9");
+    assert.match(
+      await page.locator("[data-maxopen]").first().textContent(),
+      /9 trades/,
+    );
     assert.deepEqual(await get(OLD), oldBook);
     await pick("pwe10");
-    assert.equal(await chosen(page), "8");
+    assert.equal(await chosen(page), "9");
 
     // By hand: the tenth coin is bought, the eleventh is not.
     assert.equal(await hold(9), 9);
@@ -196,16 +215,15 @@ try {
     await close();
   }
   {
-    // Auto buys past five and stops at ten.
-    const { page, run, pick, held, hold, errors, close } = await open();
-    await pick("pwe10");
+    // Auto buys past five and stops at ten, in the account he uses.
+    const { page, run, held, hold, errors, close } = await open();
     assert.equal(await hold(8), 8);
     await page.evaluate(() => document.querySelector("[data-begin]").click());
     let most = 8;
     let full = 0; // seconds since all ten places were taken
     for (let t = 0; t < 3000; t += 5) {
       await run(5);
-      const n = await held();
+      const n = await held("pakwone");
       assert.ok(n <= 10, `${n} coins held`);
       most = Math.max(most, n);
       if (most === 10 && (full += 5) > 300) break;
