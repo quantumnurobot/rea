@@ -55,6 +55,7 @@ await seed.route("**/*", (r) => r.fulfill({ body: "<p>seed</p>" }));
 await seed.goto(url);
 await seed.evaluate(() => {
   localStorage.setItem("pwe.muted", "0");
+  localStorage.setItem("pwe.early", "false"); // the full list: Early can start empty
   localStorage.setItem("pwe.podcast", "true");
   localStorage.setItem("pwe.music", "true");
 });
