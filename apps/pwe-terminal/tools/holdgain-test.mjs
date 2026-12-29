@@ -12,9 +12,8 @@ import {
   addPrice,
   entryNow,
   holdStop,
-  mediumGreen,
-  mediumRed,
   moved,
+  redAt,
 } from "../js/holdgain.js";
 
 const COST = 0.03;
@@ -55,7 +54,7 @@ function play(ticks, arm, pre = []) {
       if (why === "end" && medium !== undefined) {
         const closed = rows.slice(0, -1);
         const last = closed.at(-1)?.time;
-        if (last > seen && last >= t0 && mediumRed(closed, arm.red))
+        if (last > seen && last >= t0 && redAt(closed))
           if (!medium || s.peak >= tps[medium - 1]) why = "medium";
         seen = last ?? seen;
       }
@@ -100,17 +99,15 @@ const ARMS = {
   "red 3/7 any time": { give: GIVE, medium: 0 },
 };
 
-// The buy: at once, on a green candle, on a white or green one, and the last
-// with the 9% move of 💸 Beat the fees. before: the prices of the five minutes
+// The buy: at once, on a green candle of shade 1 to 4, and the same with the
+// 9% move of 💸 Beat the fees. before: the prices of the five minutes
 // ahead of the first tick.
-const HOWS = {
-  "green 4/7": (r) => mediumGreen(r.slice(0, -1), 3),
-  "green 3/7": (r) => mediumGreen(r.slice(0, -1)),
-  "white or green 3/7": (r) => entryNow(r),
-  "green 3/7 + 9% move": (r) =>
-    moved(r) >= MOVE_MIN && mediumGreen(r.slice(0, -1)),
-  "white or green 3/7 + 9% move": (r) => moved(r) >= MOVE_MIN && entryNow(r),
-};
+const HOWS = Object.fromEntries(
+  [1, 2, 3, 4].flatMap((n) => [
+    [`shade ${n}`, (r) => entryNow(r, n)],
+    [`shade ${n} + 9% move`, (r) => moved(r) >= MOVE_MIN && entryNow(r, n)],
+  ]),
+);
 function entries(coin, ticks, barS = 5, extra = {}, before = []) {
   const out = [{ coin, ticks, how: "at once", ...extra }];
   for (const [how, ok] of Object.entries(HOWS)) {

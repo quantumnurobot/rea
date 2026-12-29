@@ -133,12 +133,23 @@ const hold = async () => {
 };
 const wait = async () => {
   const { page, run, errors } = await open(true);
+  // Click: one deeper, right-click: one paler, and it is kept.
+  const btn = page.locator("[data-buyshade]").first();
+  assert.match(await btn.textContent(), /Buy shade 2\/7/);
+  await btn.dispatchEvent("click");
+  assert.match(await btn.textContent(), /Buy shade 3\/7/);
+  assert.equal(
+    await page.evaluate(() => localStorage.getItem("pwe.buyShade")),
+    "3",
+  );
+  await btn.dispatchEvent("contextmenu");
+  assert.match(await btn.textContent(), /Buy shade 2\/7/);
   const said = new Set();
   for (let i = 0; i < 30 && said.size < 2; i++) {
     await run(5);
     const w = await page.evaluate(() => Object.keys(window.pweWhy()));
     for (const x of w) {
-      if (/a white or green candle of 3\/7/.test(x)) said.add("green");
+      if (/a green candle of 2\/7/.test(x)) said.add("green");
       if (/the fees need \d+%/.test(x)) said.add("fees");
     }
   }

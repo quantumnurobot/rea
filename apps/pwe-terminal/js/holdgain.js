@@ -6,7 +6,7 @@
 //   targets  reaching TP1 no longer sells parts. It starts the hold.
 //   trail    from then on the stop keeps a share of the best gain, and a
 //            bigger share with every target reached, so it tightens.
-//   color    a closed red candle of shade 3 of 7 or deeper sells everything.
+//   color    a closed red candle of the sell shade or deeper sells everything.
 //   limits   break even after TP1, TP1 after TP2, TP2 after TP3.
 //
 // The stop loss, the rug alarm and a snipe's time limit are not touched. A coin
@@ -19,7 +19,7 @@
 // Pure functions, unit tested.
 
 import { targetLock } from "./guardrail.js";
-import { SHADE_TRADE, candleUp, momentumSeries, shadeLevel } from "./shades.js";
+import { candleUp, momentumSeries, shadeLevel } from "./shades.js";
 
 // Share of the best gain that may be given back after TP1, TP2, TP3 and TP4.
 export const GIVE = [0.4, 0.3, 0.2, 0.12];
@@ -46,47 +46,45 @@ export function holdStop(
   return Math.max(peak - (peak - entry) * g, lock);
 }
 
-// The third color step from white (SHADE_TRADE), green to buy and red to sell.
-// It was the medium shade, 4 of 7, for a few hours. rows: closed candles.
+// The shades he trades by, 1 (white) to 7 (darkest): green to buy, red to sell.
+export const shadePick = (v, otherwise) =>
+  Number.isInteger(v) && v >= 1 && v <= 7 ? v : otherwise;
+// rows: closed candles.
 const shadeAt = (rows, up) =>
   rows.length > 3 && candleUp(rows, rows.length - 1) === up
-    ? shadeLevel(up, momentumSeries(rows).at(-1))
-    : -1;
-export const mediumRed = (rows = [], min = SHADE_TRADE) =>
-  shadeAt(rows, false) >= min;
-export const mediumGreen = (rows = [], min = SHADE_TRADE) =>
-  shadeAt(rows, true) >= min;
+    ? shadeLevel(up, momentumSeries(rows).at(-1)) + 1
+    : 0;
+export const redAt = (rows = [], shade = 3) => shadeAt(rows, false) >= shade;
+export const greenAt = (rows = [], shade = 2) => shadeAt(rows, true) >= shade;
 // A white candle turning up: the palest shade, after a red candle.
 const whiteUp = (rows) => {
   const last = rows.at(-1);
   const before = rows.at(-2);
   return (
-    shadeAt(rows, true) === 0 &&
+    shadeAt(rows, true) === 1 &&
     !candleUp(rows, rows.length - 2) &&
     (last.close > last.open || last.close > before.close)
   );
 };
-// The buy: "fire the buy even it is white and 3rd shade on green as a entry
-// also" (Eugenius, 2026-12-29). rows: candles, the last one still forming.
-//   white  counts at once, while it forms: waiting for its close is a green
-//   green  counts closed, from SHADE_TRADE on
+// The buy, on a closed green candle of the buy shade. At shade 1 a white candle
+// turning up counts at once, while it is still forming ("fire the buy even it is
+// white", Eugenius, 2026-12-29). rows: candles, the last one still forming.
 // Auto looks at a coin every few seconds, and 1-second candles come and go in
-// between, so the newest of these in the past ten seconds counts. A red candle
-// of SHADE_TRADE after it cancels it, and so does a price back under it.
+// between, so the newest one of the past ten seconds counts. A red candle of
+// 3/7 after it cancels it, and so does a price back under it.
 export const GREEN_S = 10;
-export function entryNow(rows = [], white = true) {
+export function entryNow(rows = [], shade = 2) {
   const px = rows.at(-1)?.close;
   const end = rows.at(-1)?.time;
   for (let n = rows.length; n > 3; n--) {
     if (n < rows.length - 1 && end - rows[n - 1].time > GREEN_S) break;
     const c = rows.slice(Math.max(0, n - 40), n);
     const forming = n === rows.length;
-    if (!forming && mediumRed(c)) return "";
-    const hit =
-      white && whiteUp(c) ? "white" : !forming && mediumGreen(c) ? "green" : "";
-    if (hit) return px >= c.at(-1).open ? hit : "";
+    if (!forming && redAt(c)) return false;
+    if (forming ? shade === 1 && whiteUp(c) : greenAt(c, shade))
+      return px >= c.at(-1).open;
   }
-  return "";
+  return false;
 }
 
 // 💸 Beat the fees (Eugenius, 2026-12-29: "we should not be taking small wins

@@ -5,8 +5,9 @@ import {
   addPrice,
   credible,
   holdStop,
-  mediumGreen,
-  mediumRed,
+  greenAt,
+  redAt,
+  shadePick,
   entryNow,
   moveNeeded,
   moved,
@@ -69,13 +70,13 @@ const path = (moves) => {
 
 test("the color step is shade 3 of 7 or deeper, on the last candle", () => {
   const up = path(Array(10).fill(3));
-  assert.equal(mediumGreen(up), true);
-  assert.equal(mediumRed(up), false);
+  assert.equal(greenAt(up), true);
+  assert.equal(redAt(up), false);
   // One small red candle in a climb is pale: no sale.
-  assert.equal(mediumRed(path([...Array(10).fill(3), -1])), false);
-  assert.equal(mediumRed(path([...Array(6).fill(3), -4, -4, -4, -4])), true);
-  assert.equal(mediumGreen(up.slice(0, 3)), false, "too few candles");
-  assert.equal(mediumGreen([]), false);
+  assert.equal(redAt(path([...Array(10).fill(3), -1])), false);
+  assert.equal(redAt(path([...Array(6).fill(3), -4, -4, -4, -4])), true);
+  assert.equal(greenAt(up.slice(0, 3)), false, "too few candles");
+  assert.equal(greenAt([]), false);
 });
 
 test("prices become candles, quiet spells don't", () => {
@@ -130,7 +131,7 @@ test("a longer hold needs a price over the buy and buyers", () => {
   assert.equal(credible({ ...ok, warning: "bot-like posts on X" }).ok, false);
 });
 
-test("the buy: a white candle at once, a closed green one of 3/7", () => {
+test("the buy: a closed green candle of the shade, at 1 a white one at once", () => {
   const bar = (time, open, close) => ({
     time,
     open,
@@ -140,31 +141,29 @@ test("the buy: a white candle at once, a closed green one of 3/7", () => {
   });
   const up = [0, 1, 2, 3, 4, 5].map((t) => bar(t, 100 + t * 4, 104 + t * 4));
   const next = bar(6, 124, 124.1); // forming
-  assert.equal(entryNow([...up, next]), "green");
+  assert.equal(entryNow([...up, next]), true);
   assert.equal(
     entryNow([...up, bar(8, 124, 124.1), bar(9, 124.1, 124.2)]),
-    "green",
+    true,
   );
   // Over ten seconds ago, or the price fell back under it.
   const flat = Array.from({ length: 15 }, (_, k) => bar(20 + k, 124, 124.001));
-  assert.equal(entryNow([...up, ...flat]), "");
-  assert.equal(entryNow([...up, bar(6, 124, 100), bar(7, 100, 80)]), "");
-  // White: the first up candle after red ones, still forming.
+  assert.equal(entryNow([...up, ...flat]), false);
+  assert.equal(entryNow([...up, bar(6, 124, 100), bar(7, 100, 80)]), false);
+  // Shade 1: the first up candle after red ones buys while it is forming.
   const down = [0, 1, 2, 3, 4, 5].map((t) => bar(t, 124 - t * 4, 120 - t * 4));
-  assert.equal(entryNow([...down, bar(6, 100, 99)]), "");
-  assert.equal(entryNow([...down, bar(6, 100, 101)]), "white");
+  const white = [...down, bar(6, 100, 101)];
+  assert.equal(entryNow([...down, bar(6, 100, 99)], 1), false);
+  assert.equal(entryNow(white, 1), true);
+  assert.equal(entryNow(white, 2), false, "white is not green 2/7");
   // It stays an entry for the next look, until a deep red candle.
-  assert.equal(
-    entryNow([...down, bar(6, 100, 101), bar(7, 101, 101.2)]),
-    "white",
-  );
-  const fell = [...down, bar(6, 100, 101), bar(7, 101, 90), bar(8, 90, 90)];
-  assert.equal(entryNow(fell), "");
-  assert.equal(entryNow([...down, bar(6, 100, 101)], false), "", "white off");
-  assert.equal(entryNow([]), "");
+  assert.equal(entryNow([...white, bar(7, 101, 101.2)], 1), true);
+  const fell = [...white, bar(7, 101, 90), bar(8, 90, 90)];
+  assert.equal(entryNow(fell, 1), false);
+  assert.equal(entryNow([], 1), false);
 });
 
-test("shade 3 of 7 trades, shade 2 doesn't", () => {
+test("each shade buys from its own number on", () => {
   // Steps that add up to 2/7 and 3/7 of a straight climb (momentumSeries).
   const at = (level) => {
     for (let last = 0.02; last < 3; last += 0.02) {
@@ -174,7 +173,9 @@ test("shade 3 of 7 trades, shade 2 doesn't", () => {
     }
     throw new Error(`no candle of level ${level}`);
   };
-  assert.equal(mediumGreen(at(1)), false);
-  assert.equal(mediumGreen(at(2)), true);
-  assert.equal(mediumGreen(at(2), 3), false, "it was 4 of 7 before");
+  for (const level of [1, 2, 3])
+    for (const shade of [1, 2, 3, 4])
+      assert.equal(greenAt(at(level), shade), level + 1 >= shade);
+  assert.equal(shadePick(5, 2), 5);
+  for (const bad of [0, 8, 2.5, "3", null]) assert.equal(shadePick(bad, 2), 2);
 });
