@@ -128,6 +128,7 @@ import * as hype from "./hype.js";
 import * as xp from "./xpulse.js";
 import { crowdCheck } from "./crowdcheck.js";
 import * as fake from "./fakecheck.js";
+import * as legit from "./legit.js";
 import * as j7 from "./j7.js";
 import { initAiCam } from "./aicampanel.js";
 import { initSignals } from "./signalspanel.js";
@@ -177,6 +178,8 @@ import {
   fillDepth,
   inArea,
 } from "./areas.js";
+import * as safety from "./safety.js";
+import * as proof from "./proof.js";
 import * as early from "./early.js";
 import * as fc from "./forecast.js";
 import * as fcModel from "./forecast-model.js";
@@ -357,6 +360,7 @@ const state = {
     store.get("pwe.holderTrades", store.get("pwe.holderPics", true)),
   // 👥 A tag on every buyer and seller, 2D and 3D (Eugenius, 2026-12-25).
   tradeTags: store.get("pwe.tradeTags", true),
+  safety: safety.readSafety(store.get("pwe.safety", null)), // 🛡 day and size limits
   fakeMarks: store.get("pwe.fakeMarks", true), // 🚫 FAKE beside weak buy signals
   // 🟢 Buy zone only on the turning views, 3D and Quantum (Eugenius, 2026-12-26)
   buyOnly: store.get("pwe.buyOnly", true),
@@ -1749,6 +1753,7 @@ function autoBlock(now = Date.now()) {
     return stuck("this practice book has run out of money");
   if (starter.roomUsd() !== null && starter.roomUsd() < 1)
     return stuck("today's practice loss limit is reached");
+  if (dayStopped()) return stuck(dayStopText());
   if (simRenewDue() && simHeld())
     return stuck(
       "this session has no launches left, and a trade is still open",
@@ -2954,7 +2959,7 @@ function bindTfFloat() {
         ? `<button type="button" data-simwallets class="${state.simWallets ? "active" : ""}" aria-pressed="${state.simWallets}" title="👛 Wallet address on the simulated buys and sells: on the 2D and 3D chart's trade tags, the full-wave orders and the wave demo. Off leaves BUY or SELL and the amount">👛 Wallet address</button>`
         : "") +
       `<button type="button" data-tradetags class="${state.tradeTags ? "active" : ""}" aria-pressed="${state.tradeTags}" title="👥 Trade tags: a tag on every buyer (under the candle) and seller (over it) with the wallet, BUY or SELL and the amount, on the 2D and the 3D chart. Click one to open the trade in the explorer. Information only">👥 Trade tags</button>` +
-      `<button type="button" data-fakemarks class="${state.fakeMarks ? "active" : ""}" aria-pressed="${state.fakeMarks}" title="🚫 FAKE marks: a large red FAKE next to the candle when a buy signal doesn't meet the rules of the strategy in use, or when sentiment, X or social media says NO. It also says when the developer is the one buying. Marks only: Auto's own checks stay as they are">🚫 FAKE marks</button>` +
+      `<button type="button" data-fakemarks class="${state.fakeMarks ? "active" : ""}" aria-pressed="${state.fakeMarks}" title="🚫 FAKE marks: a large red FAKE next to the candle when a buy signal doesn't meet the rules of the strategy in use, or when sentiment, X or social media says NO. It also says when the developer is the one buying. Marks only: Auto's own checks stay as they are. A green LEGIT CAUSE strip means the project and its market standing hold up all the same: see ⚖ above the chart">🚫 FAKE marks</button>` +
       `<button type="button" data-focus class="${state.focus ? "active" : ""}" aria-pressed="${state.focus}" title="🎯 One coin: the chart stays on the coin you pick, and on a coin Auto buys until its trade closes. Before a buy Auto gives each coin at least 30 seconds. Next coin moves on. Off = Auto jumps between coins every few seconds">🎯 One coin</button>` +
       [...src.querySelectorAll("[data-tf]")]
         .map(
@@ -7269,7 +7274,7 @@ const STRAT_FOLDER = [
         on: () => state.fakeMarks,
         name: "🚫 FAKE marks (information only)",
         since: "Dec 29",
-        what: "Puts a large red FAKE next to the candle when a buy signal (⚡ LONG, ⚡ SCALPI LONG or the pullback BUY) doesn't meet the rules of the strategy in use on that candle or the two before it, read from the chart's own candles. A signal is also FAKE when sentiment, X or social media says NO and none of them says yes. If the coin's developer wallet is one of the buyers, the mark says DEVELOPER BUYING. What can't be read never counts. 🏔 High-Cap Dip reads other candles, so its rules aren't checked here. The mark on the forming candle can still change until it closes. It never changes what Auto buys or sells, and a signal without the mark can still lose.",
+        what: "Puts a large red FAKE next to the candle when a buy signal (⚡ LONG, ⚡ SCALPI LONG or the pullback BUY) doesn't meet the rules of the strategy in use on that candle or the two before it, read from the chart's own candles. A signal is also FAKE when sentiment, X or social media says NO and none of them says yes. If the coin's developer wallet is one of the buyers, the mark says DEVELOPER BUYING. A green LEGIT CAUSE strip on the mark means the coin still has a legitimate offering (own website and X account, or verified) and a real market standing (pool, holders, age), with nothing against the developer's record. Press ⚖ above the chart for the evidence. What can't be read never counts. 🏔 High-Cap Dip reads other candles, so its rules aren't checked here. The mark on the forming candle can still change until it closes. It never changes what Auto buys or sells, and a signal without the mark can still lose.",
       },
       {
         btn: "forecast",
@@ -9479,6 +9484,7 @@ function initCrowd() {
   read();
   every(60_000, read);
   every(1_000, renderCrowd);
+  every(1_000, renderLegit);
 }
 // The checks at the moment of the first buy stay with the trade.
 function crowdRemember(p) {
@@ -10072,6 +10078,7 @@ function renderChartPnl() {
     `<span>Subtotal <b class="${cls(realized)}">${signedUsd(realized)}</b> <small>closed trades</small></span>` +
     `<span>Today <b class="${cls(today)}">${signedUsd(today)}</b> <small>${todayN} trade${todayN === 1 ? "" : "s"}</small></span>` +
     `</div><div class="cp-foot">${cpWinRate(n, wins)}${cpTradeName(area)}</div>` +
+    `<button type="button" class="cp-proof" data-checks title="🛡 Safety, 🧮 math and 🔬 science of the practice trades">${proof.VERDICT[proofNow().verdict]} · 🔬 Checks</button>` +
     coin;
   el.append(...flashes);
   if (focused)
@@ -11001,6 +11008,101 @@ function coinDev(p) {
     null
   );
 }
+// ⚖ Legit cause (js/legit.js): what stands behind the coin that is open now.
+const LEGIT_REFRESH_MS = 5 * 60_000;
+// The full research can wait a minute behind GeckoTerminal's limit. Jupiter and
+// DEX Screener answer at once, so they are read first.
+const legitEarly = new Map(); // token -> { at, facts } (facts null: on its way)
+async function readLegitEarly(p) {
+  const token = p.token.address;
+  if (p.sim || legitEarly.has(token)) return;
+  legitEarly.set(token, { at: Date.now(), facts: null });
+  if (legitEarly.size > 200) legitEarly.delete(legitEarly.keys().next().value);
+  const [jup, links] = await Promise.all([
+    isSol() ? jupToken(token) : null,
+    p.links ||
+      cached(`links:${p.pool}`, 600_000, async () => {
+        const q = await dexscreener.getPool(p.pool);
+        return q?.links || null;
+      }).catch(() => null),
+  ]);
+  if (!jup && !links) return;
+  legitEarly.set(token, {
+    at: Date.now(),
+    facts: {
+      project: research.projectFacts({ links, jup }),
+      rec: legit.jupRecord(jup),
+      market: { holders: jup?.holderCount ?? null },
+    },
+  });
+}
+function legitFor(p) {
+  const full = researchCache.get(p.token.address)?.res?.facts;
+  const f = full || legitEarly.get(p.token.address)?.facts;
+  const dev = coinDev(p);
+  const low = String(dev || "").toLowerCase();
+  const n = { buy: new Set(), sell: new Set() };
+  if (dev && state.selected?.pool === p.pool)
+    for (const t of tradesSeen(p))
+      if (String(t.wallet || "").toLowerCase() === low)
+        n[t.kind]?.add(t.tx || t.id || `${t.time}:${t.usd}`);
+  return legit.legitCheck({
+    project: f?.project,
+    early: !full,
+    rec: f?.rec,
+    market: {
+      liquidity: p.liquidity,
+      holders: f?.market?.holders,
+      born: Date.parse(p.createdAt || "") || null,
+      buys: p.txns?.h24?.buys,
+      sells: p.txns?.h24?.sells,
+    },
+    dev: dev ? { buys: n.buy.size, sells: n.sell.size } : null,
+  });
+}
+let legitHtml = "";
+let legitAsked = 0;
+function renderLegit() {
+  const p = state.selected;
+  if (!p?.token || p.placeholder) return;
+  if (!document.hidden && !frozen()) readLegitEarly(p).catch(() => {});
+  const early = legitEarly.get(p.token.address);
+  const hit =
+    researchCache.get(p.token.address) || (early?.facts ? early : null);
+  // A coin that stays open is read again, so an old answer doesn't stand.
+  if (
+    hit &&
+    !p.sim &&
+    !document.hidden &&
+    !frozen() &&
+    Date.now() - Math.max(hit.at, legitAsked) > LEGIT_REFRESH_MS
+  ) {
+    legitAsked = Date.now();
+    runResearch(p).catch(() => {});
+  }
+  const c = legitFor(p);
+  const btn = $("legit-btn");
+  btn.textContent = `⚖ ${c.title}`;
+  btn.dataset.is = c.state;
+  const html =
+    `<b>⚖ ${esc(p.token.symbol)}: ${esc(c.title)}</b>` +
+    c.parts
+      .map(
+        (q) =>
+          `<section class="legit-${q.state}"><h4>${CROWD_MARK[q.state === "mixed" ? "weak" : q.state]} ${q.name}: ${{ good: "good", mixed: "not enough yet", bad: "against it", unknown: "unknown" }[q.state]}</h4><ul>${q.notes.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></section>`,
+      )
+      .join("") +
+    `<small>${
+      p.sim
+        ? "Simulated coin: made-up evidence."
+        : hit
+          ? `Read at ${new Date(hit.at).toLocaleTimeString()} from Jupiter, ${hit === early ? "" : "GeckoTerminal, "}DEX Screener and the trades seen here.`
+          : "Still being read."
+    } This is evidence of today. It can't prove a developer is honest, and it doesn't say the price will rise. Auto doesn't use it.</small>`;
+  if (html === legitHtml) return;
+  legitHtml = html;
+  $("legit-pop").innerHTML = html;
+}
 // only: check these signals instead of the ones on the chart.
 function readFakes(only = null) {
   const p = state.selected;
@@ -11104,6 +11206,10 @@ function fakeSpot(f) {
 function paintFakes(redraw = true) {
   if (!candles) return;
   fakes = readFakes();
+  if (fakes.length) {
+    const c = legitFor(state.selected);
+    fakes = fake.withCause(fakes, { ok: c.state === "yes", text: c.short });
+  }
   if (fakePrim?.series !== candles) {
     const prim = new FakePrimitive();
     candles.attachPrimitive(prim);
@@ -11941,7 +12047,14 @@ function planCost(p) {
     autoLive() && state.capSize && !state.begin
       ? smallport.sizeByCap(capOf(p)).mult
       : 1;
-  return costOf(Number(tradeSize()) * mult * (otUsd || 0), p.liquidity);
+  const usd = Number(tradeSize()) * mult * (otUsd || 0);
+  if (p.sim) return costOf(usd, p.liquidity);
+  const depth = fillDepth(p, solUsdKnown());
+  const most =
+    autoLive() && state.safety.on
+      ? (safety.maxBuyUsd(depth, state.safety.impactPct) ?? Infinity)
+      : Infinity;
+  return costOf(Math.min(usd, most), depth, { real: true });
 }
 
 // Entry and targets come from the strategy; the profit check and the stop
@@ -12706,6 +12819,15 @@ function initLive() {
       mevFor(p, "buy", sol * (solUsdCache.v || 0)).slippageBps,
   });
   onSolChange(() => liveDesk.refresh());
+  // 🔬 What practice has shown so far, before any real SOL goes in.
+  $("live-btn")?.addEventListener("click", () => {
+    const r = proofNow();
+    $("live-proof").textContent = `${proof.VERDICT[r.verdict]}.${
+      r.verdict === "passed"
+        ? ""
+        : " Practice hasn't shown that Auto earns money after costs."
+    }`;
+  });
 }
 window.pweLive = liveDesk.status;
 
@@ -13682,6 +13804,7 @@ async function runResearch(p, { force = false } = {}) {
     fresh,
     jupBuyers: research.jupBuyerFacts(jup),
     project: research.projectFacts({ info, links, jup }),
+    rec: legit.jupRecord(jup),
     market: {
       liquidity: p.liquidity,
       holders: info?.holders?.count ?? jup?.holderCount ?? null,
@@ -17274,6 +17397,7 @@ function highAddDue(s, px) {
     s.addWei &&
     !(s.tpHit > 0) &&
     autoLive() &&
+    (s.sim || !dayStopped()) &&
     !rugged.has(s.token) &&
     px <= (s.prime ? s.addAt : highcap.addPrice(s.entry)) &&
     px > stopLevels(s).level
@@ -17297,6 +17421,7 @@ async function highAdd(s, px) {
           liquidity: s.liqNow ?? s.liq,
           nativeUsd,
           amountIn,
+          real: true,
         });
     const h = paper.holdings().find((x) => x.address === s.token);
     if (!h || h.amount === 0n) return;
@@ -17970,6 +18095,7 @@ async function fireStop(s, trailing, px, take = null) {
           liquidity: s.liq,
           nativeUsd: await solUsd(),
           amountIn,
+          real: true,
         });
       else {
         decimals = await tokenDecimals(s.token).catch(() => 18);
@@ -17984,6 +18110,7 @@ async function fireStop(s, trailing, px, take = null) {
               liquidity: s.liqNow ?? s.liq,
               nativeUsd: ethUsd,
               amountIn,
+              real: true,
             });
           },
         );
@@ -18373,6 +18500,10 @@ async function practiceBuyNow(sizeEth, why = "Practice buy on signal", opts) {
       t: Date.now(),
       why: `📋 ${state.selected?.token.symbol ?? "–"} plan not worth it: ${planned.check.why}`,
     });
+    return;
+  }
+  if (auto && dayStopped()) {
+    autoWhy.push({ t: Date.now(), why: `🛡 ${dayStopText()}` });
     return;
   }
   if (auto && pool && autoBuying.has(pool)) return;
@@ -18864,6 +18995,15 @@ async function practiceBuyOnce(
     }
     if (Number(sizeEth) * px > most)
       sizeEth = String(+((most * 0.99) / px).toPrecision(3));
+  }
+  // 🛡 A buy too big for the coin's pool is made smaller.
+  if (why.startsWith("Auto")) {
+    const p = state.selected;
+    const fit = await safeSize(p, sizeEth);
+    if (state.selected?.pool !== p.pool || dayStopped()) return;
+    if (fit.why) autoWhy.push({ t: Date.now(), why: fit.why });
+    if (!fit.size) return;
+    sizeEth = fit.size;
   }
   if (!state.paper) setPractice(true);
   setSide("buy");
@@ -19540,6 +19680,7 @@ async function getQuote() {
         liquidity: fillDepth(p, await solUsd()),
         nativeUsd: await solUsd(),
         amountIn,
+        real: true,
       });
     else if (isSol())
       q = await quoteSol({
@@ -19569,6 +19710,7 @@ async function getQuote() {
             liquidity: p.liquidity,
             nativeUsd: ethUsd,
             amountIn,
+            real: true,
           }),
           estimated: true,
         };
@@ -20153,6 +20295,205 @@ function openHours(hours = 3) {
       .then(() => toast("📋 Copied: paste it to Claude", "soft"))
       .catch(() => toast("Copy blocked: select the text and copy it", "error"));
 }
+// ---------- 🛡 Safety · 🧮 Math · 🔬 Science ----------
+// (Eugenius, 2026-12-29: "can you offer safety, math, and science on this
+// build out so we can receive proper trading efforts"). Rules: safety.js and
+// proof.js. The day's limit holds practice Auto on real prices only: the
+// simulator is for trying things out, and 🌱 Starter has its own limit.
+function dayNow() {
+  if (
+    isSim() ||
+    !state.paper ||
+    starter.roomUsd() !== null ||
+    simWallets.isWallet(state.book)
+  )
+    return null;
+  const usd =
+    BOOKS[state.book]?.usd ??
+    (isSol() ? Number(paper.startAmount()) * (solUsdKnown() || 0) : 0);
+  const books = journalBooks();
+  return safety.dayState({
+    rows: paper.closedFrom(books),
+    open: [
+      ...paper
+        .holdingsFrom(books)
+        .map((h) => openPnlMemo.get(`${h.book}:${h.address}`)),
+      shortsOpenPnl(),
+    ],
+    startUsd: usd,
+    cfg: state.safety,
+    now: Date.now(),
+  });
+}
+const liftKey = () => `${state.book}|${safety.dayOf(Date.now())}`;
+const dayLifted = () => store.get("pwe.safety.lift", "") === liftKey();
+const dayStopped = () => state.safety.on && !dayLifted() && !!dayNow()?.over;
+const dayStopText = () =>
+  `today's loss limit of ${fmtUsdFull(dayNow()?.limit ?? 0)} is reached. 🔬 Checks can lift it`;
+
+// The size Auto may buy of this coin: { size, why }. No size: no buy.
+async function safeSize(p, sizeEth) {
+  if (!state.safety.on || p.sim) return { size: sizeEth };
+  const px = await nativeUsdNow().catch(() => null);
+  const most = safety.maxBuyUsd(
+    fillDepth(p, isSol() ? px : 0),
+    state.safety.impactPct,
+  );
+  // Without a price or a pool size nothing can be judged; the quote that
+  // follows has its own answer to that.
+  if (!(px > 0) || most === null || Number(sizeEth) * px <= most)
+    return { size: sizeEth };
+  if (most < safety.MIN_BUY_USD)
+    return {
+      why: `🛡 ${p.token.symbol}'s pool is too small: even a ${fmtUsd(safety.MIN_BUY_USD)} buy moves the price over ${state.safety.impactPct}%`,
+    };
+  return {
+    // Rounded down, so it stays inside the limit.
+    size: String(+((most * 0.995) / px).toPrecision(3)),
+    why: `🛡 ${p.token.symbol}: ${fmtUsd(most)} instead of ${fmtUsd(Number(sizeEth) * px)}, because its pool is small`,
+  };
+}
+
+let proofCache = { at: 0, key: "", v: null };
+function proofNow() {
+  const key = `${isSim()}|${state.book}`;
+  if (proofCache.key !== key || Date.now() - proofCache.at > 10_000)
+    proofCache = {
+      at: Date.now(),
+      key,
+      v: proof.proofOf(paper.positions(paper.closedFrom(journalBooks())), {
+        rules: paper.FILL_RULES,
+        sim: isSim(),
+      }),
+    };
+  return proofCache.v;
+}
+window.pweProof = () => ({ ...proofNow(), day: dayNow() });
+
+const pct1 = (v) =>
+  v === null
+    ? "–"
+    : `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(1)}%`;
+const pct0 = (v) => (v === null ? "–" : `${Math.round(v * 100)}%`);
+
+function safetyHtml() {
+  const c = state.safety;
+  const d = dayNow();
+  const pick = (key, list, label) =>
+    `<label>${label} <select data-safety="${key}">${list.map((v) => `<option value="${v}"${v === c[key] ? " selected" : ""}>${v}%</option>`).join("")}</select></label>`;
+  const day = isSim()
+    ? "The limits work on real prices. In the simulator they rest."
+    : starter.roomUsd() !== null
+      ? "🌱 Starter has its own daily limit."
+      : !d
+        ? "Open a practice account to see today's limit."
+        : d.limit === null
+          ? "Waiting for the coin price to work out today's limit."
+          : `Today: down <b>${fmtUsdFull(d.lost)}</b> of the ${fmtUsdFull(d.limit)} limit. ${!c.on ? "The limits are off." : !d.over ? "Auto may buy." : dayLifted() ? "Limit reached, but you lifted it for today." : "<b class='down'>Limit reached: Auto buys nothing more today.</b>"}`;
+  return (
+    `<h4>🛡 Safety</h4><p>${day}</p>` +
+    `<div class="ck-set"><label><input type="checkbox" data-safety="on"${c.on ? " checked" : ""} /> Limits on</label>` +
+    pick("dayPct", safety.DAY_PCTS, "Most Auto may lose in a day") +
+    pick("impactPct", safety.IMPACT_PCTS, "Most a buy may move the price") +
+    (c.on && d?.over && !dayLifted()
+      ? `<button type="button" class="btn small-btn" data-lift>Let Auto buy again today</button>`
+      : "") +
+    `</div>`
+  );
+}
+function mathHtml(r) {
+  const m = r.math;
+  const none =
+    m.n === 0
+      ? `<p>No finished Auto trades to count yet.</p>`
+      : `<p>An average trade made <b class="${pctClass(m.avg)}">${pct1(m.avg)}</b> after costs, over ${m.n} trade${m.n === 1 ? "" : "s"}.</p>` +
+        `<dl><dt>Average win</dt><dd>${pct1(m.avgWin)}</dd><dt>Average loss</dt><dd>${m.avgLoss === null ? "–" : pct1(-m.avgLoss)}</dd>` +
+        `<dt>Trades won</dt><dd>${pct0(m.winRate)}</dd><dt>Needed to break even</dt><dd>${pct0(m.needWinRate)}</dd></dl>`;
+  return (
+    `<h4>🧮 Math</h4>${none}` +
+    (r.extra
+      ? `<p class="muted">Each trade is charged ${r.extra.toFixed(1)}% more than the practice fill, for the trading fees, network fees and slippage a real trade pays.</p>`
+      : "") +
+    (r.old
+      ? `<p class="muted">${r.old} older trade${r.old === 1 ? " is" : "s are"} left out. Until December 29, 2026 practice fills cost too little, and a bug closed some trades at another coin's price.</p>`
+      : "")
+  );
+}
+function scienceHtml(r) {
+  const s = r.science;
+  if (r.sim)
+    return `<h4>🔬 Science</h4><p><b>${proof.VERDICT.sim}.</b> These coins and prices are made up. Only trades on real prices count as evidence.</p>`;
+  const range =
+    s.lo === null
+      ? ""
+      : `<p>The true average is likely between <b>${pct1(s.lo)}</b> and <b>${pct1(s.hi)}</b> a trade.</p>`;
+  const need =
+    s.key === "early"
+      ? `<p>The first reading comes at ${proof.NEED.start} trades on ${proof.NEED.startCoins} coins. Now: ${s.n} on ${s.coins}.</p>`
+      : s.missing.length && s.key !== "losing"
+        ? `<p>Still missing: ${s.missing.join(", ")}.</p>`
+        : "";
+  return (
+    `<h4>🔬 Science</h4><p><b>${proof.VERDICT[s.key]}</b></p>${range}${need}` +
+    (r.byStrategy.length
+      ? `<table class="journal-table"><thead><tr><th>Strategy</th><th>Trades</th><th>Average</th><th>Verdict</th></tr></thead><tbody>${r.byStrategy
+          .map(
+            (x) =>
+              `<tr><td>${esc(x.label)}</td><td>${x.n}</td><td class="${pctClass(x.avg)}">${pct1(x.avg)}</td><td>${proof.VERDICT[x.key]}</td></tr>`,
+          )
+          .join("")}</tbody></table>`
+      : "") +
+    `<p class="muted">Passing takes ${proof.NEED.trades} trades on ${proof.NEED.coins} coins, a gain after costs that luck can't explain, also without the ${proof.NEED.best} best trades and in both halves of the time. Past practice is not a promise.</p>`
+  );
+}
+function paintChecks() {
+  const box = $("checks-box");
+  if (!box || box.hidden) return;
+  const r = proofNow();
+  const html = `${safetyHtml()}${mathHtml(r)}${scienceHtml(r)}`;
+  const body = box.querySelector(".ck-body");
+  // An open menu would close under his finger.
+  if (body.dataset.html === html || body.contains(document.activeElement))
+    return;
+  body.dataset.html = html;
+  body.innerHTML = html;
+}
+function openChecks() {
+  let box = $("checks-box");
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "checks-box";
+    box.className = "hours-box checks-box";
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-label", "Safety, math and science");
+    box.innerHTML = `<div class="hb-head"><b>🛡 Safety · 🧮 Math · 🔬 Science</b><button type="button" data-ckclose aria-label="Close">✕</button></div><div class="ck-body"></div>`;
+    document.body.append(box);
+    box.addEventListener("click", (e) => {
+      if (e.target.closest("[data-ckclose]")) box.hidden = true;
+      if (e.target.closest("[data-lift]")) {
+        store.set("pwe.safety.lift", liftKey());
+        document.activeElement?.blur();
+        paintChecks();
+        toast("🛡 Auto may buy again until midnight", "soft");
+      }
+    });
+    box.addEventListener("change", (e) => {
+      const k = e.target.dataset.safety;
+      if (!k) return;
+      state.safety = safety.readSafety({
+        ...state.safety,
+        [k]: k === "on" ? e.target.checked : e.target.value,
+      });
+      store.set("pwe.safety", state.safety);
+      e.target.blur();
+      paintChecks();
+    });
+    setInterval(paintChecks, 2000);
+  }
+  box.hidden = false;
+  proofCache.at = 0;
+  paintChecks();
+}
 window.pweHours = (h = 3) =>
   analysisText(analyzeHours(lastHoursRows(), { hours: h }));
 
@@ -20384,6 +20725,7 @@ function bindJournal() {
   let armed = null;
   $("journal-report")?.addEventListener("click", () => openReport(3));
   $("journal-hours")?.addEventListener("click", () => openHours(3));
+  $("journal-checks")?.addEventListener("click", openChecks);
   const btn = $("journal-reset");
   btn.addEventListener("click", () => {
     if (!armed) {
@@ -21330,6 +21672,10 @@ async function start() {
   // The box is redrawn every 2 s, which would swallow a slow click, so the
   // press itself picks the tab. detail 0 is the keyboard.
   $("chart-pnl").addEventListener("pointerdown", (e) => {
+    if (e.button === 0 && e.target.closest("[data-checks]")) {
+      pnlTabAt = Date.now();
+      return openChecks();
+    }
     const t = e.target.closest("[data-pnlarea]");
     if (t && e.button === 0) {
       pnlTabAt = Date.now();
@@ -21340,6 +21686,7 @@ async function start() {
     if (e.detail && Date.now() - pnlTabAt < 1500) return (pnlTabAt = 0);
     const t = e.target.closest("[data-pnlarea]");
     if (t) return setPnlArea(t.dataset.pnlarea);
+    if (e.target.closest("[data-checks]")) return openChecks();
     // A coin name in the P&L box opens that coin on the chart (Eugenius,
     // 2026-12-21: "give links to those ... to get that coin on the chart").
     const c = e.target.closest("[data-opencoin]");
