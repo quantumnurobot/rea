@@ -92,3 +92,19 @@ test("paid ads don't count as a craze", () => {
   assert.equal(c.state, "weak");
   assert.match(c.why, /not counted/);
 });
+
+test("a calm coin has no warning, mostly sellers is one", () => {
+  const calm = (buys, sells) =>
+    crowdCheck({
+      pool: pool({
+        token: { symbol: "ZZZ", name: "Zzz" },
+        txns: { m5: { buys, sells }, h1: { buys: 200, sells: 150 } },
+      }),
+      metas,
+      now,
+    });
+  const quiet = calm(5, 5);
+  assert.equal(quiet.ok, false);
+  assert.equal(quiet.stop, "");
+  assert.match(calm(2, 8).stop, /mostly sellers/);
+});

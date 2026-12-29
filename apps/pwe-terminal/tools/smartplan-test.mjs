@@ -12,9 +12,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { choose, readMarket } from "../js/autostrat.js";
 import { SHARES, guidePlan } from "../js/planorder.js";
-import { hummingbird } from "../js/strategy.js";
-import { detect } from "../js/signals.js";
-import * as strat from "../js/strategies.js";
+import { setups } from "../js/offer.js";
 import { entryCheck, smartPlan } from "../js/smartplan.js";
 import {
   extendedTarget,
@@ -54,21 +52,6 @@ function read(file) {
     rows.push({ time, open: q, high: q, low: q, close: q, volume: 0 });
   }
   return rows;
-}
-
-// The strategy setups Auto could buy on this candle, as [key, plan].
-function setups(rows) {
-  const last = detect(rows).at(-1)?.signal?.time;
-  return [
-    ["elliott", strat.elliottWave({ rows })],
-    ["elliott", strat.elliottWave({ rows, mode: "w1" })],
-    ["breakout", strat.atrBreakout({ rows })],
-    ["pattern", strat.patternStrategy({ rows })],
-    last >= rows.at(-1).time - 120 && [
-      "hummingbird",
-      hummingbird({ rows, setups: detect(rows) }),
-    ],
-  ].filter((x) => x && x[1].buy && x[1].plan);
 }
 
 // tps, stop: prices. sell: take profit at the targets.
