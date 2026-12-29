@@ -18,8 +18,8 @@
 // candles sold too early (tools/holdgain-test.mjs).
 // Pure functions, unit tested.
 
-import { targetLock } from "./guardrail.js?v=437513d5";
-import { SHADE_MID, candleUp, momentumSeries, shadeLevel } from "./shades.js?v=437513d5";
+import { targetLock } from "./guardrail.js?v=a73d31c7";
+import { SHADE_MID, candleUp, momentumSeries, shadeLevel } from "./shades.js?v=a73d31c7";
 
 // Share of the best gain that may be given back after TP1, TP2, TP3 and TP4.
 export const GIVE = [0.4, 0.3, 0.2, 0.12];
