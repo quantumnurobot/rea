@@ -265,7 +265,7 @@ try {
     "the side panel fits",
   );
   assert.equal(v.past[0].closed, v.past[0].buys, "all sold at the end");
-  // 🟢🔴 On from the start; off and on again by its button, kept on a reload.
+  // 🟢⚪ On from the start; off and on again by its button, kept on a reload.
   const color = () =>
     page.evaluate(() => {
       const { round, colors } = window.pweBuyLoop();
@@ -282,7 +282,7 @@ try {
   await run(60);
   c = await color();
   assert.equal(c.barS, 2);
-  assert.ok(c.why.includes("red candle"), c.why.join());
+  assert.ok(c.why.includes("white candle"), c.why.join());
   if (shot) await page.screenshot({ path: `${shot}-colors.png` });
   // The newest buy says BUY, with the wave numbers on and off.
   const last = await page.evaluate(() => window.pweBuyLoop().round.buys.at(-1));
@@ -302,6 +302,22 @@ try {
   await wavesBtn.click();
   assert.equal((await words()).at(-1), "BUY");
   await wavesBtn.click();
+  // The newest sale of a coin says CLOSED with its result.
+  const shut = await page.evaluate(() =>
+    window.pweBuyLoop().round.closed.at(-1),
+  );
+  await page
+    .locator(`[data-blcoin="${shut.symbol}"]`)
+    .first()
+    .dispatchEvent("pointerdown");
+  const closed = await page.evaluate(() =>
+    window
+      .pweBuyLoop()
+      .series.markers()
+      .filter((m) => m.shape === "arrowDown")
+      .map((m) => m.text),
+  );
+  assert.match(closed.at(-1), /^CLOSED [+−-]\$/);
 
   const all = v.past.reduce((a, q) => a + q.buys, 0);
   assert.match(
