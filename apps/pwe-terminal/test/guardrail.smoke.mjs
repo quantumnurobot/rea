@@ -37,6 +37,8 @@ try {
     globalThis.strongNow = false;
     localStorage.setItem("pwe.hype.read", "false");
     localStorage.setItem("pwe.early", "false");
+    // The part sales at the targets, as they were before 💎 Hold the gain.
+    localStorage.setItem("pwe.holdGain", "false");
     localStorage.setItem("pwe.tf", JSON.stringify("1s"));
     localStorage.setItem("pwe.tfLock", JSON.stringify("1s"));
     localStorage.setItem("pwe.sig", JSON.stringify({ auto: false }));

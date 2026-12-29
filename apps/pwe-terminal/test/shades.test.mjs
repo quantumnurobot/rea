@@ -93,3 +93,19 @@ test("greenDeepening: mid green and getting darker", async () => {
   assert.equal(greenDeepening(down).ok, false);
   assert.equal(greenDeepening([]).ok, false);
 });
+
+test("on a straight climb the shades still tell strong and weak candles apart", () => {
+  // Every candle rises without a pullback; some rise far less than others.
+  const moves = [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 1, 3, 3, 2, 3, 3];
+  let px = 100;
+  const rows = moves.map((d) => {
+    const open = px;
+    px += d;
+    return { open, close: px, high: px, low: open };
+  });
+  const lv = shadeColors(rows).map((s) => s.level);
+  assert.equal(lv[11], 6);
+  assert.ok(lv[12] < lv[11], "the small candle is lighter");
+  assert.ok(lv[12] >= 3, "but the climb is still at least mid green");
+  assert.equal(lv[17], 6);
+});
