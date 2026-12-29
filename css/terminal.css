@@ -1061,6 +1061,20 @@ body.practice #connect {
   flex-wrap: wrap;
   align-items: center;
 }
+/* 📋 Terminal offer setting */
+.offer-btn {
+  padding: 4px 12px;
+  border: 1px solid #ffb020;
+  border-radius: 8px;
+  background: #ffb02022;
+  color: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.offer-btn.active {
+  background: #ffb020;
+  color: #1a1200;
+}
 .sim-banner b {
   color: var(--gold);
 }

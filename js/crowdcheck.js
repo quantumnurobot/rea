@@ -10,7 +10,7 @@
 // for it. A check that couldn't be read says so and never counts as good.
 // A reading of now, not a forecast.
 
-import { FLAGS } from "./xpulse.js?v=6f6b196";
+import { FLAGS } from "./xpulse.js?v=ad91a77";
 
 export const RULE = {
   minGood: 2,
@@ -228,7 +228,7 @@ function xSays(x, xOff) {
 // the match (the simulator knows its own); x: xFlag() result or null;
 // xOff: why X can't be read; j7: j7Read(); takeover: true when DEX Screener
 // lists a community takeover.
-// -> { list, read, good, ok, why }
+// -> { list, read, good, need, ok, why, stop }
 export function crowdCheck({
   pool: p,
   desc = "",
@@ -259,5 +259,15 @@ export function crowdCheck({
     : good < need
       ? `${good} of ${known.length} checks good, needs ${need}`
       : "";
-  return { list, read: known.length, good, need, ok: !why, why };
+  // `stop`: only a warning (mostly sellers, bot-like posts), for a buy that
+  // looks for a calm dip, where a crowd piling in is not expected.
+  return {
+    list,
+    read: known.length,
+    good,
+    need,
+    ok: !why,
+    why,
+    stop: bad ? why : "",
+  };
 }

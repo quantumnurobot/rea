@@ -9,7 +9,7 @@
       content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' wss://pumpportal.fun https://api.geckoterminal.com https://api.dexscreener.com https://aggregator-api.kyberswap.com https://api.jup.ag https://lite-api.jup.ag https://api-v3.raydium.io https://base.blockscout.com https://api.rugcheck.xyz https://api.honeypot.is https://api.gopluslabs.io https://mainnet.base.org https://api.kraken.com https://api.hyperliquid.xyz https://api.coinbase.com https://api.frankfurter.dev https://*.workers.dev"
     />
     <link rel="icon" href="assets/favicon-bird.png" type="image/png" />
-    <link rel="stylesheet" href="css/terminal.css?v=6f6b196" />
+    <link rel="stylesheet" href="css/terminal.css?v=ad91a77" />
   </head>
   <body>
     <header class="topbar">
@@ -403,6 +403,9 @@
       <b>🎮 Launch simulator</b> Simulated Solana and Base launches for
       practice. These are not real coins and nothing is sent to any chain.
       <span id="sim-when"></span>
+      <button class="offer-btn" type="button" data-offer>
+        📋 Real prices: Terminal offer setting
+      </button>
       <button id="sim-restart" class="link" type="button">
         Start a new 2-hour session
       </button>
@@ -564,6 +567,15 @@
               <option value="sim">🎮 Simulated launches (practice)</option>
             </select></label
           >
+          <button
+            class="btn small-btn offer-btn"
+            type="button"
+            data-offer
+            aria-pressed="false"
+            title="📋 One click: real coin prices with practice money. Auto trades trending coins and coins that just migrated, in an account of its own. PWE coins stay in the practice simulator. Click again to put your settings back"
+          >
+            📋 Terminal offer setting
+          </button>
           <span id="feed-status" class="muted small"></span>
         </div>
         <form id="axiom-add" class="axiom-add" hidden>
@@ -3775,6 +3787,6 @@
         or sells, and Auto doesn't listen to it.</small
       >
     </aside>
-    <script type="module" src="js/main.js?v=6f6b196"></script>
+    <script type="module" src="js/main.js?v=ad91a77"></script>
   </body>
 </html>
