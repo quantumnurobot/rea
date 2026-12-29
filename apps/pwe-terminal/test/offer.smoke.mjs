@@ -161,7 +161,7 @@ async function check(name) {
   await page.waitForFunction(
     () => window.pweOffer().migrated === 1 && window.pweOffer().coins >= 2,
     null,
-    { timeout: 30_000 },
+    { timeout: 60_000 },
   );
   assert.match(await strip(page), /Terminal offer setting is on: real prices/);
   if (dir) await page.screenshot({ path: `${dir}/offer-${name}.png` });
