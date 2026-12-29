@@ -24,6 +24,10 @@ try {
     set("pwe.bookPak.v1", true);
     set("pwe.emaWave.v1", true);
     set("pwe.trades.open", true);
+    set("pwe.holdGain", false); // this one tests the part sales
+    // The buy gates have their own test (holdgain.smoke.mjs).
+    for (const k of ["buyMedium", "feeGuard", "crowdGate"])
+      set(`pwe.${k}`, false);
     set("pwe.sim.pweOnly", true);
     set("pwe.sim", {
       start: Date.parse("2026-12-24T16:00:00Z") / 1000,
