@@ -7221,6 +7221,56 @@ button.hold-lead {
   }
 }
 
+/* 👨‍💻 Developer wallets */
+.dc-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.dc-wallet {
+  display: grid;
+  gap: 5px;
+  align-content: start;
+  border: 1px solid var(--line, #24403f);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+.dc-wallet label {
+  display: grid;
+  gap: 2px;
+}
+.dc-wallet .dc-on {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+}
+.dc-wallet input:not([type="checkbox"]) {
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--line, #24403f);
+  border-radius: 6px;
+  padding: 4px 7px;
+}
+.dc-result ul {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+}
+.dc-result li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+@media (max-width: 900px) {
+  .dc-list {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* 🧪 Practices */
 #practice-lab {
   z-index: 10000;

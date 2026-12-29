@@ -9,7 +9,7 @@
       content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' wss://pumpportal.fun https://api.geckoterminal.com https://api.dexscreener.com https://aggregator-api.kyberswap.com https://api.jup.ag https://lite-api.jup.ag https://api-v3.raydium.io https://base.blockscout.com https://api.rugcheck.xyz https://api.honeypot.is https://api.gopluslabs.io https://mainnet.base.org https://api.kraken.com https://api.hyperliquid.xyz https://api.coinbase.com https://api.frankfurter.dev https://*.workers.dev"
     />
     <link rel="icon" href="assets/favicon-bird.png" type="image/png" />
-    <link rel="stylesheet" href="css/terminal.css?v=f98bdef" />
+    <link rel="stylesheet" href="css/terminal.css?v=2fc8a3d" />
   </head>
   <body>
     <header class="topbar">
@@ -443,6 +443,18 @@
         money.
       </p>
       <div id="simw-list" class="simw-list"></div>
+    </details>
+    <details id="devcopy" class="simw">
+      <summary>👨‍💻 My developer wallets <span id="devcopy-sum"></span></summary>
+      <p class="muted small">
+        Each wallet starts with $1,000 of made-up money. When Auto buys a coin,
+        the wallet buys it too, and it sells when Auto's account sells. Copies
+        pay 1% more and get 1% less than Auto, because a copy lands later.
+        Practice only: nothing here can touch a real wallet. For real money, 🔴
+        Live asks you to approve every trade in Phantom. Your own PWE coins are
+        copied in the simulator only.
+      </p>
+      <div id="devcopy-list" class="dc-list"></div>
     </details>
     <main class="layout">
       <section class="panel feed" aria-label="Pairs">
@@ -3697,6 +3709,6 @@
         or sells, and Auto doesn't listen to it.</small
       >
     </aside>
-    <script type="module" src="js/main.js?v=f98bdef"></script>
+    <script type="module" src="js/main.js?v=2fc8a3d"></script>
   </body>
 </html>

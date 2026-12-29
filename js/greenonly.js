@@ -9,7 +9,7 @@
 // functions, unit tested. For study and practice, not advice: a candle that
 // starts up can still close red.
 
-import { candleUp } from "./shades.js?v=f98bdef";
+import { candleUp } from "./shades.js?v=2fc8a3d";
 
 export const GREEN_ONLY = {
   minRows: 5,

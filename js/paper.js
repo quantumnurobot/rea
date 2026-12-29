@@ -14,6 +14,33 @@ export function useBook(key, start = START_ETH) {
 }
 export const startAmount = () => START;
 
+// Runs fn on another book and puts the open one back as it was.
+let inside = false;
+export function inBook(key, start, fn) {
+  const was = [KEY, START, book, inside];
+  KEY = key;
+  START = String(start);
+  book = null;
+  inside = true;
+  try {
+    return fn();
+  } finally {
+    [KEY, START, book, inside] = was;
+  }
+}
+// One listener hears every filled trade { key, side, token, ... }, except the
+// ones made through inBook. It can't stop or fail a trade.
+let listener = null;
+export const onTrade = (fn) => (listener = fn);
+function tell(ev) {
+  if (!listener || inside) return;
+  try {
+    listener({ key: KEY, ...ev });
+  } catch (err) {
+    console.error(err);
+  }
+}
+
 const WEI = 10n ** 18n;
 
 function blank(startEth = START) {
@@ -353,6 +380,18 @@ export function applyTrade({
   });
   b.history = b.history.slice(0, 200);
   save();
+  tell({
+    side,
+    token,
+    symbol,
+    decimals,
+    amountIn,
+    amountOut,
+    usdIn,
+    usdOut,
+    why,
+    held, // before this trade
+  });
   return result;
 }
 // Takes a position off the book and gives back amountOut without a journal
@@ -377,6 +416,7 @@ export function refund(token, amountOut, why = "") {
   b.history = b.history.slice(0, 200);
   delete b.tokens[token];
   save();
+  tell({ side: "refund", token, why });
   return true;
 }
 export const bookKey = () => KEY;
