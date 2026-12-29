@@ -22,6 +22,7 @@ async function run(sellTargets) {
     localStorage.setItem("pwe.hype.read", "false");
     localStorage.setItem("pwe.early", "false");
     localStorage.setItem("pwe.secExits", "false"); // only the targets may sell
+    localStorage.setItem("pwe.holdGain", "false"); // the part sales
     localStorage.setItem("pwe.sellTargets", String(on));
   }, sellTargets);
   await page.goto(url);
