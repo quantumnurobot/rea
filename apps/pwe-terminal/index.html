@@ -56,9 +56,10 @@
           id="mute"
           class="btn icon"
           type="button"
-          aria-label="Toggle sounds"
+          aria-label="All sound"
+          aria-pressed="false"
         >
-          🔊
+          🔇 OFF
         </button>
         <button
           id="chimes"
@@ -172,7 +173,7 @@
           class="btn icon"
           type="button"
           aria-label="Spoken call-outs"
-          title="Spoken call-outs (muted with the sound)"
+          title="Spoken call-outs (muted with the sound). How much is said: Settings → Announcements"
           aria-pressed="true"
         >
           🗣️
@@ -933,6 +934,13 @@
                     ▶ Test
                   </button></span
                 ></label
+              >
+              <label
+                title="Important only: a buy, the final sale or close, a rug alarm and a sell question, once each, plus one warning per coin for a FAKE signal or a GET RID OF plan. Everything: also signals, the bird, the podcast and other notices."
+                >🗣 Announcements<select id="announce">
+                  <option value="min">Important only</option>
+                  <option value="all">Everything</option>
+                </select></label
               >
               <label
                 title="Coin name behind the chart: green when long, red when short. 0 hides it."
