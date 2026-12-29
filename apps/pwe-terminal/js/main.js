@@ -117,9 +117,14 @@ import { COPY } from "./copylead.js";
 import { allPros } from "./propicks.js";
 import { fomoPros, loadFomo } from "./fomo.js";
 import * as strategies from "./strategies.js";
-import { sounds, isMuted, setMuted } from "./sound.js";
+import { sounds, isMuted, setMuted, onMuteChange } from "./sound.js";
 import {
   say,
+  callOut,
+  warnOnce,
+  announceAll,
+  setAnnounceAll,
+  isImportant,
   setVoice,
   voiceOn,
   voiceAvailable,
@@ -973,17 +978,20 @@ function notify(message, sound, link, kind = "soft") {
       birdCoachLast = { text: "", at: Date.now() };
     }
   } catch {}
+  const how = { sound, real: /\breal\b/.test(kind) };
   const closing = ["profit", "loss", "sell"].includes(sound);
-  if (state.chimes && sound === "buy") sounds.fire?.();
-  else if (state.chimes && closing) sounds.close?.();
+  // Minimum announcements: the other notices stay on screen, without a tone.
+  const audible = announceAll() || isImportant(message, how);
+  if (audible && state.chimes && sound === "buy") sounds.fire?.();
+  else if (audible && state.chimes && closing) sounds.close?.();
   const later = state.chimes && closing ? 650 : 0;
   setTimeout(() => {
     if (sound === "profit") {
-      sounds.win();
+      if (audible) sounds.win();
       winBurst();
-    } else if (!(state.chimes && sound === "buy")) sounds[sound]?.();
+    } else if (audible && !(state.chimes && sound === "buy")) sounds[sound]?.();
   }, later);
-  say(message);
+  callOut(message, how);
 }
 
 // 🔵 Big "Auto closed" pop-up in the Quantum node style: the result in the
@@ -1156,8 +1164,10 @@ function headsUpTick() {
     `⚠️ Heads-up: Auto may trade ${names} next (ready in the queue; it still needs a strategy signal and the rug gate). Practice only.`,
     "warn",
   );
-  sounds.review?.();
-  say(`Heads up. Auto may trade ${names} next.`);
+  if (announceAll()) {
+    sounds.review?.();
+    say(`Heads up. Auto may trade ${names} next.`);
+  }
 }
 
 // Emoji rising up the screen for a winning trade.
@@ -3500,7 +3510,7 @@ function bindTfFloat() {
       `<button type="button" data-linespop title="👁 Choose which lines and labels show on the chart, and hide the volume bars">👁 Lines</button>` +
       `<button type="button" data-rugonly class="${state.rugOnly ? "active" : ""}" aria-pressed="${state.rugOnly}" title="🚨 Rug-only exits: Auto never sells on its own except on a rug alarm. Wave-1 top asks you with a SELL button; 💰 SELL NOW always works. Hard stop, trailing stop and the bird exit are held while this is on; targets too, unless 🌺 Sell at targets is on. Practice only">🚨 Rug-only</button>` +
       `<button type="button" data-strictbuy class="${state.strictBuy ? "active" : ""}" aria-pressed="${state.strictBuy}" title="✅ Confirmed buys: Auto buys only on GR/GG with the safety check passed, plus 2 of 3 (or all 3) of: Renko trend green, PWE CALL LONG +3 or higher, an entry trigger. Right-click to switch 2 of 3 ⇄ all 3. Practice only">${strictLabel()}</button>` +
-      `<button type="button" data-birdtalk class="${state.birdTalk ? "active" : ""}" aria-pressed="${state.birdTalk}" title="💬 The hummingbird says what Auto is doing and why (and out loud when 🗣 voice is on). Rules, not a forecast">💬 Bird</button>` +
+      `<button type="button" data-birdtalk class="${state.birdTalk ? "active" : ""}" aria-pressed="${state.birdTalk}" title="💬 The hummingbird says what Auto is doing and why (out loud too when Settings → Announcements is on Everything). Rules, not a forecast">💬 Bird</button>` +
       `<button type="button" data-fib786 class="${state.fib786 ? "active" : ""}" aria-pressed="${state.fib786}" title="📐 0.786 entry: with Auto on, buy when price dips to the 0.786 Fibonacci of the last climb (not under 0.886) and a green candle closes back at it. Practice only">📐 .786</button>` +
       `<button type="button" data-sbox class="${state.sbox ? "active" : ""}" aria-pressed="${state.sbox}" title="📦 Session Boxes: opening-range box over the first ${state.sboxLen} min of Tokyo, London and New York (and a young coin's launch), on the seconds, 1m, 2m and 5m charts. A close above the box = BOX BREAK ↑ (with Auto on, a practice buy), below = BOX BREAK ↓. Right-click: 30 ⇄ 60 min. Practice only, not a forecast">📦 Box ${state.sboxLen}m</button>` +
       `<button type="button" data-longexit class="${state.longExit ? "active" : ""}" aria-pressed="${state.longExit}" title="📉 Long exit: close 100% when price falls under the ${state.longRetr}% retracement from the high since the buy, or on a pink (medium red) or dark red candle. Closes at once, no white→red wait. Right-click to change the retracement %. Practice only">📉 ${state.longRetr}%</button>` +
@@ -6981,7 +6991,7 @@ function podVoices() {
   return [a, b];
 }
 function podcastSpeak(lines) {
-  if (isMuted() || !voiceAvailable()) return;
+  if (isMuted() || !voiceAvailable() || !announceAll()) return;
   const [va, vb] = podVoices();
   for (const l of lines) {
     const u = new SpeechSynthesisUtterance(spoken(l.text));
@@ -7027,6 +7037,12 @@ function podcastTick() {
 window.pwePod = () => podcastSnap();
 // 🎵 Music ------------------------------------------------------------------
 const music = new Music();
+// A sound feature was switched on while the main switch is off: say why it is
+// quiet instead of looking broken.
+function soundOffHint() {
+  if (isMuted())
+    toast("🔇 Sound is off. Click “🔇 OFF” in the top bar to hear it", "soft");
+}
 function paintMusicBtn() {
   for (const b of document.querySelectorAll("[data-music]")) {
     b.classList.toggle("active", state.music);
@@ -7045,6 +7061,7 @@ function setMusic(on) {
       "🎵 Trading music on: original music made in your browser, it follows the trade. Right-click 🎵 for volume",
       "soft",
     );
+    soundOffHint();
   } else music.stop();
 }
 function setMusicVol(i) {
@@ -7114,6 +7131,12 @@ function setPodcast(on) {
       "🎙 PWE Podcast on: Nova and Ace talk you through it every 30 seconds. Practice trades, not advice",
       "soft",
     );
+    if (!announceAll())
+      toast(
+        "🎙 The podcast is text only while Announcements is set to Important only. To hear it, pick Everything in Settings",
+        "soft",
+      );
+    soundOffHint();
     setTimeout(podcastTick, 800);
   }
 }
@@ -7929,7 +7952,7 @@ const STRAT_FOLDER = [
         on: () => state.birdTalk,
         name: "💬 Talking hummingbird",
         since: "Dec 20",
-        what: "The bird says what Auto is doing and why: GR code, Renko trend, wave 0 / 0.786 + EMA / Micro waits, the open trade and your exit rules, plus short memecoin tips. Out loud when 🗣 voice is on. Rules, not a forecast.",
+        what: "The bird says what Auto is doing and why: GR code, Renko trend, wave 0 / 0.786 + EMA / Micro waits, the open trade and your exit rules, plus short memecoin tips. Out loud only when Settings → Announcements is on Everything. Rules, not a forecast.",
       },
       {
         btn: "wave0",
@@ -11869,6 +11892,21 @@ function fakeSpot(f) {
   const up = candles.priceToCoordinate(bar.high);
   return x === null || y === null || up === null ? null : { x, y, up };
 }
+// Out loud: a FAKE buy signal on the coin on screen, once per coin. Only a
+// signal that just came (not the old ones of a chart being opened), and only
+// after its candle closed, because a forming candle can still change its mind.
+function sayFake() {
+  const p = state.selected;
+  const f = fakes.at(-1);
+  if (!f || !p?.token || f.i >= chartRows.length - 1) return;
+  const step = Math.max(1, chartRows.at(-1).time - chartRows.at(-2).time);
+  if (f.time < Date.now() / 1000 - Math.max(10, 3 * step)) return;
+  warnOnce(
+    `fake:${p.token.address}`,
+    `Fake buy signal on ${p.token.symbol}.${holdsNow(p) ? " Your trade is still open." : ""}`,
+  );
+}
+const holdsNow = (p) => paper.tokenBalance(p.token.address) > 0n;
 // redraw: also put the arrows on again when the marks changed.
 function paintFakes(redraw = true) {
   if (!candles) return;
@@ -11882,6 +11920,7 @@ function paintFakes(redraw = true) {
     candles.attachPrimitive(prim);
     fakePrim = { series: candles, prim };
   }
+  sayFake();
   const key = JSON.stringify(fakes);
   const changed = key !== fakeKey;
   fakeKey = key;
@@ -12601,6 +12640,7 @@ function birdCoachTick() {
   } else if (text === birdCoachLast.text) return;
   birdCoachLast = { text, at: now };
   bird.say(text, 10_000);
+  if (!announceAll()) return; // the bird's lines are read, not heard
   if (state.podcast || !voiceAvailable()) return; // the podcast does the talking
   if (!speechSynthesis.speaking && !speechSynthesis.pending) say(text);
 }
@@ -12953,7 +12993,23 @@ function planScoreTick() {
   } else U.next = { verdict: "", n: 0 };
   // Never "KEEP" beside the points of a GET RID OF that may not last.
   if (!r || r.verdict === U.verdict) U.card = r;
+  sayPlanDrop(p, r);
   renderPlanScore();
+}
+// Out loud, once per coin: the plan reads GET RID OF on a coin with an open
+// practice trade, or one he picked himself. Coins Auto only passes by stay
+// silent. It's advice, so the words never sound like a sale.
+function sayPlanDrop(p, r) {
+  if (r?.verdict !== "drop" || scoreUi.verdict !== "drop") return;
+  if (planDropped(p.token.address)) return;
+  const held = holdsNow(p);
+  if (!held && focusStay(Date.now()).why !== "pick") return;
+  warnOnce(
+    `drop:${p.token.address}:${held ? "held" : "plan"}`,
+    held
+      ? `${p.token.symbol} is not worth continuing: the plan says get rid of it. Your trade is still open.`
+      : `${p.token.symbol}: the plan says get rid of it.`,
+  );
 }
 function renderPlanScore() {
   const box = $("plan-score");
@@ -18628,7 +18684,7 @@ function targetTick(s, px) {
     const msg = `🎯 ${s.symbol} target extended to ${fmtPrice(next)} (+${((next / s.entry - 1) * 100).toFixed(0)}% from the buy)`;
     toast(msg, "info");
     podcastEvent(msg, "extend");
-    if (state.podcast || voiceOn()) say(`${s.symbol} target extended`);
+    if (announceAll()) say(`${s.symbol} target extended`);
     const ml = stratMarks.get(s.pool) || [];
     const ts = lastRows.at(-1)?.time;
     if (ts) ml.push({ ts, text: "🎯 TARGET EXTENDED" });
@@ -18662,16 +18718,13 @@ function drawTargetLine(s) {
     }),
   };
 }
-// Closes are called out loud (MC) and handed to the 🎙 podcast.
+// Closes are handed to the 🎙 podcast and marked on the chart. The sale itself
+// (fireStop) already says it out loud.
 function announceClose(s, label, up) {
   podcastEvent(
     `${s.symbol} ${up >= 0 ? "+" : "−"}${Math.abs(up).toFixed(1)}%`,
     up >= 0 ? "profit" : "loss",
   );
-  if (state.podcast || voiceOn())
-    say(
-      `${s.symbol} closed, ${up >= 0 ? "plus" : "minus"} ${Math.abs(up).toFixed(1)} percent. ${label.replace(/\(.*$/, "")}`,
-    );
   const ml = stratMarks.get(s.pool) || [];
   const ts = lastRows.at(-1)?.time;
   if (ts)
@@ -20613,14 +20666,20 @@ function bindLaunch() {
 
   const mute = $("mute");
   const showMute = () => {
-    mute.textContent = isMuted() ? "🔇" : "🔊";
-    mute.title = isMuted() ? "Sounds off" : "Sounds on";
+    mute.textContent = isMuted() ? "🔇 OFF" : "🔊 ON";
+    mute.title = isMuted()
+      ? "All sound is off: chimes, call-outs, podcast and music. Click to turn it on"
+      : "Sound is on. Click to silence everything: chimes, call-outs, podcast and music";
+
     mute.setAttribute("aria-pressed", String(!isMuted()));
   };
   showMute();
+  onMuteChange(() => {
+    showMute();
+    musicTick();
+  });
   mute.addEventListener("click", () => {
     setMuted(!isMuted());
-    showMute();
     if (!isMuted()) sounds.buy();
   });
   const chime = $("chimes");
@@ -20636,7 +20695,10 @@ function bindLaunch() {
     state.chimes = !state.chimes;
     store.set("pwe.chimes", state.chimes);
     showChime();
-    if (state.chimes) sounds.fire();
+    if (state.chimes) {
+      sounds.fire();
+      soundOffHint();
+    }
   });
 }
 
@@ -21910,6 +21972,9 @@ function renderJournal(prices, totalPnl) {
 }
 
 function bindVoicePick() {
+  const level = $("announce");
+  level.value = announceAll() ? "all" : "min";
+  level.addEventListener("change", () => setAnnounceAll(level.value === "all"));
   const sel = $("voice-pick");
   if (!sel || !voiceAvailable()) {
     sel?.closest("label")?.setAttribute("hidden", "");
@@ -21940,6 +22005,7 @@ function bindVoicePick() {
   $("voice-test").addEventListener("click", () => {
     if (!voiceOn()) setVoice(true);
     sampleVoice();
+    soundOffHint();
   });
 }
 
@@ -21957,7 +22023,10 @@ function bindVoice() {
   b.addEventListener("click", () => {
     setVoice(!voiceOn());
     show();
-    if (voiceOn()) say("Call-outs on");
+    if (voiceOn()) {
+      say("Call-outs on");
+      soundOffHint();
+    }
   });
 }
 
