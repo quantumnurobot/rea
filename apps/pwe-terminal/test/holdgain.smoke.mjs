@@ -131,8 +131,11 @@ const hold = async () => {
     await page.screenshot({ path: `${process.argv[2]}/hold-closed.png` });
   assert.deepEqual(errors, []);
 };
-const wait = async () => {
+// ema: also the EMA rule, which speaks before the fees do.
+const wait = async (ema) => {
   const { page, run, errors } = await open(true);
+  const want = [ema ? "ema" : "fees", "green"];
+  if (!ema) await page.locator("[data-emagate]").first().dispatchEvent("click");
   // Click: one deeper, right-click: one paler, and it is kept.
   const btn = page.locator("[data-buyshade]").first();
   assert.match(await btn.textContent(), /Buy shade 1\/7/);
@@ -146,13 +149,9 @@ const wait = async () => {
     await page.evaluate(() => localStorage.getItem("pwe.buyShade")),
     "2",
   );
-  const ema = page.locator("[data-emagate]").first();
   const said = new Set();
-  for (let i = 0; i < 45 && said.size < 3; i++) {
+  for (let i = 0; i < 45 && !want.every((w) => said.has(w)); i++) {
     await run(5);
-    // The EMA rule speaks first: off, so the fees can say something too.
-    if (said.has("ema") && (await ema.getAttribute("aria-pressed")) === "true")
-      await ema.dispatchEvent("click");
     const w = await page.evaluate(() => Object.keys(window.pweWhy()));
     for (const x of w) {
       if (/a green candle of 2\/7/.test(x)) said.add("green");
@@ -160,11 +159,11 @@ const wait = async () => {
       if (/the fees need \d+%/.test(x)) said.add("fees");
     }
   }
-  assert.deepEqual([...said].sort(), ["ema", "fees", "green"]);
+  assert.deepEqual([...said].sort(), want);
   assert.deepEqual(errors, []);
 };
 try {
-  await Promise.all([hold(), wait()]);
+  await Promise.all([hold(), wait(true), wait(false)]);
   console.log("hold the gain smoke ok");
 } finally {
   await browser.close();
