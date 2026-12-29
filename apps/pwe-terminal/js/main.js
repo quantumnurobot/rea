@@ -192,6 +192,7 @@ import {
 } from "./areas.js";
 import * as safety from "./safety.js";
 import * as proof from "./proof.js";
+import * as win from "./winner.js";
 import * as early from "./early.js";
 import * as fc from "./forecast.js";
 import * as fcModel from "./forecast-model.js";
@@ -737,6 +738,9 @@ function wipeAllBooks() {
     store.set("pwe.rugwatch", {});
     store.set("pwe.journal.backup", null);
     store.set("pwe.simWallets", null);
+    const flag = store.get("pwe.winner", null);
+    if (flag) backup["pwe.winner"] = JSON.stringify(flag);
+    store.set("pwe.winner", null);
   } catch {
     /* private mode */
   }
@@ -5272,7 +5276,13 @@ async function asideSnipe(p) {
     moodRemember(address);
     xRemember(p);
     crowdRemember(p);
-    paper.tagPosition(address, { via: "auto", why: why.slice(0, 120) });
+    paper.tagPosition(address, {
+      via: "auto",
+      why: why.slice(0, 120),
+      preset: "agents",
+      label: "🎯 AI Agents snipe",
+      riskPct: cfg.stopLossPct ?? null,
+    });
     devCopy.followBuy(address, why);
     bought = f;
   } finally {
@@ -7882,7 +7892,9 @@ const STRAT_FOLDER = [
     ],
   },
 ];
+const folderKey = (it) => it.pick || (it.btn === "begin" ? win.BEGIN : it.btn);
 function stratFolderHtml() {
+  const best = winnerNow();
   const val = (v) => (typeof v === "function" ? v() : v);
   const row = (it, i, j) => {
     const active = it.pick
@@ -7898,7 +7910,7 @@ function stratFolderHtml() {
         : it.btn === "autotf"
           ? `<button type="button" class="sf-btn" data-sf="${i}:${j}">Switch</button>`
           : `<button type="button" class="sf-btn ${active ? "on" : ""}" data-sf="${i}:${j}" aria-pressed="${active}">${active ? "ON" : "OFF"}</button>`;
-    return `<li class="sf-row${active ? " active" : ""}"><div><b>${esc(val(it.name))}</b> <small class="muted">· ${esc(it.since)}</small><p>${esc(val(it.what))}</p>${it.pick === "primeswing" ? primeSetHtml() : ""}</div>${ctl}</li>`;
+    return `<li class="sf-row${active ? " active" : ""}"><div><b>${esc(val(it.name))}</b>${best && folderKey(it) === best.key ? ` ${winFlag()}` : ""} <small class="muted">· ${esc(it.since)}</small><p>${esc(val(it.what))}</p>${it.pick === "primeswing" ? primeSetHtml() : ""}</div>${ctl}</li>`;
   };
   return (
     `<p class="muted small pad">Every strategy you're developing, in one folder. Buttons here are the same as on the chart. Practice wallets only, not advice.</p>` +
@@ -21137,6 +21149,101 @@ function proofNow() {
 }
 window.pweProof = () => ({ ...proofNow(), day: dayNow() });
 
+// ---------- ⚑ the winning flag (js/winner.js) ----------
+let winSeen = { at: 0, v: win.emptyTally() };
+function winTally({ now = false } = {}) {
+  if (!now && Date.now() - winSeen.at < 10_000) return winSeen.v;
+  // Read again each time: the other half of a split screen saves here too.
+  const old = win.readTally(store.get("pwe.winner", null));
+  const keys = allBookKeys().filter((k) => !simWallets.isWalletKey(k));
+  const v = { ...old };
+  for (const kind of ["sim", "real"]) {
+    const sim = kind === "sim";
+    v[kind] = win.addTrades(
+      old[kind],
+      paper.positions(
+        paper
+          .closedFrom(
+            keys.filter((k) => k.startsWith("pwe.paper.sim.") === sim),
+          )
+          .map(win.named),
+      ),
+      { rules: paper.FILL_RULES, sim },
+    );
+  }
+  if (v.sim !== old.sim || v.real !== old.real) store.set("pwe.winner", v);
+  winSeen = { at: Date.now(), v };
+  return v;
+}
+const winnerNow = () => win.winnerOf(winTally()[isSim() ? "sim" : "real"]);
+const winPlace = () => (isSim() ? "simulated prices" : "real prices");
+const winFlag = () =>
+  `<span class="win-flag" title="Best average gain per Auto practice trade so far, on ${winPlace()}. Past practice, not a forecast">⚑ Winning · ${isSim() ? "simulated" : "real prices"}</span>`;
+const winUsed = (key) =>
+  key === win.BEGIN
+    ? state.begin
+    : key === "emawave"
+      ? state.emaWave
+      : !state.begin && !state.emaWave && state.strategy === key;
+function winUse(key) {
+  if (winUsed(key)) return;
+  if (key === win.BEGIN) return setBegin(true, { startAuto: false });
+  if (key === "emawave") return setEmaWave(true, { startAuto: false });
+  const sel = $("strategy");
+  if (![...sel.options].some((o) => o.value === key)) return;
+  setEmaWave(false, { back: false });
+  setBegin(false);
+  if (state.scanMode === "agents") setScanModeTo("strategy");
+  sel.value = key;
+  sel.dispatchEvent(new Event("change", { bubbles: true }));
+}
+function winnerHtml() {
+  const w = winnerNow();
+  if (!w) {
+    const top = win
+      .standings(winTally()[isSim() ? "sim" : "real"])
+      .sort((a, b) => b.n - a.n)[0];
+    return `<p class="muted small">⚑ No winning strategy yet on ${winPlace()}. ${
+      !top
+        ? `The flag needs ${win.MIN_TRADES} finished Auto trades of one strategy.`
+        : top.n < win.MIN_TRADES
+          ? `${esc(top.label)} has ${top.n} of the ${win.MIN_TRADES} finished trades the flag needs.`
+          : "None is ahead after costs."
+    }</p>`;
+  }
+  return (
+    `<div class="win-head">${winFlag()}${
+      winUsed(w.key)
+        ? `<span class="muted small">In use</span>`
+        : `<button type="button" class="btn small-btn" data-winuse="${esc(w.key)}">Use it</button>`
+    }</div><b>${esc(w.label)}</b>` +
+    `<p><b class="up">${pct1(w.avg)}</b> a trade on average · ${w.wins} of ${w.n} won (${Math.round((w.wins / w.n) * 100)}%) · <span class="${pctClass(w.usd)}">${signedUsd(w.usd)}</span></p>` +
+    `<p class="muted small">${
+      isSim()
+        ? "Made-up coins, and most of them climb first, so quick buying looks better here than with real SOL."
+        : "Practice money on real prices, after costs. Past results, not a promise."
+    } Counts trades since the December 29 price fix, and stays saved after a Reset of this journal.</p>`
+  );
+}
+// Marks the winner's button above the chart and fills the journal's box. CSS
+// draws the button's flag, so it stays when the row is built again.
+function paintWinner() {
+  const w = winnerNow();
+  const root = document.documentElement;
+  if ((root.dataset.winner || "") !== (w?.key || ""))
+    root.dataset.winner = w?.key || "";
+  root.dataset.winOn = isSim() ? "sim" : "real";
+  const box = $("journal-winner");
+  const html = winnerHtml();
+  if (!box || box.dataset.html === html) return;
+  box.dataset.html = html;
+  box.innerHTML = html;
+}
+window.pweWinner = () => ({
+  sim: win.standings(winTally({ now: true }).sim),
+  real: win.standings(winTally().real),
+});
+
 const pct1 = (v) =>
   v === null
     ? "–"
@@ -21359,6 +21466,7 @@ function renderJournal(prices, totalPnl) {
         `<div class="${cls}"><small>${k}</small><b class="${n === null ? "" : pctClass(n)}">${v}</b></div>`,
     )
     .join("");
+  paintWinner();
   for (const b of document.querySelectorAll("#journal [data-jtab]"))
     b.classList.toggle("active", b.dataset.jtab === journalTab);
   if (journalTab === "open") {
@@ -21390,14 +21498,15 @@ function renderJournal(prices, totalPnl) {
       $("journal-rows").innerHTML =
         `<tr><td colspan="4" class="muted">No open practice trades.</td></tr>`;
   } else if (journalTab === "stats") {
-    const rows = paper.presetStats(allClosed);
+    const rows = paper.presetStats(allClosed.map(win.named));
+    const best = winnerNow();
     $("journal-head").innerHTML =
       "<tr><th>Strategy · trades</th><th>Win rate</th><th>Avg R</th><th>Avg P&amp;L</th></tr>";
     $("journal-rows").innerHTML = rows.length
       ? rows
           .map(
             (r) =>
-              `<tr><td>${esc(r.label)}<small>${r.count}/${paper.PROOF_TRADES} trades toward proof</small><span class="proof-bar"><i style="width:${(r.progress * 100).toFixed(0)}%"></i></span></td><td>${r.winRate.toFixed(0)}%<small>${r.wins}/${r.count}</small></td><td class="${pctClass(r.avgR)}">${r.avgR === null ? "–" : `${r.avgR >= 0 ? "+" : ""}${r.avgR.toFixed(2)}R`}<small>${r.rCount < r.count ? `${r.rCount} with a stop` : ""}</small></td><td class="${pctClass(r.avgPnl)}">${signedUsd(r.avgPnl)}</td></tr>`,
+              `<tr><td>${esc(r.label)}${r.preset === best?.key ? ` ${winFlag()}` : ""}<small>${r.count}/${paper.PROOF_TRADES} trades toward proof</small><span class="proof-bar"><i style="width:${(r.progress * 100).toFixed(0)}%"></i></span></td><td>${r.winRate.toFixed(0)}%<small>${r.wins}/${r.count}</small></td><td class="${pctClass(r.avgR)}">${r.avgR === null ? "–" : `${r.avgR >= 0 ? "+" : ""}${r.avgR.toFixed(2)}R`}<small>${r.rCount < r.count ? `${r.rCount} with a stop` : ""}</small></td><td class="${pctClass(r.avgPnl)}">${signedUsd(r.avgPnl)}</td></tr>`,
           )
           .join("") +
         `<tr><td colspan="4" class="muted small">A trade = one position, all its partial sells together. R = P&amp;L ÷ money at risk at the planned stop. A strategy shows an edge only after ${paper.PROOF_TRADES}+ trades with average R above +0.1. Practice fills skip slippage and failed transactions.</td></tr>`
@@ -21493,6 +21602,13 @@ function bindJournal() {
   $("journal-report")?.addEventListener("click", () => openReport(3));
   $("journal-hours")?.addEventListener("click", () => openHours(3));
   $("journal-checks")?.addEventListener("click", openChecks);
+  $("journal-winner").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-winuse]");
+    if (!b) return;
+    winUse(b.dataset.winuse);
+    paintWinner();
+  });
+  setInterval(paintWinner, 5000);
   const btn = $("journal-reset");
   btn.addEventListener("click", () => {
     if (!armed) {
@@ -21520,6 +21636,7 @@ function bindJournal() {
 function resetPaperRecord() {
   const books = journalBooks();
   const old = paper.closedFrom(books);
+  winTally({ now: true }); // the last trades still count for the ⚑ flag
   if (old.length)
     store.set("pwe.journal.backup", {
       at: new Date().toISOString(),
