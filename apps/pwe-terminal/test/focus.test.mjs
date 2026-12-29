@@ -1,6 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { LOOK_MIN_MS, LOOK_MS, focusText, stayOn } from "../js/focus.js";
+import {
+  LOOK_MIN_MS,
+  LOOK_MS,
+  crashed,
+  focusText,
+  stayOn,
+} from "../js/focus.js";
 
 const base = { on: true, pool: "A", pick: "", since: 0, now: LOOK_MS + 1 };
 
@@ -10,8 +16,11 @@ test("a coin you picked stays, however long ago", () => {
   assert.equal(s.until, Infinity);
 });
 
-test("your pick stays even after a rug alarm; one Auto found does not", () => {
-  assert.equal(stayOn({ ...base, pick: "A", rugged: true }).why, "pick");
+test("a rug alarm lets go of a coin; one you just opened stays 30 seconds", () => {
+  const mine = { ...base, pick: "A", rugged: true };
+  assert.equal(stayOn({ ...mine, now: 1 }).until, LOOK_MIN_MS);
+  assert.equal(stayOn({ ...mine, now: LOOK_MIN_MS }).why, "");
+  assert.equal(stayOn({ ...mine, now: 1, closed: true }).why, "");
   assert.equal(stayOn({ ...base, now: 1, rugged: true }).why, "");
 });
 
@@ -80,4 +89,39 @@ test("the EMA waves plan keeps its coin through wave 2, until Next coin", () => 
   assert.equal(stayOn({ ...wave, on: false }).why, "wave", "One coin off too");
   assert.equal(stayOn({ ...wave, freed: "A" }).why, "");
   assert.match(focusText("wave", "DOG"), /wave 3/);
+});
+
+test("a coin that crashed doesn't keep the chart, not even your pick", () => {
+  const dead = { ...base, pick: "A", dead: true };
+  assert.equal(stayOn({ ...dead, now: 1 }).until, LOOK_MIN_MS);
+  assert.equal(stayOn({ ...dead, now: LOOK_MIN_MS }).why, "");
+  // An open trade still does: it can only be sold there.
+  assert.equal(stayOn({ ...dead, held: true, now: 1e12 }).why, "held");
+});
+
+test("your pick gives way to Auto's open trade once its own has closed", () => {
+  const mine = { ...base, pick: "A", now: 1 };
+  const until = LOOK_MIN_MS;
+  assert.deepEqual(stayOn({ ...mine, closed: true, active: true }), {
+    why: "closed",
+    until,
+  });
+  assert.equal(
+    stayOn({ ...mine, closed: true, active: true, now: until }).why,
+    "",
+  );
+  assert.equal(stayOn({ ...mine, closed: true }).why, "pick");
+  assert.equal(stayOn({ ...mine, active: true }).why, "pick", "not traded yet");
+});
+
+test("a coin Auto only looks at gives way to an open trade after 30 s", () => {
+  assert.equal(stayOn({ ...base, now: 1, active: true }).until, LOOK_MIN_MS);
+});
+
+test("a crash is 90% under the highest price on the chart", () => {
+  const rows = (last) =>
+    [50, 100, last].map((close) => ({ high: close, close }));
+  assert.equal(crashed(rows(10)), true);
+  assert.equal(crashed(rows(11)), false);
+  assert.equal(crashed([]), false);
 });

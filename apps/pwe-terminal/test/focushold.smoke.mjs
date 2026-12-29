@@ -12,7 +12,7 @@ const browser = await chromium.launch();
 const url = `http://127.0.0.1:${server.address().port}/`;
 const NOW = Date.parse("2026-12-28T14:40:00Z");
 
-async function check({ name, seed, minutes, ...flags }) {
+async function open(seed, flags) {
   const ctx = await browser.newContext({
     viewport: { width: 1440, height: 900 },
     deviceScaleFactor: process.argv[2] ? 2 : 1,
@@ -61,6 +61,13 @@ async function check({ name, seed, minutes, ...flags }) {
       await page.evaluate(() => 0);
     }
   };
+  await page.goto(url);
+  await run(3);
+  return { ctx, page, run, errors };
+}
+
+async function check({ name, seed, minutes, ...flags }) {
+  const { ctx, page, run, errors } = await open(seed, flags);
   const look = () =>
     page.evaluate(() => {
       const f = window.pweFocus();
@@ -80,8 +87,6 @@ async function check({ name, seed, minutes, ...flags }) {
       return out;
     });
 
-  await page.goto(url);
-  await run(3);
   let was = await look();
   let came = null; // when this coin came up; the first one was there already
   let shut = null; // when the trade on it closed
@@ -120,8 +125,59 @@ async function check({ name, seed, minutes, ...flags }) {
   return { closes, afters: afters.length };
 }
 
+// A coin he picked: its trade closes while Auto holds others beside it, so the
+// chart goes to one of those (2026-12-29: "another coin should be active").
+async function picked() {
+  const { ctx, page, run, errors } = await open(31, {
+    "pwe.begin": true,
+    "pwe.scanMode": "agents",
+  });
+  const now = () =>
+    page.evaluate(() => {
+      const open = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!/^pwe\.paper\.sim/.test(k) || /simw/.test(k)) continue;
+        const { tokens = {} } = JSON.parse(localStorage.getItem(k));
+        for (const [token, h] of Object.entries(tokens))
+          if (BigInt(h.amount || 0) > 0n) open.push(token);
+      }
+      const f = window.pweFocus();
+      return { ...f, open, held: open.includes(f.token) };
+    });
+  const until = async (seconds, ok, what) => {
+    for (let t = 0; t < seconds; t++) {
+      await run(1);
+      const x = await now();
+      if (ok(x)) return { ...x, t };
+    }
+    assert.fail(`${what}: ${JSON.stringify(await now())}`);
+  };
+  const mine = await until(120, (x) => x.held, "nothing bought");
+  // As if he had opened it himself, and the page was loaded again later.
+  await page.evaluate((k) => {
+    localStorage.setItem("pwe.pick", JSON.stringify(k));
+    localStorage.setItem("pwe.pickAt", JSON.stringify(Date.now()));
+  }, mine.pool);
+  await page.reload();
+  await run(3);
+  assert.equal((await now()).pick, mine.pool, "picked");
+  // In this session the coin rugs, and a rug alarm lets go at once.
+  await until(
+    400,
+    (x) => x.open.length && !x.open.includes(mine.token),
+    "closed beside another",
+  );
+  const next = await until(100, (x) => x.pool !== mine.pool, "stuck on it");
+  assert.ok(next.held, "went to an open trade");
+  assert.deepEqual(errors, []);
+  await ctx.close();
+  console.log("picked: closed, then on to an open trade");
+}
+
 try {
   const all = await Promise.allSettled([
+    picked(),
     check({ name: "ema-waves", seed: 22, minutes: 10, "pwe.emaWave": true }),
     check({ name: "strategy", seed: 23, minutes: 10 }),
     check({
@@ -134,7 +190,7 @@ try {
   ]);
   for (const x of all) if (x.reason) throw x.reason;
   assert.ok(
-    all.some((x) => x.value.afters),
+    all.some((x) => x.value?.afters),
     "a close was followed by a move",
   );
   console.log("focushold smoke ok");

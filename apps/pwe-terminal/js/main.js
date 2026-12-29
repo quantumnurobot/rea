@@ -93,7 +93,7 @@ import * as mood from "./mood.js";
 import * as research from "./research.js";
 import * as hold from "./holders.js";
 import { chartTrades, coinPic, TagLayer } from "./tradetags.js";
-import { LOOK_MIN_MS, focusText, stayOn } from "./focus.js";
+import { LOOK_MIN_MS, crashed, focusText, stayOn } from "./focus.js";
 import * as devTrader from "./devtrader.js";
 import * as walletTab from "./wallettab.js";
 import * as radarTab from "./radartab.js";
@@ -1226,6 +1226,8 @@ const scan = {
   freed: "", // 🎯 the coin Next coin was pressed on
   since: 0, // 🎯 when the coin on screen came up, or its trade closed
   held: "", // 🎯 book and pool of the last trade seen open on screen
+  pickAt: store.get("pwe.pickAt", 0), // 🎯 when you opened it
+  passed: new Set(), // 🎯 open trades you pressed Next coin on
 };
 // Auto put this coin on screen and hasn't bought it: it may leave in seconds.
 const lookingOnly = (p) =>
@@ -1246,14 +1248,40 @@ function ruledOut(p) {
   const c = smart.entryCheck(smart.toMinutes(rows));
   return c.known && !c.ok;
 }
+// Auto's open trades on other coins, the newest first.
+function tradesElsewhere() {
+  const open = paper.holdings().filter((h) => h.amount > 0n);
+  for (const a of scan.passed)
+    if (!open.some((h) => h.address === a)) scan.passed.delete(a);
+  return open
+    .filter(
+      (h) =>
+        h.address !== state.selected?.token.address &&
+        !scan.passed.has(h.address),
+    )
+    .sort((a, b) => String(b.openedAt).localeCompare(String(a.openedAt)));
+}
+// A trade on this coin closed after it came on screen or you picked it. The
+// journal is asked too: the page may have been reloaded since.
+function tradeClosed(p) {
+  if (scan.held === `${paper.bookKey()}|${p.pool}`) return true;
+  return (
+    scan.pick === p.pool &&
+    paper
+      .closed()
+      .some(
+        (t) =>
+          t.token === p.token.address && Date.parse(t.closedAt) > scan.pickAt,
+      )
+  );
+}
 // 🎯 Why Auto has to stay on the coin on screen (js/focus.js), "" when free.
 function focusStay(now = Date.now()) {
   const p = state.selected;
   const held = !!p && paper.tokenBalance(p.token.address) > 0n;
-  const trade = p ? `${paper.bookKey()}|${p.pool}` : "";
   if (held) {
     scan.since = now;
-    scan.held = trade;
+    scan.held = `${paper.bookKey()}|${p.pool}`;
   }
   // 🏁 He got rid of its plan: Auto doesn't wait there, but opening it by hand
   // leaves 30 seconds to press Undo.
@@ -1263,7 +1291,9 @@ function focusStay(now = Date.now()) {
     pool: p?.pool,
     pick: gone ? "" : scan.pick,
     held,
-    closed: !!p && scan.held === trade,
+    closed: !!p && !held && tradeClosed(p),
+    active: tradesElsewhere().length > 0,
+    dead: !!p && rowsKey(lastRows) !== oldRows && crashed(lastRows),
     wave: !!p && ew?.p.pool === p.pool,
     rugged: !!p && rugged.has(p.token.address),
     freed: scan.freed,
@@ -1281,8 +1311,10 @@ function focusHolds(now = Date.now()) {
 }
 function focusPick(pool) {
   scan.pick = pool;
+  scan.pickAt = pool ? Date.now() : 0;
   scan.freed = "";
   store.set("pwe.pick", pool);
+  store.set("pwe.pickAt", scan.pickAt);
 }
 // The pick is over, or Auto would stop on this coin for good the next time its
 // round brings it back here. The 🌊 plan ends like this: the chart still stays
@@ -1295,6 +1327,8 @@ function focusUnpick() {
 // Next coin: Auto may leave at once.
 function focusFree() {
   scan.freed = state.selected?.pool || "";
+  const a = state.selected?.token.address;
+  if (a && paper.tokenBalance(a) > 0n) scan.passed.add(a);
   focusUnpick();
 }
 window.pweFocus = () => ({
@@ -2945,7 +2979,10 @@ async function scanStep() {
     // Coins lined up meanwhile would be old news by the time it may move.
     if (!["look", "closed"].includes(stay.why)) scan.fireNext = null;
     // 🏁 Nothing more to buy here: it goes on beside this coin.
-    if (stay.why !== "look" || scan.decided === state.selected.pool)
+    if (
+      stay.why !== "look" ||
+      [scan.decided, scan.pick].includes(state.selected.pool)
+    )
       beginAside().catch(() => {});
     scan.next = Math.max(
       scan.next,
@@ -2960,6 +2997,22 @@ async function scanStep() {
       : false;
   if (now < scan.next && !fast) return renderScan();
   if (fast) scan.extra = state.selected?.pool; // no extra dwell either
+  // 🎯 Done with this coin: the chart goes to the trade Auto has open.
+  if (state.focus) {
+    focusUnpick();
+    const from = state.selected;
+    for (const h of tradesElsewhere()) {
+      const p = await heldPool(h.address);
+      // You, Freeze or the Auto switch may have come first.
+      if (frozen() || !autoLive() || state.selected !== from) return;
+      if (!p) continue;
+      scan.fireNext = null;
+      scan.seen.set(p.pool, now);
+      useAutoTf();
+      selectPool(p, { auto: true });
+      return renderScan();
+    }
+  }
   const open = paper.holdings().filter((h) => h.amount > 0n).length;
   // A coin at a dart, or one in the zone, gets more time before moving on.
   const phase = $("strat-phase").className;
@@ -7748,7 +7801,7 @@ const STRAT_FOLDER = [
         on: () => state.focus,
         name: "🎯 One coin (Auto stays on it)",
         since: "Dec 26",
-        what: "Keeps the chart on one coin. A coin you pick stays until you pick another or press Next coin. A coin Auto buys stays until its trade closes. Before a buy, and again after a trade closes, Auto stays on the coin for at least 30 seconds, and up to a minute while it could still buy it. Buys and sells themselves never wait. After a rug alarm, or when you press Next coin, it leaves at once. Auto buys only the coin on the chart, so it makes fewer trades and can miss a coin that jumps meanwhile. Off brings back the fast scan.",
+        what: "Keeps the chart on one coin. A coin you pick stays until you pick another, press Next coin, or it crashes 90%; once its own trade has closed it also gives way to a trade Auto has open on another coin. A coin Auto buys stays until its trade closes. Before a buy, and again after a trade closes, Auto stays on the coin for at least 30 seconds, and up to a minute while it could still buy it. Buys and sells themselves never wait. After a rug alarm, or when you press Next coin, it leaves at once. Auto buys only the coin on the chart, so it makes fewer trades and can miss a coin that jumps meanwhile. Off brings back the fast scan.",
       },
       {
         btn: "onestrat",
@@ -10444,9 +10497,7 @@ function cpTradeName(area) {
 }
 // Opens a held practice coin on the chart: its pool from rug-watch, the coin
 // list or a pool lookup, then the usual coin selection.
-async function openHeldCoin(token) {
-  if (!token) return;
-  if (state.selected?.token.address === token) return;
+async function heldPool(token) {
   const w = Object.values(state.rugWatch).find((x) => x.token === token);
   let p =
     state.feedPools.find((x) => x.token?.address === token && x.pool) || null;
@@ -10461,6 +10512,12 @@ async function openHeldCoin(token) {
           .tokenPools(token)
           .catch(() => [])
       )[0] || null;
+  return p;
+}
+async function openHeldCoin(token) {
+  if (!token) return;
+  if (state.selected?.token.address === token) return;
+  const p = await heldPool(token);
   if (!p) {
     $("search").value = token;
     return runSearch(token);

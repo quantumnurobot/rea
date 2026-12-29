@@ -1,6 +1,8 @@
 // 🎯 One coin (Eugenius, 2026-12-26: "I only selected one coin, and the chart
 // should stay on that one coin"): when Auto may move the chart to another coin.
-//   a coin you picked       stays until you pick another or press Next coin
+//   a coin you picked       stays until you pick another or press Next coin,
+//     until it crashes, or until its trade closed and Auto holds another coin
+//     (2026-12-29: "whats going on when another coin should be active")
 //   a coin Auto bought      stays until its trade closes
 //   a coin in the 🌊 EMA waves plan stays until its wave 3 is over
 //   a coin Auto is checking stays 30 to 60 seconds before the next one
@@ -21,6 +23,8 @@ export function stayOn({
   held,
   wave, // the 🌊 EMA waves plan is on this coin, bought or waiting for wave 2
   closed = false, // a trade on this coin closed while it was on screen
+  active = false, // Auto has a trade open on another coin
+  dead = false, // its price crashed
   rugged,
   freed, // the coin Next coin was pressed on
   since, // when it came on screen, or when its trade closed
@@ -31,11 +35,22 @@ export function stayOn({
   if (!pool || freed === pool) return free;
   if (wave) return { why: "wave", until: Infinity };
   if (!on) return free;
-  if (pick === pool) return { why: "pick", until: Infinity };
+  const mine = pick === pool;
+  if (mine && !rugged && !dead && !(closed && active))
+    return { why: "pick", until: Infinity };
   if (held) return { why: "held", until: Infinity };
-  const until = (since || 0) + (no ? LOOK_MIN_MS : LOOK_MS);
-  if (rugged || now >= until) return free;
+  const until =
+    (since || 0) + (no || active || dead || rugged ? LOOK_MIN_MS : LOOK_MS);
+  // One you opened by hand after its rug alarm still shows for 30 seconds.
+  if ((rugged && (closed || !mine)) || now >= until) return free;
   return { why: closed ? "closed" : "look", until };
+}
+
+export const CRASH = 0.1; // of the highest price on the chart
+export function crashed(rows) {
+  if (rows.length < 3) return false;
+  const high = Math.max(...rows.map((r) => r.high));
+  return high > 0 && rows.at(-1).close <= high * CRASH;
 }
 
 export function focusText(why, symbol, left = 0) {
