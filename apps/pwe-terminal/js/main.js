@@ -106,6 +106,17 @@ import * as walletTab from "./wallettab.js";
 import * as radarTab from "./radartab.js";
 import * as emaw from "./emawave.js";
 import * as liveDesk from "./livedesk.js";
+import {
+  LISTS,
+  Migrated,
+  OFFER,
+  OFFER_FLAGS,
+  OFFER_WHY,
+  isOfferBuy,
+  offerCoins,
+  offerSignal,
+  worthReading,
+} from "./offer.js";
 import * as forexDesk from "./forexdesk.js";
 import * as buyLoop from "./buyloopdesk.js";
 import { pickCoins } from "./wallets.js";
@@ -230,7 +241,14 @@ const store = {
 };
 
 // Chain shown: Base or Solana (from the link, else the last choice).
+// 📋 ?offer=1 switches the Terminal offer setting on; it trades on Solana.
+const OFFER_LINK = /[?&]offer=1\b/.test(location.search);
+const CHAIN_BEFORE = store.get("pwe.chain", "solana");
 {
+  if (OFFER_LINK) {
+    store.set("pwe.chain", "solana");
+    store.set("pwe.chainSol.v1", true);
+  }
   const m = (location.search + location.hash).match(/chain=(base|solana)\b/);
   if (m) store.set("pwe.chain", m[1]);
   // One-time: Solana is his chain ("i want to work off solana ... not base").
@@ -668,6 +686,13 @@ const BOOKS = {
     usd: 5100,
     split: 10.2,
     max: 10,
+  },
+  // 📋 Terminal offer setting: its own account, so its record stays clean and
+  // no other one changes. $100 a trade.
+  [OFFER.book]: {
+    label: `📋 ${OFFER.name} · $1,000`,
+    usd: 1000,
+    split: 10,
   },
   // 🔥 Opened by the button when the open book can't buy; $50 a trade.
   quick: { label: "🔥 Quick practice · $1,000", usd: 1000, split: 20 },
@@ -1710,7 +1735,9 @@ function renderScan() {
   const p = state.selected;
   const left = Math.max(0, Math.round((scan.next - now) / 1000));
   let text;
-  if (frozen())
+  if (state.scanMode === "offer" && !state.emaWave && !frozen())
+    text = `📋 ${OFFER.name} · ${offerRun.coins} trending and migrated coins, ${offerRun.read} looks${offerRun.last ? ` · ${offerRun.last}` : ""} · ${open}/${autoMaxOpen()} positions open`;
+  else if (frozen())
     text = `❄️ FROZEN${p ? ` on ${p.token.symbol}` : ""} · no new buys, no coin changes · ${open}/${autoMaxOpen()} positions open`;
   else if (focusText(focusStay(now).why, p?.token.symbol))
     text = `${focusText(focusStay(now).why, p.token.symbol)}${beginAsideOn() ? " · 🏁 still buying new launches" : ""} · ${open}/${autoMaxOpen()} positions open`;
@@ -1820,6 +1847,7 @@ function autoBlock(now = Date.now()) {
 }
 // Shown at once when Auto can't buy, and after 3 minutes without a trade.
 const AUTO_QUIET_MS = 180_000;
+const QUICK_TITLE = $("auto-block-go").title;
 let autoQuietFrom = Date.now();
 function paintAutoBlock() {
   const bar = $("auto-block");
@@ -1839,16 +1867,29 @@ function paintAutoBlock() {
         ? !paper.holdingsFrom(books).length
         : now - autoQuietFrom > AUTO_QUIET_MS);
   const undo = quickUndo();
-  $("auto-block-undo").hidden = !undo;
-  $("auto-block-go").hidden = !show;
+  const offer = offerSaved();
+  const kept = offerRuns();
+  $("auto-block-undo").hidden = !undo && !offer;
+  // While the offer setting is on, the button must not lead to made-up coins:
+  // it sets the offer up again after something was changed by hand.
+  $("auto-block-go").hidden = offer ? kept : !show;
+  const go = offer ? "📋 Set it up again" : "🔥 Start practice buying";
+  if ($("auto-block-go").textContent.trim() !== go) {
+    $("auto-block-go").textContent = go;
+    $("auto-block-go").title = offer
+      ? "Real coin prices and practice money only. Turns the setting and Auto on again"
+      : QUICK_TITLE;
+  }
   // Full page shows it only while Auto isn't buying, over the chart.
   bar.classList.toggle("blocked", show);
-  bar.hidden = !show && !undo;
+  bar.hidden = !show && !undo && !offer;
   if (!show) {
     bar.classList.remove("stuck");
     const said = undo
       ? `🔥 Quick practice is on. What it changed: ${undo.changed.join(" · ") || "a new session"}.`
-      : "";
+      : offer
+        ? offerText(kept)
+        : "";
     if ($("auto-block-text").textContent !== said)
       $("auto-block-text").textContent = said;
     return;
@@ -1863,6 +1904,7 @@ function paintAutoBlock() {
 // stays when it can still buy; otherwise the quick book opens and the other
 // one is kept as it is. Practice only.
 async function quickPractice() {
+  if (offerSaved()) await offerOff({ quiet: true });
   const before = quickUndo() || {
     auto: !!state.sig.auto,
     begin: !!state.begin,
@@ -2032,6 +2074,322 @@ async function undoQuick() {
   toast("↩ Your settings from before are back. Practice trades are kept", "ok");
 }
 
+// ---------- 📋 Terminal offer setting (js/offer.js) ----------
+// One click: real coin prices, practice money, trending and just migrated
+// coins, in its own practice account. Every setting it changes is saved first
+// and comes back with ↩ Undo. It never touches Live: that has to be off.
+const OFFER_KEY = "pwe.offer.undo";
+// What was set before, or null while the setting is off.
+const offerSaved = () => (isSim() ? null : store.get(OFFER_KEY, null));
+// Still as it was set up: no other preset, scan or account took over.
+const offerRuns = () =>
+  state.scanMode === "offer" &&
+  state.book === OFFER.book &&
+  !state.begin &&
+  !state.emaWave &&
+  !!state.sig.auto &&
+  !frozen();
+function offerText(kept) {
+  if (!kept)
+    return `📋 ${OFFER.name} was changed by hand: Auto, the coin scan or the account is a different one now.`;
+  const n = proofNow().science.n;
+  return `📋 ${OFFER.name} is on: real prices, practice money, trending and migrated coins. ${n} of ${proof.NEED.trades} finished trades for 🔬 Checks. Your other accounts are kept as they are.`;
+}
+function setOfferFlags(want) {
+  for (const [k, key, attr] of OFFER_FLAGS) {
+    if (!(k in want)) continue;
+    state[k] = want[k];
+    store.set(key, want[k]);
+    paintFlag(attr, want[k]);
+  }
+  guide = null;
+}
+const offerFlagsNow = () =>
+  Object.fromEntries(OFFER_FLAGS.map(([k]) => [k, !!state[k]]));
+let offerBusy = false;
+async function offerOn() {
+  if (offerBusy) return;
+  offerBusy = true;
+  try {
+    await offerStart();
+  } finally {
+    offerBusy = false;
+    paintAutoBlock();
+  }
+}
+async function offerStart() {
+  if (SPLIT_BOOK)
+    return toast("Open the terminal in one window for this setting", "error");
+  if (liveDesk.isOn())
+    return toast(
+      "🔴 Live is on. Turn it off first: this setting is for practice money",
+      "error",
+    );
+  // The other chain needs a fresh page, which then does the rest.
+  if (CHAIN.key !== "solana") {
+    location.href = `${location.pathname}?offer=1`;
+    return;
+  }
+  const startKey = `pwe.bookStart.pwe.paper.solana.${OFFER.book}`;
+  if (store.get(startKey, null) === null) {
+    toast("📋 Reading the live SOL price for the $1,000 account…", "soft");
+    // Longer than prepareBook waits: Auto's own requests may be ahead of it.
+    const px = await Promise.race([
+      solUsd().catch(() => null),
+      new Promise((r) => setTimeout(() => r(null), 20_000)),
+    ]);
+    if (px > 0) store.set(startKey, (BOOKS[OFFER.book].usd / px).toFixed(6));
+  }
+  if (store.get(startKey, null) === null)
+    return toast(
+      "The live SOL price didn't come in, so the $1,000 account can't open yet. Nothing was changed. Try again in a moment",
+      "error",
+    );
+  const was = offerSaved() || {
+    auto: !!state.sig.auto,
+    begin: !!state.begin,
+    emaWave: !!state.emaWave,
+    scanMode: state.scanMode,
+    book: state.book,
+    pick: scan.pick,
+    source: sourcePick(),
+    quick: isSim() && sim.isQuick(),
+    frozen: frozen(),
+    practice: !!state.paper,
+    chain: OFFER_LINK ? CHAIN_BEFORE : CHAIN.key,
+    maxOpen: state.sig.maxOpen,
+    closeBy: state.closeBy,
+    sellTargets: state.sellTargets,
+    stratAuto: state.stratAuto,
+    flagsOn: offerFlagsNow(), // with 🏁 Begin on, if it is
+    flags: null, // without it
+  };
+  // Auto rests while the settings change, so nothing is bought half way.
+  if (state.sig.auto) $("auto-btn").click();
+  if (!state.paper) setPractice(true);
+  if (isSim()) {
+    // 🔥 Quick practice stays as it is, so ↩ Undo returns to its session.
+    state.source = "gecko";
+    store.set("pwe.source", "gecko");
+    sourceChanged();
+  }
+  if (state.emaWave) setEmaWave(false, { back: false });
+  if (state.begin) setBegin(false);
+  // After Begin: that puts back the switches it had changed itself.
+  was.flags ??= offerFlagsNow();
+  store.set(OFFER_KEY, was);
+  setOfferFlags(Object.fromEntries(OFFER_FLAGS.map(([k, , , v]) => [k, v])));
+  setCloseBy("targets");
+  setStratAuto(true);
+  state.sig.maxOpen = OFFER.maxOpen;
+  store.set("pwe.signals", state.sig);
+  if (state.book !== OFFER.book) await setBook(OFFER.book, { quiet: true });
+  paintMaxOpen();
+  focusPick("");
+  scan.watch.clear();
+  scan.fireNext = null;
+  scan.pausedUntil = 0;
+  setScanModeTo("offer");
+  if (frozen()) $("freeze-btn").click();
+  if (!state.sig.auto) $("auto-btn").click();
+  autoQuietFrom = Date.now();
+  paintOffer();
+  toast(
+    `📋 ${OFFER.name} is on: real coin prices with $1,000 of practice money. Auto looks at trending coins and coins that migrated in the last ${OFFER.hours} hours. Your PWE coins stay in the practice simulator. ↩ Undo puts your settings back`,
+    "ok",
+  );
+}
+// `source`: the Data menu picked this one, so it isn't put back.
+async function offerOff({ quiet = false, source = "" } = {}) {
+  const u = offerSaved();
+  if (!u) return;
+  if (state.sig.auto) $("auto-btn").click();
+  store.set(OFFER_KEY, null);
+  if (state.emaWave) setEmaWave(false, { back: false });
+  if (state.begin) setBegin(false);
+  setOfferFlags(u.flags);
+  setCloseBy(u.closeBy);
+  if (state.sellTargets !== u.sellTargets) {
+    state.sellTargets = u.sellTargets;
+    store.set("pwe.sellTargets", u.sellTargets);
+    paintFlag("selltargets", u.sellTargets);
+  }
+  setStratAuto(u.stratAuto);
+  state.sig.maxOpen = u.maxOpen;
+  store.set("pwe.signals", state.sig);
+  setScanModeTo(u.scanMode);
+  const src = source || u.source;
+  if (src === "sim" || src === "pwe") {
+    if (!u.quick || source) setSource(src);
+    else {
+      state.source = "sim";
+      store.set("pwe.source", "sim");
+    }
+  } else if (src !== state.source) setSource(src);
+  sourceChanged();
+  if (u.book in BOOKS && state.book !== u.book)
+    await setBook(u.book, { quiet: true });
+  paintMaxOpen();
+  if (u.begin) setBegin(true, { startAuto: false });
+  if (u.emaWave) setEmaWave(true, { startAuto: false });
+  // Begin sets its own switches; what he had on top of them comes back too.
+  setOfferFlags(u.flagsOn);
+  if (!isSim() && u.practice !== state.paper) setPractice(u.practice);
+  focusPick(u.pick || "");
+  if (u.frozen && !frozen()) $("freeze-btn").click();
+  if (u.auto && !state.sig.auto) $("auto-btn").click();
+  autoQuietFrom = Date.now();
+  paintOffer();
+  paintAutoBlock();
+  if (!quiet)
+    toast(
+      `↩ ${OFFER.name} is off and your settings from before are back. Its practice trades are kept`,
+      "ok",
+    );
+  if (!isSim() && u.chain !== CHAIN.key) {
+    store.set("pwe.chain", u.chain);
+    location.reload();
+  }
+}
+// Its buttons stand in several places: coin list, simulator banner, chart.
+document.addEventListener("click", (e) => {
+  if (!e.target.closest?.("[data-offer]")) return;
+  (offerSaved() ? offerOff() : offerOn()).catch((err) =>
+    toast(err.message, "error"),
+  );
+});
+const paintOffer = () => paintFlag("offer", !!offerSaved());
+// 🎓 Coins that left their launchpad in the last day. Jupiter says when; one
+// small request a minute, because Auto shares its free limit with the prices.
+const migrated = new Migrated();
+let migratedTurn = 0;
+async function migratedPools() {
+  if (isSim() || !isSol()) return [];
+  try {
+    const r = await fetch(
+      `${API.jupiterPrice}/tokens/v2/${LISTS[migratedTurn++ % LISTS.length]}?limit=100`,
+    );
+    if (r.ok) migrated.add(await r.json(), Date.now());
+  } catch {
+    /* the coins it knows already stay */
+  }
+  const mints = migrated.mints();
+  return mints.length ? dexscreener.bestPairs(mints) : [];
+}
+const offerList = async () =>
+  offerCoins({
+    migrated: await feedPools("migrated"),
+    trending: await feedPools("trending"),
+    blocked: isPweCoin,
+  });
+registerScanSource(
+  "offer",
+  "📋 Trending + migrated coins (real prices)",
+  async () => (isSim() ? [] : offerReady(await offerList())),
+);
+const offerSeen = new Map(); // pool -> when its candles were read last
+const offerRun = { busy: false, next: 0, coins: 0, read: 0, last: "" };
+// Coins that may be bought now, the one read longest ago first.
+const offerReady = (list) =>
+  list
+    .filter(
+      (p) =>
+        liqOk(p) &&
+        !autoJunk(p) &&
+        !offLimits(p.token.address) &&
+        !(paper.tokenBalance(p.token.address) > 0n) &&
+        worthReading(p),
+    )
+    .sort(
+      (a, b) => (offerSeen.get(a.pool) || 0) - (offerSeen.get(b.pool) || 0),
+    );
+// One coin's one-minute candles at a time, without opening its chart: hopping
+// from chart to chart used up GeckoTerminal's free limit before most coins had
+// any candles, and nothing was ever bought (8 minutes on the real market).
+async function offerStep() {
+  const now = Date.now();
+  if (offerRun.busy || now < offerRun.next || isSim()) return;
+  if (dayStopped()) return;
+  if (paper.holdings().filter((h) => h.amount > 0n).length >= autoMaxOpen())
+    return;
+  offerRun.busy = true;
+  offerRun.next = now + 5_000;
+  try {
+    const list = await offerList();
+    offerRun.coins = list.length;
+    const p = offerReady(list)[0];
+    if (!p) {
+      offerRun.last = "no coin on the two lists is worth reading now";
+      offerRun.next = now + 15_000;
+      return;
+    }
+    offerSeen.set(p.pool, now);
+    if (!state.selected) selectPool(p, { auto: true });
+    const rows = await api.ohlcv(p.pool, "1m", p.side, api.PRIO.chart);
+    offerRun.read++;
+    const minutes =
+      smart
+        .toMinutes(rows)
+        ?.filter((r) => (r.time + 60) * 1000 <= Date.now()) ?? [];
+    const s = offerSignal(minutes, {
+      now: Date.now(),
+      capPct: state.stopCfg.stopPct,
+      costPct: planCost(p),
+    });
+    offerRun.last = `${p.token.symbol}: ${s.why}`;
+    if (!s.buy) return void autoWhy.push({ t: Date.now(), why: s.why });
+    await offerBuy(p, s);
+  } catch (err) {
+    offerRun.last = `prices refused for a moment (${err.message})`;
+    offerRun.next = Date.now() + 10_000;
+  } finally {
+    offerRun.busy = false;
+  }
+}
+let offerBuying = null; // { pool, plan } while its buy is on the way
+async function offerBuy(p, s) {
+  const mayStill = () =>
+    autoLive() &&
+    state.scanMode === "offer" &&
+    !state.begin &&
+    !state.emaWave &&
+    state.selected?.pool === p.pool;
+  if (state.selected?.pool !== p.pool) selectPool(p, { auto: true });
+  // The crowd and safety checks read the coin on screen: give it a moment.
+  await new Promise((r) => setTimeout(r, 4000));
+  if (!mayStill()) return;
+  offerBuying = { pool: p.pool, plan: s.plan };
+  try {
+    await practiceBuyNow(tradeSize(), `${OFFER_WHY}: ${s.why}, not chasing`, {
+      skipReview: true,
+      ownPlan: true,
+    });
+  } finally {
+    offerBuying = null;
+  }
+  offerRun.last = paper.tokenBalance(p.token.address)
+    ? `${p.token.symbol} bought: ${s.why}`
+    : `${p.token.symbol} had a setup, but a safety check said no: ${autoWhy.at(-1)?.why || "no reason given"}`;
+}
+// Targets and stop of its buy, moved to the price it was really filled at.
+function offerStop(entry) {
+  const { plan } = offerBuying;
+  const k = entry / plan.entry;
+  return {
+    offer: true,
+    tps: [plan.tp1, plan.tp2, plan.tp3].map((v) => v * k),
+    planStop: plan.stop * k,
+    ...smartTrade(plan),
+    tpHit: 0,
+  };
+}
+window.pweOffer = () => ({
+  on: !!offerSaved(),
+  runs: offerRuns(),
+  migrated: migrated.at.size,
+  ...offerRun,
+});
+
 // Candidate sources (js/scansources.js); the default is this strategy scan.
 // 🛠 Creator: your coins, with any address you saved in the Creator tab
 // taking the place of the one in config.js.
@@ -2061,6 +2419,7 @@ const FEEDS = {
     "🔥 FOMO",
     async () => (state.fomoOn ? (await loadFomoFeed()).pools : []),
   ],
+  migrated: ["🎓 Migrated in the last day", () => migratedPools()],
   watch: ["Watchlist", () => market().getPools(state.watch.map((w) => w.pool))],
   pwe: ["PWE coins (watch and alert only)", () => loadPweCoins()],
   pwelaunch: ["🚀 Launch only (simulated PWE coins)", () => pweLaunchFeed()],
@@ -2368,7 +2727,8 @@ let watchList = []; // the coins being watched
 let watchLast = null; // { symbol, up, at }: the last move it caught
 async function watchTick() {
   const now = Date.now();
-  if (!autoLive() || state.scanMode === "agents" || highHunt()) return;
+  if (!autoLive() || ["agents", "offer"].includes(state.scanMode)) return;
+  if (highHunt()) return;
   if (!isSim() && !isSol()) return;
   if (["pick", "held", "wave"].includes(focusStay(now).why)) return;
   if (!isSim() && now - watchAt < WATCH_MS) return;
@@ -2442,6 +2802,7 @@ let hotLast = { pool: "", at: 0 };
 async function hotTick() {
   if (!autoLive() || hotBusy) return;
   if (highHunt()) return; // 🏔 never chases a pump or a new launch
+  if (state.scanMode === "offer") return; // 📋 nor does the offer setting
   const now = Date.now();
   const stay = focusStay(now);
   if (stay.why && (stay.why !== "look" || now - scan.since < LOOK_MIN_MS))
@@ -2559,6 +2920,10 @@ async function scanStep() {
   const now = Date.now();
   if (now < scan.pausedUntil) {
     beginAside().catch(() => {});
+    return renderScan();
+  }
+  if (state.scanMode === "offer" && !state.emaWave) {
+    offerStep(); // not awaited: it takes its own time and never throws
     return renderScan();
   }
   const stay = focusStay(now);
@@ -2793,12 +3158,14 @@ function bindScan() {
     scanPause("staying on this coin", 10 * 60_000);
   });
   setInterval(scanTick, 1000);
+  const run = (job) => job.catch((err) => toast(err.message, "error"));
   $("auto-block-go").addEventListener("click", () =>
-    quickPractice().catch((err) => toast(err.message, "error")),
+    run(offerSaved() ? offerOn() : quickPractice()),
   );
   $("auto-block-undo").addEventListener("click", () =>
-    undoQuick().catch((err) => toast(err.message, "error")),
+    run(offerSaved() ? offerOff() : undoQuick()),
   );
+  paintOffer();
   setInterval(paintAutoBlock, 1000);
   renderScan();
 }
@@ -6215,6 +6582,28 @@ function buyRoom(pool, candle) {
   buyRoomNow.px = Math.max(buyRoomNow.px, px, 24);
   return buyRoomNow.px;
 }
+// The same on the right: the 📋 Trade plan opens there, over the newest candle.
+let liveRoomNow = { id: "", px: 0 };
+function liveRoom(pool, candle) {
+  const id = `${pool}|${tradeFrom}`;
+  if (liveRoomNow.id !== id) liveRoomNow = { id, px: 0 };
+  const c = $("chart").getBoundingClientRect();
+  const width = chart.timeScale().width();
+  const right = c.left + width;
+  const top = c.top + (candles.priceToCoordinate(candle?.high) ?? 0) - 10;
+  const bottom =
+    c.top + (candles.priceToCoordinate(candle?.low) ?? c.height) + 10;
+  let px = Math.min(TRADE_ROOM_RIGHT, width * 0.1);
+  for (const el of document.querySelectorAll(CARD_SEL)) {
+    const r = el.getBoundingClientRect();
+    if (!r.width || right - r.right > width * 0.1) continue;
+    const covers = top < r.bottom && bottom > r.top;
+    if (covers && r.left < right && right - r.left < width / 3)
+      px = Math.max(px, right - r.left + 12);
+  }
+  liveRoomNow.px = Math.max(liveRoomNow.px, px);
+  return liveRoomNow.px;
+}
 
 // 📌 Auto-fit: what a double-click does, done for you every 1.5 s. Shows the
 // candles from your open practice buy (or the latest BUY marker) up to the
@@ -6287,7 +6676,7 @@ function autoFitTick({ once = false, trade = false } = {}) {
         shownCount - 1,
         chart.timeScale().width(),
         buyRoom(p.pool, candles.data()[idx]),
-        Math.min(TRADE_ROOM_RIGHT, chart.timeScale().width() * 0.1),
+        liveRoom(p.pool, candles.data().at(-1)),
       )
     : { from: Math.max(-1, idx - 4), to: shownCount - 1 + RIGHT_GAP };
   const key = `${p.pool}|${tradeView}|${from}|${to}|${autoFitFocus?.lo}|${autoFitFocus?.hi}`;
@@ -6339,6 +6728,10 @@ window.pweFit = () => ({
   ),
   marks: baseMarkers.map((m) => m.text).filter((t) => /^◀? ?YOU/.test(t)),
   room: buyRoomNow.px,
+  roomRight: liveRoomNow.px,
+  width: chart?.timeScale().width(),
+  liveX: chart?.timeScale().logicalToCoordinate(shownCount - 1),
+  fakes: fakeDrawn,
   n: shownCount,
   ...fitSpan(
     candles,
@@ -7197,6 +7590,13 @@ const STRAT_FOLDER = [
   {
     group: "🏁 Presets (one click)",
     items: [
+      {
+        btn: "offer",
+        on: () => !!offerSaved(),
+        name: `📋 ${OFFER.name}`,
+        since: "Dec 29",
+        what: `Real coin prices with $1,000 of practice money in an account of its own, $100 a trade, up to ${OFFER.maxOpen} at once. Auto looks only at trending coins and at coins that left their launchpad for the open market in the last ${OFFER.hours} hours, a few seconds each on one-minute candles. It leaves coins alone that already ran, sells at targets 1, 2 and 3, and otherwise closes on the stop-loss or a rug alarm, never on a single red candle. PWE coins are never bought here; they stay in the practice simulator. In tests on real coins rules like these lost less, but none made money after costs. Click again to put your settings back.`,
+      },
       {
         btn: "emawave",
         on: () => state.emaWave,
@@ -9608,9 +10008,12 @@ function crowdFor(p) {
   });
 }
 // Why the checks hold this Auto buy back, or "".
+// 📋 The offer setting buys calm dips, and "a crowd piling in" is the chase it
+// avoids, so there only a warning holds a buy back.
 const crowdStop = (p) => {
   if (!state.crowdGate) return "";
   const c = crowdFor(p);
+  if (state.scanMode === "offer") return c.stop;
   return c.ok ? "" : c.why;
 };
 const CROWD_MARK = { good: "✅", weak: "➖", bad: "⛔", unknown: "❔" };
@@ -9636,9 +10039,9 @@ function renderCrowd() {
       ? "shown only for 🏁 Begin"
       : state.emaWave
         ? "shown only for 🌊 EMA waves"
-        : c.ok
+        : !crowdStop(p)
           ? "Auto may buy"
-          : `Auto waits: ${c.why}`;
+          : `Auto waits: ${crowdStop(p)}`;
   const html =
     `<div class="crowd-list">${c.list
       .map(
@@ -11400,12 +11803,23 @@ class FakePrimitive {
             target.useMediaCoordinateSpace(({ context, mediaSize }) => {
               fakeDrawn = [];
               if (!candles || !fakes.length) return;
-              fakeDrawn = fake.drawFakes(context, fakes, fakeSpot, mediaSize);
+              fakeDrawn = fake.drawFakes(context, fakes, fakeSpot, {
+                ...mediaSize,
+                keep: buyMarkBox(),
+              });
             }),
         }),
       },
     ];
   }
+}
+// Where the YOU BUY mark is, so no FAKE box covers it. -> [box], or none.
+function buyMarkBox() {
+  const i = tradeView ? shownTimes.findLastIndex((t) => t <= tradeFrom) : -1;
+  const x = chart.timeScale().logicalToCoordinate(Math.max(i, 0));
+  const y = candles.priceToCoordinate(candles.data()[Math.max(i, 0)]?.low ?? 0);
+  if (!tradeView || x === null || y === null) return [];
+  return [{ left: x - 40, top: y - 4, w: 80, h: 54 }];
 }
 function fakeSpot(f) {
   // On Renko the mark sits on the brick its candle made.
@@ -17362,6 +17776,10 @@ function tagBuy(p, extra) {
     preset = "agents";
     label = "🎯 AI Agents snipe";
     riskPct = extra.agents.cfg?.stopLossPct ?? null;
+  } else if (extra?.offer) {
+    preset = "offer";
+    label = `📋 ${OFFER.name}`;
+    riskPct = offerBuying.plan.check.riskPct ?? null;
   } else if (extra?.ewave) {
     preset = "emawave";
     label = "🌊 EMA waves";
@@ -17402,14 +17820,16 @@ function addStop(p, extra = null) {
     extra = { ewave: true };
   if (!extra && greenBuying?.pool === p.pool)
     extra = { green: greenBuying.green };
-  tagBuy(p, extra);
-  if (!state.stopCfg.on && !extra) return;
+  const own = !extra && offerBuying?.pool === p.pool;
+  tagBuy(p, own ? { offer: true } : extra);
+  if (!state.stopCfg.on && !extra && !own) return;
   const book = paper.bookKey();
   const h = paper.holdings().find((x) => x.address === p.token.address);
   if (!h || h.amount === 0n) return;
   const qty = Number(h.amount) / 10 ** h.decimals;
   const entry = qty > 0 && h.costUsd > 0 ? h.costUsd / qty : p.priceUsd;
   if (!(entry > 0)) return;
+  if (own) extra = offerStop(entry);
   const id = stopId(book, p.token.address);
   state.stops[id] = {
     book,
@@ -18988,9 +19408,13 @@ async function practiceBuyNow(sizeEth, why = "Practice buy on signal", opts) {
     });
     return;
   }
+  // 📋 Terminal offer setting: only its own rule buys, from its two lists.
+  if (auto && state.scanMode === "offer" && !state.emaWave && !isOfferBuy(why))
+    return;
   // 🎒 PWE Small Fry picked: only its own dip buys, no chasing. Checked before
   // autoBuying, so a refused trigger can't block the dip buy next to it.
-  const own = auto && !state.emaWave ? soloStrat() : "";
+  const offer = isOfferBuy(why);
+  const own = auto && !offer && !state.emaWave ? soloStrat() : "";
   if (own && !why.includes(own)) {
     autoWhy.push({
       t: Date.now(),
@@ -18999,7 +19423,8 @@ async function practiceBuyNow(sizeEth, why = "Practice buy on signal", opts) {
     return;
   }
   // 🧭 One strategy per coin: another one's trigger doesn't buy.
-  const owner = auto ? ownerOf(why) : null;
+  // 📋 The offer setting has read the setup on one-minute candles itself.
+  const owner = auto && !offer ? ownerOf(why) : null;
   if (owner && quietFor(owner)) {
     const active = activeStrategy();
     autoWhy.push({
@@ -19049,6 +19474,7 @@ async function practiceBuyOnce(
   // 🟢 Green Only buys the white candle at once (Eugenius, 2026-12-28), so the
   // readings that wait for a deeper green or a BUY flash don't hold it back.
   const white = why.startsWith("Auto") && why.includes(OWN_ONLY.greenonly);
+  const own = isOfferBuy(why); // 📋 read on one-minute candles, not these
   if (why.startsWith("Auto")) {
     if (isPweCoin(state.selected.token.address)) {
       notify(
@@ -19087,7 +19513,7 @@ async function practiceBuyOnce(
       );
       return;
     }
-    if (!plan && !white) {
+    if (!plan && !white && !own) {
       const sel = state.selected;
       const lf = lastFlashes[lastFlashes.length - 1];
       const c = lastCallPts?.pool === sel.pool ? lastCallPts : null;
@@ -19412,6 +19838,10 @@ async function practiceBuyOnce(
       const g = await rugGate(p);
       if (state.selected?.pool !== p.pool) return;
       if (!g.pass) {
+        autoWhy.push({
+          t: Date.now(),
+          why: `🛡 rug gate: ${g.fails.slice(0, 2).join("; ")}`,
+        });
         notify(
           `🛡 Rug gate blocked ${p.token.symbol}: ${g.fails.slice(0, 2).join("; ")}`,
           "review",
@@ -19542,7 +19972,10 @@ async function practiceBuyOnce(
   clearTimeout(quoteTimer);
   await getQuote();
   if (why.startsWith("Auto") && frozen()) return;
-  if (!state.quote) return toast("No quote for this trade right now", "error");
+  if (!state.quote) {
+    autoWhy.push({ t: Date.now(), why: "no quote for this trade right now" });
+    return toast("No quote for this trade right now", "error");
+  }
   if (
     why.startsWith("Auto") &&
     starter.roomUsd() !== null &&
@@ -19600,9 +20033,9 @@ async function practiceBuyOnce(
   if (why.startsWith("Auto") && paper.tokenBalance(pool.token.address)) {
     // 🔴 The same trade for his own wallet, when live is on. Not awaited: he
     // may take seconds to approve, and Auto goes on meanwhile.
-    // 🌊 EMA waves and 🟢 Green Only are practice only: they lost money on
-    // recorded real coins.
-    if (!plan && !hit)
+    // 🌊 EMA waves, 🟢 Green Only and 📋 the offer setting are practice only:
+    // they lost money on recorded real coins.
+    if (!plan && !hit && !own)
       liveDesk.follow(pool, Number(sizeEth) / Number(tradeSize()));
     secondFiring(pool);
   }
@@ -21718,6 +22151,24 @@ function setSource(v) {
   store.set("pwe.source", state.source);
   $("source").value = sourcePick();
 }
+// Everything that shows prices follows the new Data source.
+function sourceChanged() {
+  $("source").value = sourcePick();
+  applySourceMode();
+  if (state.feed === "search") state.feed = "new";
+  document
+    .querySelectorAll(".tab")
+    .forEach((t) =>
+      t.classList.toggle("active", t.dataset.feed === state.feed),
+    );
+  state.feedPools = [];
+  renderFeed();
+  loadFeed();
+  if (state.selected) {
+    refreshPool();
+    crossCheck();
+  }
+}
 // A new simulator session: the coin on screen belongs to the old one.
 function newSimSession(start = sim.restart) {
   start();
@@ -21920,21 +22371,14 @@ function bind() {
   if (!(state.source in SOURCES)) state.source = "gecko";
   $("source").value = sourcePick();
   $("source").addEventListener("change", () => {
-    setSource($("source").value);
-    applySourceMode();
-    if (state.feed === "search") state.feed = "new";
-    document
-      .querySelectorAll(".tab")
-      .forEach((t) =>
-        t.classList.toggle("active", t.dataset.feed === state.feed),
+    const v = $("source").value;
+    // 📋 Made-up coins picked: the offer setting ends there.
+    if (offerSaved() && (v === "sim" || v === "pwe"))
+      return offerOff({ source: v }).catch((err) =>
+        toast(err.message, "error"),
       );
-    state.feedPools = [];
-    renderFeed();
-    loadFeed();
-    if (state.selected) {
-      refreshPool();
-      crossCheck();
-    }
+    setSource(v);
+    sourceChanged();
   });
   $("f-hide-flat").addEventListener("change", renderFeed);
   $("sim-realistic").addEventListener("change", (e) => {
@@ -22543,6 +22987,11 @@ async function start() {
   every(REFRESH_MS.portfolio, loadPortfolio);
   // ⧉ Split screen halves: ?auto=1 turns Auto on, ?view=chart opens the
   // chart-only view.
+  if (OFFER_LINK) {
+    // Once: a reload later must not set it up again.
+    history.replaceState(null, "", location.pathname + location.hash);
+    offerOn().catch((err) => toast(err.message, "error"));
+  }
   if (SPLIT_BOOK) {
     const q = location.search;
     setTimeout(() => {

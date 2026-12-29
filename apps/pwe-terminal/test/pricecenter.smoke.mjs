@@ -82,6 +82,23 @@ async function trade() {
   });
   assert.equal(hidden, false, "the YOU BUY mark is not under a card");
   if (f.held) assert.ok(f.buyX >= f.room - 2, `buy at ${f.buyX}, ${f.room}`);
+  // Nor does a FAKE box, and the live candle is clear of the 📋 Trade plan.
+  const over = f.fakes.filter(
+    (b) =>
+      b.left < f.buyX + 38 &&
+      b.left + b.width > f.buyX - 38 &&
+      b.top < f.buyY + 48 &&
+      b.top + b.height > f.buyY,
+  );
+  if (f.held) assert.deepEqual(over, [], "no FAKE box on the YOU BUY mark");
+  const liveHidden = await page.evaluate(() => {
+    const { liveX, y } = window.pweFit();
+    const c = document.querySelector("#chart").getBoundingClientRect();
+    return document
+      .elementsFromPoint(c.x + liveX, c.y + y)
+      .some((e) => e.closest("#plan-panel"));
+  });
+  assert.equal(liveHidden, false, "the live candle is not under the plan");
   // Scaled by hand: double-click and ◎ Live show the trade at once, and after
   // a zoom it comes back by itself.
   const box = await page.locator("#chart").boundingBox();

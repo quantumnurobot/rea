@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { centerOnPrice, newestTrade, viewWithRoom } from "../js/pricecenter.js";
+import { placeFakes } from "../js/fakecheck.js";
 
 const info = (minValue, maxValue, margins) => ({
   priceRange: { minValue, maxValue },
@@ -52,4 +53,12 @@ test("the trade fills the chart between the room on each side", () => {
   assert.ok(Math.abs(x(100) - 250) < 1e-6);
   assert.ok(Math.abs(x(200) - 910) < 1e-6);
   assert.deepEqual(viewWithRoom(5, 9, 0, 250, 90), { from: 1, to: 13 });
+});
+
+test("a FAKE box stays off the YOU BUY mark", () => {
+  const spot = { x: 200, y: 300, up: 290, w: 120, h: 48 };
+  const area = { width: 800, height: 600 };
+  const keep = [{ left: 160, top: 296, w: 80, h: 54 }];
+  assert.equal(placeFakes([spot], area)[0].top, 326);
+  assert.equal(placeFakes([spot], { ...area, keep })[0].top, 364);
 });
