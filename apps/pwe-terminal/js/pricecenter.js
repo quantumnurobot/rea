@@ -38,15 +38,29 @@ export function newestTrade(trades) {
 }
 
 // For tests and the console: where the highest and lowest price in view sit,
-// in pixels from the top of the chart.
-export function fitSpan(series, chart, n) {
+// in pixels from the top of the chart. extra: more prices to count, such as
+// the buy.
+export function fitSpan(series, chart, n, extra = []) {
   const v = chart?.timeScale().getVisibleLogicalRange();
   if (!v || !n) return { top: null, bottom: null };
   const rows = series
     .data()
     .slice(Math.max(0, Math.ceil(v.from)), Math.max(0, Math.floor(v.to) + 1));
   return {
-    top: series.priceToCoordinate(Math.max(...rows.map((r) => r.high))),
-    bottom: series.priceToCoordinate(Math.min(...rows.map((r) => r.low))),
+    top: series.priceToCoordinate(
+      Math.max(...extra, ...rows.map((r) => r.high)),
+    ),
+    bottom: series.priceToCoordinate(
+      Math.min(...extra, ...rows.map((r) => r.low)),
+    ),
   };
+}
+
+// The view that shows candles first to last, with room in pixels kept free on
+// each side of a chart `width` pixels wide.
+export function viewWithRoom(first, last, width, left, right) {
+  const n = Math.max(1, last - first);
+  if (!(width > 0)) return { from: first - 4, to: last + 4 };
+  const candle = Math.max(width - left - right, width / 3) / n;
+  return { from: first - left / candle, to: last + right / candle };
 }

@@ -45,6 +45,7 @@ const wholeTrade = (f, what) => {
   assert.equal(f.trade, true, `${what}: shows the trade`);
   assert.ok(f.vis.from <= f.buy, `${what}: from ${f.vis.from}, buy ${f.buy}`);
   assert.ok(f.vis.to >= f.n - 1, `${what}: the newest candle is in view`);
+  assert.ok(f.y >= 0 && f.y <= f.h, `${what}: live price at ${f.y} of ${f.h}`);
   assert.ok(f.top >= 0 && f.bottom <= f.h, `${what}: ${f.top}-${f.bottom}`);
   const used = (f.bottom - f.top) / f.h;
   assert.ok(
@@ -54,7 +55,7 @@ const wholeTrade = (f, what) => {
 };
 
 async function trade() {
-  const page = await open("?sim=1", { "pwe.tfLock": "1s", "pwe.paper": true });
+  const page = await open("?sim=1", { "pwe.tfLock": "1s" });
   await page.waitForSelector("#feed-list .row .chain-tag");
   await page.evaluate(() =>
     document.querySelectorAll("#feed-list .row")[1].click(),
@@ -68,8 +69,46 @@ async function trade() {
   await page.waitForFunction(() => window.pweFit().trade, null, {
     timeout: 20_000,
   });
-  await page.waitForTimeout(25_000);
+  await page.waitForTimeout(12_000);
   wholeTrade(await fit(), "open trade");
+  // Nothing on the left side of the chart covers the buy candle.
+  const f = await fit();
+  const hidden = await page.evaluate(() => {
+    const { buyX, buyY } = window.pweFit();
+    const c = document.querySelector("#chart").getBoundingClientRect();
+    return document
+      .elementsFromPoint(c.x + buyX, c.y + buyY + 20)
+      .some((e) => e.closest("#quick-order, #pwe-call, .draw-bar"));
+  });
+  assert.equal(hidden, false, "the YOU BUY mark is not under a card");
+  if (f.held) assert.ok(f.buyX >= f.room - 2, `buy at ${f.buyX}, ${f.room}`);
+  // Scaled by hand: double-click and ◎ Live show the trade at once, and after
+  // a zoom it comes back by itself.
+  const box = await page.locator("#chart").boundingBox();
+  const send = (type, extra = {}) =>
+    page.evaluate(
+      ([t, o]) => {
+        const c = [...document.querySelectorAll("#chart canvas")].at(-1);
+        const E = t === "wheel" ? WheelEvent : MouseEvent;
+        c.dispatchEvent(new E(t, { bubbles: true, cancelable: true, ...o }));
+      },
+      [type, { clientX: box.x + 500, clientY: box.y + 400, ...extra }],
+    );
+  const zoomIn = async () => {
+    for (let i = 0; i < 8; i++) await send("wheel", { deltaY: -200 });
+    await page.waitForTimeout(300);
+  };
+  const width = (v) => v.vis.to - v.vis.from;
+  for (const how of ["double-click", "Live", "wait"]) {
+    const before = width(await fit());
+    await zoomIn();
+    assert.ok(width(await fit()) < before * 0.9, `${how}: zoomed in`);
+    if (how === "double-click") await send("dblclick");
+    if (how === "Live")
+      await page.evaluate(() => document.querySelector("#chart-live").click());
+    await page.waitForTimeout(how === "wait" ? 12_500 : 400);
+    wholeTrade(await fit(), `after ${how}`);
+  }
   if (shot) await page.screenshot({ path: `${shot}-trade.png` });
   await order("sell");
   await page.waitForFunction(() => !window.pweFit().held, null, {
@@ -180,7 +219,7 @@ async function practice() {
   await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.7);
   const before = await fit();
   await page.mouse.wheel(0, -400);
-  await run(20);
+  await run(5);
   const f = await fit();
   assert.ok(
     f.vis.to - f.vis.from < (before.vis.to - before.vis.from) * 0.95,

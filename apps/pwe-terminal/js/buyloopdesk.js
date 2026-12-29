@@ -18,7 +18,12 @@ import {
 } from "./buyloop.js";
 import { fmtPrice, fmtUsdFull } from "./format.js";
 import { LENGTHS_MIN, LoopTimer, clock } from "./looptimer.js";
-import { CENTER_MARGINS, centerOnPrice, fitSpan } from "./pricecenter.js";
+import {
+  CENTER_MARGINS,
+  centerOnPrice,
+  fitSpan,
+  viewWithRoom,
+} from "./pricecenter.js";
 import {
   GREEN,
   RED,
@@ -94,7 +99,7 @@ let drawn = ""; // the chart that was fitted when it opened
 let currentPx = null; // the newest candle's price, the middle of the chart
 let tradeBuy = -1; // the candle that trade was bought on
 let tradeView = false; // the chart shows a trade, from its buy to now
-let moved = false; // you zoomed or dragged this chart: it is left alone
+let moved = 0; // when you last zoomed or dragged this chart
 let fitKey = "";
 
 const newSeed = () => (Math.random() * 2 ** 31) | 0;
@@ -330,13 +335,13 @@ function ensureChart() {
   });
   const el = $("bl-chart");
   el.addEventListener("dblclick", () => {
-    moved = false;
+    moved = 0;
     fitKey = "";
     paintChart();
   });
-  el.addEventListener("wheel", () => (moved = true), { passive: true });
+  el.addEventListener("wheel", () => (moved = Date.now()), { passive: true });
   el.addEventListener("pointermove", (e) => {
-    if (e.buttons & 1) moved = true;
+    if (e.buttons & 1) moved = Date.now();
   });
   emaLines = EMA_COLORS.map((color, k) =>
     chart.addLineSeries({
@@ -439,13 +444,17 @@ function paintChart() {
   series.setMarkers(marks.sort((a, b) => a.time - b.time));
   if (id !== drawn && rows.length) {
     drawn = id;
-    moved = false;
+    moved = 0;
+    fitKey = "";
+  }
+  if (moved && tradeView && Date.now() - moved > 10_000) {
+    moved = 0;
     fitKey = "";
   }
   if (rows.length && !moved) fitChart(rows);
 }
-// Both axes scaled, until you zoom or drag; a double-click or the next coin
-// starts it again. From the buy to now while a trade is open and for a while
+// Both axes scaled, until you zoom or drag; a double-click, the next coin or,
+// in a trade, 10 seconds starts it again. From the buy to now while a trade is open and for a while
 // after it closes, so its whole move shows (Eugenius, 2026-12-29: "show the
 // coin candles from buy to current"). Otherwise the last 60 candles, with the
 // current price in the middle.
@@ -458,14 +467,24 @@ function fitChart(rows) {
       : -1;
   tradeView = shown >= 0;
   tradeBuy = shown;
-  const from = tradeView ? Math.min(shown - 3, last - 20) : last - 59;
+  const { from, to } = tradeView
+    ? viewWithRoom(
+        Math.min(shown, Math.max(0, last - 19)),
+        last,
+        chart.timeScale().width(),
+        70,
+        150, // the YOUR BUY label
+      )
+    : { from: last - 59, to: last + 11 };
   const key = `${from}|${last}|${tradeView}`;
   if (key === fitKey) return;
   fitKey = key;
-  chart
-    .priceScale("right")
-    .applyOptions({ autoScale: true, scaleMargins: CENTER_MARGINS });
-  chart.timeScale().setVisibleLogicalRange({ from, to: last + 11 });
+  chart.priceScale("right").applyOptions({
+    autoScale: true,
+    // The BUY and CLOSE marks already keep room above and below.
+    scaleMargins: tradeView ? { top: 0.05, bottom: 0.05 } : CENTER_MARGINS,
+  });
+  chart.timeScale().setVisibleLogicalRange({ from, to });
   series.applyOptions({}); // scale again for the new view
 }
 

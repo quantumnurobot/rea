@@ -20,6 +20,7 @@ import {
   centerOnPrice,
   fitSpan,
   newestTrade,
+  viewWithRoom,
 } from "./pricecenter.js";
 import { SHARES, costOf, finishPlan, guidePlan, noiseOf } from "./planorder.js";
 import * as smart from "./smartplan.js";
@@ -187,6 +188,7 @@ import {
 } from "./areas.js";
 import * as safety from "./safety.js";
 import * as proof from "./proof.js";
+import * as win from "./winner.js";
 import * as early from "./early.js";
 import * as fc from "./forecast.js";
 import * as fcModel from "./forecast-model.js";
@@ -718,6 +720,9 @@ function wipeAllBooks() {
     store.set("pwe.rugwatch", {});
     store.set("pwe.journal.backup", null);
     store.set("pwe.simWallets", null);
+    const flag = store.get("pwe.winner", null);
+    if (flag) backup["pwe.winner"] = JSON.stringify(flag);
+    store.set("pwe.winner", null);
   } catch {
     /* private mode */
   }
@@ -4911,7 +4916,13 @@ async function asideSnipe(p) {
     moodRemember(address);
     xRemember(p);
     crowdRemember(p);
-    paper.tagPosition(address, { via: "auto", why: why.slice(0, 120) });
+    paper.tagPosition(address, {
+      via: "auto",
+      why: why.slice(0, 120),
+      preset: "agents",
+      label: "🎯 AI Agents snipe",
+      riskPct: cfg.stopLossPct ?? null,
+    });
     devCopy.followBuy(address, why);
     bought = f;
   } finally {
@@ -6163,6 +6174,7 @@ async function refreshPool() {
 // ---------- chart ----------
 let chart, candles, volumes;
 const AFTER_CLOSE_S = 120; // a closed trade stays in full view this long
+const TRADE_ROOM_RIGHT = 90; // pixels free after the newest candle in a trade
 const RIGHT_GAP = 14; // bars of space after the latest candle
 let shownCount = 0; // candles currently on the chart
 let shownTimes = []; // their times, oldest first
@@ -6178,14 +6190,41 @@ let fittedFor = ""; // the chart that was fitted when it opened
 let autoFitFocus = null; // { lo, hi } prices auto-fit keeps on screen
 let autoFitKey = "";
 
+// Pixels to keep free left of the buy candle, so the drawing tools and the
+// cards on the left side of the chart don't cover it (Eugenius, 2026-12-29:
+// "show buy and current candles"). Grows within a trade, never shrinks, so the
+// chart doesn't jump.
+let buyRoomNow = { id: "", px: 0 };
+function buyRoom(pool, candle) {
+  const id = `${pool}|${tradeFrom}`;
+  if (buyRoomNow.id !== id) buyRoomNow = { id, px: 0 };
+  const c = $("chart").getBoundingClientRect();
+  // The candle and the YOU BUY mark under it.
+  const top = c.top + (candles.priceToCoordinate(candle?.high) ?? 0) - 10;
+  const bottom =
+    c.top + (candles.priceToCoordinate(candle?.low) ?? c.height) + 80;
+  let px = 0;
+  for (const el of document.querySelectorAll([".draw-bar", ...CARD_SEL])) {
+    const r = el.getBoundingClientRect();
+    if (!r.width || r.left - c.left > c.width * 0.1) continue;
+    const covers = top < r.bottom && bottom > r.top;
+    // A card wider than a third of the chart would leave no room to trade.
+    if (covers && r.right - c.left < c.width / 3)
+      px = Math.max(px, r.right - c.left + 12);
+  }
+  buyRoomNow.px = Math.max(buyRoomNow.px, px, 24);
+  return buyRoomNow.px;
+}
+
 // 📌 Auto-fit: what a double-click does, done for you every 1.5 s. Shows the
 // candles from your open practice buy (or the latest BUY marker) up to the
 // live price, and keeps the entry price and the live price on the scale.
 // A drag pauses it for 10 s.
-function autoFitTick({ once = false } = {}) {
+// once: also with 📌 off. trade: only when there is a trade to show.
+function autoFitTick({ once = false, trade = false } = {}) {
   drawBuyLine();
   drawFib();
-  if (!(state.autoFit || once) || !chart || !shownTimes.length) return;
+  if (!(state.autoFit || once || trade) || !chart || !shownTimes.length) return;
   if (Date.now() - lastDragAt < 10_000) return;
   const p = state.selected;
   if (!p) return;
@@ -6212,6 +6251,7 @@ function autoFitTick({ once = false } = {}) {
   tradeView = start !== null;
   tradeHeld = Boolean(held);
   tradeFrom = start ?? Infinity;
+  if (trade && !tradeView) return;
   if (start === null) {
     const buys = baseMarkers
       .filter((m) => /BUY/.test(m.text || ""))
@@ -6227,19 +6267,29 @@ function autoFitTick({ once = false } = {}) {
   const nextTp = st?.tps?.[st.tpHit || 0] || 0;
   if (entry && last > 0)
     autoFitFocus = {
-      lo: Math.min(entry, last) * 0.995,
-      hi: Math.max(entry, last, nextTp) * 1.005,
+      lo: Math.min(entry, last) * (tradeView ? 1 : 0.995),
+      hi: Math.max(entry, last, nextTp) * (tradeView ? 1 : 1.005),
     };
   else autoFitFocus = null;
+  // The candle it was bought on: the last one that started by then.
   let idx =
     start === null
       ? Math.max(0, shownCount - 60)
-      : shownTimes.findIndex((t) => t >= start);
-  if (idx < 0) idx = Math.max(0, shownCount - 1);
+      : Math.max(
+          0,
+          shownTimes.findLastIndex((t) => t <= start),
+        );
   // Keep at least 20 candles on screen so it never zooms in too far.
   idx = Math.min(idx, Math.max(0, shownCount - 20));
-  const from = Math.max(-1, idx - 4);
-  const to = shownCount - 1 + RIGHT_GAP;
+  const { from, to } = tradeView
+    ? viewWithRoom(
+        idx,
+        shownCount - 1,
+        chart.timeScale().width(),
+        buyRoom(p.pool, candles.data()[idx]),
+        Math.min(TRADE_ROOM_RIGHT, chart.timeScale().width() * 0.1),
+      )
+    : { from: Math.max(-1, idx - 4), to: shownCount - 1 + RIGHT_GAP };
   const key = `${p.pool}|${tradeView}|${from}|${to}|${autoFitFocus?.lo}|${autoFitFocus?.hi}`;
   if (key === autoFitKey) return;
   autoFitKey = key;
@@ -6280,9 +6330,22 @@ window.pweFit = () => ({
   centered,
   trade: tradeView,
   held: tradeHeld,
-  buy: shownTimes.findIndex((t) => t >= tradeFrom),
+  buy: shownTimes.findLastIndex((t) => t <= tradeFrom),
+  buyX: chart
+    ?.timeScale()
+    .logicalToCoordinate(shownTimes.findLastIndex((t) => t <= tradeFrom)),
+  buyY: candles?.priceToCoordinate(
+    candles.data()[shownTimes.findLastIndex((t) => t <= tradeFrom)]?.low ?? 0,
+  ),
+  marks: baseMarkers.map((m) => m.text).filter((t) => /^◀? ?YOU/.test(t)),
+  room: buyRoomNow.px,
   n: shownCount,
-  ...fitSpan(candles, chart, shownCount),
+  ...fitSpan(
+    candles,
+    chart,
+    shownCount,
+    autoFitFocus ? [autoFitFocus.lo, autoFitFocus.hi] : [],
+  ),
   px: currentPx,
   y: currentPx ? candles?.priceToCoordinate(currentPx) : null,
   h: chart ? $("chart").clientHeight - chart.timeScale().height() : 0,
@@ -7546,7 +7609,9 @@ const STRAT_FOLDER = [
     ],
   },
 ];
+const folderKey = (it) => it.pick || (it.btn === "begin" ? win.BEGIN : it.btn);
 function stratFolderHtml() {
+  const best = winnerNow();
   const val = (v) => (typeof v === "function" ? v() : v);
   const row = (it, i, j) => {
     const active = it.pick
@@ -7562,7 +7627,7 @@ function stratFolderHtml() {
         : it.btn === "autotf"
           ? `<button type="button" class="sf-btn" data-sf="${i}:${j}">Switch</button>`
           : `<button type="button" class="sf-btn ${active ? "on" : ""}" data-sf="${i}:${j}" aria-pressed="${active}">${active ? "ON" : "OFF"}</button>`;
-    return `<li class="sf-row${active ? " active" : ""}"><div><b>${esc(val(it.name))}</b> <small class="muted">· ${esc(it.since)}</small><p>${esc(val(it.what))}</p>${it.pick === "primeswing" ? primeSetHtml() : ""}</div>${ctl}</li>`;
+    return `<li class="sf-row${active ? " active" : ""}"><div><b>${esc(val(it.name))}</b>${best && folderKey(it) === best.key ? ` ${winFlag()}` : ""} <small class="muted">· ${esc(it.since)}</small><p>${esc(val(it.what))}</p>${it.pick === "primeswing" ? primeSetHtml() : ""}</div>${ctl}</li>`;
   };
   return (
     `<p class="muted small pad">Every strategy you're developing, in one folder. Buttons here are the same as on the chart. Practice wallets only, not advice.</p>` +
@@ -8834,7 +8899,11 @@ function fitInfo(orig) {
   const lo = o.priceRange.minValue;
   const hi = o.priceRange.maxValue;
   // Even closer in a trade's own view, so its move fills the height.
-  const pad = fullPlan ? Infinity : (hi - lo) * (tradeView ? 0.1 : 0.6);
+  const pad = tradeView
+    ? (hi - lo) * 0.1
+    : fullPlan
+      ? Infinity
+      : (hi - lo) * 0.6;
   return {
     ...o,
     priceRange: {
@@ -9036,6 +9105,17 @@ function fitChart() {
       .setVisibleLogicalRange({ from: -1, to: shownCount - 1 + RIGHT_GAP });
   else chart.timeScale().fitContent();
   candles.applyOptions({}); // re-run autoscale with the full range
+  // With a trade on the coin: from its buy to now, not every candle.
+  fitTrade();
+}
+// Shows the trade on this coin now, if there is one.
+function fitTrade() {
+  const was = [lastDragAt, autoFitKey, fullPlan];
+  lastDragAt = 0;
+  autoFitKey = "";
+  fullPlan = false; // far plan lines would squash the candles
+  autoFitTick({ trade: true });
+  if (!tradeView) [lastDragAt, autoFitKey, fullPlan] = was;
 }
 
 // A new coin or timeframe: the current price in the middle and both axes
@@ -9057,7 +9137,7 @@ function goLive() {
   fitChart();
   fullPlan = false;
   candles.applyOptions({});
-  chart.timeScale().scrollToRealTime();
+  if (!tradeView) chart.timeScale().scrollToRealTime();
   if (state.upnextOn) {
     state.upnextOn = false;
     store.set("pwe.upnext", false);
@@ -10786,6 +10866,11 @@ function bindPlanPanel() {
 }
 
 let lastDragAt = 0;
+// You moved or zoomed the chart: auto-fit waits 10 s, then fits it again.
+function handMoved() {
+  lastDragAt = Date.now();
+  autoFitKey = "";
+}
 function placeLiveBtn() {
   const btn = $("chart-live");
   const chartEl = $("chart");
@@ -10798,7 +10883,9 @@ function placeLiveBtn() {
   btn.style.top = `${Math.max(0, c.bottom - a.top - chart.timeScale().height() - 44)}px`;
   // Lit up when you have scrolled or dragged away from the live view.
   const away =
-    !!priceView || (chart.timeScale().scrollPosition?.() ?? 0) < RIGHT_GAP - 1;
+    !!priceView ||
+    (chart.timeScale().scrollPosition?.() ?? 0) <
+      (tradeView ? 0 : RIGHT_GAP - 1);
   btn.classList.toggle("away", away);
   placeChartStatus();
 }
@@ -10833,11 +10920,12 @@ function bindChartMouse() {
     const top = candles.coordinateToPrice(0);
     const bottom = candles.coordinateToPrice(h);
     if (!Number.isFinite(top) || !Number.isFinite(bottom) || h <= 0) return;
-    drag = { y: e.clientY, top, bottom, h };
+    drag = { x: e.clientX, y: e.clientY, top, bottom, h };
   });
   // Horizontal panning is the chart's own; this adds the vertical part.
   window.addEventListener("pointermove", (e) => {
     if (!drag || !(e.buttons & 1)) return;
+    if (Math.abs(e.clientX - drag.x) > 2) handMoved();
     const dy = e.clientY - drag.y;
     if (Math.abs(dy) < 2 && !priceView) return;
     const shift = ((drag.top - drag.bottom) * dy) / drag.h;
@@ -10848,16 +10936,14 @@ function bindChartMouse() {
         .priceScale("right")
         .applyOptions({ scaleMargins: { top: 0, bottom: 0 } });
     priceView = { minValue: drag.bottom + shift, maxValue: drag.top + shift };
-    lastDragAt = Date.now();
+    handMoved();
     fullPlan = false;
     candles.applyOptions({});
   });
   window.addEventListener("pointerup", () => (drag = null));
   el.addEventListener("dblclick", fitChart);
   // Zooming with the wheel pauses auto-fit, as a drag does.
-  el.addEventListener("wheel", () => (lastDragAt = Date.now()), {
-    passive: true,
-  });
+  el.addEventListener("wheel", handMoved, { passive: true });
 }
 
 // 1m candles of the coin, for when its live trades are still too few.
@@ -11442,17 +11528,20 @@ function tradeMarkers(rows) {
   for (const t of paper.history()) {
     if (t.token !== p.token.address) continue;
     const ts = Math.floor(Date.parse(t.time) / 1000);
-    if (!(ts >= first)) continue;
-    let at = null;
+    const buy = t.side === "buy";
+    // The trade on screen was bought before the first candle there is: its
+    // buy mark goes on that candle, so the buy always shows.
+    const before = buy && ts < first && ts >= tradeFrom;
+    if (!(ts >= first) && !before) continue;
+    let at = before ? first : null;
     for (const r of rows) if (r.time <= ts) at = r.time;
     if (at === null) continue;
-    const buy = t.side === "buy";
     out.push({
       time: at,
       position: buy ? "belowBar" : "aboveBar",
       color: buy ? "#86efac" : "#fca5a5",
       shape: "square",
-      text: buy ? "YOU BUY" : "YOU SELL",
+      text: before ? "◀ YOU BUY" : buy ? "YOU BUY" : "YOU SELL",
     });
   }
   return out;
@@ -16763,9 +16852,15 @@ function placeLivePrice() {
     roomRight >= w + 12
       ? c.right - a.left + 8
       : c.right - a.left - scale - w - 8;
+  // A trade fills the chart up to its right side, so there the label sits over
+  // the price line after a climb and under it after a fall, off the candles.
+  const beside = roomRight >= w + 12 || !tradeView;
+  const near = chartRows.slice(-12, -1);
+  const climbed = near.filter((r) => r.close <= last).length >= near.length / 2;
+  const off = beside ? -h / 2 : climbed ? -h - 34 : 34;
   const top = Math.max(
     c.top - a.top + 34,
-    Math.min(c.top - a.top + y - h / 2, c.bottom - a.top - h - 40),
+    Math.min(c.top - a.top + y + off, c.bottom - a.top - h - 40),
   );
   box.style.left = `${left}px`;
   box.style.top = `${top}px`;
@@ -20809,6 +20904,101 @@ function proofNow() {
 }
 window.pweProof = () => ({ ...proofNow(), day: dayNow() });
 
+// ---------- ⚑ the winning flag (js/winner.js) ----------
+let winSeen = { at: 0, v: win.emptyTally() };
+function winTally({ now = false } = {}) {
+  if (!now && Date.now() - winSeen.at < 10_000) return winSeen.v;
+  // Read again each time: the other half of a split screen saves here too.
+  const old = win.readTally(store.get("pwe.winner", null));
+  const keys = allBookKeys().filter((k) => !simWallets.isWalletKey(k));
+  const v = { ...old };
+  for (const kind of ["sim", "real"]) {
+    const sim = kind === "sim";
+    v[kind] = win.addTrades(
+      old[kind],
+      paper.positions(
+        paper
+          .closedFrom(
+            keys.filter((k) => k.startsWith("pwe.paper.sim.") === sim),
+          )
+          .map(win.named),
+      ),
+      { rules: paper.FILL_RULES, sim },
+    );
+  }
+  if (v.sim !== old.sim || v.real !== old.real) store.set("pwe.winner", v);
+  winSeen = { at: Date.now(), v };
+  return v;
+}
+const winnerNow = () => win.winnerOf(winTally()[isSim() ? "sim" : "real"]);
+const winPlace = () => (isSim() ? "simulated prices" : "real prices");
+const winFlag = () =>
+  `<span class="win-flag" title="Best average gain per Auto practice trade so far, on ${winPlace()}. Past practice, not a forecast">⚑ Winning · ${isSim() ? "simulated" : "real prices"}</span>`;
+const winUsed = (key) =>
+  key === win.BEGIN
+    ? state.begin
+    : key === "emawave"
+      ? state.emaWave
+      : !state.begin && !state.emaWave && state.strategy === key;
+function winUse(key) {
+  if (winUsed(key)) return;
+  if (key === win.BEGIN) return setBegin(true, { startAuto: false });
+  if (key === "emawave") return setEmaWave(true, { startAuto: false });
+  const sel = $("strategy");
+  if (![...sel.options].some((o) => o.value === key)) return;
+  setEmaWave(false, { back: false });
+  setBegin(false);
+  if (state.scanMode === "agents") setScanModeTo("strategy");
+  sel.value = key;
+  sel.dispatchEvent(new Event("change", { bubbles: true }));
+}
+function winnerHtml() {
+  const w = winnerNow();
+  if (!w) {
+    const top = win
+      .standings(winTally()[isSim() ? "sim" : "real"])
+      .sort((a, b) => b.n - a.n)[0];
+    return `<p class="muted small">⚑ No winning strategy yet on ${winPlace()}. ${
+      !top
+        ? `The flag needs ${win.MIN_TRADES} finished Auto trades of one strategy.`
+        : top.n < win.MIN_TRADES
+          ? `${esc(top.label)} has ${top.n} of the ${win.MIN_TRADES} finished trades the flag needs.`
+          : "None is ahead after costs."
+    }</p>`;
+  }
+  return (
+    `<div class="win-head">${winFlag()}${
+      winUsed(w.key)
+        ? `<span class="muted small">In use</span>`
+        : `<button type="button" class="btn small-btn" data-winuse="${esc(w.key)}">Use it</button>`
+    }</div><b>${esc(w.label)}</b>` +
+    `<p><b class="up">${pct1(w.avg)}</b> a trade on average · ${w.wins} of ${w.n} won (${Math.round((w.wins / w.n) * 100)}%) · <span class="${pctClass(w.usd)}">${signedUsd(w.usd)}</span></p>` +
+    `<p class="muted small">${
+      isSim()
+        ? "Made-up coins, and most of them climb first, so quick buying looks better here than with real SOL."
+        : "Practice money on real prices, after costs. Past results, not a promise."
+    } Counts trades since the December 29 price fix, and stays saved after a Reset of this journal.</p>`
+  );
+}
+// Marks the winner's button above the chart and fills the journal's box. CSS
+// draws the button's flag, so it stays when the row is built again.
+function paintWinner() {
+  const w = winnerNow();
+  const root = document.documentElement;
+  if ((root.dataset.winner || "") !== (w?.key || ""))
+    root.dataset.winner = w?.key || "";
+  root.dataset.winOn = isSim() ? "sim" : "real";
+  const box = $("journal-winner");
+  const html = winnerHtml();
+  if (!box || box.dataset.html === html) return;
+  box.dataset.html = html;
+  box.innerHTML = html;
+}
+window.pweWinner = () => ({
+  sim: win.standings(winTally({ now: true }).sim),
+  real: win.standings(winTally().real),
+});
+
 const pct1 = (v) =>
   v === null
     ? "–"
@@ -21031,6 +21221,7 @@ function renderJournal(prices, totalPnl) {
         `<div class="${cls}"><small>${k}</small><b class="${n === null ? "" : pctClass(n)}">${v}</b></div>`,
     )
     .join("");
+  paintWinner();
   for (const b of document.querySelectorAll("#journal [data-jtab]"))
     b.classList.toggle("active", b.dataset.jtab === journalTab);
   if (journalTab === "open") {
@@ -21062,14 +21253,15 @@ function renderJournal(prices, totalPnl) {
       $("journal-rows").innerHTML =
         `<tr><td colspan="4" class="muted">No open practice trades.</td></tr>`;
   } else if (journalTab === "stats") {
-    const rows = paper.presetStats(allClosed);
+    const rows = paper.presetStats(allClosed.map(win.named));
+    const best = winnerNow();
     $("journal-head").innerHTML =
       "<tr><th>Strategy · trades</th><th>Win rate</th><th>Avg R</th><th>Avg P&amp;L</th></tr>";
     $("journal-rows").innerHTML = rows.length
       ? rows
           .map(
             (r) =>
-              `<tr><td>${esc(r.label)}<small>${r.count}/${paper.PROOF_TRADES} trades toward proof</small><span class="proof-bar"><i style="width:${(r.progress * 100).toFixed(0)}%"></i></span></td><td>${r.winRate.toFixed(0)}%<small>${r.wins}/${r.count}</small></td><td class="${pctClass(r.avgR)}">${r.avgR === null ? "–" : `${r.avgR >= 0 ? "+" : ""}${r.avgR.toFixed(2)}R`}<small>${r.rCount < r.count ? `${r.rCount} with a stop` : ""}</small></td><td class="${pctClass(r.avgPnl)}">${signedUsd(r.avgPnl)}</td></tr>`,
+              `<tr><td>${esc(r.label)}${r.preset === best?.key ? ` ${winFlag()}` : ""}<small>${r.count}/${paper.PROOF_TRADES} trades toward proof</small><span class="proof-bar"><i style="width:${(r.progress * 100).toFixed(0)}%"></i></span></td><td>${r.winRate.toFixed(0)}%<small>${r.wins}/${r.count}</small></td><td class="${pctClass(r.avgR)}">${r.avgR === null ? "–" : `${r.avgR >= 0 ? "+" : ""}${r.avgR.toFixed(2)}R`}<small>${r.rCount < r.count ? `${r.rCount} with a stop` : ""}</small></td><td class="${pctClass(r.avgPnl)}">${signedUsd(r.avgPnl)}</td></tr>`,
           )
           .join("") +
         `<tr><td colspan="4" class="muted small">A trade = one position, all its partial sells together. R = P&amp;L ÷ money at risk at the planned stop. A strategy shows an edge only after ${paper.PROOF_TRADES}+ trades with average R above +0.1. Practice fills skip slippage and failed transactions.</td></tr>`
@@ -21165,6 +21357,13 @@ function bindJournal() {
   $("journal-report")?.addEventListener("click", () => openReport(3));
   $("journal-hours")?.addEventListener("click", () => openHours(3));
   $("journal-checks")?.addEventListener("click", openChecks);
+  $("journal-winner").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-winuse]");
+    if (!b) return;
+    winUse(b.dataset.winuse);
+    paintWinner();
+  });
+  setInterval(paintWinner, 5000);
   const btn = $("journal-reset");
   btn.addEventListener("click", () => {
     if (!armed) {
@@ -21192,6 +21391,7 @@ function bindJournal() {
 function resetPaperRecord() {
   const books = journalBooks();
   const old = paper.closedFrom(books);
+  winTally({ now: true }); // the last trades still count for the ⚑ flag
   if (old.length)
     store.set("pwe.journal.backup", {
       at: new Date().toISOString(),
