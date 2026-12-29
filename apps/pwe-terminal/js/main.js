@@ -128,6 +128,7 @@ import * as hype from "./hype.js";
 import * as xp from "./xpulse.js";
 import { crowdCheck } from "./crowdcheck.js";
 import * as fake from "./fakecheck.js";
+import { addDrop, scorePlan } from "./planscore.js";
 import * as j7 from "./j7.js";
 import { initAiCam } from "./aicampanel.js";
 import { initSignals } from "./signalspanel.js";
@@ -356,6 +357,7 @@ const state = {
     store.get("pwe.holderTrades", store.get("pwe.holderPics", true)),
   // 👥 A tag on every buyer and seller, 2D and 3D (Eugenius, 2026-12-25).
   tradeTags: store.get("pwe.tradeTags", true),
+  planScore: store.get("pwe.planScore", true), // 🏁 KEEP / GET RID OF points
   fakeMarks: store.get("pwe.fakeMarks", true), // 🚫 FAKE beside weak buy signals
   // 🟢 Buy zone only on the turning views, 3D and Quantum (Eugenius, 2026-12-26)
   buyOnly: store.get("pwe.buyOnly", true),
@@ -1204,10 +1206,13 @@ function focusStay(now = Date.now()) {
   const p = state.selected;
   const held = !!p && paper.tokenBalance(p.token.address) > 0n;
   if (held) scan.since = now;
+  // 🏁 He got rid of its plan: Auto doesn't wait there, but opening it by hand
+  // leaves time to press Undo.
+  const gone = !!p && !held && planDropped(p.token.address);
   return stayOn({
     on: state.focus,
     pool: p?.pool,
-    pick: scan.pick,
+    pick: gone ? "" : scan.pick,
     held,
     wave: !!p && ew?.p.pool === p.pool,
     rugged: !!p && rugged.has(p.token.address),
@@ -1219,7 +1224,7 @@ function focusStay(now = Date.now()) {
       !!p &&
       !scan.fireNext &&
       (!lastRows.length || rowsKey(lastRows) === oldRows),
-    no: !!p && ruledOut(p),
+    no: !!p && !gone && ruledOut(p),
   });
 }
 function focusPick(pool) {
@@ -2093,7 +2098,7 @@ async function pumpPoolsSlow() {
   pumpSlow.at = now;
   const by = new Map(
     pumpNew
-      .filter((c) => now - c.at <= PUMP_MAX_AGE && !rugged.has(c.mint))
+      .filter((c) => now - c.at <= PUMP_MAX_AGE && !offLimits(c.mint))
       .slice(0, 60)
       .map((c) => [c.mint, c]),
   );
@@ -2125,7 +2130,7 @@ async function pumpPools({ minBuys = 4, minBuyers = 3 } = {}) {
   if (pumpLive.noTrades) return pumpPoolsSlow();
   const now = Date.now();
   const hot = pumpNew
-    .filter((c) => now - c.at <= PUMP_MAX_AGE && !rugged.has(c.mint))
+    .filter((c) => now - c.at <= PUMP_MAX_AGE && !offLimits(c.mint))
     .map((c) => ({ c, b: pumpBurst(c.mint, now) }))
     .filter(
       ({ b }) => b.buys >= minBuys && b.buyers >= minBuyers && b.buys > b.sells,
@@ -2288,6 +2293,7 @@ async function nextWatched(now) {
         (x) => x.token?.symbol?.toUpperCase() === k,
       ) || (isSim() ? null : await watchPool(sym));
     if (!p || p.pool === state.selected?.pool) continue;
+    if (offLimits(p.token.address)) continue;
     if (paper.tokenBalance(p.token.address) > 0n) continue;
     if (now - (scan.seen.get(p.pool) || 0) < 60_000) continue;
     return p;
@@ -2375,7 +2381,7 @@ function moveJump(now) {
   let best = null;
   for (const p of watchList) {
     if (p.pool === state.selected?.pool) continue;
-    if (isPweCoin(p.token.address) || rugged.has(p.token.address)) continue;
+    if (isPweCoin(p.token.address) || offLimits(p.token.address)) continue;
     if (state.emaWave && ewDone.includes(p.token.address)) continue;
     if (paper.tokenBalance(p.token.address) > 0n) continue;
     if (now - (scan.seen.get(p.pool) || 0) < 30_000) continue;
@@ -2457,7 +2463,7 @@ async function hotTick() {
     let best = null;
     for (const p of q) {
       if (!p?.token || p.pool === state.selected?.pool) continue;
-      if (isPweCoin(p.token.address) || rugged.has(p.token.address)) continue;
+      if (isPweCoin(p.token.address) || offLimits(p.token.address)) continue;
       if (paper.tokenBalance(p.token.address) > 0n) continue;
       if (now - (scan.seen.get(p.pool) || 0) < 30_000) continue;
       const m5 = Number(p.change?.m5);
@@ -2581,7 +2587,7 @@ async function scanStep() {
   let list = queue.filter(
     (p) =>
       p.pool !== state.selected?.pool &&
-      !rugged.has(p.token?.address) &&
+      !offLimits(p.token?.address) &&
       !(p.token?.address && paper.tokenBalance(p.token.address) > 0n) &&
       // 🏁 Begin buys launch snipes only, so it doesn't spend its turn (30 s a
       // coin with 🎯 One coin on) on coins that it can't buy.
@@ -2600,7 +2606,7 @@ async function scanStep() {
     const ok = (p) =>
       !p.placeholder &&
       !(p.token?.address && paper.tokenBalance(p.token.address) > 0n) &&
-      !rugged.has(p.token?.address) &&
+      !offLimits(p.token?.address) &&
       !p.pweWatch &&
       !autoJunk(p) &&
       !autoLate(p) &&
@@ -2654,6 +2660,7 @@ async function scanStep() {
       w.p.pool !== state.selected?.pool &&
       now - (scan.seen.get(w.p.pool) || 0) >= gap &&
       !autoLate(w.p) &&
+      !offLimits(w.p.token.address) &&
       !paper.tokenBalance(w.p.token.address),
   );
   // 🔥 Second firing: the next qualifier goes first.
@@ -2662,6 +2669,7 @@ async function scanStep() {
   const fireOk =
     fire &&
     fire.pool !== state.selected?.pool &&
+    !offLimits(fire.token.address) &&
     !paper.tokenBalance(fire.token.address);
   // Looking a watched name up can sit in the market-data line for half a
   // minute; Auto moves on after 2 s and visits it once the answer is in.
@@ -2951,6 +2959,7 @@ function bindTfFloat() {
         ? `<button type="button" data-simwallets class="${state.simWallets ? "active" : ""}" aria-pressed="${state.simWallets}" title="👛 Wallet address on the simulated buys and sells: on the 2D and 3D chart's trade tags, the full-wave orders and the wave demo. Off leaves BUY or SELL and the amount">👛 Wallet address</button>`
         : "") +
       `<button type="button" data-tradetags class="${state.tradeTags ? "active" : ""}" aria-pressed="${state.tradeTags}" title="👥 Trade tags: a tag on every buyer (under the candle) and seller (over it) with the wallet, BUY or SELL and the amount, on the 2D and the 3D chart. Click one to open the trade in the explorer. Information only">👥 Trade tags</button>` +
+      `<button type="button" data-planscore class="${state.planScore ? "active" : ""}" aria-pressed="${state.planScore}" title="🏁 Plan points: a large notification that gives the trade plan points out of 100 and says KEEP or GET RID OF. You choose. Get rid of takes the plan off the chart and Auto leaves that coin alone until you press Undo. The points alone never change what Auto does">🏁 Plan points</button>` +
       `<button type="button" data-fakemarks class="${state.fakeMarks ? "active" : ""}" aria-pressed="${state.fakeMarks}" title="🚫 FAKE marks: a large red FAKE next to the candle when a buy signal doesn't meet the rules of the strategy in use, or when sentiment, X or social media says NO. It also says when the developer is the one buying. Marks only: Auto's own checks stay as they are">🚫 FAKE marks</button>` +
       `<button type="button" data-focus class="${state.focus ? "active" : ""}" aria-pressed="${state.focus}" title="🎯 One coin: the chart stays on the coin you pick, and on a coin Auto buys until its trade closes. Before a buy Auto gives each coin at least 30 seconds. Next coin moves on. Off = Auto jumps between coins every few seconds">🎯 One coin</button>` +
       [...src.querySelectorAll("[data-tf]")]
@@ -3228,6 +3237,12 @@ function bindTfFloat() {
         "👥 Trade tags off",
       ],
       [
+        "planscore",
+        "planScore",
+        "🏁 Plan points on: every trade plan gets points and a KEEP or GET RID OF",
+        "🏁 Plan points off. Coins whose plan you got rid of stay off Auto's list",
+      ],
+      [
         "fakemarks",
         "fakeMarks",
         "🚫 FAKE marks on: a buy signal that fails your strategy's rules gets a red FAKE",
@@ -3275,6 +3290,7 @@ function bindTfFloat() {
         }
         if (key === "simWallets") simWalletsChanged();
         if (key === "fakeMarks") paintFakes();
+        if (key === "planScore") planScoreTick();
         // 🚪 The same switch as "How Auto closes", so the two never disagree.
         if (
           key === "sellTargets" &&
@@ -4760,7 +4776,7 @@ async function beginAside() {
   aside.next = Date.now() + 2000;
   try {
     const list = (await scanQueue()).filter(
-      (p) => p.agentSnipe && p.sim && !rugged.has(p.token.address),
+      (p) => p.agentSnipe && p.sim && !offLimits(p.token.address),
     );
     if (list.length) await asideSnipe(list[0]);
   } finally {
@@ -7251,6 +7267,13 @@ const STRAT_FOLDER = [
         what: "Puts a tag on every buyer and seller on the 2D and the 3D chart: the wallet, BUY or SELL, and the dollar amount. Buys sit under the candle in green, sells over it in red, up to the newest 60 trades we can read. Where a candle has no room left its dot gets a yellow ring; point at it to read the rest. Click a tag to open that trade in the explorer.",
       },
       {
+        btn: "planscore",
+        on: () => state.planScore,
+        name: "🏁 Plan points, KEEP or GET RID OF",
+        since: "Dec 29",
+        what: "Gives the trade plan on the chart up to 100 points: reward against risk 20, what is left after costs 15, the price against the entry 20, the strategy's own rules 15, the five crowd checks 15 and safety 15. What can't be read isn't counted. 60 or more says KEEP, less says GET RID OF. A plan that doesn't pay after costs, a price at the stop loss, a failed rug gate, a rug alarm or a crash chance of 50% or more always says GET RID OF. Press Keep and the notification makes room until the points fall. Press Get rid of and the plan leaves the chart and Auto leaves the coin alone until you press Undo; an open practice trade is not sold. The points alone never change what Auto buys or sells. The point limits are chosen by hand: a KEEP can still lose.",
+      },
+      {
         btn: "fakemarks",
         on: () => state.fakeMarks,
         name: "🚫 FAKE marks (information only)",
@@ -8060,7 +8083,7 @@ async function ewTick() {
 }
 async function ewStart() {
   const p = state.selected;
-  if (rugged.has(p.token.address) || ewDone.includes(p.token.address)) return;
+  if (offLimits(p.token.address) || ewDone.includes(p.token.address)) return;
   if (state.feed === "pwelaunch" && !p.pweSim) return;
   if (paper.tokenBalance(p.token.address) > 0n) return;
   const tf = ewTf();
@@ -8104,6 +8127,8 @@ async function ewFollow() {
   // The stop-loss, a rug alarm or you closed it.
   if (holds && !s()?.ewave) return ewEnd("the trade was closed");
   if (rugged.has(p.token.address) && !holds) return ewEnd("rug alarm");
+  if (planDropped(p.token.address) && !holds)
+    return ewEnd("you got rid of its plan");
   if (!holds && (state.selected?.pool !== p.pool || paper.bookKey() !== book))
     return ewEnd("you moved to another coin");
   if (!holds && scan.freed === p.pool) return ewEnd("Next coin");
@@ -8178,7 +8203,7 @@ async function ewSweep() {
           !p.placeholder &&
           !autoJunk(p) &&
           p.pool !== state.selected?.pool &&
-          !rugged.has(p.token.address) &&
+          !offLimits(p.token.address) &&
           !ewDone.includes(p.token.address) &&
           !isPweCoin(p.token.address) &&
           !paper.tokenBalance(p.token.address) &&
@@ -10364,6 +10389,7 @@ const CARD_SEL = [
   "#quick-order",
   "#pwe-call",
   "#plan-panel",
+  "#plan-score",
   "#holders-strip",
 ];
 function placeFree(el, cands, ignore = []) {
@@ -11867,7 +11893,7 @@ function drawStrategyOverlay(P, S, V = P) {
 function planLines(P, tag) {
   const p = state.selected;
   if (!candles || !p || paper.tokenBalance(p.token.address) > 0n) return [];
-  if (otherEntry()) return [];
+  if (otherEntry() || planDropped(p.token.address)) return [];
   const pct = (v) =>
     `${v >= P.entry ? "+" : "−"}${Math.abs((v / P.entry - 1) * 100).toFixed(1)}%`;
   const now = Number(lastRows.at(-1)?.close);
@@ -12025,13 +12051,251 @@ function guideFrom(p, rows, px) {
   });
 }
 function drawGuide() {
-  if (!state.stratOverlay) return;
+  if (!state.stratOverlay || planDropped(state.selected?.token?.address))
+    return;
   const m = moveNow();
   const g = m || guideNow();
   if (!g || (!m && !g.check.ok)) return;
   overlayRange = { min: g.stop ?? g.low, max: m ? g.tp3 : g.tp1 };
   stratLines.push(...planLines(g, ""));
 }
+
+// ---------- 🏁 Points for the plan: KEEP or GET RID OF ----------
+// The rules are in planscore.js. Here: what is known about the coin on screen,
+// the large notification, and what his choice does.
+//   Keep         the notification makes room; it comes back when the points
+//                fall to GET RID OF
+//   Get rid of   the plan leaves the chart, and Auto neither buys nor returns
+//                to that coin until Undo. A practice trade that is already
+//                open is left alone: selling it stays his own click.
+// The points themselves never change what Auto buys or sells.
+const planDrops = new Map(Object.entries(store.get("pwe.planDrops", {})));
+const planDropped = (address) => planDrops.has(address);
+// Coins Auto must leave alone: a rug alarm, or he got rid of the plan.
+const offLimits = (address) => rugged.has(address) || planDropped(address);
+const scoreUi = {
+  pool: "", // the coin the card is about
+  since: 0, // when it came up, against clicks meant for the coin before
+  verdict: "", // shown now
+  next: { verdict: "", n: 0 }, // a new verdict has to last
+  last: null, // the last scorePlan()
+  card: null, // the last one that agrees with the verdict shown
+  open: false,
+  html: "",
+};
+const scoreKept = new Map(); // pool -> "keep" (his choice) | "x" (closed)
+const SCORE_STEADY = 3; // seconds a new verdict lasts before it is shown
+const SCORE_CLICK_MS = 700;
+let stratRead = { key: "", at: 0, res: null };
+function strategyReads(p) {
+  const rows = chartRows;
+  const key = state.emaWave ? "ema" : activeStrategy();
+  if (!key || rows.length < 2 || rowsKey(lastRows) === oldRows) return null;
+  const id = `${p.pool}|${state.tf}|${key}|${rows.at(-1).time}`;
+  if (stratRead.key === id && Date.now() - stratRead.at < 3000)
+    return stratRead.res;
+  const res = fake.meetsStrategy(rows, rows.length - 1, key, {
+    elliottMode: state.elliottMode,
+    sigOpts: sigOpts(),
+    brickPct: Number(state.sig.brickPct) || 0,
+    primeCfg,
+    emaCfg: ewCfg(),
+    mc: capOf(p),
+    createdAt: p.createdAt,
+    trades: tradesSeen(p),
+    step: Math.max(1, rows.at(-1).time - rows.at(-2).time),
+  });
+  stratRead = { key: id, at: Date.now(), res };
+  return res;
+}
+function planPoints() {
+  const p = state.selected;
+  if (!state.planScore || !p?.token || p.placeholder) return null;
+  const d = planData();
+  const row = (re) => d?.rows.find((r) => re.test(r.k))?.v ?? null;
+  const entry = row(/^Entry/);
+  if (!entry || !row(/^TP1/)) return null;
+  const gate = rugCache.get(p.token.address)?.res;
+  return scorePlan(
+    {
+      check: d.check,
+      px: d.px,
+      entry,
+      stop: row(/stop/i),
+      tp1: row(/^TP1/),
+      held: !!d.pos,
+      strategy: d.pos ? null : strategyReads(p),
+      crowd: crowdFor(p).list,
+      // The simulator has no contract to read, so its gate knows nothing.
+      rug: gate && !p.sim ? { known: true, fails: gate.fails || [] } : null,
+      crash: forecastFor(p)?.rug,
+      rugged: rugged.has(p.token.address),
+    },
+    scoreUi.pool === p.pool ? scoreUi.verdict : "",
+  );
+}
+const SCORE_WORD = { keep: "KEEP", drop: "GET RID OF" };
+function planScoreTick() {
+  const p = state.selected;
+  const U = scoreUi;
+  if (U.pool !== (p?.pool || "")) {
+    Object.assign(U, {
+      pool: p?.pool || "",
+      since: Date.now(),
+      verdict: "",
+      next: { verdict: "", n: 0 },
+      open: false,
+      card: null,
+    });
+  }
+  const r = (U.last = planPoints());
+  if (r?.verdict && r.verdict !== U.verdict) {
+    U.next =
+      U.next.verdict === r.verdict
+        ? { verdict: r.verdict, n: U.next.n + 1 }
+        : { verdict: r.verdict, n: 1 };
+    if (U.next.n >= SCORE_STEADY) {
+      const first = !U.verdict;
+      U.verdict = r.verdict;
+      // A plan he kept comes back only to say that it went bad.
+      const was = scoreKept.get(p.pool);
+      if (was === "keep" ? !first && r.verdict === "drop" : !(first && was))
+        U.open = true;
+    }
+  } else U.next = { verdict: "", n: 0 };
+  // Never "KEEP" beside the points of a GET RID OF that may not last.
+  if (!r || r.verdict === U.verdict) U.card = r;
+  renderPlanScore();
+}
+function renderPlanScore() {
+  const box = $("plan-score");
+  const p = state.selected;
+  const { card: r, verdict, open } = scoreUi;
+  const gone = !!p?.token && planDropped(p.token.address);
+  $("chart-area").classList.toggle("plan-gone", gone);
+  const view = $("chart-area").className;
+  box.hidden =
+    !state.planScore ||
+    !p?.token ||
+    !(gone || (r && verdict)) ||
+    /view-(quantum|erp)/.test(view);
+  if (box.hidden) return;
+  const big = open && !gone && !notesHidden;
+  const sym = esc(p.token.symbol);
+  const pts = r?.points ?? "–";
+  const held = paper.tokenBalance(p.token.address) > 0n;
+  const kept = scoreKept.get(p.pool) === "keep";
+  box.className = `plan-score draggable-card ${gone ? "gone" : verdict}${big ? " big" : ""}`;
+  const html = gone
+    ? `<div class="ps-mini"><span>🗑 You got rid of the plan for <b>${sym}</b>. Auto leaves it alone</span><button type="button" data-ps="undo">Undo</button></div>`
+    : !big
+      ? `<button type="button" class="ps-mini" data-ps="open" title="Show the points of this plan"><b>${pts}</b><span>${SCORE_WORD[verdict]}${kept ? " · you kept it" : ""}</span></button>`
+      : `<div class="ps-head"><div class="ps-points"><b>${pts}</b><small>of 100 points</small></div>` +
+        `<div class="ps-word"><small>📋 Plan for ${sym}${held ? " · practice trade open" : ""}</small><strong>${SCORE_WORD[verdict]}</strong></div>` +
+        `<button type="button" class="ps-x" data-ps="x" aria-label="Close" title="Close (a small button stays to open it again)">×</button></div>` +
+        `<p class="ps-why">${kept && verdict === "drop" ? "You kept this plan and its points fell. " : ""}${esc(r.why)}</p>` +
+        `<ul class="ps-parts">${r.parts
+          .map(
+            (q) =>
+              `<li class="${q.points === null ? "none" : ""}" title="${esc(q.why)}"><span>${q.icon} ${q.name}</span><i><em style="width:${q.points === null ? 0 : (q.points / q.max) * 100}%"></em></i><b>${q.points === null ? "not read" : `${q.points}/${q.max}`}</b></li>`,
+          )
+          .join("")}</ul>` +
+        `<div class="ps-pick"><button type="button" class="ps-keep" data-ps="keep">✅ Keep</button><button type="button" class="ps-drop" data-ps="drop">🗑 Get rid of</button></div>` +
+        `<small class="ps-foot">${held ? "Get rid of doesn't sell your open trade: use SELL NOW for that. " : ""}Points read the plan now. Not a forecast, not advice</small>`;
+  if (html !== scoreUi.html) {
+    scoreUi.html = html;
+    // The buttons keep the keyboard's place when the points change.
+    const at = box.contains(document.activeElement)
+      ? document.activeElement.dataset.ps
+      : "";
+    box.innerHTML = html;
+    if (at) box.querySelector(`[data-ps="${at}"]`)?.focus();
+  }
+  // On a cramped chart the large one floats over the page (css), undragged.
+  const tight = big && $("chart-area").matches(".cramped");
+  if (tight || !dragPos("planscore", box)) box.style.left = box.style.top = "";
+}
+function savePlanDrops() {
+  // Simulated coins are new in every session, so theirs aren't kept.
+  store.set(
+    "pwe.planDrops",
+    Object.fromEntries([...planDrops].filter(([a]) => !planDropsSim.has(a))),
+  );
+}
+const planDropsSim = new Set();
+function dropPlan(p) {
+  const a = p.token.address;
+  if (p.sim) planDropsSim.add(a);
+  const all = addDrop(Object.fromEntries(planDrops), a, Date.now());
+  planDrops.clear();
+  for (const [k, v] of Object.entries(all)) planDrops.set(k, v);
+  savePlanDrops();
+  scoreKept.delete(p.pool);
+  scoreUi.open = false;
+  rebuyWatch.delete(a);
+  for (const [k, v] of scan.watch)
+    if (v.p?.token?.address === a) scan.watch.delete(k);
+  const held = paper.tokenBalance(a) > 0n;
+  toast(
+    held
+      ? `🗑 Plan for ${p.token.symbol} removed. Your open practice trade stays, with its stop loss, until it closes or you press SELL NOW`
+      : `🗑 Plan for ${p.token.symbol} removed. Auto won't buy it. Undo is on its chart`,
+    "soft",
+  );
+  runStrategy();
+  // Auto goes on to the next coin, unless a trade is open here.
+  if (!held && state.selected?.pool === p.pool) {
+    focusFree();
+    if (state.sig.auto) {
+      scan.next = Date.now();
+      setTimeout(scanTick, 0);
+    }
+  }
+}
+function undoDrop(p) {
+  planDrops.delete(p.token.address);
+  planDropsSim.delete(p.token.address);
+  savePlanDrops();
+  scoreUi.open = true;
+  toast(
+    `↩️ ${p.token.symbol} is back: its plan shows again and Auto may buy it`,
+    "soft",
+  );
+  runStrategy();
+}
+function initPlanScore() {
+  const box = $("plan-score");
+  makeDraggable(box, "planscore", renderPlanScore);
+  box.addEventListener("click", (e) => {
+    const act = e.target.closest("[data-ps]")?.dataset.ps;
+    const p = state.selected;
+    if (!act || !p || scoreUi.pool !== p.pool) return;
+    // Auto may have changed the coin under his finger.
+    if (Date.now() - scoreUi.since < SCORE_CLICK_MS) return;
+    if (act === "keep" || act === "x") {
+      scoreKept.set(p.pool, act);
+      scoreUi.open = false;
+      if (act === "keep")
+        toast(`✅ You kept the plan for ${p.token.symbol}`, "soft");
+    } else if (act === "open") {
+      // Asked for by hand, so 🔕 doesn't keep it away.
+      if (notesHidden) setNotesHidden(false);
+      scoreUi.open = true;
+    } else if (act === "drop") dropPlan(p);
+    else if (act === "undo") undoDrop(p);
+    renderPlanScore();
+  });
+  every(1_000, planScoreTick);
+  // The last coin's points never stand on the next coin's chart.
+  window.addEventListener("pwe:select", planScoreTick);
+}
+// For tests and support: the points of the plan on screen.
+window.pwePlanScore = () => ({
+  ...(scoreUi.card || scoreUi.last),
+  shown: scoreUi.verdict,
+  open: scoreUi.open,
+  dropped: [...planDrops.keys()],
+});
 
 // For tests and support: the plan on screen and its lines on the chart.
 window.pwePlan = () => ({
@@ -12412,6 +12676,8 @@ async function solPrice() {
 // { refused }. Auto may move the chart on right after the fill, so the trade
 // is looked up in the book it was opened in, not on screen.
 async function copyPracticeBuy(p, why) {
+  if (planDropped(p.token.address))
+    return { refused: `🗑 you got rid of the plan for ${p.token.symbol}` };
   // A copy opens its coin on the chart, so it waits like every other move.
   const stay = focusStay().why;
   if ((stay === "pick" || stay === "held") && p.pool !== state.selected.pool)
@@ -17197,7 +17463,7 @@ function highAddDue(s, px) {
     s.addWei &&
     !(s.tpHit > 0) &&
     autoLive() &&
-    !rugged.has(s.token) &&
+    !offLimits(s.token) &&
     px <= (s.prime ? s.addAt : highcap.addPrice(s.entry)) &&
     px > stopLevels(s).level
   );
@@ -18285,6 +18551,13 @@ async function practiceBuyOnce(
       return;
     }
     if (rugged.has(state.selected.token.address)) return; // rugged earlier
+    if (planDropped(state.selected.token.address)) {
+      autoWhy.push({
+        t: Date.now(),
+        why: `🗑 you got rid of the plan for ${state.selected.token.symbol}`,
+      });
+      return;
+    }
     const open = paper.holdings().filter((h) => h.amount > 0n);
     if (open.some((h) => h.address === state.selected.token.address)) return; // already holding this coin
     if (open.length >= autoMaxOpen()) {
@@ -21255,6 +21528,7 @@ async function start() {
   every(2000, render3d);
   initTradeTags();
   every(1_000, paintFakes);
+  initPlanScore();
   every(1500, autoFitTick);
   every(1000, stratAutoTick);
   every(20_000, forecastSettle);
