@@ -1,0 +1,147 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  GIVE,
+  addPrice,
+  credible,
+  holdStop,
+  mediumGreen,
+  mediumRed,
+  greenNow,
+  moveNeeded,
+  moved,
+  reached,
+} from "../js/holdgain.js";
+
+const trade = { entry: 100, tps: [150, 200, 250], tp4: 344 };
+
+test("targets are counted from the best price, not the price now", () => {
+  assert.equal(reached(149, trade.tps, trade.tp4), 0);
+  assert.equal(reached(150, trade.tps, trade.tp4), 1);
+  assert.equal(reached(260, trade.tps, trade.tp4), 3);
+  assert.equal(reached(400, trade.tps, trade.tp4), 4);
+  assert.equal(reached(400, trade.tps, null), 3);
+});
+
+test("no hold before target 1, then the stop tightens with every target", () => {
+  assert.equal(holdStop({ ...trade, peak: 149 }), 0);
+  const kept = [150, 200, 250, 344, 570].map(
+    (peak) => (holdStop({ ...trade, peak }) - 100) / (peak - 100),
+  );
+  assert.deepEqual(
+    kept.map((k) => +k.toFixed(2)),
+    [0.6, 0.7, 0.8, 0.88, 0.88],
+  );
+  assert.ok(GIVE.every((g, i) => !i || g < GIVE[i - 1]));
+});
+
+test("the stop only ever rises, and never under the target locks", () => {
+  let last = 0;
+  for (let peak = 100; peak < 700; peak += 1) {
+    const s = holdStop({ ...trade, peak, evenUp: 1.03 });
+    assert.ok(s >= last, `at ${peak}`);
+    assert.ok(s < peak);
+    last = s;
+  }
+  assert.ok(holdStop({ ...trade, peak: 151, evenUp: 1.03 }) >= 103);
+  assert.ok(holdStop({ ...trade, peak: 201 }) >= 150);
+  // One target only: it locks break even and trails.
+  assert.ok(
+    Math.abs(holdStop({ entry: 100, tps: [110], peak: 111 }) - 106.6) < 1e-9,
+  );
+});
+
+const path = (moves) => {
+  let px = 100;
+  return moves.map((d, i) => {
+    const open = px;
+    px += d;
+    return {
+      time: i * 5,
+      open,
+      close: px,
+      high: Math.max(open, px),
+      low: Math.min(open, px),
+    };
+  });
+};
+
+test("medium is shade 4 of 7 or deeper, on the last candle", () => {
+  const up = path(Array(10).fill(3));
+  assert.equal(mediumGreen(up), true);
+  assert.equal(mediumRed(up), false);
+  // One small red candle in a climb is pale: no sale.
+  assert.equal(mediumRed(path([...Array(10).fill(3), -1])), false);
+  assert.equal(mediumRed(path([...Array(6).fill(3), -4, -4, -4, -4])), true);
+  assert.equal(mediumGreen(up.slice(0, 3)), false, "too few candles");
+  assert.equal(mediumGreen([]), false);
+});
+
+test("prices become candles, quiet spells don't", () => {
+  const rows = [];
+  addPrice(rows, 100, 1);
+  addPrice(rows, 102, 1.2);
+  addPrice(rows, 104, 0.9);
+  assert.deepEqual(rows, [
+    { time: 100, open: 1, high: 1.2, low: 0.9, close: 0.9 },
+  ]);
+  addPrice(rows, 106, 0.9); // nothing changed
+  addPrice(rows, 111, 1.1);
+  assert.equal(rows.length, 2);
+  assert.deepEqual(rows[1], {
+    time: 110,
+    open: 0.9,
+    high: 1.1,
+    low: 0.9,
+    close: 1.1,
+  });
+  for (let i = 0; i < 100; i++) addPrice(rows, 200 + i * 5, 1 + i / 100);
+  assert.equal(rows.length, 40);
+  addPrice(rows, 9999, NaN);
+  assert.equal(rows.length, 40);
+});
+
+test("a coin has to move three times the costs within five minutes", () => {
+  const row = (time, low, high) => ({
+    time,
+    low,
+    high,
+    open: low,
+    close: high,
+  });
+  assert.equal(moved([]), 0);
+  assert.ok(
+    Math.abs(moved([row(0, 100, 105), row(60, 104, 110)]) - 0.1) < 1e-9,
+  );
+  // The big move is over five minutes old.
+  assert.ok(moved([row(0, 50, 100), row(400, 100, 101)]) < 0.02);
+  assert.equal(moveNeeded(2), 0.09);
+  // The trade's own push on the price is added once.
+  assert.ok(Math.abs(moveNeeded(5) - 0.11) < 1e-9);
+});
+
+test("a longer hold needs a price over the buy and buyers", () => {
+  const ok = { entry: 100, px: 110, flow: { buys: 6, sells: 4 } };
+  assert.equal(credible(ok).ok, true);
+  assert.match(credible({ ...ok, px: 99 }).why, /under the buy/);
+  assert.match(credible({ ...ok, flow: null }).why, /hardly anyone/);
+  assert.match(credible({ ...ok, flow: { buys: 4, sells: 6 } }).why, /sellers/);
+  assert.equal(credible({ ...ok, warning: "bot-like posts on X" }).ok, false);
+});
+
+test("a green candle of the last ten seconds still buys, a red one after it doesn't", () => {
+  const bar = (time, open, close) => ({
+    time,
+    open,
+    close,
+    high: Math.max(open, close),
+    low: Math.min(open, close),
+  });
+  const up = [0, 1, 2, 3, 4, 5].map((t) => bar(t, 100 + t * 4, 104 + t * 4));
+  assert.equal(greenNow(up), true);
+  const pause = [...up, bar(8, 124, 124.1)];
+  assert.equal(greenNow(pause), true);
+  const flat = Array.from({ length: 15 }, (_, k) => bar(20 + k, 124, 124.001));
+  assert.equal(greenNow([...up, ...flat]), false);
+  assert.equal(greenNow([...up, bar(6, 124, 100), bar(7, 100, 80)]), false);
+});

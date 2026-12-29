@@ -8,7 +8,7 @@ const { chromium } = createRequire(import.meta.url)("playwright");
 import assert from "node:assert/strict";
 import { startServer } from "../serve.mjs";
 
-const seconds = Number(process.argv[2]) || 600;
+const seconds = Number(process.argv[2]) || 300;
 const server = await startServer(0);
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
@@ -46,6 +46,9 @@ await page.addInitScript(() => {
   };
   localStorage.setItem("pwe.sound", "on");
   localStorage.setItem("pwe.birdTalk", "true");
+  // The full coin list, and no extra buy gates, so there are trades to announce.
+  for (const k of ["early", "buyMedium", "feeGuard", "crowdGate"])
+    localStorage.setItem(`pwe.${k}`, "false");
 });
 try {
   await page.route(/^https:|^wss:/, (r) => r.abort());

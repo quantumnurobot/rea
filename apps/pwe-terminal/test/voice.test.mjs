@@ -54,6 +54,10 @@ test("spoken lines are short", () => {
     "Sold NEON +$3",
   );
   assert.equal(
+    brief("💰 Sold everything at +158.7%: sold NEON +$700.82"),
+    "Sold NEON +$700.82",
+  );
+  assert.equal(
     brief("🚨 RUG-WATCH (liquidity −40%): sold NEON −$9.00"),
     "Rug alarm. Sold NEON −$9.00",
   );

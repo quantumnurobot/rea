@@ -151,6 +151,7 @@ import { initAiCam } from "./aicampanel.js";
 import { initSignals } from "./signalspanel.js";
 import { lockFloor, lockLevel, LOOSE_LOCK_STEPS } from "./trail.js";
 import * as rail from "./guardrail.js";
+import * as gain from "./holdgain.js";
 import {
   formatUnits,
   isAddress,
@@ -408,6 +409,16 @@ const state = {
   smartPlan: store.get("pwe.smartPlan", true),
   // Selling at targets 1-3 goes past 🚨 Rug-only: his choice, 2026-12-28.
   sellTargets: store.get("pwe.sellTargets", true),
+  // 💎 After TP1 hold everything instead of selling parts (js/holdgain.js).
+  holdGain: store.get("pwe.holdGain", true),
+  // 🔴 Red 4/7 sells any time in the trade, not only after TP1.
+  redAnytime: store.get("pwe.redAnytime", false),
+  // ⏳ A snipe may stay open for 30 minutes instead of 10 while it is credible.
+  longHold: store.get("pwe.longHold", true),
+  // 💸 Auto buys only coins that move at least three times the costs.
+  feeGuard: store.get("pwe.feeGuard", true),
+  // 🟢 Auto buys only on a closed green candle of 4/7 or deeper.
+  buyMedium: store.get("pwe.buyMedium", true),
   // 🛤 TP4 and the looser trail on strong momentum (Eugenius, 2026-12-29).
   guardRail: store.get("pwe.guardRail", true),
   maxLoss: store.get("pwe.maxLoss", true), // 🛑 stop-loss fires under rug-only
@@ -2940,6 +2951,8 @@ async function scanStep() {
     );
     return renderScan();
   }
+  // Launches that wait for their green candle are looked at beside the chart.
+  beginAside().catch(() => {});
   const fast =
     now < scan.next
       ? scanFastSkip(now) ||
@@ -3350,6 +3363,11 @@ function bindTfFloat() {
   const pick = $("strat-auto");
   const build = () => {
     box.innerHTML =
+      // 🎨 First after Auto-pick (Eugenius, 2026-12-29: "add 7 shades candle to
+      // the menu on the chart"): the row scrolls and its end is easy to miss.
+      `<button type="button" data-shades class="${state.candleShades ? "active" : ""}" aria-pressed="${state.candleShades}" title="🎨 7 shades: up candles go from white to dark green and down candles from white to dark red, by how strong the move is. The number is the shade of the candle forming now. Off: plain green and red candles. It changes the colors only, not what Auto does">🎨 7 shades<span class="shade-now"></span></button>` +
+      `<button type="button" data-holdgain class="${state.holdGain ? "active" : ""}" aria-pressed="${state.holdGain}" title="💎 Hold the gain: once target 1 is reached nothing is sold in parts. The stop keeps 60% of the best gain, then 70%, 80% and 88% as targets 2, 3 and 4 are reached, and a closed red candle of shade 4/7 (5-second candles) sells everything. A coin rugged in one go falls through any stop, and then the whole trade is lost. Practice only">💎 Hold the gain</button>` +
+      `<button type="button" data-feeguard class="${state.feeGuard ? "active" : ""}" aria-pressed="${state.feeGuard}" title="💸 Beat the fees: Auto buys only coins that moved at least 9% in the last 5 minutes, three times the usual costs of a trade, plus what the trade itself pushes the price. Fewer trades. On recorded real coins it left a third of the buys and 45 in 100 won instead of 20, with an average result of about zero after costs. Practice only">💸 Beat the fees</button>` +
       // First, so nobody has to scroll the row for it (Eugenius, 2026-12-26)
       (isSim()
         ? `<button type="button" data-simwallets class="${state.simWallets ? "active" : ""}" aria-pressed="${state.simWallets}" title="👛 Wallet address on the simulated buys and sells: on the 2D and 3D chart's trade tags, the full-wave orders and the wave demo. Off leaves BUY or SELL and the amount">👛 Wallet address</button>`
@@ -3370,6 +3388,9 @@ function bindTfFloat() {
       `<button type="button" data-tradelamp class="trade-lamp" title="Auto light: dim = Auto off · glowing = Auto searching · flashing = in a practice trade. Click to turn Auto on or off">💡</button>` +
       `<button type="button" data-hype title="🔥 Hype score 1-10 for this coin (click to read it)">🔥 <b class="hype-n">–</b></button>` +
       `<button type="button" data-classic class="${state.classicFire ? "active" : ""}" aria-pressed="${state.classicFire}" title="🔁 Classic firing: the earlier, looser Auto gates. Pakwone doesn't block (non-GR buys at half size, snipes skip it), no bearish-pattern skip. Stops and the color rule stay. Practice only">🔁 Classic</button>` +
+      `<button type="button" data-buymedium class="${state.buyMedium ? "active" : ""}" aria-pressed="${state.buyMedium}" title="🟢 Buy at 4/7: Auto buys only after a closed green candle of shade 4 of 7 or deeper. EMA waves, Green Only and the offer setting buy on their own candles. Practice only">🟢 Buy at 4/7</button>` +
+      `<button type="button" data-redanytime class="${state.redAnytime ? "active" : ""}" aria-pressed="${state.redAnytime}" title="🔴 Sell at 4/7 any time: a closed red candle of shade 4/7 sells everything from the moment of the buy. Off: only after target 1. On recorded real coins selling any time won fewer trades (29 instead of 46 in 100) with about the same average result. Needs 💎 Hold the gain. Practice only">🔴 Sell at 4/7 any time</button>` +
+      `<button type="button" data-longhold class="${state.longHold ? "active" : ""}" aria-pressed="${state.longHold}" title="⏳ Longer hold: when a snipe's own time limit is over it stays open, up to 30 minutes, while the coin is credible: price not under the buy, buyers not outnumbered, no warning from the five checks. Practice only">⏳ Longer hold</button>` +
       `<button type="button" data-whitered class="${state.whiteRed ? "active" : ""}" aria-pressed="${state.whiteRed}" title="⚪→🔴 Exit hold: on the coin on screen, SELL signals, wave exits, targets and the trailing stop wait until a candle turns white and then red and the hummingbird has been red for 5 seconds. The hard stop-loss still fires. Practice only">⚪→🔴 Exit</button>` +
       `<button type="button" data-rail class="${state.rail ? "active" : ""}" aria-pressed="${state.rail}" title="▥ Side panel: the chart cards (P&L, levels and strength, cross rates, strategy, Auto) stack in a panel on the right, like TradingView, so they don't cover the chart. Click to float them on the chart again">▥ Panel</button>` +
       `<button type="button" data-podcast class="${state.podcast ? "active" : ""}" aria-pressed="${state.podcast}" title="🎙 PWE Podcast: two hosts talk you through what's happening, once every 30 seconds (trades, the coin on screen, strength, hype, Auto's scan). Close talk is the exit rules, not a forecast. Uses your browser's voices; follows Mute">🎙 Podcast</button>` +
@@ -3632,6 +3653,36 @@ function bindTfFloat() {
         "holderTrades",
         "🏷 Holder trades on: the candles show which top holder bought or sold, and how much",
         "🏷 Holder trades off",
+      ],
+      [
+        "holdgain",
+        "holdGain",
+        "💎 Hold the gain on: after TP1 nothing is sold in parts, the stop tightens and a red candle of 4/7 sells everything",
+        "💎 Hold the gain off: parts are sold at targets 1 to 3 again",
+      ],
+      [
+        "feeguard",
+        "feeGuard",
+        "💸 Beat the fees on: Auto buys only coins that move at least three times the costs",
+        "💸 Beat the fees off: quiet coins may be bought again",
+      ],
+      [
+        "longhold",
+        "longHold",
+        "⏳ Longer hold on: up to 30 minutes while the coin is credible",
+        "⏳ Longer hold off: snipes close at their own time limit",
+      ],
+      [
+        "redanytime",
+        "redAnytime",
+        "🔴 Red 4/7 sells any time in the trade",
+        "🔴 Red 4/7 sells only after TP1",
+      ],
+      [
+        "buymedium",
+        "buyMedium",
+        "🟢 Auto buys only on a closed green candle of 4/7 or deeper",
+        "🟢 Auto's other buy rules decide without the 4/7 green candle",
       ],
       [
         "tradetags",
@@ -3923,6 +3974,15 @@ function bindTfFloat() {
     }
     if (e.target.closest("[data-autotf]"))
       return setAutoTf(state.autoTf === "30s" ? "2m" : "30s");
+    if (e.target.closest("[data-shades]")) {
+      setShades(!state.candleShades);
+      return toast(
+        state.candleShades
+          ? "🎨 7 shades on: white to dark green going up, white to dark red going down"
+          : "🎨 7 shades off: plain green and red candles",
+        "soft",
+      );
+    }
     if (e.target.closest("[data-whitered]")) {
       state.whiteRed = !state.whiteRed;
       store.set("pwe.whiteRed", state.whiteRed);
@@ -5124,6 +5184,11 @@ async function agentSnipe(p) {
       `${agents.SNIPE_WHY} ${p.token.symbol}: ${p.agentSnipe.why}`,
       { skipReview: true },
     );
+    // 🟢🧠💸 Not yet at its green candle, its checks or its move: the coin
+    // stays on the chart for these tries and comes back later after them.
+    const waits = shadeWait.delete(token) || shadeWait.delete(p.token.address);
+    if (waits && i < SNIPE_TRIES - 1) continue;
+    if (waits) shadeWait.add(token);
     if (missedFill !== p.pool) break;
     agentsLog(
       "block",
@@ -5169,7 +5234,7 @@ const agentsStop = (cfg) => ({
 // old at most, the trades-at-once limit, bundle check, forecast, self-tune,
 // mood and pool share. Only the reading of the chart's last SELL is missing,
 // because that coin has no chart open. Its exits run off screen already.
-const aside = { busy: false, next: 0, tries: new Map() };
+const aside = { busy: false, next: 0, tries: new Map(), said: new Map() };
 const beginAsideOn = () =>
   isSim() &&
   state.begin &&
@@ -5185,7 +5250,12 @@ async function beginAside() {
     const list = (await scanQueue()).filter(
       (p) => p.agentSnipe && p.sim && !offLimits(p.token.address),
     );
-    if (list.length) await asideSnipe(list[0]);
+    // Every launch still young enough, newest first: one that waits for its
+    // green candle or its checks is looked at again next time.
+    for (const p of list) {
+      if (!beginAsideOn()) break;
+      await asideSnipe(p);
+    }
   } finally {
     aside.busy = false;
   }
@@ -5212,6 +5282,21 @@ async function asideSnipe(p) {
   const adv = mood.moodAdvice(lastMood?.score ?? null, state.moodMode);
   if (adv.pause && !state.gatesOff)
     return done(`🧊 ${symbol}: cold meme market (mood ${lastMood.score})`);
+  // These three are looked at again in 2 s, while the coin is young enough.
+  const wait = (text) => {
+    if (aside.said.get(token) === text.slice(0, 2)) return;
+    aside.said.set(token, text.slice(0, 2));
+    agentsLog("block", text);
+  };
+  const crowd = crowdStop(p); // 🧠 the five checks
+  if (crowd) return wait(`🧠 ${symbol}: ${crowd}, waiting`);
+  if (state.buyMedium || state.feeGuard) {
+    const rows = await sim.ohlcv(p.pool, "1s");
+    if (state.buyMedium && !gain.greenNow(rows.slice(0, -1)))
+      return wait(`🟢 ${symbol}: waiting for a green candle of 4/7 or deeper`);
+    const quiet = state.feeGuard && tooQuiet(p, rows);
+    if (quiet) return wait(quiet);
+  }
   if (state.shadeRise && !state.gatesOff) {
     const g = greenDeepening(await sim.ohlcv(p.pool, "1s"));
     if (!g.ok) return; // looked at again in 2 s, like on screen
@@ -5237,6 +5322,9 @@ async function asideSnipe(p) {
     const open = paper.holdings().filter((h) => h.amount > 0n);
     // Full: not marked done, so it is still bought if a trade closes in time.
     if (open.length >= autoMaxOpen()) return;
+    // The coin on the chart may be bought there at this very moment.
+    if (autoBuying.has(p.pool) || open.some((h) => h.address === address))
+      return;
     const size = affordable(
       Math.min(
         Number(tradeSize(p.chain)) * factor,
@@ -5624,6 +5712,11 @@ async function rugWatchTick() {
       w.px.push({ t: Date.now(), px: pool.priceUsd });
       w.px = w.px.filter((x) => Date.now() - x.t <= 90_000);
       w.liqNow = pool.liquidity ?? w.liqNow;
+      coinFlow.set(w.token, {
+        at: Date.now(),
+        flow: pool.txns?.m5,
+        warning: crowdFor(pool).stop,
+      });
       if (pool.priceUsd > 0) w.peak = Math.max(w.peak || 0, pool.priceUsd);
       let pakCode = null;
       if (pool.change && lastPak)
@@ -7875,6 +7968,48 @@ const STRAT_FOLDER = [
         what: "Closes 100% under the retracement from the high since the buy, or on a pink or dark red candle. Announced on the chart and by the podcast.",
       },
       {
+        btn: "shades",
+        on: () => state.candleShades,
+        name: "🎨 7 shades on the candles (colors only)",
+        since: "Dec 29",
+        what: "Up candles go from white to dark green and down candles from white to dark red in 7 steps, by how strong the move is. On a straight climb a candle smaller than the ones before it is one or two shades lighter, so you see it slow down. The number on the button is the shade of the candle forming now.",
+      },
+      {
+        btn: "holdgain",
+        on: () => state.holdGain,
+        name: "💎 Hold the gain (after target 1)",
+        since: "Dec 29",
+        what: "Once target 1 is reached nothing is sold in parts. The stop keeps 60% of the best gain, then 70%, 80% and 88% as targets 2, 3 and 4 are reached, and a closed red candle of shade 4/7 (5-second candles) sells everything. The stop loss, the rug alarm and a snipe's time limit stay. A coin rugged in one go falls through any stop, and then the whole trade is lost.",
+      },
+      {
+        btn: "buymedium",
+        on: () => state.buyMedium,
+        name: "🟢 Buy at green 4/7",
+        since: "Dec 29",
+        what: "Auto buys only after a closed green candle of shade 4 of 7 or deeper, also with 🔓 gates off. EMA waves, Green Only and the offer setting buy on their own candles.",
+      },
+      {
+        btn: "feeguard",
+        on: () => state.feeGuard,
+        name: "💸 Beat the fees",
+        since: "Dec 29",
+        what: "Auto buys only coins that moved at least 9% in the last 5 minutes, three times the usual costs of a trade, plus what the trade itself pushes the price. A coin that hardly moves can't earn its fees back. EMA waves, Green Only and the offer setting don't use it.",
+      },
+      {
+        btn: "longhold",
+        on: () => state.longHold,
+        name: "⏳ Longer hold",
+        since: "Dec 29",
+        what: "When a snipe's own time limit is over it stays open, up to 30 minutes, while the coin is credible: the price is not under the buy, people still trade it, buyers aren't outnumbered and the five checks don't warn. Looked at every minute.",
+      },
+      {
+        btn: "redanytime",
+        on: () => state.redAnytime,
+        name: "🔴 Sell at red 4/7 any time",
+        since: "Dec 29",
+        what: "On: a closed red candle of shade 4/7 sells everything from the moment of the buy. Off: only after target 1.",
+      },
+      {
         btn: "whitered",
         on: () => state.whiteRed,
         name: "⚪→🔴 Exit hold",
@@ -9913,13 +10048,9 @@ function renderCrowd() {
   const from = (q) => (p.sim ? "simulated" : CROWD_FROM[q.from]);
   const word = !state.crowdGate
     ? "shown only"
-    : state.begin
-      ? "shown only for 🏁 Begin"
-      : state.emaWave
-        ? "shown only for 🌊 EMA waves"
-        : !crowdStop(p)
-          ? "Auto may buy"
-          : `Auto waits: ${crowdStop(p)}`;
+    : !crowdStop(p)
+      ? "Auto may buy"
+      : `Auto waits: ${crowdStop(p)}`;
   const html =
     `<div class="crowd-list">${c.list
       .map(
@@ -17152,11 +17283,30 @@ function bindShades() {
   const el = $("candle-shades");
   if (!el) return;
   el.checked = !!state.candleShades;
-  el.addEventListener("change", () => {
-    state.candleShades = el.checked;
-    store.set("pwe.candleShades", el.checked);
-    if (state.selected) loadChart({ quiet: true });
-  });
+  el.addEventListener("change", () => setShades(el.checked));
+}
+// 🎨 The checkbox in the settings and the button over the chart are one switch.
+function setShades(on) {
+  state.candleShades = !!on;
+  store.set("pwe.candleShades", state.candleShades);
+  if ($("candle-shades")) $("candle-shades").checked = state.candleShades;
+  for (const b of document.querySelectorAll("[data-shades]")) {
+    b.classList.toggle("active", state.candleShades);
+    b.setAttribute("aria-pressed", String(state.candleShades));
+  }
+  paintShadeNow();
+  if (state.selected) loadChart({ quiet: true });
+}
+// The shade of the candle that is forming, on the button: "5/7" on its color.
+function paintShadeNow() {
+  const last = state.candleShades && shadeColors(chartRows.slice(-40)).at(-1);
+  for (const el of document.querySelectorAll("[data-shades] .shade-now")) {
+    el.hidden = !last;
+    if (!last) continue;
+    el.textContent = `${last.level + 1}/7`;
+    el.style.background = last.color;
+    el.style.color = last.level >= 5 ? "#fff" : "#10201e";
+  }
 }
 function bindWatermark() {
   const el = $("wm-opacity");
@@ -17569,9 +17719,22 @@ const runningWell = (s) =>
   guarded(s) &&
   state.selected?.pool === s.pool &&
   rail.risingWell(lastRows.slice(0, -1));
+// 💎 Trades that are held after TP1. Strategies with their own targets and
+// exits keep those, and so does "How Auto closes" on Rug only.
+const holdsGain = (s) =>
+  !!(
+    state.holdGain &&
+    state.sellTargets &&
+    s.tps?.length &&
+    s.entry > 0 &&
+    !(s.hold || s.high || s.prime || s.ladder || s.ewave || s.green || s.short)
+  );
+const holdingOn = (s) => holdsGain(s) && gain.reached(s.peak, s.tps, s.tp4) > 0;
 const targetLock = (s) =>
   guarded(s) ? rail.targetLock({ ...s, hit: s.tpHit || 0 }) : 0;
 function stopLevels(s) {
+  if (holdingOn(s))
+    return { level: gain.holdStop(s), trailing: true, holding: true };
   // 🌊 EMA waves: the plain stop-loss; the waves themselves close the trade.
   // 🟢 Green Only: the same, a red candle closes it.
   if (s.ewave || s.green) {
@@ -17905,7 +18068,7 @@ function drawTpLines(s) {
         lineWidth: 2,
         lineStyle: hit ? 2 : 0,
         axisLabelVisible: true,
-        title: `🌺 TP${i + 1} ${hit ? "✓ taken" : s.high ? `sell ${highcap.HIGH_CAP.targetShare}%` : s.prime ? `sell ${primeOf(s).tpShare}% of the rest` : (state.sellTargets ? SELL_LINE_TEXT : TP_LINE_TEXT)[i]}`,
+        title: `🌺 TP${i + 1} ${holdsGain(s) ? (hit ? "✓ reached, holding" : i ? "stop tightens" : "hold starts") : hit ? "✓ taken" : s.high ? `sell ${highcap.HIGH_CAP.targetShare}%` : s.prime ? `sell ${primeOf(s).tpShare}% of the rest` : (state.sellTargets ? SELL_LINE_TEXT : TP_LINE_TEXT)[i]}`,
       }),
     );
   });
@@ -17917,7 +18080,7 @@ function drawTpLines(s) {
         lineWidth: 1,
         lineStyle: 2,
         axisLabelVisible: true,
-        title: `🛤 TP4 extended${s.tpHit >= 3 && state.sellTargets ? " · sell the rest" : ""}`,
+        title: `🛤 TP4 extended${holdsGain(s) ? " · stop at its tightest" : s.tpHit >= 3 && state.sellTargets ? " · sell the rest" : ""}`,
       }),
     );
 }
@@ -17980,6 +18143,77 @@ function drawStopLine() {
   });
 }
 
+// 💎 One look at a trade that is held for its gain, for every price seen.
+// "sold", "held" (after TP1: nothing else takes its profit) or null.
+const gainRows = new Map(); // stop id -> its own 5-second candles
+const gainSeen = new Map(); // stop id -> the last candle already read
+async function holdTick(s, px) {
+  if (!holdsGain(s)) return null;
+  const id = stopId(s.book, s.token);
+  const nowS = Date.now() / 1000;
+  if (!gainRows.has(id)) gainRows.set(id, []);
+  const rows = gain.addPrice(gainRows.get(id), nowS, px);
+  const hit = gain.reached(s.peak, s.tps, s.tp4);
+  const up = `${px >= s.entry ? "+" : "−"}${Math.abs((px / s.entry - 1) * 100).toFixed(1)}%`;
+  let label = null;
+  // A candle is closed once its five seconds are over, new price or not.
+  const closed = rows.filter((r) => r.time + gain.BAR_S <= nowS);
+  const last = closed.at(-1)?.time ?? 0;
+  if (last > (gainSeen.get(id) ?? 0)) {
+    gainSeen.set(id, last);
+    if ((hit || state.redAnytime) && gain.mediumRed(closed))
+      label = `💎 Red candle 4/7${hit ? ` after TP${hit}` : ""}: sold everything at ${up}`;
+  }
+  if (!label && hit && px <= gain.holdStop(s))
+    label = `💎 Tightened stop after TP${hit}, top +${((s.peak / s.entry - 1) * 100).toFixed(0)}%: sold everything at ${up}`;
+  if (label && (await fireStop(s, false, px, { share: 1n, label })) !== false) {
+    if (state.stops[id]) return "held"; // the sale failed, tried again
+    gainRows.delete(id);
+    gainSeen.delete(id);
+    announceClose(s, label, (px / s.entry - 1) * 100);
+    if (s.agents) agentsLog("exit", `${label} · ${s.symbol}`);
+    saveStops();
+    return "sold";
+  }
+  if (hit > (s.tpHit || 0)) {
+    s.tpHit = hit;
+    const keeps = (gain.holdStop(s) / s.entry - 1) * 100;
+    notify(
+      `💎 ${s.symbol} reached TP${hit}: nothing sold, the stop moved up to ${keeps >= 0 ? "+" : "−"}${Math.abs(keeps).toFixed(1)}%`,
+      "soft",
+    );
+    saveStops();
+  }
+  return hit ? "held" : null;
+}
+
+// ⏳ Does a snipe stay open past its own time limit? Looked at once a minute.
+const coinFlow = new Map(); // token -> { at, flow, warning }, by rugWatchTick
+function staysOn(s, px) {
+  if (!state.longHold || !holdsGain(s)) return false;
+  const age = Date.now() / 1000 - s.agents.openedAt;
+  if (!(s.agents.cfg.maxHoldSec > 0) || age < s.agents.cfg.maxHoldSec)
+    return false;
+  if (Date.now() - (s.credAt || 0) < 60_000) return true;
+  const seen = coinFlow.get(s.token);
+  const c = gain.credible({
+    entry: s.entry,
+    px,
+    ...(seen && Date.now() - seen.at < 60_000 ? seen : {}),
+  });
+  if (!c.ok) {
+    agentsLog("exit", `⏳ ${s.symbol} not held longer: ${c.why}`);
+    return false;
+  }
+  if (!s.credAt)
+    notify(
+      `⏳ ${s.symbol} still looks credible after ${Math.round(s.agents.cfg.maxHoldSec / 60)} minutes: held longer, 30 at most`,
+      "soft",
+    );
+  s.credAt = Date.now();
+  return true;
+}
+
 let checkingStops = false;
 async function checkStops({ simOnly = false } = {}) {
   const list = Object.values(state.stops).filter(
@@ -18003,11 +18237,17 @@ async function checkStops({ simOnly = false } = {}) {
       const px = prices[s.token];
       if (!(px > 0)) continue;
       if (px > s.peak) s.peak = px;
-      if (await secExit(s, px, state.selected?.token.address === s.token))
+      const held = await holdTick(s, px);
+      if (held === "sold" || (held && !s.agents)) continue;
+      if (
+        !held &&
+        (await secExit(s, px, state.selected?.token.address === s.token))
+      )
         continue;
       if (s.agents) {
         const byTargets = state.sellTargets && s.tps;
-        if (byTargets) {
+        const longer = byTargets && staysOn(s, px);
+        if (byTargets && !holdsGain(s)) {
           // All targets the price has passed, at once: a launch can fall back
           // before the next check.
           for (let k = 0; k < 4 && px >= nextTarget(s); k++) {
@@ -18036,7 +18276,13 @@ async function checkStops({ simOnly = false } = {}) {
           Date.now() / 1000,
           // The targets take the profit instead.
           byTargets
-            ? { ...s.agents.cfg, takeProfitPct: Infinity }
+            ? {
+                ...s.agents.cfg,
+                maxHoldSec: longer ? gain.LONG_S : s.agents.cfg.maxHoldSec,
+                takeProfitPct: Infinity,
+                // 💎 The tightening stop does this job after TP1.
+                ...(held ? { drawdownArmPct: 0 } : {}),
+              }
             : s.agents.cfg,
         );
         s.agents.peakPct = d.peakPct;
@@ -18443,6 +18689,7 @@ function waveTrail(s) {
 // closer than the plain stop and really closes the trade.
 function shownStop(s) {
   const plain = stopLevels(s);
+  if (plain.holding) return plain;
   const waveCloses =
     guarded(s) &&
     state.secExits &&
@@ -18496,7 +18743,8 @@ async function waveFast() {
   if (!p || !(px > 0) || checkingStops) return;
   const list = Object.values(state.stops).filter(
     // The same coin can have a second pool at quite another price.
-    (s) => s.pool === p.pool && !s.agents && !s.ewave && !s.green,
+    (s) =>
+      s.pool === p.pool && (!s.agents || holdsGain(s)) && !s.ewave && !s.green,
   );
   if (!list.length) return;
   checkingStops = true;
@@ -18504,6 +18752,7 @@ async function waveFast() {
     for (const s of list) {
       if (px > s.peak) s.peak = px;
       if (s.hold) continue; // 🏔 held: checkStops has its stop and target
+      if ((await holdTick(s, px)) || s.agents) continue;
       if (await secExit(s, px, true)) continue;
       targetTick(s, px);
       // 🔬 Micro: closed under both EMA 34 and EMA 89 → sell 100%.
@@ -18695,6 +18944,11 @@ const BIRD_EXIT_MIN_PCT = 3; // wave 1 has to have climbed 3%+ first
 function exitHeld(s, trailing, take) {
   if (take?.manual) return false;
   const label = take?.label || "";
+  if (label.startsWith("💎")) return false;
+  // 💎 After TP1 only the hold's own rules, the stop loss, a snipe's time
+  // limit and a rug alarm close the trade.
+  if (holdingOn(s) && take && !/^(🚨|⌛|🛑|🎯 Agents)|\brug\b/iu.test(label))
+    return true;
   // 🟢 Green Only sells on a red candle, the stop-loss or a rug alarm.
   if (s.green)
     return (
@@ -19330,6 +19584,25 @@ async function practiceBuyNow(sizeEth, why = "Practice buy on signal", opts) {
     if (auto && pool) autoBuying.delete(pool);
   }
 }
+// 💸 Why this coin can't earn its fees back, or "".
+function tooQuiet(p, rows) {
+  const did = gain.moved(rows);
+  // Begin's snipes are cut to a share of the pool, so they cost less there.
+  const cost =
+    p.sim && state.begin
+      ? costOf(
+          Math.min(
+            Number(tradeSize(p.chain)) * sim.NATIVE[p.chain].usd,
+            (p.liquidity || 0) * BEGIN_POOL_SHARE,
+          ),
+          p.liquidity,
+        )
+      : planCost(p);
+  const need = gain.moveNeeded(cost);
+  return did >= need
+    ? ""
+    : `💸 ${p.token.symbol} moved ${(did * 100).toFixed(1)}% in 5 minutes, the fees need ${(need * 100).toFixed(0)}%`;
+}
 async function practiceBuyOnce(
   sizeEth,
   why = "Practice buy on signal",
@@ -19400,6 +19673,30 @@ async function practiceBuyOnce(
             `🔴 ${sel.token.symbol} in sell mode: ${sellMode}`,
           );
         if (state.scanMode === "agents") shadeWait.add(sel.token.address);
+        return;
+      }
+    }
+    // 🟢 Medium green (Eugenius, 2026-12-29): every Auto buy that reads the
+    // seconds candles waits for a closed green one of 4/7 or deeper, with 🔓
+    // gates off as well. 🌊 EMA waves, 🟢 Green Only and 📋 the offer setting
+    // buy on their own candles.
+    if (state.buyMedium && !plan && !white && !own) {
+      if (!gain.greenNow(lastRows.slice(0, -1))) {
+        autoWhy.push({
+          t: Date.now(),
+          why: `🟢 ${state.selected.token.symbol}: waiting for a closed green candle of 4/7 or deeper`,
+        });
+        if (state.scanMode === "agents")
+          shadeWait.add(state.selected.token.address);
+        return;
+      }
+    }
+    if (state.feeGuard && !plan && !white && !own) {
+      const no = tooQuiet(state.selected, lastRows);
+      if (no) {
+        autoWhy.push({ t: Date.now(), why: no });
+        if (state.scanMode === "agents")
+          shadeWait.add(state.selected.token.address);
         return;
       }
     }
@@ -19663,16 +19960,17 @@ async function practiceBuyOnce(
       }
     }
     // 🧠 Sentiment, funny, narrative, craze and X, read beforehand. His own
-    // ask, so it counts with 🔓 gates released too. 🏁 Begin buys in a coin's
-    // first seconds, before there is anything to read.
-    // The 🌊 plan's own candles decide, as with the other readings.
-    if (!state.begin && !plan) {
+    // ask, so it counts with 🔓 gates released too, and since 2026-12-29 for
+    // 🏁 Begin and the 🌊 plan as well ("focus on those as well before you
+    // accept the trade"). A launch with nothing to read yet is looked at again.
+    {
       const p = state.selected;
       const no = crowdStop(p);
       if (no) {
         autoWhy.push({ t: Date.now(), why: `🧠 ${p.token.symbol}: ${no}` });
         if (state.scanMode === "agents")
           agentsLog("block", `🧠 ${p.token.symbol}: ${no}`);
+        if (state.scanMode === "agents") shadeWait.add(p.token.address);
         return;
       }
     }
@@ -22848,6 +23146,7 @@ async function start() {
   every(1_000, flowBuyTick);
   every(1_000, () => {
     musicTick();
+    paintShadeNow();
     syncRail();
     renderLevels();
     birdRedTick();

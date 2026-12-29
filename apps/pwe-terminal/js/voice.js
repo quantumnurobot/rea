@@ -128,7 +128,8 @@ export function brief(message) {
   const m = String(message).replace(/\s*\([^()]*\)/g, "");
   const first = (t) => t.split(/\. | · /)[0];
   if (asksToSell(m)) return `${first(m)}. Sell?`;
-  const sold = m.match(/\bsold (?!100%)\S.*$/i)?.[0];
+  // The last "sold" names the coin; one before it is the reason.
+  const sold = m.match(/^.*\b(sold (?!100%)\S.*)$/i)?.[1];
   const text = first(sold ? `S${sold.slice(1)}` : m);
   return isRug(m) ? `Rug alarm. ${text}` : text;
 }

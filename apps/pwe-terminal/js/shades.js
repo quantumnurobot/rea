@@ -24,26 +24,49 @@ export const RED = [
 
 // Momentum at each candle, −1 … +1: the last k closes against 3× the average
 // candle range of the last 10 candles (the same reading as the hummingbird).
+//
+// The top three shades (from 4/7 up) also read the candle itself (Eugenius,
+// 2026-12-29: "be vigilint from the color of the candle ... 7 levels of color
+// ... for more accuracy of shades changing"). On a straight climb the plain
+// reading sat at its maximum, so every candle had the same dark green and the
+// climb slowing down didn't show. Now a candle smaller than the last ten goes
+// one or two shades lighter. Below 4/7 nothing changed, so white, "shade 3 or
+// deeper" and "mid green" mean what they always did.
+const DEEP = 4 / 7;
+const PACE_LO = 0.35;
+const PACE_HI = 1;
+const OWN = 1.5; // how much the candle's own size counts
 export function momentumSeries(rows, k = 5) {
   const out = new Array(rows.length).fill(0);
   let sum = 0;
   // A one-trade seconds candle has no body or wick (open = high = low =
   // close): its move from the last close counts as its range.
-  const span = (i) =>
-    Math.max(
-      rows[i].high - rows[i].low,
-      i ? Math.abs(rows[i].close - rows[i - 1].close) : 0,
-    );
+  const step = (i) => (i ? Math.abs(rows[i].close - rows[i - 1].close) : 0);
+  const span = (i) => Math.max(rows[i].high - rows[i].low, step(i));
+  let steps = 0;
   for (let i = 0; i < rows.length; i++) {
     sum += span(i);
-    if (i >= 10) sum -= span(i - 10);
-    const range = sum / Math.min(i + 1, 10) || rows[i].close * 0.01;
+    steps += step(i);
+    if (i >= 10) {
+      sum -= span(i - 10);
+      steps -= step(i - 10);
+    }
+    const n = Math.min(i + 1, 10);
+    const range = sum / n || rows[i].close * 0.01;
     const j = Math.max(0, i - k);
     if (i === j || !(range > 0)) continue;
-    out[i] = Math.max(
-      -1,
-      Math.min(1, (rows[i].close - rows[j].close) / (range * 3)),
-    );
+    const m = (rows[i].close - rows[j].close) / (range * 3);
+    const size = Math.abs(m);
+    if (size < DEEP) {
+      out[i] = m;
+      continue;
+    }
+    // 1 = every candle of the last k went the whole way in one direction.
+    const trend = Math.min(1, (size * 3) / k);
+    const own = Math.min(1.5, step(i) / (steps / Math.min(i, 10) || 1));
+    const pace = (trend * own ** OWN - PACE_LO) / (PACE_HI - PACE_LO);
+    out[i] =
+      Math.sign(m) * (DEEP + (1 - DEEP) * Math.max(0, Math.min(1, pace)));
   }
   return out;
 }
