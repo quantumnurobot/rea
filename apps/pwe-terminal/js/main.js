@@ -8893,17 +8893,13 @@ function fitInfo(orig) {
           },
         }
       : o0;
-  if (!o || !overlayRange) return o;
+  // A trade's own view is its candles and its buy: they fill the height.
+  if (!o || !overlayRange || tradeView) return o;
   // Auto-scale keeps the candles big: plan lines far from price (a
   // distant TP3 or stop) don't squash them; those show when you drag.
   const lo = o.priceRange.minValue;
   const hi = o.priceRange.maxValue;
-  // Even closer in a trade's own view, so its move fills the height.
-  const pad = tradeView
-    ? (hi - lo) * 0.1
-    : fullPlan
-      ? Infinity
-      : (hi - lo) * 0.6;
+  const pad = fullPlan ? Infinity : (hi - lo) * 0.6;
   return {
     ...o,
     priceRange: {
