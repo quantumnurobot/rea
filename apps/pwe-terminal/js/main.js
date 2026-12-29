@@ -119,6 +119,7 @@ import {
 } from "./offer.js";
 import * as forexDesk from "./forexdesk.js";
 import * as buyLoop from "./buyloopdesk.js";
+import * as splitView from "./splitview.js";
 import { pickCoins } from "./wallets.js";
 import { COPY } from "./copylead.js";
 import { allPros } from "./propicks.js";
@@ -11734,6 +11735,108 @@ function tradesIn() {
   runStrategy();
 }
 
+// ▦ Split view (js/splitview.js): up to four coins' charts over the page.
+const splitCoins = () => {
+  const pools = [
+    ...state.feedPools,
+    ...[...feedCache.values()].flatMap((c) => c.pools || []),
+  ].filter((p) => p?.pool && p.token?.address && !p.placeholder);
+  // Open trades, the newest first. One that left the lists is still in the rug
+  // watch, which knows its pool.
+  const held = paper
+    .holdings()
+    .filter((h) => h.amount > 0n)
+    .sort((a, b) => String(b.openedAt).localeCompare(String(a.openedAt)))
+    .map((h) => {
+      const w = state.rugWatch[rugId(paper.bookKey(), h.address)];
+      return (
+        pools.find((p) => p.token.address === h.address) ||
+        (w?.pool && {
+          pool: w.pool,
+          sim: w.sim,
+          side: "base",
+          token: { address: w.token, symbol: w.symbol },
+        })
+      );
+    });
+  const live = (p) =>
+    p && !!p.sim === isSim() && (!p.sim || sim.isSimPool(p.pool));
+  const seen = new Set();
+  const once = (p) => live(p) && !seen.has(p.pool) && seen.add(p.pool);
+  return {
+    must: [state.selected, ...held].filter(once),
+    // In the order Auto would look at them, then the ones it leaves out.
+    rest: [...autoOrder(pools), ...pools].filter(once),
+  };
+};
+const splitCtx = {
+  store,
+  isSim,
+  coins: splitCoins,
+  source: () => (isSim() ? "sim" : CHAIN.key),
+  known: (p) => !!p.sim === isSim() && (!p.sim || sim.isSimPool(p.pool)),
+  tf: () => state.tf,
+  theme: () => CHART_THEME[state.chartBg] || CHART_THEME.dark,
+  light: () => state.chartLight,
+  colors: (rows) =>
+    state.candleShades
+      ? shadeColors(rows).map((c, i) => ({
+          color: c.color,
+          borderColor: lightEdge(rows[i], c),
+          wickColor: lightEdge(rows[i], c),
+        }))
+      : null,
+  status: () => {
+    const open = paper.holdings().filter((h) => h.amount > 0n).length;
+    return `🤖 Auto ${frozen() ? "frozen" : state.sig.auto ? "on" : "off"} · ${open} open practice trade${open === 1 ? "" : "s"}`;
+  },
+  trade: (p) => {
+    const h = paper
+      .holdings()
+      .find((q) => q.amount > 0n && q.address === p.token.address);
+    if (!h) return null;
+    const units = Number(h.amount) / 10 ** (h.decimals ?? 18);
+    return {
+      entry: units > 0 && h.costUsd > 0 ? h.costUsd / units : null,
+      since: Date.parse(h.openedAt) / 1000,
+    };
+  },
+  prices: (list) =>
+    isSol() ? jupiterPrices(list) : dexscreener.tokenPrices(list),
+  openCoin: (p) => {
+    scanPause("you opened a coin from the split view");
+    selectPool(p);
+  },
+  // `trades` keeps a coin's trades between reads, so its seconds candles grow.
+  async rows(p, tf, { first, keep, trades }) {
+    const seconds = splitView.SECONDS[tf];
+    if (p.sim) return { rows: await sim.ohlcv(p.pool, tf), seconds };
+    const prio = first ? api.PRIO.normal : api.PRIO.background;
+    if (!(tf in TRADE_TFS)) {
+      if (chartFor === `${p.pool}|${tf}` && chartRows.length)
+        return { rows: chartRows, seconds };
+      return { rows: await api.ohlcv(p.pool, tf, p.side, prio, keep), seconds };
+    }
+    // The coin on the main chart has its trades already.
+    const mine = state.selected?.pool === p.pool && state.tradeBuf.size;
+    const list = mine
+      ? [...state.tradeBuf.values()]
+      : await api.trades(p.pool, p.token.address, { prio, keep });
+    for (const t of [...list].reverse()) trades.set(t.id, t); // oldest first
+    for (const id of trades.keys()) {
+      if (trades.size <= 2000) break;
+      trades.delete(id);
+    }
+    const rows = signals.candlesFromTrades([...trades.values()], seconds);
+    if (rows.length >= 3) return { rows, seconds };
+    const m1 = await api.ohlcv(p.pool, "1m", p.side, prio, keep);
+    return m1.length > rows.length
+      ? { rows: m1, seconds: 60 }
+      : { rows, seconds };
+  },
+};
+window.pweSplit = splitView.view;
+
 async function loadTrades() {
   const p = state.selected;
   if (!p) return;
@@ -23179,6 +23282,7 @@ async function start() {
   every(2000, devCopy.tick);
   forexDesk.init({ store, esc, toast });
   buyLoop.init({ store, esc, toast });
+  splitView.init(splitCtx);
   every(2000, renderTrades);
   every(1000, tradeLampTick);
   every(12_000, birdCoachTick);
