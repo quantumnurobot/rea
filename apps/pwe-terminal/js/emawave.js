@@ -72,13 +72,37 @@ export function crossUp(rows, cfg = EMA_WAVE) {
 // 0 can be bought late; further up, the plan waits for the end of wave 2.
 // -> the run in wave 1 or 2, or null when there is nothing left to wait for
 export function catchUp(rows, cfg = EMA_WAVE) {
+  const run = count(rows, cfg);
+  return run && ["w1", "w2"].includes(run.phase) ? { ...run, idle: true, missed: true } : null;
+}
+// The whole count on these candles, whatever wave it is in now.
+function count(rows, cfg) {
   const first = firstAbove(rows, cfg);
   let run = null;
   rows.forEach((r, i) => {
     if (first(i)) run = start(r, cfg); // a new cross is a new wave 0
     else if (run) run = step(run, rows[i - 1], r, cfg).run;
   });
-  return run && ["w1", "w2"].includes(run.phase) ? { ...run, idle: true, missed: true } : null;
+  return run;
+}
+// Does the plan buy on the last of these closed candles? (🚫 FAKE marks)
+export function buyRule(rows, cfg = EMA_WAVE) {
+  const px = rows.at(-1).close;
+  if (!stillAbove(rows, px, cfg))
+    return { buy: false, title: `not above the EMA ${cfg.lens.join(" and ")}` };
+  const run = count(rows, cfg);
+  if (run?.phase === "w3" && run.since === rows.at(-1).time)
+    return { buy: true, title: "end of wave 2" };
+  if (run && nearWave0(run, px, cfg)) return { buy: true, title: "wave 0" };
+  return {
+    buy: false,
+    title:
+      run?.phase === "w1"
+        ? "too far above wave 0"
+        : run?.phase === "w2"
+          ? "wave 2 not finished"
+          : "no wave 0 or wave 2 buy here",
+  };
 }
 export const nearWave0 = (run, px, cfg = EMA_WAVE) =>
   run.phase === "w1" && pct(px, run.w0.price) <= cfg.push;

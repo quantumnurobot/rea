@@ -126,6 +126,7 @@ import * as pp from "./pumpportal.js";
 import * as hype from "./hype.js";
 import * as xp from "./xpulse.js";
 import { crowdCheck } from "./crowdcheck.js";
+import * as fake from "./fakecheck.js";
 import * as j7 from "./j7.js";
 import { initAiCam } from "./aicampanel.js";
 import { initSignals } from "./signalspanel.js";
@@ -354,6 +355,7 @@ const state = {
     store.get("pwe.holderTrades", store.get("pwe.holderPics", true)),
   // 👥 A tag on every buyer and seller, 2D and 3D (Eugenius, 2026-12-25).
   tradeTags: store.get("pwe.tradeTags", true),
+  fakeMarks: store.get("pwe.fakeMarks", true), // 🚫 FAKE beside weak buy signals
   // 🟢 Buy zone only on the turning views, 3D and Quantum (Eugenius, 2026-12-26)
   buyOnly: store.get("pwe.buyOnly", true),
   // 👛 Wallet address on simulated buys and sells (Eugenius, 2026-12-25)
@@ -2944,6 +2946,7 @@ function bindTfFloat() {
         ? `<button type="button" data-simwallets class="${state.simWallets ? "active" : ""}" aria-pressed="${state.simWallets}" title="👛 Wallet address on the simulated buys and sells: on the 2D and 3D chart's trade tags, the full-wave orders and the wave demo. Off leaves BUY or SELL and the amount">👛 Wallet address</button>`
         : "") +
       `<button type="button" data-tradetags class="${state.tradeTags ? "active" : ""}" aria-pressed="${state.tradeTags}" title="👥 Trade tags: a tag on every buyer (under the candle) and seller (over it) with the wallet, BUY or SELL and the amount, on the 2D and the 3D chart. Click one to open the trade in the explorer. Information only">👥 Trade tags</button>` +
+      `<button type="button" data-fakemarks class="${state.fakeMarks ? "active" : ""}" aria-pressed="${state.fakeMarks}" title="🚫 FAKE marks: a large red FAKE next to the candle when a buy signal doesn't meet the rules of the strategy in use, or when sentiment, X or social media says NO. It also says when the developer is the one buying. Marks only: Auto's own checks stay as they are">🚫 FAKE marks</button>` +
       `<button type="button" data-focus class="${state.focus ? "active" : ""}" aria-pressed="${state.focus}" title="🎯 One coin: the chart stays on the coin you pick, and on a coin Auto buys until its trade closes. Before a buy Auto gives each coin at least 30 seconds. Next coin moves on. Off = Auto jumps between coins every few seconds">🎯 One coin</button>` +
       [...src.querySelectorAll("[data-tf]")]
         .map(
@@ -3220,6 +3223,12 @@ function bindTfFloat() {
         "👥 Trade tags off",
       ],
       [
+        "fakemarks",
+        "fakeMarks",
+        "🚫 FAKE marks on: a buy signal that fails your strategy's rules gets a red FAKE",
+        "🚫 FAKE marks off",
+      ],
+      [
         "forecast",
         "forecast",
         "🔮 Forecast on: chances for the next 10 minutes on every coin, and Auto uses them",
@@ -3260,6 +3269,7 @@ function bindTfFloat() {
           tradeTagsChanged();
         }
         if (key === "simWallets") simWalletsChanged();
+        if (key === "fakeMarks") paintFakes();
         // 🚪 The same switch as "How Auto closes", so the two never disagree.
         if (
           key === "sellTargets" &&
@@ -7235,6 +7245,13 @@ const STRAT_FOLDER = [
         what: "Puts a tag on every buyer and seller on the 2D and the 3D chart: the wallet, BUY or SELL, and the dollar amount. Buys sit under the candle in green, sells over it in red, up to the newest 60 trades we can read. Where a candle has no room left its dot gets a yellow ring; point at it to read the rest. Click a tag to open that trade in the explorer.",
       },
       {
+        btn: "fakemarks",
+        on: () => state.fakeMarks,
+        name: "🚫 FAKE marks (information only)",
+        since: "Dec 29",
+        what: "Puts a large red FAKE next to the candle when a buy signal (⚡ LONG, ⚡ SCALPI LONG or the pullback BUY) doesn't meet the rules of the strategy in use on that candle or the two before it, read from the chart's own candles. A signal is also FAKE when sentiment, X or social media says NO and none of them says yes. If the coin's developer wallet is one of the buyers, the mark says DEVELOPER BUYING. What can't be read never counts. 🏔 High-Cap Dip reads other candles, so its rules aren't checked here. The mark on the forming candle can still change until it closes. It never changes what Auto buys or sells, and a signal without the mark can still lose.",
+      },
+      {
         btn: "forecast",
         on: () => state.forecast,
         name: "🔮 Forecast (Auto uses it)",
@@ -10907,7 +10924,8 @@ function renkoSource(rows) {
 let shownRenko = null; // bricks on screen when the chart type is Renko
 
 // Renko bricks have their own times: move each marker to the brick its candle made.
-function mapMarkers(list) {
+function mapMarkers(all) {
+  const list = fakeLook(all);
   let out = list;
   if (shownRenko) {
     out = [];
@@ -10920,6 +10938,165 @@ function mapMarkers(list) {
   return out
     .map((m) => (state.chartLight ? { ...m, color: lc(m.color) } : m))
     .sort((a, b) => a.time - b.time);
+}
+
+// ---------- 🚫 FAKE marks ----------
+// The rules are in fakecheck.js. Here: which signals are on the chart, what is
+// known about the coin right now, and the drawing.
+let fakes = [];
+let fakeKey = "";
+let fakePrim = null; // { series, prim }
+let fakeDrawn = []; // boxes on screen, the trade tags stay off them
+let fakeOwn = []; // candles with a buy of the strategy itself
+const fakeSeen = new Map(); // verdict of a closed candle: it stays
+const fakeCrowd = new Map(); // "pool|candle" -> what the crowd said then
+const FAKE_MAX = 40; // newest signals checked
+const isBuySignal = (m) =>
+  m.position === "belowBar" &&
+  m.text !== "YOU BUY" &&
+  /BUY|LONG/.test(m.text || "");
+// The arrow of a FAKE signal turns red and gives its place to the mark.
+function fakeLook(list) {
+  if (!fakes.length) return list;
+  const at = new Set(fakes.map((f) => f.time));
+  return list.map((m) =>
+    at.has(m.time) && isBuySignal(m) ? { ...m, color: "#e11d2e", text: "" } : m,
+  );
+}
+function coinDev(p) {
+  return (
+    p.devAddr ||
+    pumpDevs.get(p.token.address) ||
+    (p.sim ? sim.devOf?.(p.token.address) : null) ||
+    rugCache.get(p.token.address)?.res?.devAddr ||
+    null
+  );
+}
+// only: check these signals instead of the ones on the chart.
+function readFakes(only = null) {
+  const p = state.selected;
+  const rows = chartRows;
+  if (!state.fakeMarks || !p?.token || p.placeholder || rows.length < 2)
+    return [];
+  const key = state.emaWave ? "ema" : activeStrategy();
+  const step = Math.max(1, rows.at(-1).time - rows.at(-2).time);
+  const id = `${p.pool}|${state.tf}|${key}|${state.elliottMode}`;
+  const from = rows[0].time;
+  const times =
+    only ||
+    baseMarkers
+      .filter((m) => m.time >= from && isBuySignal(m))
+      .map((m) => m.time)
+      .slice(-FAKE_MAX);
+  if (!times.length) return [];
+  const trades = tradesSeen(p);
+  const ctx = {
+    elliottMode: state.elliottMode,
+    sigOpts: sigOpts(),
+    brickPct: Number(state.sig.brickPct) || 0,
+    primeCfg,
+    emaCfg: ewCfg(),
+    mc: capOf(p),
+    createdAt: p.createdAt,
+    trades,
+    step,
+  };
+  const fresh = Date.now() / 1000 - Math.max(10, 3 * step);
+  const dev = coinDev(p);
+  return fake.fakeMarks(rows, {
+    times,
+    own: fakeOwn,
+    verdict: (i) => {
+      if (!key) return { ok: null, why: "" }; // 🧠 still reading the market
+      const k = `${id}|${rows[i].time}`;
+      const old = fakeSeen.get(k);
+      if (old) return old;
+      const v = fake.meetsStrategy(rows, i, key, ctx);
+      if (i < rows.length - 1 && v.ok !== null) {
+        fakeSeen.set(k, v);
+        if (fakeSeen.size > 1000) fakeSeen.delete(fakeSeen.keys().next().value);
+      }
+      return v;
+    },
+    // The crowd is only known now, so an old candle keeps what was read then.
+    crowd: (time) => {
+      const k = `${p.pool}|${time}`;
+      if (time >= fresh) {
+        fakeCrowd.set(k, fake.crowdNo(crowdFor(p).list));
+        if (fakeCrowd.size > 500)
+          fakeCrowd.delete(fakeCrowd.keys().next().value);
+      }
+      return fakeCrowd.get(k) || "";
+    },
+    dev: (i) => fake.devBuying(trades, dev, rows, i, step),
+  });
+}
+class FakePrimitive {
+  attached({ requestUpdate }) {
+    this.req = requestUpdate;
+  }
+  detached() {
+    this.req = null;
+  }
+  update() {
+    this.req?.();
+  }
+  updateAllViews() {}
+  paneViews() {
+    return [
+      {
+        zOrder: () => "top",
+        renderer: () => ({
+          draw: (target) =>
+            target.useMediaCoordinateSpace(({ context, mediaSize }) => {
+              fakeDrawn = [];
+              if (!candles || !fakes.length) return;
+              fakeDrawn = fake.drawFakes(context, fakes, fakeSpot, mediaSize);
+            }),
+        }),
+      },
+    ];
+  }
+}
+function fakeSpot(f) {
+  // On Renko the mark sits on the brick its candle made.
+  const bar = shownRenko
+    ? shownRenko.findLast((b) => b.src <= f.time)
+    : chartRows[f.i]?.time === f.time
+      ? chartRows[f.i]
+      : chartRows.find((r) => r.time === f.time);
+  if (!bar) return null;
+  const x = chart.timeScale().timeToCoordinate(bar.time);
+  const y = candles.priceToCoordinate(bar.low);
+  const up = candles.priceToCoordinate(bar.high);
+  return x === null || y === null || up === null ? null : { x, y, up };
+}
+// redraw: also put the arrows on again when the marks changed.
+function paintFakes(redraw = true) {
+  if (!candles) return;
+  fakes = readFakes();
+  if (fakePrim?.series !== candles) {
+    const prim = new FakePrimitive();
+    candles.attachPrimitive(prim);
+    fakePrim = { series: candles, prim };
+  }
+  const key = JSON.stringify(fakes);
+  const changed = key !== fakeKey;
+  fakeKey = key;
+  if (redraw && changed) showMarkers(shownMarkers);
+  fakePrim.prim.update();
+}
+// For the tests: the marks, how many are on screen, and every signal checked.
+window.pweFakes = () => ({
+  marks: fakes,
+  drawn: fakeDrawn.length,
+  signals: baseMarkers.filter(isBuySignal).map((m) => m.time),
+});
+
+let shownMarkers = [];
+function showMarkers(list) {
+  shownMarkers = list;
+  candles.setMarkers(mapMarkers(list));
 }
 
 // 🌊 Elliott wave numbers (0, 1, 2, 3) on the candles they belong to. Only
@@ -10945,7 +11122,7 @@ function drawWaveNumbers(waves, onChart) {
         text: `(${w.n})`,
       }))
     : [];
-  candles.setMarkers(mapMarkers([...baseMarkers, ...wm]));
+  showMarkers([...baseMarkers, ...wm]);
 }
 
 // Keeps the trade on screen: when a BUY / YOU BUY / YOU SELL marker sits left
@@ -11162,11 +11339,15 @@ function announceFlash(f) {
     () => document.body.classList.remove("flash-buy", "flash-sell"),
     3000,
   );
+  const isFake =
+    f.side === "buy" && readFakes([f.time]).find((x) => x.time === f.time);
   notify(
     f.side === "buy"
-      ? `🟢 ⚡ LONG flash on ${p.token.symbol}`
+      ? isFake
+        ? `🚫 FAKE ⚡ LONG flash on ${p.token.symbol}: ${isFake.why}`
+        : `🟢 ⚡ LONG flash on ${p.token.symbol}`
       : `🔴 ⚡ SHORT flash on ${p.token.symbol}: sell signal`,
-    f.side === "buy" ? "signal" : "sell",
+    f.side !== "buy" ? "sell" : isFake ? "review" : "signal",
   );
   if (f.side !== "buy") flashExit(p, f);
   else consensusFire(p);
@@ -12874,8 +13055,8 @@ function drawTradeTags() {
     height: `${height}px`,
   });
   tagLayer.set(chartTrades(d.trades, bars, d).map(d.tagOf), d.tagLink);
-  // Stay off the cards that float over the chart.
-  const keep = [];
+  // Stay off the FAKE marks and the cards that float over the chart.
+  const keep = [...fakeDrawn];
   for (const el of $("chart-area").children) {
     if (el === chartEl || el === tagLayer.el || el.offsetParent === null)
       continue;
@@ -13866,7 +14047,9 @@ function render3d() {
     colors: state.candleShades ? shadeColors(rows) : [],
     plan,
     planFrom,
-    markers: baseMarkers,
+    markers: fakeLook(baseMarkers).map((m) =>
+      m.color === "#e11d2e" && !m.text ? { ...m, text: "🚫 FAKE" } : m,
+    ),
     ...tagData(),
     buyOnly: state.buyOnly,
     buys: p ? tradesSeen(p).filter((t) => t.kind === "buy") : [],
@@ -15227,7 +15410,7 @@ function drawFullWave(r) {
       text: `(${w.n})`,
     }))
     .filter((w) => w.time !== undefined);
-  candles.setMarkers(mapMarkers([...baseMarkers, ...wm]));
+  showMarkers([...baseMarkers, ...wm]);
   if (!state.stratOverlay) return;
   const look = {
     buy: ["#22c55e", `🌊 Buy ${state.waveBack}%`],
@@ -17770,15 +17953,18 @@ function runSignals(rows) {
   lastSetup = null;
   $("sig-buy").hidden = true;
   drawScalpi(rows);
+  const strat = stratBuyMarkers(rows);
+  fakeOwn = strat.filter(isBuySignal).map((m) => m.time);
   const flashMarkers = [
     ...scalpiMarkers(rows),
     ...quantumFlashMarkers(rows),
-    ...stratBuyMarkers(rows),
+    ...strat,
     ...tradeMarkers(rows),
   ];
   if (!state.sig.on || !rows.length) {
     baseMarkers = flashMarkers;
-    candles.setMarkers(mapMarkers(flashMarkers));
+    paintFakes(false);
+    showMarkers(flashMarkers);
     keepTradeInView(flashMarkers);
     feedQuantumSignals([]);
     $("sig-status").textContent = state.sig.on
@@ -17821,7 +18007,8 @@ function runSignals(rows) {
       });
   }
   baseMarkers = [...markers, ...flashMarkers];
-  candles.setMarkers(mapMarkers(baseMarkers));
+  paintFakes(false);
+  showMarkers(baseMarkers);
   keepTradeInView(baseMarkers);
   feedQuantumSignals(setups);
   const last = setups[setups.length - 1];
@@ -21045,6 +21232,7 @@ async function start() {
     });
   every(2000, render3d);
   initTradeTags();
+  every(1_000, paintFakes);
   every(1500, autoFitTick);
   every(1000, stratAutoTick);
   every(20_000, forecastSettle);
