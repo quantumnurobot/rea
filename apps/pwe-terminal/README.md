@@ -96,7 +96,7 @@ The PWE AI Agents playbook (`apps/pwe-ai-agents/STRATEGY.md`) in the browser. Pi
 - **Funding Tracker:** paste operator wallets (`0xWallet:0.03-0.26:fresh:sprayer`), deployers and early tokens. Every 20 s it reads Base through Blockscout; when an operator funds a fresh wallet inside the range it shows "armed dev wallet", and any token that wallet creates (or first receives from a launchpad) shows "armed token".
 - **Launch Scout:** with nothing armed it can paper-snipe pools under 10 minutes old (checkbox).
 - **Safety Guard:** honeypot.is + GoPlus, buy/sell tax cap 10%; no buy if no check could run. PWE coins and your exclude list are never bought.
-- **Exit Manager:** take profit +150%, drawdown arms at +100% and sells on a 25% pullback, stop loss −40%, 600 s max hold, one buy per token.
+- **Exit Manager:** sells 50% at target 1 (+50%), 25% at target 2 (+100%) and the rest at target 3 (+150%, the take profit), or keeps half of that for target 4 while momentum is strong; the stop moves up behind each target. Drawdown arms at +100% and sells on a 25% pullback, stop loss −40%, 600 s max hold, one buy per token.
 
 It can't race bots: Base has no public mempool and the page sees new pools seconds to minutes late. Real snipes need the local agents, dry-run first.
 
