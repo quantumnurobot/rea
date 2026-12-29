@@ -163,6 +163,7 @@ export function settingsFor(a, get) {
     "pwe.maxOpen.v2": true,
     "pwe.maxOpen.v3": true,
     "pwe.maxOpen.v5": true,
+    "pwe.maxOpen.v10": true,
     "pwe.signals": {
       ...get("pwe.signals"),
       auto: false, // switched on by the terminal once it is ready

@@ -76,6 +76,7 @@ async function open(rows, { path = "/", width = 1500 } = {}) {
       set("pwe.bundleCheck", false);
       set("pwe.research", { autoGate: false });
       set("pwe.signals", { auto: false, maxOpen: 5, on: false, size: "0.05" });
+      set("pwe.maxOpen.v10", true); // stays at five, so $1,000 a trade
       set(`pwe.bookStart.${key}`, "33.333333");
       set(key, {
         eth: "33333333000000000000",
