@@ -58,7 +58,7 @@ try {
   await run(240);
   let v = await look();
   assert.equal(v.on, true);
-  assert.ok(v.buys >= 5, `${v.buys} buys in 4 minutes`);
+  assert.ok(v.buys >= 1, `${v.buys} buys in 4 minutes`);
   assert.equal(await page.locator(".bl-coin").count(), 10);
   assert.match(
     await page.locator(".bl-coin b").first().textContent(),
@@ -265,24 +265,37 @@ try {
     "the side panel fits",
   );
   assert.equal(v.past[0].closed, v.past[0].buys, "all sold at the end");
-  // 🟢⚪ On from the start; off and on again by its button, kept on a reload.
-  const color = () =>
+  // 📈 The EMA cross from the start, both lines drawn; the others can be picked,
+  // and the pick is kept on a reload.
+  const how = () =>
     page.evaluate(() => {
-      const { round, colors } = window.pweBuyLoop();
+      const { round, rule, emaLines } = window.pweBuyLoop();
       const why = [...new Set(round.closed.map((b) => b.why))];
-      return { colors, barS: round.colors, why };
+      const lines = emaLines.map((l) => l.data().length);
+      return { rule, barS: round.colors, how: round.rule, why, lines };
     });
-  let c = await color();
-  assert.equal(c.colors, true);
+  const choose = (id) => page.locator("#bl-rule").selectOption(id);
+  let c = await how();
+  assert.equal(c.rule, "ema");
+  assert.equal(c.how, "ema");
   assert.equal(c.barS, 2, "it reads the candles on the chart");
-  await page.locator("#bl-colors").click();
-  assert.equal((await color()).barS, 0);
-  assert.equal(await page.locator("#bl-how-colors").isHidden(), true);
-  await page.locator("#bl-colors").click();
+  assert.ok(c.lines.length === 2 && c.lines.every((n) => n > 10), "two lines");
+  await choose("turn");
+  assert.equal((await how()).barS, 0);
+  assert.equal(await page.locator("#bl-how-ema").isHidden(), true);
+  await choose("white");
   await run(60);
-  c = await color();
+  c = await how();
   assert.equal(c.barS, 2);
+  assert.deepEqual(c.lines, [0, 0], "no lines for the other rules");
   assert.ok(c.why.includes("white candle"), c.why.join());
+  await choose("ema");
+  await run(120);
+  c = await how();
+  assert.ok(
+    c.why.some((w) => /EMA cross down|trailing stop/.test(w)),
+    c.why.join(),
+  );
   if (shot) await page.screenshot({ path: `${shot}-colors.png` });
   // The newest buy says BUY, with the wave numbers on and off.
   const last = await page.evaluate(() => window.pweBuyLoop().round.buys.at(-1));
@@ -298,11 +311,11 @@ try {
         .filter((m) => m.shape === "arrowUp" && m.color !== "transparent")
         .map((m) => m.text),
     );
-  assert.equal((await words()).at(-1), "BUY");
+  assert.match((await words()).at(-1), /^BUY( AGAIN)?$/);
   await wavesBtn.click();
-  assert.equal((await words()).at(-1), "BUY");
+  assert.match((await words()).at(-1), /^BUY( AGAIN)?$/);
   await wavesBtn.click();
-  // The newest sale of a coin says CLOSED with its result.
+  // The newest sale of a coin says CLOSE with its result.
   const shut = await page.evaluate(() =>
     window.pweBuyLoop().round.closed.at(-1),
   );
@@ -317,7 +330,7 @@ try {
       .filter((m) => m.shape === "arrowDown")
       .map((m) => m.text),
   );
-  assert.match(closed.at(-1), /^CLOSED [+−-]\$/);
+  assert.match(closed.at(-1), /^CLOSE [+−-]\$/);
 
   const all = v.past.reduce((a, q) => a + q.buys, 0);
   assert.match(
@@ -334,7 +347,7 @@ try {
   assert.equal(pk.n, 1);
   assert.deepEqual(pk.past, []);
   assert.equal(await page.locator("#bl-totals").isHidden(), true);
-  assert.ok(pk.buys >= 5, `${pk.buys} PKWONE buys`);
+  assert.ok(pk.buys >= 1, `${pk.buys} PKWONE buys`);
   assert.match(await page.locator("#bl-log").textContent(), /\$500/);
   assert.match(
     await page.locator("#bl").textContent(),
