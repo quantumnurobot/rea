@@ -7530,3 +7530,61 @@ button.hold-lead {
 #crowd:not([hidden]) ~ .chart-state:not([hidden]) + #chart-area.fullpage {
   height: calc(100vh - 84px) !important;
 }
+
+/* 🔺 Axiom list: paste a coin's link */
+.axiom-add {
+  display: flex;
+  gap: 8px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+}
+.axiom-add[hidden] {
+  display: none;
+}
+.axiom-add input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+}
+
+/* 🗂 Area tabs, top right in the P&L box, beside SELL NOW */
+.chart-pnl .cp-mid {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  align-self: stretch;
+  margin: 6px 0;
+}
+.chart-pnl .cp-mid .cp-sellnow {
+  flex: 1;
+  margin: 0;
+}
+.chart-pnl .cp-areas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.chart-pnl .cp-sellnow + .cp-areas {
+  flex: none;
+  display: grid;
+  grid-template-columns: auto auto;
+}
+.chart-pnl .cp-areas button {
+  min-height: 24px;
+  padding: 2px 6px;
+  border: 1px solid #2dd4bf40;
+  border-radius: 6px;
+  background: #10201f;
+  color: #cfe3e0;
+  font: inherit;
+  font-size: 11px;
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.chart-pnl .cp-areas button[aria-pressed="true"] {
+  background: #2dd4bf;
+  border-color: #2dd4bf;
+  color: #06201c;
+  font-weight: 700;
+}
