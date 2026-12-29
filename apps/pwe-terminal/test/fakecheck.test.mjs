@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  withCause,
   crowdNo,
   devBuying,
   fakeMarks,
@@ -127,4 +128,13 @@ test("marks don't overlap and the newest keeps its place", () => {
     height: 60,
   });
   assert.ok(tiny[0]);
+});
+
+test("a legit cause is on every mark, a missing one only on the newest", () => {
+  const marks = [{ time: 1 }, { time: 2 }];
+  const yes = withCause(marks, { ok: true, text: "LEGIT CAUSE 2 OF 3" });
+  assert.ok(yes.every((m) => m.cause.ok));
+  const no = withCause(marks, { ok: false, text: "CAUSE UNKNOWN" });
+  assert.deepEqual(no.map((m) => !!m.cause), [false, true]);
+  assert.deepEqual(withCause(marks, null), marks);
 });

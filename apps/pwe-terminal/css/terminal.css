@@ -12,7 +12,12 @@
   --red: #f2545b;
   --radius: 10px;
   font-family:
-    Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    Inter,
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
   color-scheme: dark;
 }
 * {
@@ -7211,6 +7216,56 @@ button.hold-lead {
   }
 }
 
+/* 👨‍💻 Developer wallets */
+.dc-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.dc-wallet {
+  display: grid;
+  gap: 5px;
+  align-content: start;
+  border: 1px solid var(--line, #24403f);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+.dc-wallet label {
+  display: grid;
+  gap: 2px;
+}
+.dc-wallet .dc-on {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+}
+.dc-wallet input:not([type="checkbox"]) {
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--line, #24403f);
+  border-radius: 6px;
+  padding: 4px 7px;
+}
+.dc-result ul {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+}
+.dc-result li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+@media (max-width: 900px) {
+  .dc-list {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* 🧪 Practices */
 #practice-lab {
   z-index: 10000;
@@ -7478,12 +7533,72 @@ button.hold-lead {
   gap: 2px 8px;
   min-height: 28px;
   align-items: center;
-  padding-right: 128px;
+  padding-right: 312px;
+}
+@media (max-width: 700px) {
+  .crowd-foot {
+    padding: 0 0 32px;
+  }
 }
 #crowd-gate {
   position: absolute;
   right: 0;
   bottom: 0;
+}
+/* ⚖ Legit cause: the button beside it and its evidence */
+#legit-btn {
+  position: absolute;
+  right: 126px;
+  bottom: 0;
+  width: 178px;
+  white-space: nowrap;
+}
+#legit-btn[data-is="yes"] {
+  border-color: #22e39a;
+  color: #22e39a;
+}
+#legit-btn[data-is="no"] {
+  border-color: #f2545b;
+}
+.legit-pop {
+  box-sizing: border-box;
+  width: min(420px, calc(100vw - 24px));
+  max-height: 80vh;
+  margin: auto;
+  padding: 14px 16px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #0b1616;
+  color: var(--text, #e8f3ef);
+  font-size: 13px;
+}
+.legit-pop > b {
+  font-size: 16px;
+}
+.legit-pop section {
+  margin-top: 10px;
+  padding-left: 10px;
+  border-left: 3px solid #56666a;
+}
+.legit-pop .legit-good {
+  border-color: #22e39a;
+}
+.legit-pop .legit-bad {
+  border-color: #f2545b;
+}
+.legit-pop h4 {
+  margin: 0 0 3px;
+  font-size: 14px;
+}
+.legit-pop ul {
+  margin: 0;
+  padding-left: 16px;
+}
+.legit-pop small {
+  display: block;
+  margin-top: 12px;
+  color: var(--muted);
 }
 /* Full page: one row along the bottom, and the chart ends above it. */
 .crowd:has(~ #chart-area.fullpage) {
@@ -7500,7 +7615,7 @@ button.hold-lead {
   align-items: center;
   gap: 12px;
   height: 100%;
-  padding: 0 128px 0 8px;
+  padding: 0 312px 0 8px;
 }
 .crowd:has(~ #chart-area.fullpage) .crowd-list {
   display: flex;
@@ -7521,7 +7636,7 @@ button.hold-lead {
   padding: 0;
   white-space: nowrap;
 }
-.crowd:has(~ #chart-area.fullpage) small {
+.crowd:has(~ #chart-area.fullpage) #crowd-body small {
   display: none;
 }
 #crowd:not([hidden]) ~ #chart-area.fullpage {
@@ -7587,4 +7702,65 @@ button.hold-lead {
   border-color: #2dd4bf;
   color: #06201c;
   font-weight: 700;
+}
+
+/* 🛡 Safety · 🧮 Math · 🔬 Science */
+.chart-pnl .cp-proof {
+  align-self: stretch;
+  min-height: 28px;
+  margin-top: 4px;
+  padding: 3px 8px;
+  border: 1px solid #f5c04a66;
+  border-radius: 6px;
+  background: #1a1a10;
+  color: #f3e6c0;
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+  pointer-events: auto;
+}
+/* Over the full-page chart, where it is opened from. */
+.checks-box {
+  background: #0b1414;
+  z-index: 6150;
+}
+.checks-box .ck-body {
+  padding: 4px 14px 14px;
+  overflow: auto;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.checks-box h4 {
+  margin: 12px 0 4px;
+  font-size: 15px;
+}
+.checks-box p {
+  margin: 4px 0;
+}
+.checks-box .ck-set {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.checks-box dl {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: start;
+  gap: 2px 18px;
+  margin: 6px 0;
+}
+.checks-box dd {
+  margin: 0;
+  font-weight: 700;
+  text-align: right;
+}
+.checks-box .journal-table {
+  margin: 8px 0;
+  font-size: 12px;
+}
+.checks-box [data-ckclose] {
+  min-width: 32px;
+  min-height: 32px;
 }

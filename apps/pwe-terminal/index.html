@@ -340,6 +340,7 @@
         were lost. At the limit, live and Auto stop until tomorrow. Limits are
         locked while live is on.
       </p>
+      <p><b>🔬 Practice so far:</b> <span id="live-proof"></span></p>
       <ul id="live-no-list" class="live-no"></ul>
       <label class="live-ack"
         ><input id="live-ack" type="checkbox" /> This is a separate small
@@ -442,6 +443,18 @@
         money.
       </p>
       <div id="simw-list" class="simw-list"></div>
+    </details>
+    <details id="devcopy" class="simw">
+      <summary>👨‍💻 My developer wallets <span id="devcopy-sum"></span></summary>
+      <p class="muted small">
+        Each wallet starts with $1,000 of made-up money. When Auto buys a coin,
+        the wallet buys it too, and it sells when Auto's account sells. Copies
+        pay 1% more and get 1% less than Auto, because a copy lands later.
+        Practice only: nothing here can touch a real wallet. For real money, 🔴
+        Live asks you to approve every trade in Phantom. Your own PWE coins are
+        copied in the simulator only.
+      </p>
+      <div id="devcopy-list" class="dc-list"></div>
     </details>
     <main class="layout">
       <section class="panel feed" aria-label="Pairs">
@@ -968,6 +981,16 @@
           hidden
         >
           <div id="crowd-body"></div>
+          <button
+            id="legit-btn"
+            class="btn small-btn"
+            type="button"
+            popovertarget="legit-pop"
+            title="Is there a legitimate cause behind this coin? Its offering, its market standing and its developer's record, with the evidence. Shown only: Auto doesn't use it. Not advice"
+          >
+            ⚖ Cause unknown
+          </button>
+          <div id="legit-pop" class="legit-pop" popover></div>
           <button
             id="crowd-gate"
             class="btn small-btn"
@@ -2861,6 +2884,14 @@
               title="⏱ What worked in the last 3 hours: win rate, average win and loss, by how each trade opened and what closed it. Copy it to paste to Claude"
             >
               ⏱ 3 h
+            </button>
+            <button
+              id="journal-checks"
+              class="btn small-btn"
+              type="button"
+              title="🛡 Safety limits, 🧮 the average trade after costs, and 🔬 whether there is enough proof"
+            >
+              🔬 Checks
             </button>
             <button id="journal-reset" class="btn small-btn" type="button">
               Reset
