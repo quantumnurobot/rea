@@ -93,7 +93,7 @@ import * as mood from "./mood.js";
 import * as research from "./research.js";
 import * as hold from "./holders.js";
 import { chartTrades, coinPic, TagLayer } from "./tradetags.js";
-import { LOOK_MIN_MS, focusText, stayOn } from "./focus.js";
+import { LOOK_MIN_MS, crashed, focusText, stayOn } from "./focus.js";
 import * as devTrader from "./devtrader.js";
 import * as walletTab from "./wallettab.js";
 import * as radarTab from "./radartab.js";
@@ -117,9 +117,14 @@ import { COPY } from "./copylead.js";
 import { allPros } from "./propicks.js";
 import { fomoPros, loadFomo } from "./fomo.js";
 import * as strategies from "./strategies.js";
-import { sounds, isMuted, setMuted } from "./sound.js";
+import { sounds, isMuted, setMuted, onMuteChange } from "./sound.js";
 import {
   say,
+  callOut,
+  warnOnce,
+  announceAll,
+  setAnnounceAll,
+  isImportant,
   setVoice,
   voiceOn,
   voiceAvailable,
@@ -978,17 +983,20 @@ function notify(message, sound, link, kind = "soft") {
       birdCoachLast = { text: "", at: Date.now() };
     }
   } catch {}
+  const how = { sound, real: /\breal\b/.test(kind) };
   const closing = ["profit", "loss", "sell"].includes(sound);
-  if (state.chimes && sound === "buy") sounds.fire?.();
-  else if (state.chimes && closing) sounds.close?.();
+  // Minimum announcements: the other notices stay on screen, without a tone.
+  const audible = announceAll() || isImportant(message, how);
+  if (audible && state.chimes && sound === "buy") sounds.fire?.();
+  else if (audible && state.chimes && closing) sounds.close?.();
   const later = state.chimes && closing ? 650 : 0;
   setTimeout(() => {
     if (sound === "profit") {
-      sounds.win();
+      if (audible) sounds.win();
       winBurst();
-    } else if (!(state.chimes && sound === "buy")) sounds[sound]?.();
+    } else if (audible && !(state.chimes && sound === "buy")) sounds[sound]?.();
   }, later);
-  say(message);
+  callOut(message, how);
 }
 
 // 🔵 Big "Auto closed" pop-up in the Quantum node style: the result in the
@@ -1161,8 +1169,10 @@ function headsUpTick() {
     `⚠️ Heads-up: Auto may trade ${names} next (ready in the queue; it still needs a strategy signal and the rug gate). Practice only.`,
     "warn",
   );
-  sounds.review?.();
-  say(`Heads up. Auto may trade ${names} next.`);
+  if (announceAll()) {
+    sounds.review?.();
+    say(`Heads up. Auto may trade ${names} next.`);
+  }
 }
 
 // Emoji rising up the screen for a winning trade.
@@ -1237,9 +1247,13 @@ const scan = {
   why: "",
   seen: new Map(),
   watch: new Map(), // pool -> { p, until }: close to a buy, revisit
+  decided: "", // 🏁 the launch on screen that was checked and not bought
   pick: store.get("pwe.pick", ""), // 🎯 the coin you opened yourself
   freed: "", // 🎯 the coin Next coin was pressed on
   since: 0, // 🎯 when the coin on screen came up, or its trade closed
+  held: "", // 🎯 book and pool of the last trade seen open on screen
+  pickAt: store.get("pwe.pickAt", 0), // 🎯 when you opened it
+  passed: new Set(), // 🎯 open trades you pressed Next coin on
 };
 // Auto put this coin on screen and hasn't bought it: it may leave in seconds.
 const lookingOnly = (p) =>
@@ -1249,7 +1263,7 @@ const lookingOnly = (p) =>
 // Auto can't buy the coin on screen now, or another coin's move is starting:
 // no reason to keep looking at it.
 function ruledOut(p) {
-  if (scan.fireNext) return true;
+  if (scan.fireNext || scan.decided === p.pool) return true;
   if (lastRows.length < 3 || rowsKey(lastRows) === oldRows) return false;
   if (typeof scanFastSkip(Date.now()) === "string") return true;
   if (!state.smartPlan || isSim() || p.pweSim || state.begin) return false;
@@ -1260,47 +1274,93 @@ function ruledOut(p) {
   const c = smart.entryCheck(smart.toMinutes(rows));
   return c.known && !c.ok;
 }
+// Auto's open trades on other coins, the newest first.
+function tradesElsewhere() {
+  const open = paper.holdings().filter((h) => h.amount > 0n);
+  for (const a of scan.passed)
+    if (!open.some((h) => h.address === a)) scan.passed.delete(a);
+  return open
+    .filter(
+      (h) =>
+        h.address !== state.selected?.token.address &&
+        !scan.passed.has(h.address),
+    )
+    .sort((a, b) => String(b.openedAt).localeCompare(String(a.openedAt)));
+}
+// A trade on this coin closed after it came on screen or you picked it. The
+// journal is asked too: the page may have been reloaded since.
+function tradeClosed(p) {
+  if (scan.held === `${paper.bookKey()}|${p.pool}`) return true;
+  return (
+    scan.pick === p.pool &&
+    paper
+      .closed()
+      .some(
+        (t) =>
+          t.token === p.token.address && Date.parse(t.closedAt) > scan.pickAt,
+      )
+  );
+}
 // 🎯 Why Auto has to stay on the coin on screen (js/focus.js), "" when free.
 function focusStay(now = Date.now()) {
   const p = state.selected;
   const held = !!p && paper.tokenBalance(p.token.address) > 0n;
-  if (held) scan.since = now;
+  if (held) {
+    scan.since = now;
+    scan.held = `${paper.bookKey()}|${p.pool}`;
+  }
   // 🏁 He got rid of its plan: Auto doesn't wait there, but opening it by hand
-  // leaves time to press Undo.
+  // leaves 30 seconds to press Undo.
   const gone = !!p && !held && planDropped(p.token.address);
   return stayOn({
     on: state.focus,
     pool: p?.pool,
     pick: gone ? "" : scan.pick,
     held,
+    closed: !!p && !held && tradeClosed(p),
+    active: tradesElsewhere().length > 0,
+    dead: !!p && rowsKey(lastRows) !== oldRows && crashed(lastRows),
     wave: !!p && ew?.p.pool === p.pool,
     rugged: !!p && rugged.has(p.token.address),
     freed: scan.freed,
     since: scan.since,
     now,
-    // Its candles aren't in yet (the last coin's may still be there).
-    loading:
-      !!p &&
-      !scan.fireNext &&
-      (!lastRows.length || rowsKey(lastRows) === oldRows),
-    no: !!p && !gone && ruledOut(p),
+    no: !!p && (gone || ruledOut(p)),
   });
+}
+// Not even a better coin may take the chart now. After its first 30 seconds a
+// coin that is only being looked at, or was just sold, may be left for one.
+function focusHolds(now = Date.now()) {
+  const { why } = focusStay(now);
+  if (why !== "look" && why !== "closed") return !!why;
+  return now - scan.since < LOOK_MIN_MS;
 }
 function focusPick(pool) {
   scan.pick = pool;
+  scan.pickAt = pool ? Date.now() : 0;
   scan.freed = "";
   store.set("pwe.pick", pool);
+  store.set("pwe.pickAt", scan.pickAt);
 }
-// Next coin, or the 🌊 plan done with it: the pick is over, or Auto would stop
-// on this coin for good the next time its round brings it back here.
-function focusFree() {
-  scan.freed = state.selected?.pool || "";
-  if (scan.pick !== scan.freed) return;
+// The pick is over, or Auto would stop on this coin for good the next time its
+// round brings it back here. The 🌊 plan ends like this: the chart still stays
+// its 30 to 60 seconds after the last sale.
+function focusUnpick() {
+  if (!scan.pick || scan.pick !== state.selected?.pool) return;
   scan.pick = "";
   store.set("pwe.pick", "");
 }
+// Next coin: Auto may leave at once.
+function focusFree() {
+  scan.freed = state.selected?.pool || "";
+  const a = state.selected?.token.address;
+  if (a && paper.tokenBalance(a) > 0n) scan.passed.add(a);
+  focusUnpick();
+}
 window.pweFocus = () => ({
   pool: state.selected?.pool || "",
+  token: state.selected?.token.address || "",
+  rugged: rugged.has(state.selected?.token.address),
   pick: scan.pick,
   ...focusStay(),
 });
@@ -1743,13 +1803,19 @@ function renderScan() {
   const now = Date.now();
   const p = state.selected;
   const left = Math.max(0, Math.round((scan.next - now) / 1000));
+  const stay = focusStay(now);
+  const stayText = focusText(
+    stay.why,
+    p?.token.symbol,
+    Math.ceil((stay.until - now) / 1000),
+  );
   let text;
   if (state.scanMode === "offer" && !state.emaWave && !frozen())
     text = `📋 ${OFFER.name} · ${offerRun.coins} trending and migrated coins, ${offerRun.read} looks${offerRun.last ? ` · ${offerRun.last}` : ""} · ${open}/${autoMaxOpen()} positions open`;
   else if (frozen())
     text = `❄️ FROZEN${p ? ` on ${p.token.symbol}` : ""} · no new buys, no coin changes · ${open}/${autoMaxOpen()} positions open`;
-  else if (focusText(focusStay(now).why, p?.token.symbol))
-    text = `${focusText(focusStay(now).why, p.token.symbol)}${beginAsideOn() ? " · 🏁 still buying new launches" : ""} · ${open}/${autoMaxOpen()} positions open`;
+  else if (stayText)
+    text = `${stayText}${beginAsideOn() ? " · 🏁 still buying new launches" : ""} · ${open}/${autoMaxOpen()} positions open`;
   else if (now < scan.pausedUntil)
     text = `${beginAsideOn() ? "chart stays" : "paused"} ${Math.round((scan.pausedUntil - now) / 1000)} s (${scan.why})${p ? ` · on ${p.token.symbol}` : ""}${beginAsideOn() ? " · 🏁 still buying new launches" : ""}`;
   else
@@ -2814,8 +2880,7 @@ async function hotTick() {
   if (state.scanMode === "offer") return; // 📋 nor does the offer setting
   const now = Date.now();
   const stay = focusStay(now);
-  if (stay.why && (stay.why !== "look" || now - scan.since < LOOK_MIN_MS))
-    return;
+  if (focusHolds(now)) return;
   if (now < scan.pausedUntil) return;
   if (scan.fireNext) return;
   const open = paper.holdings().filter((h) => h.amount > 0n).length;
@@ -2938,8 +3003,13 @@ async function scanStep() {
   const stay = focusStay(now);
   if (stay.why) {
     // Coins lined up meanwhile would be old news by the time it may move.
-    if (stay.why !== "look") scan.fireNext = null;
-    if (stay.why !== "look") beginAside().catch(() => {});
+    if (!["look", "closed"].includes(stay.why)) scan.fireNext = null;
+    // 🏁 Nothing more to buy here: it goes on beside this coin.
+    if (
+      stay.why !== "look" ||
+      [scan.decided, scan.pick].includes(state.selected.pool)
+    )
+      beginAside().catch(() => {});
     scan.next = Math.max(
       scan.next,
       stay.why === "look" ? stay.until : now + 1000,
@@ -2955,6 +3025,22 @@ async function scanStep() {
       : false;
   if (now < scan.next && !fast) return renderScan();
   if (fast) scan.extra = state.selected?.pool; // no extra dwell either
+  // 🎯 Done with this coin: the chart goes to the trade Auto has open.
+  if (state.focus) {
+    focusUnpick();
+    const from = state.selected;
+    for (const h of tradesElsewhere()) {
+      const p = await heldPool(h.address);
+      // You, Freeze or the Auto switch may have come first.
+      if (frozen() || !autoLive() || state.selected !== from) return;
+      if (!p) continue;
+      scan.fireNext = null;
+      scan.seen.set(p.pool, now);
+      useAutoTf();
+      selectPool(p, { auto: true });
+      return renderScan();
+    }
+  }
   const open = paper.holdings().filter((h) => h.amount > 0n).length;
   // A coin at a dart, or one in the zone, gets more time before moving on.
   const phase = $("strat-phase").className;
@@ -2962,6 +3048,7 @@ async function scanStep() {
   const sel = state.selected;
   if (
     sel &&
+    !state.focus && // 🎯 it had its 30 to 60 seconds
     scan.readyHold !== sel.pool &&
     !scan.fireNext &&
     !paper.tokenBalance(sel.token.address) &&
@@ -2974,6 +3061,7 @@ async function scanStep() {
     return renderScan();
   }
   if (
+    !state.focus &&
     /hover-zone|dart/.test(phase) &&
     scan.extra !== state.selected?.pool &&
     !scan.fireNext &&
@@ -3102,17 +3190,16 @@ async function scanStep() {
   renderScan();
   if (p.agentSnipe)
     agentSnipe(p).then(() => {
-      // 🏁 Decided and not bought: on to the next launch at once. A coin that
-      // was bought, or that you picked, keeps the chart (🎯 One coin).
       if (
-        !state.begin ||
         state.selected?.pool !== p.pool ||
         scan.pick === p.pool ||
         paper.tokenBalance(p.token.address) > 0n
       )
-        return;
-      scan.freed = p.pool;
-      scan.next = Date.now();
+        return; // bought, or picked by you: it keeps the chart
+      // Decided and not bought: with 🎯 One coin on it leaves after 30 seconds
+      // instead of 60. 🏁 Begin with One coin off goes on at once.
+      scan.decided = p.pool;
+      if (state.begin) scan.next = Date.now();
     });
 }
 
@@ -3398,7 +3485,7 @@ function bindTfFloat() {
       `<button type="button" data-tradetags class="${state.tradeTags ? "active" : ""}" aria-pressed="${state.tradeTags}" title="👥 Trade tags: a tag on every buyer (under the candle) and seller (over it) with the wallet, BUY or SELL and the amount, on the 2D and the 3D chart. Click one to open the trade in the explorer. Information only">👥 Trade tags</button>` +
       `<button type="button" data-planscore class="${state.planScore ? "active" : ""}" aria-pressed="${state.planScore}" title="🏁 Plan points: a large notification that gives the trade plan points out of 100 and says KEEP or GET RID OF. You choose. Get rid of takes the plan off the chart and Auto leaves that coin alone until you press Undo. The points alone never change what Auto does">🏁 Plan points</button>` +
       `<button type="button" data-fakemarks class="${state.fakeMarks ? "active" : ""}" aria-pressed="${state.fakeMarks}" title="🚫 FAKE marks: a large red FAKE next to the candle when a buy signal doesn't meet the rules of the strategy in use, or when sentiment, X or social media says NO. It also says when the developer is the one buying. Marks only: Auto's own checks stay as they are. A green LEGIT CAUSE strip means the project and its market standing hold up all the same: see ⚖ above the chart">🚫 FAKE marks</button>` +
-      `<button type="button" data-focus class="${state.focus ? "active" : ""}" aria-pressed="${state.focus}" title="🎯 One coin: the chart stays on the coin you pick, and on a coin Auto buys until its trade closes. Before a buy Auto gives each coin at least 30 seconds. Next coin moves on. Off = Auto jumps between coins every few seconds">🎯 One coin</button>` +
+      `<button type="button" data-focus class="${state.focus ? "active" : ""}" aria-pressed="${state.focus}" title="🎯 One coin: the chart stays on the coin you pick, and on a coin Auto buys until its trade closes. Before a buy, and again after a close, Auto stays 30 to 60 seconds. Next coin moves on. Off = Auto jumps between coins every few seconds">🎯 One coin</button>` +
       [...src.querySelectorAll("[data-tf]")]
         .map(
           (b) =>
@@ -3456,7 +3543,7 @@ function bindTfFloat() {
       `<button type="button" data-linespop title="👁 Choose which lines and labels show on the chart, and hide the volume bars">👁 Lines</button>` +
       `<button type="button" data-rugonly class="${state.rugOnly ? "active" : ""}" aria-pressed="${state.rugOnly}" title="🚨 Rug-only exits: Auto never sells on its own except on a rug alarm. Wave-1 top asks you with a SELL button; 💰 SELL NOW always works. Hard stop, trailing stop and the bird exit are held while this is on; targets too, unless 🌺 Sell at targets is on. Practice only">🚨 Rug-only</button>` +
       `<button type="button" data-strictbuy class="${state.strictBuy ? "active" : ""}" aria-pressed="${state.strictBuy}" title="✅ Confirmed buys: Auto buys only on GR/GG with the safety check passed, plus 2 of 3 (or all 3) of: Renko trend green, PWE CALL LONG +3 or higher, an entry trigger. Right-click to switch 2 of 3 ⇄ all 3. Practice only">${strictLabel()}</button>` +
-      `<button type="button" data-birdtalk class="${state.birdTalk ? "active" : ""}" aria-pressed="${state.birdTalk}" title="💬 The hummingbird says what Auto is doing and why (and out loud when 🗣 voice is on). Rules, not a forecast">💬 Bird</button>` +
+      `<button type="button" data-birdtalk class="${state.birdTalk ? "active" : ""}" aria-pressed="${state.birdTalk}" title="💬 The hummingbird says what Auto is doing and why (out loud too when Settings → Announcements is on Everything). Rules, not a forecast">💬 Bird</button>` +
       `<button type="button" data-fib786 class="${state.fib786 ? "active" : ""}" aria-pressed="${state.fib786}" title="📐 0.786 entry: with Auto on, buy when price dips to the 0.786 Fibonacci of the last climb (not under 0.886) and a green candle closes back at it. Practice only">📐 .786</button>` +
       `<button type="button" data-sbox class="${state.sbox ? "active" : ""}" aria-pressed="${state.sbox}" title="📦 Session Boxes: opening-range box over the first ${state.sboxLen} min of Tokyo, London and New York (and a young coin's launch), on the seconds, 1m, 2m and 5m charts. A close above the box = BOX BREAK ↑ (with Auto on, a practice buy), below = BOX BREAK ↓. Right-click: 30 ⇄ 60 min. Practice only, not a forecast">📦 Box ${state.sboxLen}m</button>` +
       `<button type="button" data-longexit class="${state.longExit ? "active" : ""}" aria-pressed="${state.longExit}" title="📉 Long exit: close 100% when price falls under the ${state.longRetr}% retracement from the high since the buy, or on a pink (medium red) or dark red candle. Closes at once, no white→red wait. Right-click to change the retracement %. Practice only">📉 ${state.longRetr}%</button>` +
@@ -6579,7 +6666,7 @@ async function selectPool(p, { auto = false } = {}) {
   }
   state.selected = p;
   scan.since = Date.now();
-  scan.freed = "";
+  scan.freed = scan.held = scan.decided = "";
   if (!auto) focusPick(p.pool);
   lastLivePx = null;
   lastCall = null;
@@ -6947,7 +7034,7 @@ function podVoices() {
   return [a, b];
 }
 function podcastSpeak(lines) {
-  if (isMuted() || !voiceAvailable()) return;
+  if (isMuted() || !voiceAvailable() || !announceAll()) return;
   const [va, vb] = podVoices();
   for (const l of lines) {
     const u = new SpeechSynthesisUtterance(spoken(l.text));
@@ -6993,6 +7080,12 @@ function podcastTick() {
 window.pwePod = () => podcastSnap();
 // 🎵 Music ------------------------------------------------------------------
 const music = new Music();
+// A sound feature was switched on while the main switch is off: say why it is
+// quiet instead of looking broken.
+function soundOffHint() {
+  if (isMuted())
+    toast("🔇 Sound is off. Click “🔇 OFF” in the top bar to hear it", "soft");
+}
 function paintMusicBtn() {
   for (const b of document.querySelectorAll("[data-music]")) {
     b.classList.toggle("active", state.music);
@@ -7011,6 +7104,7 @@ function setMusic(on) {
       "🎵 Trading music on: original music made in your browser, it follows the trade. Right-click 🎵 for volume",
       "soft",
     );
+    soundOffHint();
   } else music.stop();
 }
 function setMusicVol(i) {
@@ -7080,6 +7174,12 @@ function setPodcast(on) {
       "🎙 PWE Podcast on: Nova and Ace talk you through it every 30 seconds. Practice trades, not advice",
       "soft",
     );
+    if (!announceAll())
+      toast(
+        "🎙 The podcast is text only while Announcements is set to Important only. To hear it, pick Everything in Settings",
+        "soft",
+      );
+    soundOffHint();
     setTimeout(podcastTick, 800);
   }
 }
@@ -7860,7 +7960,7 @@ const STRAT_FOLDER = [
         on: () => state.focus,
         name: "🎯 One coin (Auto stays on it)",
         since: "Dec 26",
-        what: "Keeps the chart on one coin. A coin you pick stays until you pick another or press Next coin. A coin Auto buys stays until its trade closes. Before a buy, Auto gives each coin at least 30 seconds instead of 2 to 8. Auto buys only the coin on the chart, so it makes fewer trades and can miss a coin that jumps meanwhile. Off brings back the fast scan.",
+        what: "Keeps the chart on one coin. A coin you pick stays until you pick another, press Next coin, or it crashes 90%; once its own trade has closed it also gives way to a trade Auto has open on another coin. A coin Auto buys stays until its trade closes. Before a buy, and again after a trade closes, Auto stays on the coin for at least 30 seconds, and up to a minute while it could still buy it. Buys and sells themselves never wait. After a rug alarm, or when you press Next coin, it leaves at once. Auto buys only the coin on the chart, so it makes fewer trades and can miss a coin that jumps meanwhile. Off brings back the fast scan.",
       },
       {
         btn: "onestrat",
@@ -7895,7 +7995,7 @@ const STRAT_FOLDER = [
         on: () => state.birdTalk,
         name: "💬 Talking hummingbird",
         since: "Dec 20",
-        what: "The bird says what Auto is doing and why: GR code, Renko trend, wave 0 / 0.786 + EMA / Micro waits, the open trade and your exit rules, plus short memecoin tips. Out loud when 🗣 voice is on. Rules, not a forecast.",
+        what: "The bird says what Auto is doing and why: GR code, Renko trend, wave 0 / 0.786 + EMA / Micro waits, the open trade and your exit rules, plus short memecoin tips. Out loud only when Settings → Announcements is on Everything. Rules, not a forecast.",
       },
       {
         btn: "wave0",
@@ -8644,7 +8744,7 @@ function ewEnd(why) {
     state.selected?.pool === p.pool &&
     (ewLast.run.w2 || scan.pick !== p.pool)
   ) {
-    focusFree();
+    focusUnpick();
     scan.next = Date.now();
     setTimeout(scanTick, 0);
   }
@@ -8792,8 +8892,7 @@ const ewSwept = new Map(); // pool -> last read
 let ewSweeping = false;
 async function ewSweep() {
   if (!state.emaWave || !autoLive() || ew || ewSweeping || ewBusy) return;
-  const stay = focusStay().why;
-  if ((stay && stay !== "look") || scan.fireNext) return;
+  if (scan.fireNext || focusHolds()) return;
   if (Date.now() < scan.pausedUntil) return;
   const open = paper.holdings().filter((h) => h.amount > 0n);
   if (open.length >= autoMaxOpen()) return;
@@ -8839,7 +8938,6 @@ async function ewSweep() {
       if (age > ewFresh(tf) / 2 && !emaw.nearWave0(run, px, ewCfg())) continue;
       if (!emaw.stillAbove(closed, px, ewCfg())) continue;
       if (ew || frozen() || !state.emaWave) return;
-      scan.freed = state.selected?.pool || "";
       scan.fireNext = p;
       scan.next = Date.now();
       scanTick();
@@ -10596,9 +10694,7 @@ function cpTradeName(area) {
 }
 // Opens a held practice coin on the chart: its pool from rug-watch, the coin
 // list or a pool lookup, then the usual coin selection.
-async function openHeldCoin(token) {
-  if (!token) return;
-  if (state.selected?.token.address === token) return;
+async function heldPool(token) {
   const w = Object.values(state.rugWatch).find((x) => x.token === token);
   let p =
     state.feedPools.find((x) => x.token?.address === token && x.pool) || null;
@@ -10613,6 +10709,12 @@ async function openHeldCoin(token) {
           .tokenPools(token)
           .catch(() => [])
       )[0] || null;
+  return p;
+}
+async function openHeldCoin(token) {
+  if (!token) return;
+  if (state.selected?.token.address === token) return;
+  const p = await heldPool(token);
   if (!p) {
     $("search").value = token;
     return runSearch(token);
@@ -11833,6 +11935,21 @@ function fakeSpot(f) {
   const up = candles.priceToCoordinate(bar.high);
   return x === null || y === null || up === null ? null : { x, y, up };
 }
+// Out loud: a FAKE buy signal on the coin on screen, once per coin. Only a
+// signal that just came (not the old ones of a chart being opened), and only
+// after its candle closed, because a forming candle can still change its mind.
+function sayFake() {
+  const p = state.selected;
+  const f = fakes.at(-1);
+  if (!f || !p?.token || f.i >= chartRows.length - 1) return;
+  const step = Math.max(1, chartRows.at(-1).time - chartRows.at(-2).time);
+  if (f.time < Date.now() / 1000 - Math.max(10, 3 * step)) return;
+  warnOnce(
+    `fake:${p.token.address}`,
+    `Fake buy signal on ${p.token.symbol}.${holdsNow(p) ? " Your trade is still open." : ""}`,
+  );
+}
+const holdsNow = (p) => paper.tokenBalance(p.token.address) > 0n;
 // redraw: also put the arrows on again when the marks changed.
 function paintFakes(redraw = true) {
   if (!candles) return;
@@ -11846,6 +11963,7 @@ function paintFakes(redraw = true) {
     candles.attachPrimitive(prim);
     fakePrim = { series: candles, prim };
   }
+  sayFake();
   const key = JSON.stringify(fakes);
   const changed = key !== fakeKey;
   fakeKey = key;
@@ -12565,6 +12683,7 @@ function birdCoachTick() {
   } else if (text === birdCoachLast.text) return;
   birdCoachLast = { text, at: now };
   bird.say(text, 10_000);
+  if (!announceAll()) return; // the bird's lines are read, not heard
   if (state.podcast || !voiceAvailable()) return; // the podcast does the talking
   if (!speechSynthesis.speaking && !speechSynthesis.pending) say(text);
 }
@@ -12917,7 +13036,23 @@ function planScoreTick() {
   } else U.next = { verdict: "", n: 0 };
   // Never "KEEP" beside the points of a GET RID OF that may not last.
   if (!r || r.verdict === U.verdict) U.card = r;
+  sayPlanDrop(p, r);
   renderPlanScore();
+}
+// Out loud, once per coin: the plan reads GET RID OF on a coin with an open
+// practice trade, or one he picked himself. Coins Auto only passes by stay
+// silent. It's advice, so the words never sound like a sale.
+function sayPlanDrop(p, r) {
+  if (r?.verdict !== "drop" || scoreUi.verdict !== "drop") return;
+  if (planDropped(p.token.address)) return;
+  const held = holdsNow(p);
+  if (!held && focusStay(Date.now()).why !== "pick") return;
+  warnOnce(
+    `drop:${p.token.address}:${held ? "held" : "plan"}`,
+    held
+      ? `${p.token.symbol} is not worth continuing: the plan says get rid of it. Your trade is still open.`
+      : `${p.token.symbol}: the plan says get rid of it.`,
+  );
 }
 function renderPlanScore() {
   const box = $("plan-score");
@@ -13431,10 +13566,9 @@ async function copyPracticeBuy(p, why) {
   if (planDropped(p.token.address))
     return { refused: `🗑 you got rid of the plan for ${p.token.symbol}` };
   // A copy opens its coin on the chart, so it waits like every other move.
-  const stay = focusStay().why;
-  if ((stay === "pick" || stay === "held") && p.pool !== state.selected.pool)
+  if (focusHolds() && p.pool !== state.selected.pool)
     return {
-      refused: `🎯 One coin is on, staying on ${state.selected.token.symbol}`,
+      refused: `🎯 the chart is staying on ${state.selected.token.symbol}`,
     };
   // Auto would otherwise leave the coin before the buy fills.
   scan.next = Math.max(scan.next || 0, Date.now() + 20_000);
@@ -18593,7 +18727,7 @@ function targetTick(s, px) {
     const msg = `🎯 ${s.symbol} target extended to ${fmtPrice(next)} (+${((next / s.entry - 1) * 100).toFixed(0)}% from the buy)`;
     toast(msg, "info");
     podcastEvent(msg, "extend");
-    if (state.podcast || voiceOn()) say(`${s.symbol} target extended`);
+    if (announceAll()) say(`${s.symbol} target extended`);
     const ml = stratMarks.get(s.pool) || [];
     const ts = lastRows.at(-1)?.time;
     if (ts) ml.push({ ts, text: "🎯 TARGET EXTENDED" });
@@ -18627,16 +18761,13 @@ function drawTargetLine(s) {
     }),
   };
 }
-// Closes are called out loud (MC) and handed to the 🎙 podcast.
+// Closes are handed to the 🎙 podcast and marked on the chart. The sale itself
+// (fireStop) already says it out loud.
 function announceClose(s, label, up) {
   podcastEvent(
     `${s.symbol} ${up >= 0 ? "+" : "−"}${Math.abs(up).toFixed(1)}%`,
     up >= 0 ? "profit" : "loss",
   );
-  if (state.podcast || voiceOn())
-    say(
-      `${s.symbol} closed, ${up >= 0 ? "plus" : "minus"} ${Math.abs(up).toFixed(1)} percent. ${label.replace(/\(.*$/, "")}`,
-    );
   const ml = stratMarks.get(s.pool) || [];
   const ts = lastRows.at(-1)?.time;
   if (ts)
@@ -20580,14 +20711,20 @@ function bindLaunch() {
 
   const mute = $("mute");
   const showMute = () => {
-    mute.textContent = isMuted() ? "🔇" : "🔊";
-    mute.title = isMuted() ? "Sounds off" : "Sounds on";
+    mute.textContent = isMuted() ? "🔇 OFF" : "🔊 ON";
+    mute.title = isMuted()
+      ? "All sound is off: chimes, call-outs, podcast and music. Click to turn it on"
+      : "Sound is on. Click to silence everything: chimes, call-outs, podcast and music";
+
     mute.setAttribute("aria-pressed", String(!isMuted()));
   };
   showMute();
+  onMuteChange(() => {
+    showMute();
+    musicTick();
+  });
   mute.addEventListener("click", () => {
     setMuted(!isMuted());
-    showMute();
     if (!isMuted()) sounds.buy();
   });
   const chime = $("chimes");
@@ -20603,7 +20740,10 @@ function bindLaunch() {
     state.chimes = !state.chimes;
     store.set("pwe.chimes", state.chimes);
     showChime();
-    if (state.chimes) sounds.fire();
+    if (state.chimes) {
+      sounds.fire();
+      soundOffHint();
+    }
   });
 }
 
@@ -21877,6 +22017,9 @@ function renderJournal(prices, totalPnl) {
 }
 
 function bindVoicePick() {
+  const level = $("announce");
+  level.value = announceAll() ? "all" : "min";
+  level.addEventListener("change", () => setAnnounceAll(level.value === "all"));
   const sel = $("voice-pick");
   if (!sel || !voiceAvailable()) {
     sel?.closest("label")?.setAttribute("hidden", "");
@@ -21907,6 +22050,7 @@ function bindVoicePick() {
   $("voice-test").addEventListener("click", () => {
     if (!voiceOn()) setVoice(true);
     sampleVoice();
+    soundOffHint();
   });
 }
 
@@ -21924,7 +22068,10 @@ function bindVoice() {
   b.addEventListener("click", () => {
     setVoice(!voiceOn());
     show();
-    if (voiceOn()) say("Call-outs on");
+    if (voiceOn()) {
+      say("Call-outs on");
+      soundOffHint();
+    }
   });
 }
 
