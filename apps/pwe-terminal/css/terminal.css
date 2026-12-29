@@ -7528,12 +7528,72 @@ button.hold-lead {
   gap: 2px 8px;
   min-height: 28px;
   align-items: center;
-  padding-right: 128px;
+  padding-right: 312px;
+}
+@media (max-width: 700px) {
+  .crowd-foot {
+    padding: 0 0 32px;
+  }
 }
 #crowd-gate {
   position: absolute;
   right: 0;
   bottom: 0;
+}
+/* ⚖ Legit cause: the button beside it and its evidence */
+#legit-btn {
+  position: absolute;
+  right: 126px;
+  bottom: 0;
+  width: 178px;
+  white-space: nowrap;
+}
+#legit-btn[data-is="yes"] {
+  border-color: #22e39a;
+  color: #22e39a;
+}
+#legit-btn[data-is="no"] {
+  border-color: #f2545b;
+}
+.legit-pop {
+  box-sizing: border-box;
+  width: min(420px, calc(100vw - 24px));
+  max-height: 80vh;
+  margin: auto;
+  padding: 14px 16px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #0b1616;
+  color: var(--text, #e8f3ef);
+  font-size: 13px;
+}
+.legit-pop > b {
+  font-size: 16px;
+}
+.legit-pop section {
+  margin-top: 10px;
+  padding-left: 10px;
+  border-left: 3px solid #56666a;
+}
+.legit-pop .legit-good {
+  border-color: #22e39a;
+}
+.legit-pop .legit-bad {
+  border-color: #f2545b;
+}
+.legit-pop h4 {
+  margin: 0 0 3px;
+  font-size: 14px;
+}
+.legit-pop ul {
+  margin: 0;
+  padding-left: 16px;
+}
+.legit-pop small {
+  display: block;
+  margin-top: 12px;
+  color: var(--muted);
 }
 /* Full page: one row along the bottom, and the chart ends above it. */
 .crowd:has(~ #chart-area.fullpage) {
@@ -7550,7 +7610,7 @@ button.hold-lead {
   align-items: center;
   gap: 12px;
   height: 100%;
-  padding: 0 128px 0 8px;
+  padding: 0 312px 0 8px;
 }
 .crowd:has(~ #chart-area.fullpage) .crowd-list {
   display: flex;
@@ -7571,7 +7631,7 @@ button.hold-lead {
   padding: 0;
   white-space: nowrap;
 }
-.crowd:has(~ #chart-area.fullpage) small {
+.crowd:has(~ #chart-area.fullpage) #crowd-body small {
   display: none;
 }
 #crowd:not([hidden]) ~ #chart-area.fullpage {
