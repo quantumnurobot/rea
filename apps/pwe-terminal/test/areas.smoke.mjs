@@ -137,7 +137,8 @@ try {
     ),
   );
   const names = await box.locator("[data-pnlarea]").allTextContents();
-  assert.deepEqual([...names].sort(), ["All", ...lists].sort());
+  // 🎓 Migrated has no list of its own: the Terminal offer setting reads it.
+  assert.deepEqual([...names].sort(), ["All", "🎓 Migrated", ...lists].sort());
   assert.equal(await box.locator(".cp-symrow").count(), 4);
   if (dir) await box.screenshot({ path: `${dir}/pnl-all.png` });
   for (const [k, c] of [
