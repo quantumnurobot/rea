@@ -136,7 +136,7 @@ try {
     page.evaluate(() => document.querySelector("#sig-auto").click());
   await auto();
   await page.waitForFunction((k) => window.pweFocus().pool !== k, lined, {
-    timeout: 30_000,
+    timeout: 45_000, // it leaves after 30 seconds (js/focus.js LOOK_MIN_MS)
   });
   const seen = new Set();
   for (let i = 0; i < 20; i++) {
