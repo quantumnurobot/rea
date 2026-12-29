@@ -31,6 +31,7 @@ import { QuantumView } from "./quantum.js";
 import * as launch from "./launch.js";
 import * as sim from "./sim.js";
 import * as simWallets from "./simwallets.js";
+import * as devCopy from "./devcopydesk.js";
 import * as ct from "./charttypes.js";
 import * as strategy from "./strategy.js";
 import * as sophonics from "./sophonics.js";
@@ -681,8 +682,12 @@ function wipeAllBooks() {
   try {
     for (let i = localStorage.length - 1; i >= 0; i--) {
       const k = localStorage.key(i) || "";
-      if (!/^pwe\.(paper(\.|$)|bookSince\.|bookStart\.)/.test(k)) continue;
-      if (/^pwe\.paper(\.|$)/.test(k)) backup[k] = localStorage.getItem(k);
+      if (
+        !/^pwe\.(paper(\.|$)|devcopy\.book\.|bookSince\.|bookStart\.)/.test(k)
+      )
+        continue;
+      if (/^pwe\.(paper(\.|$)|devcopy\.book\.)/.test(k))
+        backup[k] = localStorage.getItem(k);
       localStorage.removeItem(k);
     }
     state.stops = {};
@@ -4857,6 +4862,7 @@ async function asideSnipe(p) {
     xRemember(p);
     crowdRemember(p);
     paper.tagPosition(address, { via: "auto", why: why.slice(0, 120) });
+    devCopy.followBuy(address, why);
     bought = f;
   } finally {
     syncBook();
@@ -17231,6 +17237,7 @@ async function highAdd(s, px) {
       usdIn: q.amountInUsd,
       usdOut: q.amountOutUsd,
     });
+    devCopy.followBuy(s.token, "Auto's second buy");
     const n = paper.holdings().find((x) => x.address === s.token);
     s.entry = n.costUsd / (Number(n.amount) / 10 ** n.decimals);
     s.peak = Math.max(s.entry, px);
@@ -18761,6 +18768,7 @@ async function practiceBuyOnce(
   toast(why, "info");
   const pool = state.selected;
   const spend = state.quote.amountIn;
+  devCopy.expect();
   try {
     await practiceTrade();
   } finally {
@@ -18785,6 +18793,8 @@ async function practiceBuyOnce(
     ...(why.startsWith("Voice") ? {} : { via: "auto" }),
     why: why.slice(0, 120),
   });
+  // 👨‍💻 The developer wallets copy it (practice money).
+  if (why.startsWith("Auto")) devCopy.followBuy(pool.token.address, why);
   emit("buy", { pool, reason: why });
   if (why.startsWith("Auto") && paper.tokenBalance(pool.token.address)) {
     // 🔴 The same trade for his own wallet, when live is on. Not awaited: he
@@ -21117,6 +21127,18 @@ async function start() {
   beginOnce();
   emaWaveOnce();
   initSimWallets();
+  devCopy.init({
+    store,
+    esc,
+    notify,
+    toast,
+    signedUsd,
+    isSim,
+    autoOn: autoLive,
+    openPnl: (book, token) => openPnlMemo.get(`${book}:${token}`),
+    isPweCoin,
+  });
+  every(2000, devCopy.tick);
   forexDesk.init({ store, esc, toast });
   buyLoop.init({ store, esc, toast });
   every(2000, renderTrades);
