@@ -10,7 +10,7 @@
 // for it. A check that couldn't be read says so and never counts as good.
 // A reading of now, not a forecast.
 
-import { FLAGS } from "./xpulse.js?v=382c519";
+import { FLAGS } from "./xpulse.js?v=0dee7ff";
 
 export const RULE = {
   minGood: 2,

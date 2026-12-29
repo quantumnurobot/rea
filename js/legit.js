@@ -12,8 +12,8 @@
 // forecast. Pure functions, unit tested.
 // The limits are Claude's choice; they were not fitted to any result.
 
-import { hostOf, isLinkPage } from "./research.js?v=382c519";
-import { fmtUsd } from "./format.js?v=382c519";
+import { hostOf, isLinkPage } from "./research.js?v=0dee7ff";
+import { fmtUsd } from "./format.js?v=0dee7ff";
 
 export const LEGIT = {
   liquidity: 50_000, // good from here
