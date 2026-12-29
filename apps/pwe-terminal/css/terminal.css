@@ -3783,6 +3783,16 @@ body.rug-alarm::after {
   color: #eafff6;
   box-shadow: inset 0 0 0 1px #22e39a;
 }
+/* 🎨 The shade of the candle forming now, on the 7 shades button */
+.shade-now {
+  margin-left: 4px;
+  padding: 0 4px;
+  border-radius: 4px;
+  font-weight: 700;
+}
+.shade-now[hidden] {
+  display: none;
+}
 /* 🏆 Top picks */
 .top {
   margin-top: 10px;

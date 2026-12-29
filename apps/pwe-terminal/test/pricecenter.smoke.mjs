@@ -1,6 +1,6 @@
 // Browser test: a new chart opens with the current price in the middle and
 // both axes scaled, on the terminal and in 🟢 Buy practice, and leaves your own
-// drag and zoom alone. Usage: node test/pricecenter.smoke.mjs [screenshot-prefix]
+// drag and zoom alone for 10 seconds. Usage: node test/pricecenter.smoke.mjs [screenshot-prefix]
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { startServer } from "../serve.mjs";
@@ -184,10 +184,27 @@ async function terminal() {
   await page.mouse.down();
   await page.mouse.move(at.x, at.y - 120, { steps: 6 });
   await page.mouse.up();
-  await page.waitForTimeout(4000);
   let f = await fit();
-  assert.equal(f.centered, false);
   assert.ok(f.y / f.h < 0.42, `dragged up, price at ${f.y} of ${f.h}`);
+  await page.waitForTimeout(4000);
+  assert.equal((await fit()).centered, false, "the drag is kept");
+  // After 10 seconds the chart scales itself again, on every candle movement.
+  await page.waitForTimeout(8500);
+  const moves = await page.evaluate(async () => {
+    const out = [];
+    for (let i = 0; i < 100; i++) {
+      out.push(window.pweFit());
+      await new Promise((ok) => setTimeout(ok, 200));
+    }
+    return out;
+  });
+  assert.ok(new Set(moves.map((m) => m.px)).size > 1, "the price moved");
+  assert.ok(new Set(moves.map((m) => m.n)).size > 1, "a new candle came");
+  for (const m of moves) {
+    middle(m, "on every movement");
+    assert.ok(m.vis.to >= m.n - 1, "the newest candle stays in view");
+    assert.ok(m.top >= 0 && m.bottom <= m.h, "highs and lows stay in view");
+  }
   // Double-click, or the next coin, puts it back in the middle.
   at = await free();
   await page.mouse.dblclick(at.x, at.y);
@@ -241,6 +258,12 @@ async function practice() {
   assert.ok(
     f.vis.to - f.vis.from < (before.vis.to - before.vis.from) * 0.95,
     "zoom kept",
+  );
+  await run(15);
+  const again = await fit();
+  assert.ok(
+    again.vis.to - again.vis.from > (before.vis.to - before.vis.from) * 0.95,
+    "scaled again after 10 seconds",
   );
   assert.deepEqual(page.errors, []);
   await page.close();

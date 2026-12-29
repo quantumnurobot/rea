@@ -447,14 +447,14 @@ function paintChart() {
     moved = 0;
     fitKey = "";
   }
-  if (moved && tradeView && Date.now() - moved > 10_000) {
+  if (moved && Date.now() - moved > 10_000) {
     moved = 0;
     fitKey = "";
   }
   if (rows.length && !moved) fitChart(rows);
 }
-// Both axes scaled, until you zoom or drag; a double-click, the next coin or,
-// in a trade, 10 seconds starts it again. From the buy to now while a trade is open and for a while
+// Both axes scaled on every candle movement. A zoom or drag pauses it for 10
+// seconds; a double-click or the next coin starts it again at once. From the buy to now while a trade is open and for a while
 // after it closes, so its whole move shows (Eugenius, 2026-12-29: "show the
 // coin candles from buy to current"). Otherwise the last 60 candles, with the
 // current price in the middle.

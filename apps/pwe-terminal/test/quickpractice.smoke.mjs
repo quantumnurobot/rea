@@ -160,6 +160,10 @@ async function check(name, [saved, source, says, wait = 3]) {
       ])
         set(k, true);
       set("pwe.hype.read", false);
+      // How often Auto looks and fires, without the gates on a single coin
+      // (holdgain.smoke.mjs and crowdcheck.smoke.mjs test those).
+      for (const k of ["buyMedium", "feeGuard", "crowdGate"])
+        set(`pwe.${k}`, false);
       set("pwe.book", "pakwone");
       set("pwe.signals", { auto, maxOpen: 5, on: false });
       set("pwe.sim", { start, seed: 14, realistic: true, pwe: false });
