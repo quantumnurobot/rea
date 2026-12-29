@@ -8,6 +8,7 @@ import {
   greenAt,
   redAt,
   shadePick,
+  aboveEmas,
   entryNow,
   moveNeeded,
   moved,
@@ -178,4 +179,21 @@ test("each shade buys from its own number on", () => {
       assert.equal(greenAt(at(level), shade), level + 1 >= shade);
   assert.equal(shadePick(5, 2), 5);
   for (const bad of [0, 8, 2.5, "3", null]) assert.equal(shadePick(bad, 2), 2);
+});
+
+test("above EMA 20 and 50: the last closed candle, over both, 12 candles", () => {
+  const forming = { time: 999, open: 1, high: 1, low: 1, close: 1 };
+  const up = path(Array(14).fill(1));
+  assert.equal(
+    aboveEmas([...up, forming]),
+    true,
+    "the forming one is not read",
+  );
+  assert.equal(aboveEmas(up.slice(0, 12)), false, "11 closed candles");
+  assert.equal(aboveEmas(up.slice(0, 13)), true);
+  assert.equal(aboveEmas([...path(Array(14).fill(-1)), forming]), false);
+  // A long fall and a small bounce: over EMA 20, still under EMA 50.
+  const bounce = path([...Array(60).fill(-0.5), ...Array(12).fill(0.5)]);
+  assert.equal(aboveEmas([...bounce, forming]), false);
+  assert.equal(aboveEmas([]), false);
 });

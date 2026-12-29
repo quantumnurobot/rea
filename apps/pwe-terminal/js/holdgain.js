@@ -19,6 +19,7 @@
 // Pure functions, unit tested.
 
 import { targetLock } from "./guardrail.js";
+import { emaSeries } from "./scalpi.js";
 import { candleUp, momentumSeries, shadeLevel } from "./shades.js";
 
 // Share of the best gain that may be given back after TP1, TP2, TP3 and TP4.
@@ -85,6 +86,18 @@ export function entryNow(rows = [], shade = 2) {
       return px >= c.at(-1).open;
   }
   return false;
+}
+
+// 📈 Above EMA 20 and EMA 50 (Eugenius, 2026-12-29: "the candle must be above
+// close candle afer ema 20 to 50"): the last closed candle closed over both
+// lines. Like the other EMA rules it needs 12 candles, so a young coin's lines
+// start at its first one. rows: candles, the last one still forming.
+export const EMA_LENS = [20, 50];
+export const EMA_ROWS = 12;
+export function aboveEmas(rows = []) {
+  const closes = rows.slice(0, -1).map((r) => r.close);
+  if (closes.length < EMA_ROWS) return false;
+  return EMA_LENS.every((n) => closes.at(-1) > emaSeries(closes, n).at(-1));
 }
 
 // 💸 Beat the fees (Eugenius, 2026-12-29: "we should not be taking small wins

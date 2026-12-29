@@ -44,7 +44,7 @@ async function open(seed, flags) {
         set(k, true);
       set("pwe.hype.read", false);
       // Fewer buy gates, so trades open and close within the test.
-      for (const k of ["buyMedium", "feeGuard", "crowdGate"])
+      for (const k of ["buyMedium", "emaGate", "feeGuard", "crowdGate"])
         set(`pwe.${k}`, false);
       set("pwe.strategy", "atr");
       set("pwe.tfLock", "2s");

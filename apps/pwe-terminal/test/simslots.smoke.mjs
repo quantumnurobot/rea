@@ -78,6 +78,7 @@ async function open(flags = {}) {
       "pwe.hype.read": false,
       // The buy gates have their own tests (holdgain, crowdcheck).
       "pwe.buyMedium": false,
+      "pwe.emaGate": false,
       "pwe.feeGuard": false,
       "pwe.crowdGate": false,
       "pwe.popout": false,

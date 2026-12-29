@@ -9,6 +9,7 @@ import { extendedTarget, risingWell, targetLock } from "../js/guardrail.js";
 import {
   GIVE,
   MOVE_MIN,
+  aboveEmas,
   addPrice,
   entryNow,
   holdStop,
@@ -99,15 +100,16 @@ const ARMS = {
   "red 3/7 any time": { give: GIVE, medium: 0 },
 };
 
-// The buy: at once, on a green candle of shade 1 to 4, and the same with the
-// 9% move of 💸 Beat the fees. before: the prices of the five minutes
+// The buy: at once, on a green candle, and the same above the EMAs, with
+// the 9% move of 💸 Beat the fees. before: the prices of the ten minutes
 // ahead of the first tick.
-const HOWS = Object.fromEntries(
-  [1, 2, 3, 4].flatMap((n) => [
-    [`shade ${n}`, (r) => entryNow(r, n)],
-    [`shade ${n} + 9% move`, (r) => moved(r) >= MOVE_MIN && entryNow(r, n)],
-  ]),
-);
+const HOWS = {
+  "shade 1 + 9% move": (r) => moved(r) >= MOVE_MIN && entryNow(r, 1),
+  "shade 1 + 9% move + EMA 20/50": (r) =>
+    moved(r) >= MOVE_MIN && aboveEmas(r) && entryNow(r, 1),
+  "shade 2 + 9% move + EMA 20/50": (r) =>
+    moved(r) >= MOVE_MIN && aboveEmas(r) && entryNow(r, 2),
+};
 function entries(coin, ticks, barS = 5, extra = {}, before = []) {
   const out = [{ coin, ticks, how: "at once", ...extra }];
   for (const [how, ok] of Object.entries(HOWS)) {
@@ -253,7 +255,7 @@ if (mode === "one") {
               c.t.slice(i + 1),
               5,
               { young: age <= 30 },
-              c.t.slice(0, i + 1).filter((x) => x[0] > c.t[i][0] - 300),
+              c.t.slice(0, i + 1).filter((x) => x[0] > c.t[i][0] - 600),
             ),
           );
           next = c.t[i][0] + 600;

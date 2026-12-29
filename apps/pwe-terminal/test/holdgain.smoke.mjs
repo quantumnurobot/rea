@@ -28,7 +28,7 @@ const open = async (gates) => {
     set("pwe.trades.open", true);
     // Only the first page's buys come without the gates.
     if (!gates)
-      for (const k of ["buyMedium", "feeGuard", "crowdGate"])
+      for (const k of ["buyMedium", "emaGate", "feeGuard", "crowdGate"])
         set(`pwe.${k}`, false);
     set("pwe.sim.pweOnly", true);
     set("pwe.sim", {
@@ -146,16 +146,21 @@ const wait = async () => {
     await page.evaluate(() => localStorage.getItem("pwe.buyShade")),
     "2",
   );
+  const ema = page.locator("[data-emagate]").first();
   const said = new Set();
-  for (let i = 0; i < 30 && said.size < 2; i++) {
+  for (let i = 0; i < 45 && said.size < 3; i++) {
     await run(5);
+    // The EMA rule speaks first: off, so the fees can say something too.
+    if (said.has("ema") && (await ema.getAttribute("aria-pressed")) === "true")
+      await ema.dispatchEvent("click");
     const w = await page.evaluate(() => Object.keys(window.pweWhy()));
     for (const x of w) {
       if (/a green candle of 2\/7/.test(x)) said.add("green");
+      if (/close above EMA 20 and EMA 50/.test(x)) said.add("ema");
       if (/the fees need \d+%/.test(x)) said.add("fees");
     }
   }
-  assert.deepEqual([...said].sort(), ["fees", "green"]);
+  assert.deepEqual([...said].sort(), ["ema", "fees", "green"]);
   assert.deepEqual(errors, []);
 };
 try {

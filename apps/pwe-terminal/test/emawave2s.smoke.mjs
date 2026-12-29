@@ -44,7 +44,7 @@ async function check({ focus, seed }) {
         set(k, true);
       set("pwe.hype.read", false);
       // The buy gates have their own tests (holdgain, crowdcheck).
-      for (const k of ["buyMedium", "feeGuard", "crowdGate"])
+      for (const k of ["buyMedium", "emaGate", "feeGuard", "crowdGate"])
         set(`pwe.${k}`, false);
       set("pwe.scanMode", "agents");
       set("pwe.strategy", "atr");
