@@ -3015,6 +3015,7 @@ function ensureChart() {
   chart = LC.createChart($("chart"), {
     autoSize: true,
     layout: {
+      attributionLogo: false, // credited in the page footer instead
       background: { color: "#0b1414" },
       textColor: "#9fb8b4",
       fontFamily: "Inter, system-ui, sans-serif",

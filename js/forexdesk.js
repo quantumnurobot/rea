@@ -2,9 +2,9 @@
 // keeps running underneath. You pick long or short; nothing here signals,
 // trades by itself or touches a wallet. Maths in forex.js, prices in
 // forexfeed.js.
-import * as fx from "./forex.js?v=697f92c";
-import * as feed from "./forexfeed.js?v=697f92c";
-import { marketOpen, status } from "./sessions.js?v=697f92c";
+import * as fx from "./forex.js?v=384758b";
+import * as feed from "./forexfeed.js?v=384758b";
+import { marketOpen, status } from "./sessions.js?v=384758b";
 
 const KEY = "pwe.forex.account";
 const VIEW = "pwe.forex.view";
@@ -55,6 +55,9 @@ function ensureChart() {
   chart = window.LightweightCharts.createChart($("fxd-chart"), {
     autoSize: true,
     layout: {
+      // No logo on the chart: the footer in index.html carries the library's
+      // required credit and link instead. Keep one or the other.
+      attributionLogo: false,
       background: { color: "#0b1414" },
       textColor: "#9fb8b4",
       fontFamily: "Inter, system-ui, sans-serif",

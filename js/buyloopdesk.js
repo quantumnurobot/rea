@@ -14,18 +14,18 @@ import {
   Round,
   ingredients,
   replay,
-} from "./buyloop.js?v=697f92c";
-import { fmtPrice, fmtUsdFull } from "./format.js?v=697f92c";
-import { LENGTHS_MIN, LoopTimer, clock } from "./looptimer.js?v=697f92c";
+} from "./buyloop.js?v=384758b";
+import { fmtPrice, fmtUsdFull } from "./format.js?v=384758b";
+import { LENGTHS_MIN, LoopTimer, clock } from "./looptimer.js?v=384758b";
 import {
   GREEN,
   RED,
   momentumSeries,
   shadeColors,
   shadeLevel,
-} from "./shades.js?v=697f92c";
-import { sounds } from "./sound.js?v=697f92c";
-import { countWaves } from "./wavecount.js?v=697f92c";
+} from "./shades.js?v=384758b";
+import { sounds } from "./sound.js?v=384758b";
+import { countWaves } from "./wavecount.js?v=384758b";
 
 const KEY = "pwe.buyLoop"; // the $300 account; the others add their name
 const ACCOUNT = "pwe.buyLoop.account"; // the account on screen
@@ -230,6 +230,9 @@ function ensureChart() {
   chart = window.LightweightCharts.createChart($("bl-chart"), {
     autoSize: true,
     layout: {
+      // No logo on the chart: the footer in index.html carries the library's
+      // required credit and link instead. Keep one or the other.
+      attributionLogo: false,
       background: { color: "#0b1414" },
       textColor: "#9fb8b4",
       fontFamily: "Inter, system-ui, sans-serif",
