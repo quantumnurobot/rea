@@ -12,31 +12,31 @@ import {
   REFRESH_MS,
   RISK,
   TRADING,
-} from "./config.js?v=04e7b23";
-import * as api from "./api.js?v=04e7b23";
-import * as dexscreener from "./dexscreener.js?v=04e7b23";
-import { SHARES, costOf, finishPlan, guidePlan, noiseOf } from "./planorder.js?v=04e7b23";
-import * as smart from "./smartplan.js?v=04e7b23";
-import { movePlan, stillOn } from "./moveplan.js?v=04e7b23";
+} from "./config.js?v=ad71d5c";
+import * as api from "./api.js?v=ad71d5c";
+import * as dexscreener from "./dexscreener.js?v=ad71d5c";
+import { SHARES, costOf, finishPlan, guidePlan, noiseOf } from "./planorder.js?v=ad71d5c";
+import * as smart from "./smartplan.js?v=ad71d5c";
+import { movePlan, stillOn } from "./moveplan.js?v=ad71d5c";
 import {
   MAX_COINS,
   PriceWatch,
   WATCH_MS,
   jupiterPrices,
-} from "./pricewatch.js?v=04e7b23";
-import { fomoFeed, fomoLine, stopFomo } from "./fomofeed.js?v=04e7b23";
-import * as paper from "./paper.js?v=04e7b23";
-import * as signals from "./signals.js?v=04e7b23";
-import { QuantumView } from "./quantum.js?v=04e7b23";
-import * as launch from "./launch.js?v=04e7b23";
-import * as sim from "./sim.js?v=04e7b23";
-import * as simWallets from "./simwallets.js?v=04e7b23";
-import * as devCopy from "./devcopydesk.js?v=04e7b23";
-import * as ct from "./charttypes.js?v=04e7b23";
-import * as strategy from "./strategy.js?v=04e7b23";
-import * as sophonics from "./sophonics.js?v=04e7b23";
-import { flipTest } from "./sophoflip.js?v=04e7b23";
-import { Bird, birdMomentum } from "./bird.js?v=04e7b23";
+} from "./pricewatch.js?v=ad71d5c";
+import { fomoFeed, fomoLine, stopFomo } from "./fomofeed.js?v=ad71d5c";
+import * as paper from "./paper.js?v=ad71d5c";
+import * as signals from "./signals.js?v=ad71d5c";
+import { QuantumView } from "./quantum.js?v=ad71d5c";
+import * as launch from "./launch.js?v=ad71d5c";
+import * as sim from "./sim.js?v=ad71d5c";
+import * as simWallets from "./simwallets.js?v=ad71d5c";
+import * as devCopy from "./devcopydesk.js?v=ad71d5c";
+import * as ct from "./charttypes.js?v=ad71d5c";
+import * as strategy from "./strategy.js?v=ad71d5c";
+import * as sophonics from "./sophonics.js?v=ad71d5c";
+import { flipTest } from "./sophoflip.js?v=ad71d5c";
+import { Bird, birdMomentum } from "./bird.js?v=ad71d5c";
 import {
   shadeColors,
   momentumSeries,
@@ -49,64 +49,64 @@ import {
   SHADE_SELL_MIN,
   GREEN,
   RED,
-} from "./shades.js?v=04e7b23";
-import * as upnext from "./upnext.js?v=04e7b23";
-import { isSlowTf, savedLock, tfTag } from "./chartlock.js?v=04e7b23";
-import * as draw from "./draw.js?v=04e7b23";
-import * as pat from "./patterns.js?v=04e7b23";
-import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=04e7b23";
-import * as hotkeys from "./hotkeys.js?v=04e7b23";
+} from "./shades.js?v=ad71d5c";
+import * as upnext from "./upnext.js?v=ad71d5c";
+import { isSlowTf, savedLock, tfTag } from "./chartlock.js?v=ad71d5c";
+import * as draw from "./draw.js?v=ad71d5c";
+import * as pat from "./patterns.js?v=ad71d5c";
+import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=ad71d5c";
+import * as hotkeys from "./hotkeys.js?v=ad71d5c";
 import {
   isFreezeKey,
   frozenFor,
   frozenText,
   holdState,
   readHidden,
-} from "./freeze.js?v=04e7b23";
-import { isNotesKey, notesLabel, RESTORE, showsWhileHidden } from "./notes.js?v=04e7b23";
-import { initSplits } from "./splits.js?v=04e7b23";
-import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=04e7b23";
-import "./proscan.js?v=04e7b23";
-import "./tradecard.js?v=04e7b23";
-import * as agents from "./agents.js?v=04e7b23";
-import * as rug from "./rugguard.js?v=04e7b23";
-import * as erp from "./erp.js?v=04e7b23";
-import { Chart3D } from "./chart3d.js?v=04e7b23";
+} from "./freeze.js?v=ad71d5c";
+import { isNotesKey, notesLabel, RESTORE, showsWhileHidden } from "./notes.js?v=ad71d5c";
+import { initSplits } from "./splits.js?v=ad71d5c";
+import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=ad71d5c";
+import "./proscan.js?v=ad71d5c";
+import "./tradecard.js?v=ad71d5c";
+import * as agents from "./agents.js?v=ad71d5c";
+import * as rug from "./rugguard.js?v=ad71d5c";
+import * as erp from "./erp.js?v=ad71d5c";
+import { Chart3D } from "./chart3d.js?v=ad71d5c";
 import {
   buildReport,
   reportHtml,
   analyzeHours,
   analysisText,
   entryType,
-} from "./report.js?v=04e7b23";
-import * as pak from "./pakwone.js?v=04e7b23";
-import { choose, ownerOf, readMarket } from "./autostrat.js?v=04e7b23";
-import * as smallport from "./smallport.js?v=04e7b23";
-import * as highcap from "./highcap.js?v=04e7b23";
-import * as prime from "./primeswing.js?v=04e7b23";
-import { firstRed, greenOnlyStrategy } from "./greenonly.js?v=04e7b23";
-import * as mev from "./mev.js?v=04e7b23";
-import * as top from "./toppicks.js?v=04e7b23";
-import * as sky from "./skydive.js?v=04e7b23";
-import * as vcmd from "./voicecmd.js?v=04e7b23";
-import * as mood from "./mood.js?v=04e7b23";
-import * as research from "./research.js?v=04e7b23";
-import * as hold from "./holders.js?v=04e7b23";
-import { chartTrades, coinPic, TagLayer } from "./tradetags.js?v=04e7b23";
-import { LOOK_MIN_MS, focusText, stayOn } from "./focus.js?v=04e7b23";
-import * as devTrader from "./devtrader.js?v=04e7b23";
-import * as walletTab from "./wallettab.js?v=04e7b23";
-import * as radarTab from "./radartab.js?v=04e7b23";
-import * as emaw from "./emawave.js?v=04e7b23";
-import * as liveDesk from "./livedesk.js?v=04e7b23";
-import * as forexDesk from "./forexdesk.js?v=04e7b23";
-import * as buyLoop from "./buyloopdesk.js?v=04e7b23";
-import { pickCoins } from "./wallets.js?v=04e7b23";
-import { COPY } from "./copylead.js?v=04e7b23";
-import { allPros } from "./propicks.js?v=04e7b23";
-import { fomoPros, loadFomo } from "./fomo.js?v=04e7b23";
-import * as strategies from "./strategies.js?v=04e7b23";
-import { sounds, isMuted, setMuted, onMuteChange } from "./sound.js?v=04e7b23";
+} from "./report.js?v=ad71d5c";
+import * as pak from "./pakwone.js?v=ad71d5c";
+import { choose, ownerOf, readMarket } from "./autostrat.js?v=ad71d5c";
+import * as smallport from "./smallport.js?v=ad71d5c";
+import * as highcap from "./highcap.js?v=ad71d5c";
+import * as prime from "./primeswing.js?v=ad71d5c";
+import { firstRed, greenOnlyStrategy } from "./greenonly.js?v=ad71d5c";
+import * as mev from "./mev.js?v=ad71d5c";
+import * as top from "./toppicks.js?v=ad71d5c";
+import * as sky from "./skydive.js?v=ad71d5c";
+import * as vcmd from "./voicecmd.js?v=ad71d5c";
+import * as mood from "./mood.js?v=ad71d5c";
+import * as research from "./research.js?v=ad71d5c";
+import * as hold from "./holders.js?v=ad71d5c";
+import { chartTrades, coinPic, TagLayer } from "./tradetags.js?v=ad71d5c";
+import { LOOK_MIN_MS, focusText, stayOn } from "./focus.js?v=ad71d5c";
+import * as devTrader from "./devtrader.js?v=ad71d5c";
+import * as walletTab from "./wallettab.js?v=ad71d5c";
+import * as radarTab from "./radartab.js?v=ad71d5c";
+import * as emaw from "./emawave.js?v=ad71d5c";
+import * as liveDesk from "./livedesk.js?v=ad71d5c";
+import * as forexDesk from "./forexdesk.js?v=ad71d5c";
+import * as buyLoop from "./buyloopdesk.js?v=ad71d5c";
+import { pickCoins } from "./wallets.js?v=ad71d5c";
+import { COPY } from "./copylead.js?v=ad71d5c";
+import { allPros } from "./propicks.js?v=ad71d5c";
+import { fomoPros, loadFomo } from "./fomo.js?v=ad71d5c";
+import * as strategies from "./strategies.js?v=ad71d5c";
+import { sounds, isMuted, setMuted, onMuteChange } from "./sound.js?v=ad71d5c";
 import {
   say,
   setVoice,
@@ -117,29 +117,30 @@ import {
   voiceScore,
   setVoiceName,
   sample as sampleVoice,
-} from "./voice.js?v=04e7b23";
-import * as fx from "./sessions.js?v=04e7b23";
-import * as sbox from "./sessionbox.js?v=04e7b23";
-import * as devw from "./devwatch.js?v=04e7b23";
-import * as fibm from "./fib.js?v=04e7b23";
-import * as scalpm from "./scalpi.js?v=04e7b23";
-import * as pp from "./pumpportal.js?v=04e7b23";
-import * as hype from "./hype.js?v=04e7b23";
-import * as xp from "./xpulse.js?v=04e7b23";
-import { crowdCheck } from "./crowdcheck.js?v=04e7b23";
-import * as fake from "./fakecheck.js?v=04e7b23";
-import * as legit from "./legit.js?v=04e7b23";
-import * as j7 from "./j7.js?v=04e7b23";
-import { initAiCam } from "./aicampanel.js?v=04e7b23";
-import { initSignals } from "./signalspanel.js?v=04e7b23";
-import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=04e7b23";
+} from "./voice.js?v=ad71d5c";
+import * as fx from "./sessions.js?v=ad71d5c";
+import * as sbox from "./sessionbox.js?v=ad71d5c";
+import * as devw from "./devwatch.js?v=ad71d5c";
+import * as fibm from "./fib.js?v=ad71d5c";
+import * as scalpm from "./scalpi.js?v=ad71d5c";
+import * as pp from "./pumpportal.js?v=ad71d5c";
+import * as hype from "./hype.js?v=ad71d5c";
+import * as xp from "./xpulse.js?v=ad71d5c";
+import { crowdCheck } from "./crowdcheck.js?v=ad71d5c";
+import * as fake from "./fakecheck.js?v=ad71d5c";
+import * as legit from "./legit.js?v=ad71d5c";
+import * as j7 from "./j7.js?v=ad71d5c";
+import { initAiCam } from "./aicampanel.js?v=ad71d5c";
+import { initSignals } from "./signalspanel.js?v=ad71d5c";
+import { lockFloor, lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=ad71d5c";
+import * as rail from "./guardrail.js?v=ad71d5c";
 import {
   formatUnits,
   isAddress,
   minOut,
   parseUnits,
   percentOf,
-} from "./abi.js?v=04e7b23";
+} from "./abi.js?v=ad71d5c";
 import {
   esc,
   fmtAge,
@@ -152,7 +153,7 @@ import {
   pctClass,
   safeImageUrl,
   shortAddr,
-} from "./format.js?v=04e7b23";
+} from "./format.js?v=ad71d5c";
 import {
   connect,
   disconnect,
@@ -164,10 +165,10 @@ import {
   tokenDecimals,
   wallet,
   rpc,
-} from "./wallet.js?v=04e7b23";
-import { executeSwap, quote } from "./swap.js?v=04e7b23";
-import * as lv from "./levels.js?v=04e7b23";
-import { axiomUrl } from "./axiom.js?v=04e7b23";
+} from "./wallet.js?v=ad71d5c";
+import { executeSwap, quote } from "./swap.js?v=ad71d5c";
+import * as lv from "./levels.js?v=ad71d5c";
+import { axiomUrl } from "./axiom.js?v=ad71d5c";
 import {
   AREAS,
   CURVE_DEX,
@@ -176,19 +177,19 @@ import {
   coinFromText,
   fillDepth,
   inArea,
-} from "./areas.js?v=04e7b23";
-import * as safety from "./safety.js?v=04e7b23";
-import * as proof from "./proof.js?v=04e7b23";
-import * as early from "./early.js?v=04e7b23";
-import * as fc from "./forecast.js?v=04e7b23";
-import * as fcModel from "./forecast-model.js?v=04e7b23";
-import { SPEEDS, demoWallet, poolFor, waveStrategy } from "./sellplan.js?v=04e7b23";
-import { initSellDemo } from "./selldemo.js?v=04e7b23";
-import { initPracticeLab } from "./practicelab.js?v=04e7b23";
-import * as podcast from "./podcast.js?v=04e7b23";
-import * as starter from "./starter.js?v=04e7b23";
-import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=04e7b23";
-import { spoken } from "./voice.js?v=04e7b23";
+} from "./areas.js?v=ad71d5c";
+import * as safety from "./safety.js?v=ad71d5c";
+import * as proof from "./proof.js?v=ad71d5c";
+import * as early from "./early.js?v=ad71d5c";
+import * as fc from "./forecast.js?v=ad71d5c";
+import * as fcModel from "./forecast-model.js?v=ad71d5c";
+import { SPEEDS, demoWallet, poolFor, waveStrategy } from "./sellplan.js?v=ad71d5c";
+import { initSellDemo } from "./selldemo.js?v=ad71d5c";
+import { initPracticeLab } from "./practicelab.js?v=ad71d5c";
+import * as podcast from "./podcast.js?v=ad71d5c";
+import * as starter from "./starter.js?v=ad71d5c";
+import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=ad71d5c";
+import { spoken } from "./voice.js?v=ad71d5c";
 import {
   connectSol,
   disconnectSol,
@@ -196,14 +197,14 @@ import {
   listSolWallets,
   onSolChange,
   solWallet,
-} from "./solwallet.js?v=04e7b23";
+} from "./solwallet.js?v=ad71d5c";
 import {
   executeSol,
   getJupKey,
   holdingsSol,
   quoteSol,
   setJupKey,
-} from "./solswap.js?v=04e7b23";
+} from "./solswap.js?v=ad71d5c";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -381,6 +382,8 @@ const state = {
   smartPlan: store.get("pwe.smartPlan", true),
   // Selling at targets 1-3 goes past 🚨 Rug-only: his choice, 2026-12-28.
   sellTargets: store.get("pwe.sellTargets", true),
+  // 🛤 TP4 and the looser trail on strong momentum (Eugenius, 2026-12-29).
+  guardRail: store.get("pwe.guardRail", true),
   maxLoss: store.get("pwe.maxLoss", true), // 🛑 stop-loss fires under rug-only
   secExits: store.get("pwe.secExits", true), // ⏱ his seconds exit rules
   sizeDown: store.get("pwe.sizeDown", true), // 📉 half size while losing
@@ -2988,6 +2991,7 @@ function bindTfFloat() {
       `<button type="button" data-secexits class="${state.secExits ? "active" : ""}" aria-pressed="${state.secExits}" title="⏱ Seconds exits (every strategy): a SELL signal after the buy closes; from +150% a give-back of 8% from the top closes and +300% closes (rug zone); wave 1 ends when price falls 23.6% of the wave's vertical height (top − point 0) from the top, which works as the trailing stop; a red candle alone never closes. 🛑 Max loss still works. Practice only">⏱ Sec exits</button>` +
       `<button type="button" data-smartplan class="${state.smartPlan ? "active" : ""}" aria-pressed="${state.smartPlan}" title="🎯 Smart entry: Auto leaves a real coin alone when it has already run (up 16%+ in an hour, 7%+ in 15 minutes, or far over its average) or swings too wildly, and sets targets 1-3 from the coin's own swings. Off = the strategy's own levels. Practice only">🎯 Smart entry</button>` +
       `<button type="button" data-selltargets class="${state.sellTargets ? "active" : ""}" aria-pressed="${state.sellTargets}" title="🌺 Sell at targets: 50% at target 1, 25% at target 2, 25% at target 3, even with 🚨 Rug-only on. Off = the targets are lines only while Rug-only is on. Practice only">🌺 Sell at targets</button>` +
+      `<button type="button" data-guardrail class="${state.guardRail ? "active" : ""}" aria-pressed="${state.guardRail}" title="🛤 Guard rail: adds TP4, an extended target. At target 3 the trade closes, or keeps half of what is left for TP4 while momentum is strong. While closed candles keep rising with strong momentum the trailing stop hangs further back, never under the planned stop loss, a target already reached, or 20% under the top. Practice only">🛤 Guard rail</button>` +
       `<button type="button" data-maxloss class="${state.maxLoss ? "active" : ""}" aria-pressed="${state.maxLoss}" title="🛑 Max loss: the planned stop-loss on each practice trade fires even with 🚨 Rug-only on, so a slow bleed can't run far past the plan. Off = rug-only holds through it. Practice only">🛑 Max loss</button>` +
       `<button type="button" data-sizedown class="${state.sizeDown ? "active" : ""}" aria-pressed="${state.sizeDown}" title="📉 Size down: while fewer than 35% of the last 3 hours' practice trades (5+) won, Auto buys half size. Practice only">📉 Size</button>` +
       `<button type="button" data-mevguard class="${state.mevGuard ? "active" : ""}" aria-pressed="${state.mevGuard}" title="🛡 MEV guard: buys go out with the tightest slippage that still fits the coin's usual move, with your priority fee and tip. Auto skips bundled launches and waits while sandwich bots work a pool. Sells keep your full slippage so you can always get out">🛡 MEV</button>` +
@@ -3179,6 +3183,12 @@ function bindTfFloat() {
         "🌺 Sell at targets off: Rug-only holds through the targets",
       ],
       [
+        "guardrail",
+        "guardRail",
+        "🛤 Guard rail on: TP4 as an extended target, looser trailing stop while momentum is strong",
+        "🛤 Guard rail off: target 3 closes the trade, the trailing stop keeps its normal distance",
+      ],
+      [
         "maxloss",
         "maxLoss",
         "🛑 Max loss on: the stop-loss fires even under rug-only",
@@ -3286,6 +3296,10 @@ function bindTfFloat() {
           state.sellTargets === (state.closeBy === "rug")
         )
           setCloseBy(state.sellTargets ? "targets" : "rug");
+        if (key === "guardRail") {
+          runStrategy();
+          drawStopLine();
+        }
         if (key === "smartPlan") {
           guide = null;
           runStrategy();
@@ -6354,7 +6368,7 @@ function podcastSnap() {
   } catch {}
   const s = state.stops[stopId(paper.bookKey(), p.token.address)];
   if (s && s.entry > 0 && px > 0 && paper.tokenBalance(p.token.address) > 0n) {
-    const lvS = stopLevels(s);
+    const lvS = shownStop(s);
     const tp = s.tps?.[s.tpHit || 0];
     snap.trade = {
       pnlPct: (px / s.entry - 1) * 100,
@@ -9554,8 +9568,8 @@ function openTradeRows() {
       px,
       pnl: Number.isFinite(pnl) ? pnl : px > 0 ? units * px - h.costUsd : null,
       pct: entry > 0 && px > 0 ? (px / entry - 1) * 100 : null,
-      stop: s ? stopLevels(s) : null,
-      tps: s?.tps || [],
+      stop: s ? shownStop(s) : null,
+      tps: s ? [...(s.tps || []), ...(guarded(s) ? [s.tp4] : [])] : [],
       tpHit: s?.tpHit || 0,
       fib: !!s?.fib,
       axiom: axiomLink(
@@ -9648,11 +9662,12 @@ function renderTrades() {
             tp(0) +
             tp(1) +
             tp(2) +
+            tp(3) +
             "</tr>"
           );
         })
         .join("")
-    : `<tr><td colspan="9" class="muted">${rows.length ? "No open trades match this filter" : "No open practice trades"}</td></tr>`;
+    : `<tr><td colspan="10" class="muted">${rows.length ? "No open trades match this filter" : "No open practice trades"}</td></tr>`;
   const tot = shown.reduce((s, r) => s + (r.pnl || 0), 0);
   $("trades-foot").textContent = shown.length
     ? `Open P&L ${signedUsd(tot)} · ${shown.length} trade${shown.length === 1 ? "" : "s"} · 〰 = trailing stop · ✓ = TP taken · practice only, not advice`
@@ -10312,7 +10327,7 @@ function renderChartStrat() {
   }
   const s = state.stops[stopId(paper.bookKey(), p.token.address)];
   if (s) {
-    const lv = stopLevels(s);
+    const lv = shownStop(s);
     ind.push(
       `${lv.trailing ? "🔒 Trail stop" : "🛑 Stop"} <b>${fmtPrice(lv.level)}</b>`,
     );
@@ -10455,7 +10470,7 @@ function planData() {
       by: h.tag?.label || "",
     };
   }
-  const stop = s ? stopLevels(s) : null;
+  const stop = s ? shownStop(s) : null;
   let tps = s?.tps || [];
   const entry = d.pos?.entry ?? plan?.entry ?? null;
   const stopPx = stop?.level ?? (d.pos ? null : plan?.stop) ?? null;
@@ -10472,13 +10487,21 @@ function planData() {
     d.guide = tps.length > 0 && !!s;
   }
   const pctTo = (v) => (px > 0 && v > 0 ? ((v - px) / px) * 100 : null);
+  const tp4 = s ? guarded(s) && s.tp4 : planTp4(plan);
+  if (tp4) d.rows.push({ k: "TP4 ext", v: tp4, hit: false });
   if (tps[2]) d.rows.push({ k: "TP3", v: tps[2], hit: (s?.tpHit || 0) >= 3 });
   if (tps[1]) d.rows.push({ k: "TP2", v: tps[1], hit: (s?.tpHit || 0) >= 2 });
   if (tps[0]) d.rows.push({ k: "TP1", v: tps[0], hit: (s?.tpHit || 0) >= 1 });
   if (entry) d.rows.push({ k: "Entry", v: entry });
   if (stopPx)
     d.rows.push({
-      k: stop?.trailing ? "Trail stop" : s?.tpHit ? "Stop (BE)" : "Stop loss",
+      k: stop?.trailing
+        ? stop.looser
+          ? "Trail stop, loose"
+          : "Trail stop"
+        : s?.tpHit
+          ? "Stop (BE)"
+          : "Stop loss",
       v: stopPx,
     });
   // What the plan was checked for: the open trade's own levels, or the plan's.
@@ -11619,7 +11642,7 @@ async function sellOnRedTick(p) {
 // strong it holds and closes once momentum fades (checked every second in
 // waveFast). After the close Auto watches the wave 2 pullback and buys
 // again when momentum turns back up (rebuyTick).
-const momentumStrong = (mo) => !!mo && mo.m >= 0.3 && mo.delta > -0.15;
+const { momentumStrong } = rail;
 async function flashExit(p, f) {
   if (state.sig.flashExit === false || !state.paper) return;
   if (!(paper.tokenBalance(p.token.address) > 0n)) return;
@@ -11964,7 +11987,7 @@ function drawStrategyOverlay(P, S, V = P) {
   const tp2IsCeiling = near(P.tp2, P.high);
   overlayRange = {
     min: Math.min(P.low, P.stop ?? P.low),
-    max: Math.max(V.tp3 || 0, P.high),
+    max: Math.max(viewTop(V) || 0, P.high),
   };
   return [
     tp2IsCeiling ? null : pl(P.high, "#f2545b", 1, 0, "Ceiling / resistance"),
@@ -11978,6 +12001,15 @@ function drawStrategyOverlay(P, S, V = P) {
 // 📋 The trade plan's own lines, in the order it was made: entry, targets 1-3,
 // and the stop loss only when the plan pays. While a practice trade is open
 // its real lines (YOUR BUY, TP, Stop) show instead.
+const planTp4 = (P) =>
+  state.guardRail && !OWN_STOP.includes(state.strategy)
+    ? rail.extendedTarget(P?.entry, [P?.tp1, P?.tp2, P?.tp3])
+    : null;
+// A far TP4 is left out of the price scale, or the candles would be flat.
+const viewTop = (P) => {
+  const tp4 = planTp4(P);
+  return tp4 && tp4 <= P.entry * 1.5 ? tp4 : P.tp3;
+};
 function planLines(P, tag) {
   const p = state.selected;
   if (!candles || !p || paper.tokenBalance(p.token.address) > 0n) return [];
@@ -11991,6 +12023,7 @@ function planLines(P, tag) {
       ? ` · start, now ${pct(now)}`
       : "";
   const tp = (n, v) => `TP${n} ${pct(v)}${P.hit >= n ? " ✓" : ""}`;
+  const tp4 = planTp4(P);
   const line = (price, color, lineWidth, lineStyle, title) =>
     price > 0
       ? candles.createPriceLine({
@@ -12007,6 +12040,7 @@ function planLines(P, tag) {
     P.tp1 ? line(P.tp1, "#f9a8d4", 1, 2, tp(1, P.tp1)) : null,
     P.tp2 ? line(P.tp2, "#f472b6", 1, 2, tp(2, P.tp2)) : null,
     P.tp3 ? line(P.tp3, "#ec4899", 1, 2, tp(3, P.tp3)) : null,
+    tp4 ? line(tp4, "#a3e635", 1, 3, `${tp(4, tp4)} extended`) : null,
     P.stop ? line(P.stop, "#f2545b", 2, 2, `Stop loss ${pct(P.stop)}`) : null,
   ].filter(Boolean);
 }
@@ -12150,7 +12184,7 @@ function drawGuide() {
   const m = moveNow();
   const g = m || guideNow();
   if (!g || (!m && !g.check.ok)) return;
-  overlayRange = { min: g.stop ?? g.low, max: m ? g.tp3 : g.tp1 };
+  overlayRange = { min: g.stop ?? g.low, max: m ? viewTop(g) : g.tp1 };
   stratLines.push(...planLines(g, ""));
 }
 
@@ -14175,6 +14209,7 @@ function render3d() {
         tp1: g(/^TP1/),
         tp2: g(/^TP2/),
         tp3: g(/^TP3/),
+        tp4: g(/^TP4/),
       };
       planFrom = d.guideR ? "trade (guide 1R/2R/3R)" : "trade";
     }
@@ -14182,7 +14217,7 @@ function render3d() {
   chart3d.update({
     rows,
     colors: state.candleShades ? shadeColors(rows) : [],
-    plan,
+    plan: plan && { tp4: planTp4(plan), ...plan },
     planFrom,
     markers: fakeLook(baseMarkers).map((m) =>
       m.color === "#e11d2e" && !m.text ? { ...m, text: "🚫 FAKE" } : m,
@@ -15470,6 +15505,7 @@ function runStrategy() {
           ["TP1", V.tp1],
           ["TP2", V.tp2],
           ["TP3", V.tp3],
+          ...(planTp4(V) ? [["TP4 extended", planTp4(V)]] : []),
         ]),
     ["Stop loss", V.stop],
   ]
@@ -16771,6 +16807,24 @@ function lastCandleRed() {
   const n = lastRows.length;
   return n >= 2 && !candleUp(lastRows, n - 1);
 }
+// 🛤 The guard rail (js/guardrail.js). Only trades on targets 1-3 have a TP4;
+// strategies with their own exits keep them.
+const guarded = (s) => state.guardRail && s.tp4 > 0;
+const lockedIn = (s) =>
+  state.stopCfg.lock === false
+    ? 0
+    : lockFloor(s.entry, s.peak, state.myExits ? LOOSE_LOCK_STEPS : undefined);
+const nextTarget = (s) =>
+  s.tps?.[s.tpHit || 0] ??
+  (guarded(s) && state.sellTargets && s.tpHit === 3 ? s.tp4 : null);
+// The coin on screen only: the others have no candles here, so their trailing
+// stop keeps its normal distance.
+const runningWell = (s) =>
+  guarded(s) &&
+  state.selected?.pool === s.pool &&
+  rail.risingWell(lastRows.slice(0, -1));
+const targetLock = (s) =>
+  guarded(s) ? rail.targetLock({ ...s, hit: s.tpHit || 0 }) : 0;
 function stopLevels(s) {
   // 🌊 EMA waves: the plain stop-loss; the waves themselves close the trade.
   // 🟢 Green Only: the same, a red candle closes it.
@@ -16802,6 +16856,7 @@ function stopLevels(s) {
   // Break even after TP1; 🔱 Prime Swing Pro only after its third target.
   if (s.tpHit >= (s.prime ? 3 : 1))
     hard = Math.max(hard, s.entry * (s.evenUp || 1));
+  hard = Math.max(hard, targetLock(s));
   const trailOn = trailPct > 0 && s.peak >= s.entry * (1 + trailPct / 100);
   let trail = trailOn ? s.peak * (1 - trailPct / 100) : 0;
   if (state.stopCfg.lock !== false)
@@ -16817,7 +16872,14 @@ function stopLevels(s) {
       trail,
       s.peak * (1 - (loose ? ELLIOTT_TRAIL_LOOSE : ELLIOTT_TRAIL)),
     );
-  return { level: Math.max(hard, trail), trailing: trail > hard };
+  const looser = trail > hard && runningWell(s);
+  if (looser)
+    trail = rail.looserTrail({
+      level: trail,
+      peak: s.peak,
+      floor: Math.max(hard, lockedIn(s)),
+    });
+  return { level: Math.max(hard, trail), trailing: trail > hard, looser };
 }
 
 // Records which strategy bought a practice position and its planned risk, so
@@ -17004,6 +17066,9 @@ function addStop(p, extra = null) {
       : {}),
     ...(extra || {}),
   };
+  const made = state.stops[id];
+  if (state.guardRail && !extra && !made.ladder)
+    made.tp4 = rail.extendedTarget(entry, made.tps);
   saveStops();
   drawStopLine();
 }
@@ -17054,6 +17119,7 @@ function drawBuyLine() {
 // TP1-TP3 of the open practice trade as solid lines, with what each sells.
 let tpLines = [];
 const TP_LINE_TEXT = ["sell 25%", "sell 25%", "sell ½ rest · 25% rides"];
+const SELL_LINE_TEXT = ["sell 50%", "sell 25%", "sell the rest"];
 function drawTpLines(s) {
   for (const l of tpLines) candles.removePriceLine(l);
   tpLines = [];
@@ -17068,10 +17134,21 @@ function drawTpLines(s) {
         lineWidth: 2,
         lineStyle: hit ? 2 : 0,
         axisLabelVisible: true,
-        title: `🌺 TP${i + 1} ${hit ? "✓ taken" : s.high ? `sell ${highcap.HIGH_CAP.targetShare}%` : s.prime ? `sell ${primeOf(s).tpShare}% of the rest` : TP_LINE_TEXT[i]}`,
+        title: `🌺 TP${i + 1} ${hit ? "✓ taken" : s.high ? `sell ${highcap.HIGH_CAP.targetShare}%` : s.prime ? `sell ${primeOf(s).tpShare}% of the rest` : (state.sellTargets ? SELL_LINE_TEXT : TP_LINE_TEXT)[i]}`,
       }),
     );
   });
+  if (guarded(s))
+    tpLines.push(
+      candles.createPriceLine({
+        price: s.tp4,
+        color: "#a3e635",
+        lineWidth: 1,
+        lineStyle: 2,
+        axisLabelVisible: true,
+        title: `🛤 TP4 extended${s.tpHit >= 3 && state.sellTargets ? " · sell the rest" : ""}`,
+      }),
+    );
 }
 
 // The YOUR BUY line flashes for 20 s after a practice buy.
@@ -17110,7 +17187,7 @@ function drawStopLine() {
   const planned = (l) => chartLines.get(l)?.o.title?.startsWith("📋");
   for (const l of stratLines.filter(planned)) candles.removePriceLine(l);
   stratLines = stratLines.filter((l) => chartLines.has(l));
-  const { level, trailing } = stopLevels(s);
+  const { level, trailing, looser } = shownStop(s);
   // The trail line turns red as price comes within 1% of it (about to cross).
   const px = Number(lastRows[lastRows.length - 1]?.close);
   const w1 = elliottW1();
@@ -17125,7 +17202,7 @@ function drawStopLine() {
     title: trailing
       ? state.strategy === "elliott" && state.elliottMode === "w1"
         ? `🌊 Wave-1 trail${near ? " · crossing" : s.armed ? " · SELL armed" : ""}`
-        : `🎯 Trail stop ${state.stopCfg.trailPct}%`
+        : `🎯 Trail stop −${((1 - level / s.peak) * 100).toFixed(1)}%${looser ? " · looser, momentum strong" : ""}`
       : s.hold && s.tpHit > 0
         ? "🏔 Rest out at entry"
         : `🛑 Stop loss ${level >= s.entry ? "at entry" : `−${((1 - level / s.entry) * 100).toFixed(1)}%`}`,
@@ -17222,8 +17299,8 @@ async function checkStops({ simOnly = false } = {}) {
       } else if (px <= level) await fireStop(s, trailing, px);
       else if (
         s.tps &&
-        s.tpHit < (s.ladder ? s.tps.length : 3) &&
-        px >= s.tps[s.tpHit] &&
+        nextTarget(s) &&
+        px >= nextTarget(s) &&
         // 🪜 and 🎯 sell into the push
         (s.ladder || state.sellTargets || sellColorOk(s.token))
       )
@@ -17475,7 +17552,7 @@ function longExitWhy(s, px) {
 // the target is extended by 61.8% of the move so far (announced on the chart).
 function targetOf(s) {
   if (s.target > 0) return s.target;
-  return s.tps?.[s.tpHit || 0] || s.tps?.at?.(-1) || null;
+  return nextTarget(s) || s.tps?.at?.(-1) || null;
 }
 function targetTick(s, px) {
   const t = targetOf(s);
@@ -17552,6 +17629,37 @@ function announceClose(s, label, up) {
 //    means wave 1 has ended: this works as the trailing stop;
 // 4. a red candle alone never closes (see exitHeld).
 const SEC_X = { zone: 1.5, zoneGive: 0.08, top: 3, retr: 0.236, arm: 0.05 };
+// Rule 3 above, as a price.
+function waveTrail(s) {
+  const low0 = s.low0 > 0 && s.low0 <= s.entry ? s.low0 : s.entry;
+  const H = s.peak - low0;
+  const level = s.peak - SEC_X.retr * H;
+  // 🛤 Further back while momentum is strong, inside the guard rail.
+  const looser = H > 0 && runningWell(s);
+  return {
+    H,
+    looser,
+    level: looser
+      ? rail.looserTrail({
+          level,
+          peak: s.peak,
+          floor: Math.max(targetLock(s), lockedIn(s)),
+        })
+      : level,
+  };
+}
+// The stop as it is shown: the wave's own trailing stop when that one is
+// closer than the plain stop and really closes the trade.
+function shownStop(s) {
+  const plain = stopLevels(s);
+  const waveCloses =
+    guarded(s) &&
+    state.secExits &&
+    state.closeBy === "wave" &&
+    s.peak >= s.entry * (1 + SEC_X.arm);
+  const wave = waveCloses ? waveTrail(s) : null;
+  return wave?.level > plain.level ? { ...wave, trailing: true } : plain;
+}
 async function secExit(s, px, onScreen) {
   // 🎯 A snipe closes on the agents playbook only (checkStops) or a rug alarm.
   if (
@@ -17578,12 +17686,9 @@ async function secExit(s, px, onScreen) {
   if (!label && peakUp >= SEC_X.zone && px <= s.peak * (1 - SEC_X.zoneGive))
     label = `⏱ Rug zone: gave back 8% from the +${(peakUp * 100).toFixed(0)}% top, closed 100%`;
   if (!label && peakUp >= SEC_X.arm) {
-    const low0 = s.low0 > 0 && s.low0 <= s.entry ? s.low0 : s.entry;
-    const H = s.peak - low0;
-    const level = s.peak - SEC_X.retr * H;
-    s.vLevel = level; // shown on the stop line
+    const { level, H } = waveTrail(s);
     if (H > 0 && px <= level)
-      label = `⏱ Wave 1 end: fell 23.6% of the wave's height from the +${(peakUp * 100).toFixed(0)}% top, closed 100% at ${fmtPct(up * 100)}`;
+      label = `⏱ Wave 1 end: fell ${(((s.peak - level) / H) * 100).toFixed(1)}% of the wave's height from the +${(peakUp * 100).toFixed(0)}% top, closed 100% at ${fmtPct(up * 100)}`;
   }
   if (!label) return false;
   if ((await fireStop(s, false, px, { share: 1n, label })) === false)
@@ -17747,6 +17852,8 @@ const TP_SHARE = [4n, 3n, 2n];
 const TP_TEXT = ["25%", "25%", "50% of the rest · 25% rides on the trail"];
 async function fireTarget(s, px) {
   const n = s.tpHit;
+  // 🛤 Target 3 with strong momentum: half of what is left runs on to TP4.
+  const runOn = n === 2 && !s.ladder && state.sellTargets && runningWell(s);
   s.tpHit = n + 1;
   const done = await fireStop(
     s,
@@ -17767,13 +17874,24 @@ async function fireTarget(s, px) {
               bps: smallport.ladderBps(n),
               label: `🪜 Step ${n + 1} of ${s.tps.length} (+${smallport.SMALL_PORT.rungs[n]}%): took ${smallport.SMALL_PORT.rungPct}% off`,
             }
-          : {
-              share: (state.sellTargets ? smart.SELL_PARTS : TP_SHARE)[n],
-              label: `🌺 TP${n + 1} hit (sold ${state.sellTargets ? `${SHARES[n] * 100}%` : TP_TEXT[n]})`,
-            },
+          : n === 3
+            ? { share: 1n, label: "🌺 TP4 extended target hit (sold the rest)" }
+            : runOn
+              ? {
+                  share: 2n,
+                  label:
+                    "🌺 TP3 hit, momentum strong (sold half of the rest, TP4 is next)",
+                }
+              : {
+                  share: (state.sellTargets ? smart.SELL_PARTS : TP_SHARE)[n],
+                  label: `🌺 TP${n + 1} hit (sold ${state.sellTargets ? `${SHARES[n] * 100}%` : TP_TEXT[n]})`,
+                },
   );
   if (done === false) s.tpHit = n; // 🎮 held for his command
-  if ((s.ladder || s.tpHit < 3) && state.stops[stopId(s.book, s.token)])
+  if (
+    (s.ladder || s.tpHit < 3 || runOn) &&
+    state.stops[stopId(s.book, s.token)]
+  )
     saveStops();
 }
 
@@ -17941,6 +18059,19 @@ async function sellNow() {
   renderChartPnl();
 }
 window.pweSellNow = sellNow;
+// Debug/tests: the open trade on this coin and what the guard rail does with it.
+window.pweGuard = () => {
+  const p = state.selected;
+  const s = p && state.stops[stopId(paper.bookKey(), p.token.address)];
+  return s
+    ? {
+        trade: s,
+        ...shownStop(s),
+        strong: runningWell(s),
+        left: String(paper.tokenBalance(s.token)),
+      }
+    : null;
+};
 document.addEventListener("click", (e) => {
   if (e.target.closest("[data-sellnow-card]")) sellNow();
 });

@@ -7,8 +7,8 @@
 // server (apps/pwe-ai-camera). This page knows only that server's address and
 // an access code.
 
-import { emaSeries } from "./scalpi.js?v=04e7b23";
-import { cleanUrl } from "./xpulse.js?v=04e7b23";
+import { emaSeries } from "./scalpi.js?v=ad71d5c";
+import { cleanUrl } from "./xpulse.js?v=ad71d5c";
 
 const STORE = "pwe.aicam.server";
 export const EMA_LEN = 34; // the EMA line the terminal's buys go by
