@@ -1,6 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { devActivity, isNewCoin } from "../js/devwatch.js";
+import {
+  devActivity,
+  earlyStage,
+  earlyStatus,
+  isNewCoin,
+  launchWallets,
+  noteEarlySells,
+} from "../js/devwatch.js";
 import { lockLevel } from "../js/trail.js";
 
 const now = Date.parse("2026-12-16T20:00:00Z");
@@ -90,4 +97,76 @@ test("launchBundle: 4+ wallets in the launch block = bundled", async () => {
   const late = launchBundle([t(400, "a")], { createdAt: born });
   assert.equal(late.known, false);
   assert.equal(launchBundle([]).known, false);
+});
+
+const T0 = Date.parse("2026-12-22T20:00:00Z");
+const tr = (s, kind, wallet, extra = {}) => ({
+  time: new Date(T0 + s * 1000).toISOString(),
+  kind,
+  wallet,
+  usd: 100,
+  id: `${s}-${kind}-${wallet}`,
+  ...extra,
+});
+
+test("early wallets are the launch-second buyers, without the dev", () => {
+  const r = launchWallets(
+    [
+      tr(0, "buy", "DEV"),
+      tr(0, "buy", "A"),
+      tr(1, "buy", "b"),
+      tr(1, "sell", "c"),
+      tr(9, "buy", "late"),
+    ],
+    { devAddr: "dev", createdAt: new Date(T0).toISOString() },
+  );
+  assert.equal(r.known, true);
+  assert.deepEqual([...r.wallets].sort(), ["a", "b"]);
+});
+
+test("later buyers are never taken for early wallets", () => {
+  const late = [tr(60, "buy", "a"), tr(61, "buy", "b")];
+  const createdAt = new Date(T0).toISOString();
+  assert.equal(launchWallets(late, { createdAt }).known, false);
+  assert.equal(launchWallets(late, {}).known, false);
+  assert.equal(launchWallets([], { complete: true }).known, false);
+  // The full list reaches the first trade, however late it came.
+  assert.equal(launchWallets(late, { createdAt, complete: true }).known, true);
+});
+
+test("a sell reported by two feeds counts once", () => {
+  const seen = new Map();
+  const w = new Set(["a"]);
+  noteEarlySells([tr(5, "sell", "A", { tx: "t1" })], w, seen);
+  noteEarlySells([tr(6, "sell", "A", { tx: "t1", id: "pp-t1" })], w, seen);
+  noteEarlySells([tr(6, "sell", "x"), tr(7, "buy", "a")], w, seen);
+  assert.equal(earlyStatus(seen, 1, T0).usd, 100);
+});
+
+test("early alerts: first sell, half, all; old sells stay quiet", () => {
+  assert.deepEqual(
+    [0, 1, 2, 4].map((n) => earlyStage(n, 4)),
+    [0, 1, 2, 3],
+  );
+  const w = new Set(["a", "b", "c", "d"]);
+  const seen = noteEarlySells([tr(2, "sell", "a")], w, new Map());
+  const since = T0 + 10_000;
+  assert.equal(earlyStatus(seen, 4, since).alert, false);
+  noteEarlySells([tr(20, "sell", "a", { id: "n" })], w, seen);
+  let s = earlyStatus(seen, 4, since);
+  assert.equal(s.alert, true);
+  assert.equal(earlyStatus(seen, 4, since, s.stage).alert, false);
+  noteEarlySells([tr(21, "sell", "b")], w, seen);
+  s = earlyStatus(seen, 4, since, s.stage);
+  assert.deepEqual([s.alert, s.stage, s.sold], [true, 2, 2]);
+  noteEarlySells([tr(22, "sell", "c")], w, seen);
+  assert.equal(earlyStatus(seen, 4, since, 2).alert, false);
+  noteEarlySells([tr(23, "sell", "d")], w, seen);
+  assert.deepEqual(
+    [
+      earlyStatus(seen, 4, since, 2).alert,
+      earlyStatus(seen, 4, since, 2).stage,
+    ],
+    [true, 3],
+  );
 });

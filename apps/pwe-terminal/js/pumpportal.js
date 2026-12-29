@@ -1,5 +1,6 @@
-// 🔴 PumpPortal live data (free websocket, no key): new pump.fun launches and
-// trades as they happen, instead of polling GeckoTerminal every few seconds.
+// 🔴 PumpPortal live data: new pump.fun launches as they happen (free, no
+// key). It also streams trades, but only to API keys with a funded wallet;
+// without one it answers with a notice, and noTrades is set.
 // PumpPortal asks for one connection per user; every subscription shares it.
 // Docs: https://pumpportal.fun (Data API). Data only: nothing is traded here.
 
@@ -65,12 +66,28 @@ export function toTerminalTrade(t) {
   };
 }
 
+// PumpPortal's "trades need a funded key" notice.
+export const isNoTrades = (m) =>
+  !m?.mint && /subscribeTokenTrade.*API key/i.test(m?.message || "");
+
+// A buyer burst read from a DEX Screener pair's 5-minute counts, or null.
+// buyers is null: the counts don't say how many wallets bought.
+export function slowBurst(p, { minBuys = 15, ratio = 1.5 } = {}) {
+  const buys = p?.txns?.m5?.buys || 0;
+  const sells = p?.txns?.m5?.sells || 0;
+  return buys >= minBuys && buys >= sells * ratio
+    ? { buys, sells, buyers: null, mcUsd: p.marketCap ?? null }
+    : null;
+}
+
 // The one shared connection, with resubscribe on reconnect.
 export class PumpLive {
-  constructor({ onNew, onTrade, onState } = {}) {
+  constructor({ onNew, onTrade, onState, onNoTrades } = {}) {
     this.onNew = onNew || (() => {});
     this.onTrade = onTrade || (() => {});
     this.onState = onState || (() => {});
+    this.onNoTrades = onNoTrades || (() => {});
+    this.noTrades = false;
     this.ws = null;
     this.want = false;
     this.newOn = false;
@@ -100,7 +117,7 @@ export class PumpLive {
       this.retry = 0;
       this.setState("live");
       if (this.newOn) this.send({ method: "subscribeNewToken" });
-      if (this.tokens.size)
+      if (this.tokens.size && !this.noTrades)
         this.send({ method: "subscribeTokenTrade", keys: [...this.tokens] });
     };
     ws.onmessage = (e) => {
@@ -109,6 +126,10 @@ export class PumpLive {
         m = JSON.parse(e.data);
       } catch {
         return;
+      }
+      if (!this.noTrades && isNoTrades(m)) {
+        this.noTrades = true;
+        this.onNoTrades();
       }
       const p = parsePump(m, this.solUsd);
       if (!p) return;
@@ -148,6 +169,7 @@ export class PumpLive {
     const add = [...next].filter((m) => !this.tokens.has(m));
     const drop = [...this.tokens].filter((m) => !next.has(m));
     this.tokens = next;
+    if (this.noTrades) return;
     if (drop.length) this.send({ method: "unsubscribeTokenTrade", keys: drop });
     if (add.length) this.send({ method: "subscribeTokenTrade", keys: add });
   }

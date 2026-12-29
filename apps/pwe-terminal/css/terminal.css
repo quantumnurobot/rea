@@ -241,6 +241,22 @@ input:focus {
   align-items: center;
   gap: 5px;
 }
+.stage {
+  font-style: normal;
+  margin-right: 5px;
+}
+.stage.ew-done,
+.stage.rising,
+.stage.floor {
+  color: var(--teal);
+}
+.stage.pre {
+  color: var(--gold);
+}
+.stage.falling,
+.stage.dead {
+  color: var(--red);
+}
 .feed-filters #feed-status {
   margin-left: auto;
 }
@@ -381,6 +397,16 @@ input:focus {
   align-items: center;
   margin-top: 3px;
   flex-wrap: wrap;
+}
+.axiom-link {
+  padding: 1px 8px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.trades-table .axiom-link {
+  padding: 0;
+  border: 0;
 }
 .link {
   background: none;
@@ -638,14 +664,29 @@ input:focus {
   flex-direction: column;
   gap: 6px;
 }
-.toasts {
+/* Notifications, left of the right-edge tabs, with their 🔕 button below */
+.notes {
   position: fixed;
-  bottom: 16px;
-  right: 16px;
+  bottom: 12px;
+  right: 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  z-index: 30;
+  pointer-events: none;
+}
+.notes > .notes-btn,
+.toast {
+  pointer-events: auto;
+}
+.notes-btn.on {
+  border-color: var(--gold);
+}
+.toasts {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  z-index: 30;
 }
 .toast {
   background: var(--panel-2);
@@ -841,6 +882,25 @@ body.practice #connect {
   min-height: 0;
   border-radius: 8px;
   display: block;
+}
+/* 🟢 Buy zone only: over the Quantum view, in its grid cell. Absolute, so it
+   takes no cell from the chart and the Quantum view. */
+.chart-area .q-buyonly {
+  position: absolute;
+  grid-column: -2 / -1;
+  align-self: end;
+  justify-self: end;
+  z-index: 2;
+  margin: 6px;
+  opacity: 0.85;
+}
+.q-buyonly[aria-pressed="true"] {
+  border-color: #2dd4bf;
+  color: #2dd4bf;
+}
+.chart-area.view-candles .q-buyonly,
+.chart-area.view-erp .q-buyonly {
+  display: none;
 }
 .chart-area.view-candles {
   grid-template-columns: minmax(0, 1fr);
@@ -1153,6 +1213,21 @@ body.flash-sell::after {
   color: var(--teal);
 }
 .jup-box input {
+  width: 100%;
+  margin-top: 4px;
+}
+
+/* 🛡 MEV guard settings */
+#mev-box input[type="checkbox"] {
+  width: auto;
+  margin: 0 6px 0 0;
+}
+#mev-box label {
+  display: block;
+  margin-top: 8px;
+}
+#mev-box select {
+  display: block;
   width: 100%;
   margin-top: 4px;
 }
@@ -1751,7 +1826,232 @@ body.resizing canvas {
   color: #22c55e;
 }
 
+/* ❄️ Freeze: Auto and the lists hold still so the screen can be read */
+.freeze-btn {
+  border-color: #38bdf8;
+  color: #bae6fd;
+  white-space: nowrap;
+}
+.freeze-btn.on {
+  background: #38bdf8;
+  color: #04121b;
+  font-weight: 700;
+}
+.freeze-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  z-index: 6000;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: calc(100vw - 32px);
+  padding: 8px 14px;
+  border: 1px solid #38bdf8;
+  border-radius: 10px;
+  background: #06202ef5;
+  color: #e0f2fe;
+}
+.freeze-bar[hidden] {
+  display: none;
+}
+.freeze-bar b {
+  color: #7dd3fc;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+/* ❄️🏔 Freeze and hold on the chart: a strip in its own row over the chart and a
+   frame around it, so nothing on the chart is covered. */
+.chart-state {
+  --cst-h: 48px;
+  flex: 0 0 var(--cst-h);
+  height: var(--cst-h);
+  margin: 0 6px 4px;
+  display: flex;
+  gap: 6px;
+  overflow: hidden;
+}
+.chart-state[hidden],
+.chart-state [hidden] {
+  display: none;
+}
+.cst {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 0 14px;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.cst b {
+  font-size: 24px;
+  line-height: 1;
+  font-weight: 800;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.cst-text {
+  min-width: 0;
+  font-size: 15px;
+  line-height: 1.2;
+  font-weight: 600;
+}
+.cst-x {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  margin-right: -6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font-size: 18px;
+  cursor: pointer;
+}
+.cst-x:hover {
+  background: #7f7f7f44;
+}
+.cst-freeze {
+  background: #38bdf8;
+  color: #04121b;
+}
+.cst-hold {
+  border: 2px solid #fbbf24;
+  background: #2a1d04;
+  color: #fde68a;
+}
+.cst-hold.on {
+  background: #fbbf24;
+  color: #1c1202;
+}
+.chart-state .btn {
+  flex: 0 0 auto;
+  font-size: 16px;
+}
+.chart-area.is-frozen::after,
+.chart-area.is-held::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  border: 4px solid #38bdf8;
+  border-radius: 6px;
+  pointer-events: none;
+}
+.chart-area.is-held::after {
+  border-color: #fbbf24;
+}
+/* Full page: the strip takes the top row and the chart starts under it. */
+.chart-state:has(+ #chart-area.fullpage) {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 5001;
+  margin: 0;
+  background: #040b0b;
+}
+.chart-state:not([hidden]) + #chart-area.fullpage {
+  top: 48px;
+  height: calc(100vh - 48px) !important;
+}
+body.frozen .topbar {
+  border-bottom-color: #38bdf8;
+}
+body.frozen #scan-skip,
+body.frozen #scan-stop {
+  display: none;
+}
+/* Room for the extra button: the search box keeps a usable width. */
+@media (min-width: 1200px) and (max-width: 1700px) {
+  .topbar,
+  .top-actions {
+    gap: 7px;
+  }
+  .topbar .search {
+    min-width: 150px;
+  }
+}
+/* The full-page chart covers the top bar, so it has its own button. */
+#freeze-full {
+  display: none;
+}
+#chart-area.fullpage #freeze-full {
+  display: inline-block;
+  position: absolute;
+  top: 8px;
+  right: 200px;
+  z-index: 10;
+}
+.chart-area.has-rail.fullpage #freeze-full {
+  right: calc(var(--rail-w) + 200px);
+}
+
 /* Auto scan status */
+.auto-block {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 8px 16px;
+  font-size: 14px;
+  border-bottom: 1px solid var(--line);
+  background: #2a2208;
+  color: #ffe7a3;
+}
+.auto-block[hidden] {
+  display: none;
+}
+/* Full page covers the top of the page, so the line floats over the chart,
+   between the button row and the candles. */
+body.has-fullpage .auto-block {
+  display: none;
+}
+body.has-fullpage:has(#chart-area.fullpage) .auto-block.blocked {
+  display: flex;
+  position: fixed;
+  top: 84px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5002;
+  width: max-content;
+  max-width: min(860px, calc(100vw - 32px));
+  border: 1px solid #ffb020;
+  border-radius: 10px;
+  box-shadow: 0 6px 24px #000a;
+}
+/* Clear of the side panel's cards. */
+body.has-fullpage:has(#chart-area.fullpage.has-rail) .auto-block.blocked {
+  left: calc(50% - 150px);
+  max-width: min(720px, calc(100vw - 340px));
+}
+body.has-fullpage:has(.chart-state:not([hidden])) .auto-block.blocked {
+  top: 132px;
+}
+.chart-pnl .cp-wait {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: #ffe7a3;
+  white-space: normal;
+}
+.auto-block.stuck {
+  background: #35120f;
+  color: #ffd3cc;
+}
+.auto-block button {
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: #ffb020;
+  color: #1a1200;
+  font-weight: 700;
+  cursor: pointer;
+}
 .scan-bar {
   display: flex;
   align-items: center;
@@ -1913,8 +2213,11 @@ body.scanning {
 }
 .scan-feeds {
   display: inline-flex;
+  flex: none; /* one line, the bar scrolls sideways */
   gap: 8px;
-  flex-wrap: wrap;
+}
+.close-by {
+  flex: none;
 }
 .scan-feeds label {
   display: inline-flex;
@@ -2186,6 +2489,9 @@ body.rug-alarm::after {
   color: #f5c542;
 }
 .who-tag.sold {
+  color: #f2545b;
+}
+#who-early.sold {
   color: #f2545b;
 }
 .who h4 {
@@ -2585,6 +2891,34 @@ body.rug-alarm::after {
   display: none;
 }
 
+/* 🔒 The timeframe on the chart: always in the top left corner */
+.tf-tag {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  z-index: 7;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: #facc15;
+  color: #1c1202;
+  line-height: 1.1;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.tf-tag b {
+  display: block;
+  font-size: 18px;
+  font-weight: 800;
+}
+.tf-tag small {
+  font-size: 10px;
+  font-weight: 700;
+}
+.chart-area.view-quantum .tf-tag,
+.chart-area.view-erp .tf-tag {
+  display: none;
+}
+
 /* Timeframes pinned on top of the chart */
 .tf-float {
   position: absolute;
@@ -2768,6 +3102,13 @@ body.rug-alarm::after {
 }
 .plan-pnl.none small {
   color: #94a3b8;
+}
+.plan-steps {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--muted, #9db3b0);
 }
 .plan-levels {
   width: 100%;
@@ -3249,6 +3590,68 @@ body.rug-alarm::after {
 .chart3d.grey {
   background: radial-gradient(ellipse at 50% 40%, #d2d6db 0%, #b4bac1 75%);
 }
+/* Status, P&L and order cards on the 3D chart, in a column on the right */
+.c3-dock {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 230px;
+  max-height: calc(100% - 16px);
+  overflow-y: auto;
+  pointer-events: none;
+}
+.fullpage .c3-dock {
+  top: 48px;
+  right: 40px;
+  max-height: calc(100% - 56px);
+}
+.c3-dock > * {
+  position: static !important;
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  width: 100% !important;
+  max-width: none !important;
+  transform: none !important;
+  pointer-events: auto;
+}
+.chart-area.view-3d .c3-dock > :not([hidden]) {
+  display: flex !important;
+}
+.c3-dock > .chart-badge {
+  align-items: flex-start;
+  text-align: left;
+  cursor: default;
+}
+.chart3d.compact .c3-dock > .quick-order {
+  order: -1; /* a low chart shows Buy first; the rest scrolls */
+}
+.chart3d.compact .c3-hud {
+  max-width: calc(100% - 262px);
+}
+.chart-area.view-3d:has(.chart3d.buy-only) .holders-strip {
+  display: none !important; /* it lists the sellers too */
+}
+/* On a phone the cards go along the bottom, Buy first. */
+@media (max-width: 760px) {
+  .chart3d .c3-dock {
+    top: auto;
+    bottom: 8px;
+    left: 8px;
+    right: 8px;
+    width: auto;
+    max-height: 36%;
+  }
+  .c3-dock > .quick-order {
+    order: -1;
+  }
+}
+.chart3d.buy-only .c3-dock :is(.ot-sell, .ot-sellrow, .qo-trades) {
+  display: none;
+}
 /* 🧭 Pakwone Code × JEV scan */
 .pak {
   margin-top: 8px;
@@ -3307,36 +3710,29 @@ body.rug-alarm::after {
   display: block;
   margin: 4px 0;
 }
-/* 🧠 Strategy auto-pick button on the floating strategy picker */
+/* 🧠 Strategy auto-pick, first in the menu row on top of the chart */
 .strat-auto {
-  margin-left: 4px;
   font: inherit;
   font-size: 11px;
   padding: 2px 6px;
+  border: 0;
   border-radius: 6px;
-  border: 1px solid #2b4a47;
   background: #0f1d1c;
-  color: #9fb7b4;
   cursor: pointer;
+  flex: none;
+  max-width: 210px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+  color: #eafff6;
+  box-shadow: inset 0 0 0 1px #2b4a47;
 }
-/* lower left of the chart, just above the BUY/SELL bar */
-.strat-auto-ll {
-  position: absolute;
-  left: 46px;
-  bottom: 74px;
-  z-index: 6;
-  margin: 0;
-  padding: 4px 9px;
-  font-size: 12px;
-  background: #0b1414e0;
-}
-.chart-area.short .strat-auto-ll {
-  display: none;
-}
+.tf-float .strat-auto.active,
 .strat-auto.active {
   background: #134a3c;
-  border-color: #22e39a;
   color: #eafff6;
+  box-shadow: inset 0 0 0 1px #22e39a;
 }
 /* 🏆 Top picks */
 .top {
@@ -3639,6 +4035,11 @@ body.rug-alarm::after {
 .chart-strat .cst-name {
   font-size: 14px;
   font-weight: 700;
+}
+.chart-strat .cst-market {
+  display: block;
+  color: #fbbf24;
+  font-size: 11px;
 }
 .chart-strat .cst-phase {
   display: block;
@@ -4121,6 +4522,242 @@ body.rug-alarm::after {
   min-width: 0;
 }
 
+/* 🎭 Developer + Trader: the two halves side by side */
+.dt-tab {
+  top: 82%;
+}
+.dt-tab b {
+  color: #c4a7ff;
+}
+.dt-panel {
+  top: 12%;
+  width: min(980px, calc(100vw - 60px));
+  max-height: 82vh;
+  z-index: 70;
+  background: #0b1414;
+}
+/* 📡 Wallet Radar */
+.wr-tab {
+  top: 11%;
+}
+.wr-tab b {
+  color: #7fd4ff;
+}
+.wr-panel {
+  width: min(860px, calc(100vw - 60px));
+}
+.wr-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 6px 0;
+}
+.wr-bar small {
+  flex: 1;
+  margin: 0;
+}
+.wr-bar input[name="list"] {
+  flex: 1;
+  min-width: 180px;
+}
+.wr-bar i {
+  font-style: normal;
+  opacity: 0.7;
+}
+.wr-go {
+  background: #134a3c;
+}
+#wr-views .active,
+.wr-table .btn.on {
+  border-color: #22e39a;
+  color: #22e39a;
+}
+.wr-pick,
+.wr-coin {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.wr-pick small {
+  flex: none;
+  color: var(--muted);
+}
+.wr-pick button {
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.wr-coins {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin-top: 3px;
+}
+.wr-coin {
+  gap: 0;
+  padding: 0 6px;
+  font-size: 11px;
+  color: var(--muted);
+  white-space: pre;
+}
+.wr-coin.in {
+  color: #22e39a;
+  border-color: #22e39a66;
+}
+#wr-list td:nth-child(2),
+#wr-panel .wr-table:has(#wr-list) th:nth-child(2) {
+  text-align: left;
+}
+.wr-table td:first-child img {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  vertical-align: middle;
+}
+.wt-tab {
+  top: 28%;
+}
+.wt-tab b {
+  color: #f5c04a;
+}
+.wt-panel {
+  width: min(680px, calc(100vw - 60px));
+}
+.wt-body {
+  overflow: auto;
+}
+.wt-body h4 {
+  margin: 14px 0 4px;
+  font-size: 12px;
+}
+.wt-top {
+  margin: 8px 0;
+  padding: 0 10px;
+  border: 1px solid rgb(245 192 74 / 45%);
+  border-radius: 8px;
+}
+.wt-top h4 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 26px;
+  margin-top: 6px;
+  color: #f5c04a;
+  font-size: 13px;
+}
+.wt-body .wt-do {
+  white-space: nowrap;
+}
+.wt-look td {
+  text-align: left;
+  white-space: normal;
+}
+.wt-look .tp {
+  color: #22e39a;
+}
+.wt-top .wt-free td {
+  color: var(--muted);
+}
+.wt-body textarea {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+}
+.wt-body small {
+  display: block;
+  margin: 4px 0 8px;
+}
+.dt-body {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  gap: 8px 20px;
+  overflow: auto;
+}
+.dt-body section {
+  min-width: 0;
+}
+.dt-body section > .check {
+  display: block;
+  margin: 4px 0;
+}
+.dt-body h3 {
+  margin: 4px 0 8px;
+  font-size: 14px;
+}
+.dt-body h4 {
+  margin: 12px 0 4px;
+  font-size: 12px;
+}
+.dt-scroll {
+  overflow-x: auto;
+}
+.dt-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  line-height: 1.6;
+}
+.dt-list time {
+  color: var(--muted);
+}
+.dt-list .tp,
+.dt-ok {
+  color: #22e39a;
+}
+.dt-list .stop,
+.dt-bad {
+  color: #ff6b6b;
+}
+.dt-pick {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+#dt-coins tr {
+  cursor: pointer;
+}
+.dt-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 10px;
+}
+.dt-fields label,
+.dt-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.dt-fields input {
+  width: 90px;
+}
+.dt-fee {
+  margin: 6px 0 2px;
+  font-size: 14px;
+  font-weight: 700;
+}
+#dt-rules-text {
+  width: 100%;
+  margin: 8px 0 4px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #0f1c1b;
+  color: inherit;
+  font: inherit;
+  resize: vertical;
+}
+
 /* 📊 Trades panel: drag by its title */
 .trades-grip {
   cursor: move;
@@ -4232,6 +4869,10 @@ body.rug-alarm::after {
   color: #22c55e;
   animation: auto-state-pulse 1.6s ease-in-out infinite;
 }
+.auto-state.frozen {
+  color: #7dd3fc;
+  animation: none;
+}
 .auto-state.off {
   color: #94a3b8;
 }
@@ -4308,6 +4949,7 @@ body.rug-alarm::after {
   --rail-w: 318px;
 }
 .chart-area.has-rail > .quantum,
+.chart-area.has-rail > .q-buyonly,
 .chart-area.has-rail > .gutter {
   display: none !important;
 }
@@ -4621,6 +5263,49 @@ body.rug-alarm::after {
   width: 72px;
   margin-left: 4px;
 }
+/* ⚙️ Prime Swing Pro settings */
+.prime-set {
+  margin-top: 8px;
+  font-size: 12px;
+}
+.prime-set summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.prime-set .prime-note {
+  font-weight: 400;
+  opacity: 0.8;
+}
+.prime-set fieldset {
+  margin: 8px 0 0;
+  padding: 4px 8px 8px;
+  border: 1px solid var(--line, #33424a);
+  border-radius: 8px;
+}
+.prime-set legend {
+  padding: 0 4px;
+  font-weight: 700;
+}
+.prime-set label {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 2px 8px;
+  padding: 3px 0;
+}
+.prime-set .prime-in {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.prime-set input {
+  width: 58px;
+  padding: 3px 4px;
+}
+.prime-set .sf-btn {
+  margin-top: 6px;
+}
 .quick-order .qo-trades {
   display: inline-flex;
   align-items: center;
@@ -4696,10 +5381,9 @@ body.rug-alarm::after {
 /* P&L box: active trade's token, large, bottom right */
 .chart-pnl .cp-foot {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 2px 12px;
+  gap: 12px;
   align-self: stretch;
 }
 .chart-pnl .cp-foot .cp-sym {
@@ -4713,6 +5397,21 @@ body.rug-alarm::after {
   display: flex;
   flex-direction: column;
   gap: 1px;
+}
+/* Win rate, large, left of the open coins */
+.chart-pnl .cp-win {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  white-space: nowrap;
+}
+.chart-pnl .cp-win b {
+  font-size: 54px;
+  font-weight: 900;
+  line-height: 1;
+}
+.chart-pnl .cp-win small {
+  font-size: 11px;
 }
 .chart-pnl .cp-sym {
   font-size: 24px;
@@ -4836,6 +5535,16 @@ body.rug-alarm::after {
   flex-direction: column;
   align-items: flex-end;
   line-height: 1.05;
+}
+/* The 3D chart's narrow column: open coins go under the win rate. */
+.c3-dock .cp-foot:has(.cp-sym.live) {
+  flex-wrap: wrap;
+}
+/* A long coin name is cut at its end, beside the win rate. */
+.chart-pnl .cp-sym .cp-link {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .chart-pnl .cp-sym .cp-symrow + .cp-symrow {
   margin-top: 3px;
@@ -5035,6 +5744,7 @@ body.rug-alarm::after {
 .quick-order {
   flex-direction: column;
   align-items: stretch;
+  z-index: 9; /* floats over the other cards and the side panel */
   gap: 5px;
   width: 230px;
   padding: 8px;
@@ -5132,12 +5842,26 @@ body.rug-alarm::after {
   align-items: center;
   gap: 3px;
 }
-/* Auto-pick chip sits right of the order ticket, not on it. */
-.chart-area .strat-auto-ll {
-  left: 286px;
-  bottom: 34px;
+/* – hides the ticket down to a small ⚡ Order tag */
+.quick-order .ot-fold {
+  flex: none;
+  align-self: center;
+  min-width: 24px;
+  padding: 2px 6px;
+  font-weight: 700;
 }
-
+.quick-order.folded {
+  width: auto;
+  padding: 5px 8px;
+}
+.quick-order.folded > :not(.ot-head),
+.quick-order.folded .ot-px {
+  display: none;
+}
+.c3-dock > .quick-order.draggable-card {
+  cursor: default;
+  touch-action: auto;
+}
 /* ⏱ Last 3 h analysis box. */
 .hours-box {
   position: fixed;
@@ -5172,4 +5896,2106 @@ body.rug-alarm::after {
   overflow: auto;
   font-size: 12px;
   white-space: pre-wrap;
+}
+
+/* 👑 Top holders: thumbnails on the chart and the profile card */
+.holders-strip {
+  position: absolute;
+  left: 8px;
+  bottom: 34px;
+  z-index: 7;
+  max-width: calc(100% - 90px);
+  padding: 3px 6px;
+  border-radius: 9px;
+  background: #0b1414d9;
+  border: 1px solid var(--line);
+  font-size: 11px;
+}
+.holders-strip[hidden],
+.holders-pop[hidden] {
+  display: none;
+}
+/* Small chart: one slim row, so the candles stay in view. Until there are
+   thumbnails it says why. */
+.chart-area:not(.fullpage) .holders-strip:has(.hold-side) .hold-lead {
+  display: none;
+}
+.chart-area:not(.fullpage) .holders-strip:has(.hold-side) {
+  display: flex;
+  gap: 8px;
+}
+.chart-area:not(.fullpage) .holders-strip[hidden] {
+  display: none;
+}
+.chart-area:not(.fullpage) .hold-side {
+  margin: 0;
+}
+.chart-area:not(.fullpage) .hold-side b {
+  width: auto;
+}
+.chart-area:not(.fullpage) .hold-pic {
+  width: 16px;
+  height: 16px;
+  border-width: 1px;
+}
+.fullpage .holders-strip {
+  left: 396px;
+  bottom: 32px;
+  padding: 5px 8px;
+}
+.chart-area.view-quantum .holders-strip,
+.chart-area.view-erp .holders-strip,
+.chart-area.view-3d .holders-strip {
+  display: none;
+}
+.hold-lead {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #f5c451;
+  font: inherit;
+  font-weight: 700;
+}
+button.hold-lead {
+  cursor: pointer;
+}
+.hold-side {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin-top: 3px;
+}
+.hold-side b {
+  width: 58px;
+  font-size: 10px;
+}
+.hold-side.buy b {
+  color: #2dd4a0;
+}
+.hold-side.sell b {
+  color: #ff6b7d;
+}
+.hold-side span {
+  color: var(--muted);
+}
+.hold-pic {
+  position: relative;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid #2dd4a0;
+  background: #0b1414;
+  cursor: pointer;
+}
+.hold-pic.sell {
+  border-color: #ff4d64;
+}
+.hold-pic.holding {
+  border-style: dotted;
+}
+.hold-pic img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+.hold-pic i {
+  position: absolute;
+  top: -7px;
+  right: -6px;
+  font-size: 10px;
+  font-style: normal;
+}
+.hold-pic:hover {
+  z-index: 2;
+  transform: scale(1.35);
+}
+.holder-marks {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  overflow: hidden;
+  pointer-events: none;
+}
+.holder-marks .hold-pic {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  pointer-events: auto;
+}
+.hold-sw {
+  margin-top: 3px;
+  padding: 1px 7px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.hold-sw.on {
+  border-color: #2dd4a0;
+  color: #2dd4a0;
+}
+.chart-area:not(.fullpage) .hold-sw {
+  margin: 0;
+}
+.hold-tag {
+  position: absolute;
+  box-sizing: border-box;
+  margin-top: 2px;
+  padding: 0 5px;
+  border-radius: 5px;
+  background: #0b1414d9;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hold-tag.buy {
+  color: #2dd4a0;
+}
+.hold-tag.sell {
+  color: #ff6b7d;
+}
+.holders-pop {
+  position: fixed;
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 46;
+  width: min(460px, calc(100vw - 32px));
+  max-height: calc(100vh - 90px);
+  overflow: auto;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #0b1414fa;
+  border: 1px solid #f5c451;
+  box-shadow: 0 10px 30px #000c;
+  font-size: 12px;
+}
+.holders-list,
+.holders-list ul,
+.holders-rank ol {
+  list-style: none;
+  margin: 6px 0;
+  padding: 0;
+}
+.hold-card {
+  margin-bottom: 8px;
+  padding: 8px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  border-left: 3px solid #2dd4a0;
+}
+.hold-card.sell {
+  border-left-color: #ff4d64;
+}
+.hold-card.picked {
+  background: #f5c45114;
+  border-color: #f5c451;
+}
+.hold-card p {
+  margin: 4px 0 0;
+}
+.hold-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.hold-top > img {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+}
+.hold-top > div {
+  flex: 1;
+}
+.hold-state {
+  padding: 2px 7px;
+  border-radius: 8px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #2dd4a0;
+  border: 1px solid currentcolor;
+}
+.hold-state.sell {
+  color: #ff6b7d;
+}
+.hold-card dl {
+  display: grid;
+  grid-template-columns: 84px 1fr;
+  gap: 2px 6px;
+  margin: 6px 0 0;
+}
+.hold-card dt {
+  color: var(--muted);
+}
+.hold-card dd {
+  margin: 0;
+}
+.hold-card li,
+.holders-rank li {
+  display: grid;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 0;
+}
+.hold-card li {
+  grid-template-columns: 18px 1fr 64px 84px 104px;
+}
+.holders-rank li {
+  grid-template-columns: 1fr 64px 84px 104px;
+}
+.hold-card li img,
+.hold-card li i {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #1c2a2a;
+}
+.hold-card li b,
+.holders-rank li b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hold-card em,
+.holders-rank em {
+  color: var(--muted);
+  font-style: normal;
+}
+.holders-rank h4 {
+  margin: 8px 0 2px;
+}
+.holders-rank .sel {
+  color: #f5c451;
+}
+
+/* 🔥 FOMO tab: who holds the coin, on its own line */
+.tab[hidden] {
+  display: none;
+}
+.row > .fomo-line:not(:first-child) {
+  grid-column: 1 / -1;
+  padding-left: 36px;
+  color: var(--gold);
+  font-size: 12px;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 💱 Forex practice: a second desk over the memecoin terminal */
+#fxd-top-count {
+  color: var(--gold);
+}
+.fxd {
+  position: fixed;
+  inset: 0;
+  z-index: 4000;
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr) 270px;
+  background: var(--bg);
+}
+.fxd[hidden] {
+  display: none;
+}
+.fxd-on,
+.bl-on {
+  overflow: hidden;
+}
+.fxd-on .topbar,
+.fxd-on .notes,
+.bl-on .topbar,
+.bl-on .notes {
+  z-index: 4001;
+}
+.fxd h3 {
+  margin: 10px 0 4px;
+  font-size: 13px;
+}
+.fxd h3 small {
+  color: var(--muted);
+  font-weight: 400;
+}
+.fxd-list,
+.fxd-mid,
+.fxd-side {
+  overflow-y: auto;
+  padding: 4px 12px 16px;
+}
+.fxd-list {
+  border-right: 1px solid var(--line);
+}
+.fxd-side {
+  border-left: 1px solid var(--line);
+}
+.fxd-pair {
+  display: grid;
+  grid-template-columns: 1fr auto 58px;
+  gap: 8px;
+  width: 100%;
+  padding: 5px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.fxd-pair b {
+  text-align: left;
+}
+.fxd-pair:hover {
+  background: var(--panel-2);
+}
+.fxd-pair.active {
+  border-color: var(--teal-deep);
+  background: var(--panel-2);
+}
+.fxd-mid {
+  display: flex;
+  flex-direction: column;
+}
+/* On a short window the column scrolls; the trade tables keep their height. */
+.fxd-mid > * {
+  flex-shrink: 0;
+}
+.fxd-head,
+.fxd-rule {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin: 6px 0;
+}
+#fxd-name {
+  font-size: 20px;
+}
+#fxd-tfs {
+  display: flex;
+  gap: 4px;
+}
+#fxd-tfs .active {
+  border-color: var(--teal);
+  color: var(--teal);
+}
+.fxd-market {
+  margin-left: auto;
+  color: var(--teal);
+}
+.fxd-market.shut {
+  color: var(--gold);
+}
+.fxd-chart {
+  flex: 1 0 320px;
+  min-height: 320px;
+}
+#fxd-check {
+  flex: 1 1 100%;
+}
+.fxd-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--teal);
+}
+.fxd-side form label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 6px 0;
+}
+.fxd-side form input {
+  width: 100px;
+  text-align: right;
+}
+.fxd-kv {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 10px;
+  margin: 10px 0;
+}
+.fxd-kv span {
+  color: var(--muted);
+}
+.fxd-kv b {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.fxd-kv i {
+  font-style: normal;
+}
+.fxd-go {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.fxd-go small {
+  display: block;
+  font-variant-numeric: tabular-nums;
+}
+#fxd-reset {
+  display: block;
+  margin-bottom: 10px;
+}
+@media (max-width: 900px) {
+  .fxd {
+    display: block;
+    overflow-y: auto;
+  }
+  .fxd-list,
+  .fxd-side {
+    border: 0;
+  }
+  .fxd-list {
+    max-height: 180px;
+  }
+  .fxd-mid,
+  .fxd-side {
+    overflow: visible;
+  }
+}
+
+/* 🟢 Buy practice: the forex desk's layout with its own coins */
+.bl-warn {
+  margin: 6px 0;
+  padding: 6px 10px;
+  border: 1px solid var(--gold-deep);
+  border-radius: 6px;
+}
+.bl-warn b {
+  color: var(--gold);
+}
+.bl-count {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 8px 0;
+}
+.bl-row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 4px;
+  margin-bottom: 4px;
+}
+.bl-row.off .bl-coin {
+  opacity: 0.45;
+}
+.bl-tick {
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+}
+.bl-tick[aria-pressed="true"] {
+  border-color: var(--teal-deep);
+  color: var(--teal);
+}
+.bl-len {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin-bottom: 6px;
+}
+.bl-chart-box {
+  position: relative;
+  overflow: hidden;
+}
+#bl-chart {
+  position: absolute;
+  inset: 0;
+}
+#bl-wm {
+  z-index: 4; /* over the chart library's own layers, so it can be dragged */
+}
+.bl-tfs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+.bl-tfs [aria-pressed="true"] {
+  border-color: var(--teal);
+  color: var(--teal);
+}
+.bl-tfs :disabled {
+  opacity: 0.4;
+}
+.bl-totals {
+  margin: 10px 0;
+  padding: 8px 10px;
+  border: 1px solid var(--teal);
+  border-radius: 8px;
+}
+.bl-totals h3 {
+  margin: 0;
+}
+.bl-totals .fxd-kv {
+  margin: 6px 0 0;
+}
+.bl-past-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#bl-reset.confirm {
+  border-color: #f2545b;
+  color: #f2545b;
+}
+#bl-log-sum td,
+#bl-sum td {
+  border-top: 1px solid var(--teal);
+  font-weight: 700;
+}
+.bl-account {
+  grid-template-columns: 1fr 2fr;
+}
+.bl-len [aria-pressed="true"] {
+  border-color: var(--teal);
+  color: var(--teal);
+}
+.bl-coin {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 3px 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: none;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.bl-coin.held {
+  background: #0d2a26;
+}
+.bl-coin.active {
+  border-color: var(--teal);
+}
+.bl-coin i {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.bl-coin u {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--line);
+}
+.bl-coin u.ok {
+  background: #22c55e;
+}
+.bl-coin em {
+  font-size: 12px;
+  font-style: normal;
+  text-align: right;
+}
+#bl-name {
+  font-size: 20px;
+}
+.bl-verdict {
+  margin-left: auto;
+  color: var(--gold);
+  font-weight: 600;
+}
+.bl-verdict.go {
+  color: #22c55e;
+}
+.bl-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.bl-list div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  padding: 5px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.bl-list div.ok {
+  border-color: var(--teal-deep);
+}
+.bl-list small {
+  grid-column: 1 / -1;
+  color: var(--muted);
+}
+#bl-refresh.ready {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.bl-tools {
+  margin-bottom: 6px;
+}
+#bl-emas .ema34 {
+  color: #2dd4bf;
+}
+#bl-emas .ema89 {
+  color: #f5c04a;
+}
+#bl-waves[aria-pressed="true"] {
+  border-color: #60a5fa;
+  color: #60a5fa;
+}
+.bl-clock {
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.bl-track {
+  height: 6px;
+  margin: 8px 0;
+  border-radius: 3px;
+  background: var(--line);
+  overflow: hidden;
+}
+.bl-track i {
+  display: block;
+  height: 100%;
+  background: var(--teal);
+}
+.bl-go {
+  display: grid;
+  gap: 6px;
+}
+/* One more button in the top bar: tighter there on a laptop screen. */
+@media (min-width: 901px) and (max-width: 1400px) {
+  .top-actions .btn {
+    padding-inline: 8px;
+  }
+}
+.bl {
+  grid-template-columns: 290px minmax(0, 1fr) 350px;
+}
+.bl .fxd-list {
+  max-height: none;
+}
+.bl-coin > * {
+  white-space: nowrap;
+}
+.bl-coin b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#bl-btn-text {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 🔴 Live mode: button, strip and panel */
+.live-btn {
+  white-space: nowrap;
+}
+.live-btn.on {
+  border-color: #ef4444;
+  background: #7f1d1d;
+  color: #fff;
+}
+.live-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 68px;
+  transform: translateX(-50%);
+  z-index: 6100;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 8px 14px;
+  border: 2px solid #ef4444;
+  border-radius: 10px;
+  background: #2a0a0af5;
+  color: #fee2e2;
+}
+.live-bar.rehearsal {
+  border-style: dashed;
+}
+.live-bar[hidden],
+.live-bar [hidden],
+.live-panel[hidden],
+.live-panel [hidden] {
+  display: none;
+}
+.live-open {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+.live-open .due {
+  color: #fca5a5;
+  font-weight: 700;
+}
+.live-ask {
+  color: #fde047;
+}
+.live-kill {
+  border-color: #ef4444;
+  background: #b91c1c;
+  color: #fff;
+  font-weight: 700;
+}
+.live-kill:disabled {
+  opacity: 0.45;
+}
+.live-panel {
+  position: fixed;
+  top: calc(var(--bar-h, 56px) + 8px); /* under the top bar */
+  right: 16px;
+  z-index: 6200;
+  width: min(460px, calc(100vw - 32px));
+  max-height: calc(100vh - var(--bar-h, 56px) - 24px);
+  overflow: auto;
+  padding: 14px 16px;
+  border: 1px solid #ef4444;
+  border-radius: 12px;
+  background: #0b1414;
+  color: var(--text);
+}
+.live-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.live-head h2 {
+  margin: 0;
+  font-size: 17px;
+}
+.live-limits {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.live-limits label {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 4px;
+  font-size: 13px;
+}
+.live-no {
+  color: #fca5a5;
+  padding-left: 18px;
+}
+.live-ack {
+  display: block;
+  margin: 10px 0;
+}
+.live-actions {
+  display: flex;
+  gap: 8px;
+}
+.live-log {
+  padding-left: 0;
+  list-style: none;
+}
+
+/* 📡 Signals panel and the 𝕏 posts flag */
+.xf {
+  font-style: normal;
+  font-size: 11px;
+  white-space: nowrap;
+  color: var(--muted);
+}
+.j7f {
+  color: #7dd3fc;
+}
+.xf-early {
+  color: #22e39a;
+}
+.xf-spam {
+  color: #f2545b;
+}
+.xf-name,
+.xf-thin {
+  color: #f5c542;
+}
+.hype-facts .xf-facts {
+  grid-template-columns: 96px 1fr;
+}
+.hype-facts .xf-facts em {
+  grid-column: 1 / -1;
+}
+.feed-list .buzz {
+  white-space: nowrap;
+}
+.signals-box {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  z-index: 300;
+  width: min(420px, calc(100vw - 32px));
+  max-height: 80vh;
+  overflow: auto;
+  padding: 12px;
+  background: #0b1414;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 12px 40px #000a;
+}
+.signals-box[hidden] {
+  display: none;
+}
+.signals-list {
+  list-style: none;
+  margin: 8px 0;
+  padding: 0;
+}
+.signals-list li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid #1d3331;
+}
+.signals-list p {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 13px;
+}
+.sg-state {
+  font-style: normal;
+  font-size: 12px;
+  color: var(--muted);
+}
+.sg-state.on {
+  color: #22e39a;
+}
+.sg-state.sim {
+  color: #7dd3fc;
+}
+.sg-state.bad {
+  color: #f5c542;
+}
+.signals-form label {
+  display: block;
+  margin: 8px 0;
+  font-size: 13px;
+}
+.signals-form input {
+  display: block;
+  width: 100%;
+  margin-top: 3px;
+}
+
+/* 📷 AI camera */
+/* In the middle, so the coin list and the Buy panel stay in reach. */
+.aicam-box {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  z-index: 300;
+  width: min(460px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  padding: 12px;
+  background: #0b1414;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 12px 40px #000a;
+}
+.aicam-box [hidden],
+.aicam-box[hidden] {
+  display: none;
+}
+.aicam-shot,
+.aicam-studio iframe {
+  display: block;
+  width: 100%;
+  aspect-ratio: 8 / 5;
+  margin: 8px 0;
+  border: 1px solid #1d3331;
+  border-radius: 8px;
+}
+.aicam-box .live-actions {
+  flex-wrap: wrap;
+}
+.aicam-call {
+  margin: 8px 0;
+  padding: 10px;
+  border: 1px solid #1d3331;
+  border-radius: 8px;
+}
+.aicam-call b {
+  font-size: 20px;
+}
+.aicam-call p {
+  margin: 4px 0;
+}
+.aicam-buy {
+  color: #22e39a;
+}
+.aicam-wait,
+.aicam-wrong {
+  color: #f5c542;
+}
+.aicam-skip {
+  color: #f2545b;
+}
+
+/* 🌱 Starter set-up: the plain screen over the terminal. Under the 🔴 Live
+   strip and panel, so approvals stay in reach. */
+.starter {
+  position: fixed;
+  inset: 0;
+  z-index: 6050;
+  overflow: auto;
+  background: var(--bg);
+  font-size: 17px;
+  line-height: 1.5;
+}
+.starter[hidden],
+.starter-open[hidden],
+.starter [hidden] {
+  display: none;
+}
+.starter-on,
+.starter-on body {
+  overflow: hidden;
+}
+.starter-in {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 24px 20px 160px;
+}
+.starter-tag {
+  margin: 0;
+  color: var(--gold);
+}
+.starter h1 {
+  margin: 4px 0 8px;
+  font-size: 32px;
+  line-height: 1.2;
+}
+.starter h1.on {
+  color: var(--teal);
+}
+.starter h2 {
+  margin: 28px 0 8px;
+  font-size: 20px;
+}
+.starter ul {
+  margin: 0 0 16px;
+  padding-left: 20px;
+}
+.starter-go {
+  width: 100%;
+  margin: 8px 0 4px;
+  padding: 16px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--gold);
+  color: #1a1204;
+  font-size: 19px;
+  font-weight: 700;
+}
+.starter-go.stop {
+  background: #b91c1c;
+  color: #fff;
+}
+.starter-go:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.starter-nums > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.starter-nums dt {
+  color: var(--muted);
+}
+.starter-nums dd {
+  margin: 0;
+  font-weight: 700;
+  text-align: right;
+}
+.starter-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.starter-open {
+  position: fixed;
+  left: 12px;
+  bottom: 12px;
+  z-index: 6040;
+  border-color: var(--gold);
+}
+/* 👥 Trade tags: every buyer and seller, on the 2D and the 3D chart */
+.trade-tags {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  pointer-events: none;
+}
+.chart3d .trade-tags {
+  z-index: 1;
+}
+.trade-tag,
+.trade-dot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  box-sizing: border-box;
+  pointer-events: auto;
+}
+.trade-tag {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 15px;
+  border: 1px solid;
+  border-radius: 4px;
+  background: #0b1414e6;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.trade-tag[hidden],
+.trade-dot[hidden] {
+  display: none;
+}
+.trade-tag img {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+}
+.trade-tag img.coin {
+  border-radius: 50%;
+  object-fit: cover;
+}
+.trade-tag img[hidden] {
+  display: none;
+}
+.trade-tag i {
+  position: absolute;
+  width: 1px;
+  background: currentColor;
+  opacity: 0.35;
+  pointer-events: none;
+}
+.trade-tag.buy i {
+  bottom: 100%;
+}
+.trade-tag.sell i {
+  top: 100%;
+}
+.trade-tag:hover {
+  z-index: 2;
+  background: #0b1414;
+  box-shadow: 0 0 0 2px currentColor;
+}
+.trade-tag.buy {
+  color: #2dd4a0;
+}
+.trade-tag.sell {
+  color: #ff6b7d;
+}
+.trade-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.trade-dot.buy {
+  background: #2dd4a0;
+}
+.trade-dot.sell {
+  background: #ff6b7d;
+}
+.trade-dot.more {
+  box-shadow:
+    0 0 0 2px #0b1414,
+    0 0 0 3px #f5c04a;
+}
+
+/* 🌊 Wave demo */
+.wd-card {
+  width: min(980px, calc(100vw - 24px));
+  max-height: calc(100vh - 24px);
+  overflow: auto;
+}
+.wd-card p {
+  margin: 0;
+}
+.wd-top,
+.wd-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.wd-top h3 {
+  flex: 1;
+}
+.wd-row[hidden] {
+  display: none;
+}
+.wd-sim {
+  color: #071010;
+  background: var(--gold);
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 12px;
+}
+.wd-card .small-btn.active {
+  border-color: var(--teal);
+  color: var(--teal);
+}
+.wd-card input[type="number"] {
+  width: 58px;
+}
+.wd-card input[type="range"] {
+  flex: 1;
+  min-width: 120px;
+}
+#wd-chart {
+  width: 100%;
+  height: 320px;
+  flex: none;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.wd-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.wd-nums {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+.wd-nums small {
+  display: block;
+  color: var(--muted);
+}
+.wd-orders {
+  max-height: 260px;
+  overflow: auto;
+}
+.wd-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.wd-table th,
+.wd-table td {
+  text-align: left;
+  padding: 3px 8px 3px 0;
+}
+.wd-table tr.buy td:nth-child(2) {
+  color: #22c55e;
+}
+.wd-table tr.sell td:nth-child(2) {
+  color: #f87171;
+}
+@media (max-width: 700px) {
+  .wd-cols {
+    grid-template-columns: 1fr;
+  }
+  #wd-chart {
+    height: 260px;
+  }
+}
+#trades.no-wallets li > a:last-child {
+  visibility: hidden;
+}
+#wave-demo {
+  z-index: 10000;
+}
+
+/* 🔮 Forecast */
+.row > .fc-line:not(:first-child) {
+  grid-column: 1 / -1;
+  padding-left: 36px;
+  text-align: left;
+  white-space: nowrap;
+}
+.fc-line {
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.fc-line.low {
+  opacity: 0.65;
+}
+.fc-line.bad {
+  color: #f87171;
+}
+.stats .fc-card {
+  grid-column: 1 / -1;
+}
+.fc-bar {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+}
+.fc-bar i {
+  min-width: 2px;
+  border-radius: 2px;
+}
+.fc-bar .up {
+  background: #22c55e;
+}
+.fc-bar .flat {
+  background: #4b6360;
+}
+.fc-bar .down {
+  background: var(--gold);
+}
+.fc-bar .rug {
+  background: var(--red);
+}
+.fc-nums {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+.fc-nums .down {
+  color: var(--gold);
+}
+.fc-nums .rug {
+  color: #f87171;
+}
+
+/* 🧪 Ten simulation wallets */
+.simw {
+  background: var(--panel, #0f1a1c);
+  border-bottom: 1px solid var(--line, #24403f);
+  padding: 6px 14px;
+  font-size: 12.5px;
+}
+.simw summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.simw summary span {
+  font-weight: 400;
+  margin-left: 8px;
+}
+.simw p {
+  margin: 4px 0 6px;
+}
+.simw-list {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+.simw-list button {
+  display: grid;
+  gap: 1px;
+  text-align: left;
+  font: inherit;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--line, #24403f);
+  border-radius: 8px;
+  padding: 5px 8px;
+  cursor: pointer;
+}
+.simw-list button:hover,
+.simw-list button.active {
+  border-color: var(--gold);
+}
+.simw-list i {
+  font-style: normal;
+}
+@media (max-width: 900px) {
+  .simw-list {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* 👨‍💻 Developer wallets */
+.dc-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.dc-wallet {
+  display: grid;
+  gap: 5px;
+  align-content: start;
+  border: 1px solid var(--line, #24403f);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+.dc-wallet label {
+  display: grid;
+  gap: 2px;
+}
+.dc-wallet .dc-on {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+}
+.dc-wallet input:not([type="checkbox"]) {
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--line, #24403f);
+  border-radius: 6px;
+  padding: 4px 7px;
+}
+.dc-result ul {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+}
+.dc-result li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+@media (max-width: 900px) {
+  .dc-list {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* 🧪 Practices */
+#practice-lab {
+  z-index: 10000;
+}
+.practices-btn {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* The bar is full: a second row instead of a page wider than the window. */
+.top-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  row-gap: 6px;
+}
+.top-actions > * {
+  flex: none;
+}
+@media (max-width: 1100px) {
+  .topbar .search {
+    min-width: 130px;
+  }
+}
+@media (max-width: 860px) {
+  /* Taller here, so it scrolls away with the page. */
+  .topbar {
+    position: static;
+  }
+  .live-panel {
+    --bar-h: 56px;
+  }
+}
+.practices-btn.on {
+  border-color: var(--teal);
+  color: var(--teal);
+}
+.pl-card {
+  width: min(1180px, calc(100vw - 24px));
+}
+.pl-controls {
+  gap: 8px 18px;
+}
+.pl-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.pl-group .btn:disabled:not(.active) {
+  opacity: 0.45;
+}
+.pl-progress {
+  height: 6px;
+  flex: none;
+  border-radius: 3px;
+  background: var(--line);
+  overflow: hidden;
+}
+.pl-progress i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--teal);
+}
+.pl-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.pl-table th {
+  text-align: left;
+  color: var(--muted);
+  font-weight: 500;
+  padding: 4px 12px 4px 0;
+}
+.pl-table td {
+  vertical-align: top;
+  padding: 10px 12px 10px 0;
+  border-top: 1px solid var(--line);
+}
+.pl-table .pl-open > td {
+  border-top: 0;
+  padding: 0 0 12px;
+}
+.pl-table small {
+  display: block;
+  color: var(--muted);
+}
+.pl-table .pl-role {
+  color: var(--teal);
+}
+.pl-table .pl-role.developer {
+  color: var(--gold);
+}
+.pl-table .pl-role.trader {
+  color: #93b7ff;
+}
+.pl-name {
+  border: 0;
+  background: none;
+  padding: 0;
+  text-align: left;
+  font-weight: 600;
+}
+@media (min-width: 861px) {
+  .pl-table {
+    table-layout: fixed;
+  }
+  .pl-table > thead th:nth-child(1) {
+    width: 21%;
+  }
+  .pl-table > thead th:nth-child(2) {
+    width: 13%;
+  }
+  .pl-table > thead th:nth-child(3) {
+    width: 15%;
+  }
+  .pl-table > thead th:nth-child(4) {
+    width: 33%;
+  }
+}
+.pl-name:hover {
+  text-decoration: underline;
+}
+.pl-arms {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 3px;
+}
+.pl-arms li {
+  display: grid;
+  grid-template-columns: 146px 1fr 74px;
+  align-items: center;
+  gap: 8px;
+}
+.pl-arms i {
+  height: 6px;
+  width: max(2px, var(--w));
+  border-radius: 3px;
+  background: #47645f;
+}
+.pl-arms i.neg {
+  background: #8a4a50;
+}
+.pl-arms b {
+  text-align: right;
+  font-weight: 500;
+}
+.pl-arms .lead i {
+  background: var(--teal);
+}
+.pl-arms .lead i.neg {
+  background: var(--red);
+}
+.pl-arms .lead b,
+.pl-arms .lead span {
+  font-weight: 700;
+}
+.pl-verdict.clear {
+  color: var(--teal);
+  font-weight: 600;
+}
+.pl-verdict.few {
+  color: var(--muted);
+}
+.pl-detail {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--panel-2);
+  border-radius: 8px;
+}
+.pl-detail .wd-table td {
+  border-top: 1px solid var(--line);
+}
+.pl-scroll {
+  overflow-x: auto;
+}
+.pl-last {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--muted);
+}
+@media (max-width: 860px) {
+  .pl-table > thead {
+    display: none;
+  }
+  .pl-table,
+  .pl-table > tbody,
+  .pl-table > tbody > tr,
+  .pl-table > tbody > tr > td {
+    display: block;
+  }
+  .pl-table > tbody {
+    border-top: 1px solid var(--line);
+    padding: 10px 0;
+  }
+  .pl-table > tbody > tr > td {
+    border: 0;
+    padding: 3px 0;
+  }
+  .pl-table td[data-h]::before {
+    content: attr(data-h) ": ";
+    color: var(--muted);
+  }
+  .pl-table td[data-h] > small {
+    display: inline;
+  }
+  .pl-arms li {
+    grid-template-columns: 128px 1fr 70px;
+  }
+}
+
+/* 🧠 Five checks before a buy, above the chart */
+.crowd {
+  flex: 0 0 auto;
+  position: relative;
+  margin: 0 6px 6px;
+  font-size: 12px;
+}
+.crowd[hidden] {
+  display: none;
+}
+.crowd-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+  gap: 5px;
+}
+.crowd-list div {
+  display: grid;
+  align-content: start;
+  gap: 1px;
+  min-width: 0;
+  padding: 3px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #0b1616;
+}
+.crowd-list b {
+  font-size: 13px;
+}
+.crowd-list small {
+  font-size: 11px;
+  color: var(--muted);
+}
+.crowd-list b,
+.crowd-list small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.crowd-list .crowd-good {
+  border-color: #22e39a88;
+}
+.crowd-list .crowd-bad {
+  border-color: #f2545b;
+}
+.crowd-list .crowd-unknown {
+  border-style: dashed;
+}
+.crowd-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  min-height: 28px;
+  align-items: center;
+  padding-right: 312px;
+}
+@media (max-width: 700px) {
+  .crowd-foot {
+    padding: 0 0 32px;
+  }
+}
+#crowd-gate {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+}
+/* ⚖ Legit cause: the button beside it and its evidence */
+#legit-btn {
+  position: absolute;
+  right: 126px;
+  bottom: 0;
+  width: 178px;
+  white-space: nowrap;
+}
+#legit-btn[data-is="yes"] {
+  border-color: #22e39a;
+  color: #22e39a;
+}
+#legit-btn[data-is="no"] {
+  border-color: #f2545b;
+}
+.legit-pop {
+  box-sizing: border-box;
+  width: min(420px, calc(100vw - 24px));
+  max-height: 80vh;
+  margin: auto;
+  padding: 14px 16px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #0b1616;
+  color: var(--text, #e8f3ef);
+  font-size: 13px;
+}
+.legit-pop > b {
+  font-size: 16px;
+}
+.legit-pop section {
+  margin-top: 10px;
+  padding-left: 10px;
+  border-left: 3px solid #56666a;
+}
+.legit-pop .legit-good {
+  border-color: #22e39a;
+}
+.legit-pop .legit-bad {
+  border-color: #f2545b;
+}
+.legit-pop h4 {
+  margin: 0 0 3px;
+  font-size: 14px;
+}
+.legit-pop ul {
+  margin: 0;
+  padding-left: 16px;
+}
+.legit-pop small {
+  display: block;
+  margin-top: 12px;
+  color: var(--muted);
+}
+/* Full page: one row along the bottom, and the chart ends above it. */
+.crowd:has(~ #chart-area.fullpage) {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 5001;
+  height: 36px;
+  margin: 0;
+  overflow: hidden;
+  background: #040b0b;
+}
+.crowd:has(~ #chart-area.fullpage) #crowd-body {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 100%;
+  padding: 0 312px 0 8px;
+}
+.crowd:has(~ #chart-area.fullpage) .crowd-list {
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.crowd:has(~ #chart-area.fullpage) .crowd-list div {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  align-items: center;
+}
+.crowd:has(~ #chart-area.fullpage) .crowd-foot {
+  flex: 1 0 auto;
+  flex-wrap: nowrap;
+  padding: 0;
+  white-space: nowrap;
+}
+.crowd:has(~ #chart-area.fullpage) #crowd-body small {
+  display: none;
+}
+#crowd:not([hidden]) ~ #chart-area.fullpage {
+  height: calc(100vh - 36px) !important;
+}
+#crowd:not([hidden]) ~ .chart-state:not([hidden]) + #chart-area.fullpage {
+  height: calc(100vh - 84px) !important;
+}
+
+/* 🔺 Axiom list: paste a coin's link */
+.axiom-add {
+  display: flex;
+  gap: 8px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+}
+.axiom-add[hidden] {
+  display: none;
+}
+.axiom-add input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+}
+
+/* 🗂 Area tabs, top right in the P&L box, beside SELL NOW */
+.chart-pnl .cp-mid {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  align-self: stretch;
+  margin: 6px 0;
+}
+.chart-pnl .cp-mid .cp-sellnow {
+  flex: 1;
+  margin: 0;
+}
+.chart-pnl .cp-areas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.chart-pnl .cp-sellnow + .cp-areas {
+  flex: none;
+  display: grid;
+  grid-template-columns: auto auto;
+}
+.chart-pnl .cp-areas button {
+  min-height: 24px;
+  padding: 2px 6px;
+  border: 1px solid #2dd4bf40;
+  border-radius: 6px;
+  background: #10201f;
+  color: #cfe3e0;
+  font: inherit;
+  font-size: 11px;
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.chart-pnl .cp-areas button[aria-pressed="true"] {
+  background: #2dd4bf;
+  border-color: #2dd4bf;
+  color: #06201c;
+  font-weight: 700;
+}
+
+/* 🏁 Points for the trade plan: KEEP or GET RID OF */
+.plan-score {
+  --ps: #22c55e;
+  position: absolute;
+  top: 48px;
+  left: 50%;
+  z-index: 12;
+  border: 2px solid var(--ps);
+  border-radius: 10px;
+  background: #0b1414;
+  color: #e6f2f0;
+  box-shadow: 0 8px 22px #000a;
+}
+/* Dragged cards get left/top of their own. */
+.plan-score:not([style*="left"]) {
+  transform: translateX(-50%);
+}
+.plan-score[hidden] {
+  display: none;
+}
+.plan-score.drop {
+  --ps: #ef4444;
+}
+.plan-score.gone {
+  --ps: #64748b;
+}
+.plan-score.big {
+  width: min(430px, calc(100% - 16px));
+  max-height: calc(100% - 56px);
+  overflow: auto;
+  padding: 12px 14px 10px;
+  border-width: 3px;
+}
+.plan-score button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.plan-score .ps-mini {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  border: 0;
+  background: none;
+  font-size: 12px;
+}
+.plan-score button.ps-mini b {
+  color: var(--ps);
+  font-size: 18px;
+}
+.plan-score button.ps-mini span {
+  font-weight: 700;
+}
+.plan-score .ps-mini button {
+  padding: 4px 10px;
+  border: 1px solid #2dd4bf;
+  border-radius: 6px;
+  background: none;
+}
+.ps-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.ps-points {
+  display: grid;
+  justify-items: center;
+  min-width: 84px;
+  padding: 4px 8px 6px;
+  border-radius: 8px;
+  background: var(--ps);
+  color: #06140c;
+}
+.plan-score.drop .ps-points {
+  background: #b91c1c;
+  color: #fff;
+}
+.ps-points b {
+  font-size: 46px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.ps-points small {
+  font-size: 11px;
+}
+.ps-word {
+  flex: 1;
+  min-width: 0;
+}
+.ps-word small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ps-word strong {
+  display: block;
+  color: var(--ps);
+  font-size: 38px;
+  font-weight: 900;
+  line-height: 1.05;
+}
+.plan-score .ps-x {
+  align-self: flex-start;
+  min-width: 28px;
+  min-height: 28px;
+  border: 0;
+  background: none;
+  font-size: 20px;
+  line-height: 1;
+}
+.ps-why {
+  margin: 8px 0;
+  font-size: 13px;
+}
+.ps-parts {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+}
+.ps-parts li {
+  display: grid;
+  grid-template-columns: 138px 1fr 58px;
+  align-items: center;
+  gap: 8px;
+}
+.ps-parts i {
+  height: 7px;
+  border-radius: 4px;
+  background: #ffffff1c;
+  overflow: hidden;
+}
+.ps-parts em {
+  display: block;
+  height: 100%;
+  background: var(--ps);
+}
+.ps-parts b {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.ps-parts .none {
+  color: #94a3b8;
+}
+.ps-parts .none b {
+  font-weight: 400;
+}
+.ps-pick {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 10px 0 6px;
+}
+.plan-score .ps-pick button {
+  min-height: 44px;
+  border: 2px solid #22c55e;
+  border-radius: 8px;
+  background: #0f2a1c;
+  font-size: 16px;
+  font-weight: 800;
+}
+.plan-score .ps-pick .ps-drop {
+  border-color: #ef4444;
+  background: #2c1214;
+}
+.plan-score .ps-foot {
+  display: block;
+  color: #94a3b8;
+  font-size: 11px;
+}
+.chart-area.plan-gone .plan-levels,
+.chart-area.plan-gone .plan-steps {
+  opacity: 0.35;
+}
+@media (max-width: 700px) {
+  .plan-score.big {
+    padding: 8px 10px;
+  }
+  .ps-points b {
+    font-size: 34px;
+  }
+  .ps-word strong {
+    font-size: 27px;
+  }
+}
+/* Full page: under the toolbar and beside the plan it is about. */
+.chart-area.fullpage .plan-score {
+  top: 78px;
+}
+@media (min-width: 1300px) {
+  .chart-area.fullpage .plan-score:not([style*="left"]) {
+    left: 31%;
+  }
+}
+@media (max-width: 700px) {
+  /* Room for the tabs on the right edge. */
+  .plan-score.big:not([style*="left"]) {
+    left: 8px;
+    width: calc(100% - 48px);
+    transform: none;
+  }
+}
+.chart-area.cramped .plan-score.big {
+  /* At the bottom, so the top bar (Auto, Live, Freeze) stays free. */
+  position: fixed;
+  top: auto;
+  bottom: 12px;
+  z-index: 1000;
+  max-height: calc(100vh - 180px);
+}
+
+/* 🛡 Safety · 🧮 Math · 🔬 Science */
+.chart-pnl .cp-proof {
+  align-self: stretch;
+  min-height: 28px;
+  margin-top: 4px;
+  padding: 3px 8px;
+  border: 1px solid #f5c04a66;
+  border-radius: 6px;
+  background: #1a1a10;
+  color: #f3e6c0;
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+  pointer-events: auto;
+}
+/* Over the full-page chart, where it is opened from. */
+.checks-box {
+  background: #0b1414;
+  z-index: 6150;
+}
+.checks-box .ck-body {
+  padding: 4px 14px 14px;
+  overflow: auto;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.checks-box h4 {
+  margin: 12px 0 4px;
+  font-size: 15px;
+}
+.checks-box p {
+  margin: 4px 0;
+}
+.checks-box .ck-set {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.checks-box dl {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: start;
+  gap: 2px 18px;
+  margin: 6px 0;
+}
+.checks-box dd {
+  margin: 0;
+  font-weight: 700;
+  text-align: right;
+}
+.checks-box .journal-table {
+  margin: 8px 0;
+  font-size: 12px;
+}
+.checks-box [data-ckclose] {
+  min-width: 32px;
+  min-height: 32px;
 }

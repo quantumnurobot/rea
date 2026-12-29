@@ -14,6 +14,33 @@ export function useBook(key, start = START_ETH) {
 }
 export const startAmount = () => START;
 
+// Runs fn on another book and puts the open one back as it was.
+let inside = false;
+export function inBook(key, start, fn) {
+  const was = [KEY, START, book, inside];
+  KEY = key;
+  START = String(start);
+  book = null;
+  inside = true;
+  try {
+    return fn();
+  } finally {
+    [KEY, START, book, inside] = was;
+  }
+}
+// One listener hears every filled trade { key, side, token, ... }, except the
+// ones made through inBook. It can't stop or fail a trade.
+let listener = null;
+export const onTrade = (fn) => (listener = fn);
+function tell(ev) {
+  if (!listener || inside) return;
+  try {
+    listener({ key: KEY, ...ev });
+  } catch (err) {
+    console.error(err);
+  }
+}
+
 const WEI = 10n ** 18n;
 
 function blank(startEth = START) {
@@ -54,6 +81,14 @@ export function reset(startEth = START) {
   book = blank(startEth);
   save();
   return book;
+}
+
+// Adds the starting amount once more. Trades, holdings and the journal stay.
+export function topUp() {
+  const b = load();
+  b.eth = (BigInt(b.eth) + BigInt(blank().eth)).toString();
+  b.topUps = [...(b.topUps || []), new Date().toISOString()];
+  save();
 }
 
 // Reset another book (for example the other chain's practice wallet) to its
@@ -160,7 +195,9 @@ export function positions(list = closed()) {
     g.presetLabel = g.presetLabel || t.presetLabel || null;
     g.riskPct = g.riskPct ?? (t.riskPct > 0 ? t.riskPct : null);
     g.pattern = g.pattern || t.pattern || null;
+    g.area = g.area || t.area || null;
     g.entryWhy = g.entryWhy || t.entryWhy || null;
+    g.rules = g.rules ?? t.rules ?? null;
     // Rows are newest first: the first exit seen is the last one.
     g.exitWhy = g.exitWhy || t.exitWhy || null;
     byKey.set(key, g);
@@ -206,6 +243,13 @@ export function journalStats(list = closed()) {
 // Per-strategy scorecard over finished trades: win rate, average R, average
 // P&L and progress toward the 200-trade proof gate. Not a forecast.
 export const PROOF_TRADES = 200;
+// Goes up when practice fills change so much that older results can't be
+// compared. 2 (2026-12-29): the full price move on real coins, and no more
+// closes at another coin's price.
+export const FILL_RULES = 2;
+// Sells kept in the journal. 200 trades sold in three parts are 600 rows; the
+// simulator's many books stay shorter to save the browser's space.
+const JOURNAL_ROWS = () => (KEY.startsWith("pwe.paper.sim.") ? 300 : 600);
 export function presetStats(list = closed()) {
   const out = new Map();
   for (const g of positions(list).filter((x) => !x.open)) {
@@ -278,7 +322,10 @@ export function applyTrade({
     b.eth = (BigInt(b.eth) - amountIn).toString();
     h.amount = (held + amountOut).toString();
     h.costUsd += Number.isFinite(usdIn) ? usdIn : 0;
-    if (held === 0n || !h.openedAt) h.openedAt = new Date().toISOString();
+    if (held === 0n || !h.openedAt) {
+      h.openedAt = new Date().toISOString();
+      h.rules = FILL_RULES;
+    }
   } else {
     if (amountIn > held)
       throw new Error(`Not enough practice ${symbol} for this trade`);
@@ -311,12 +358,16 @@ export function applyTrade({
       presetLabel: h.tag?.label || null,
       riskPct: h.tag?.riskPct ?? null,
       pattern: h.tag?.pattern || null,
+      area: h.tag?.area || null, // the coin list it came from (areas.js)
       entryWhy: h.tag?.why || null,
+      rules: h.rules ?? null, // the fill rules it was bought under
+      x: h.tag?.x || null,
       exitWhy: why || null,
     });
-    b.closed = b.closed.slice(0, 300);
+    b.closed = b.closed.slice(0, JOURNAL_ROWS());
     if (BigInt(h.amount) === 0n) {
       delete h.openedAt;
+      delete h.rules;
       delete h.tag;
     }
     result = {
@@ -342,7 +393,44 @@ export function applyTrade({
   });
   b.history = b.history.slice(0, 200);
   save();
+  tell({
+    side,
+    token,
+    symbol,
+    decimals,
+    amountIn,
+    amountOut,
+    usdIn,
+    usdOut,
+    why,
+    held, // before this trade
+  });
   return result;
+}
+// Takes a position off the book and gives back amountOut without a journal
+// row: for a coin whose price is gone, so it is neither a win nor a loss.
+export function refund(token, amountOut, why = "") {
+  const b = load();
+  const h = b.tokens[token];
+  if (!h || BigInt(h.amount) === 0n) return false;
+  b.eth = (BigInt(b.eth) + BigInt(amountOut)).toString();
+  b.history.unshift({
+    time: new Date().toISOString(),
+    side: "sell",
+    token,
+    symbol: h.symbol,
+    decimals: h.decimals,
+    amountIn: h.amount,
+    amountOut: BigInt(amountOut).toString(),
+    usdIn: h.costUsd,
+    usdOut: h.costUsd,
+    why,
+  });
+  b.history = b.history.slice(0, 200);
+  delete b.tokens[token];
+  save();
+  tell({ side: "refund", token, why });
+  return true;
 }
 export const bookKey = () => KEY;
 
@@ -423,7 +511,7 @@ export function coverShort(id, px, why = "") {
     partial: false,
     why,
   });
-  b.closed = b.closed.slice(0, 300);
+  b.closed = b.closed.slice(0, JOURNAL_ROWS());
   b.history.unshift({
     side: "cover",
     symbol: s.symbol,

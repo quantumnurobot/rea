@@ -52,6 +52,10 @@ test("emaCrossUp: dip under the EMA then back over it", async () => {
   assert.equal(r.young, false);
   const flat = [];
   for (let i = 0; i < 60; i++) flat.push({ close: 100 + i });
-  assert.equal(emaCrossUp(flat), null, "long run over the EMA is not a fresh cross");
+  assert.equal(
+    emaCrossUp(flat),
+    null,
+    "long run over the EMA is not a fresh cross",
+  );
   assert.equal(emaCrossUp(rows.slice(0, 61)), null, "under the EMA: no buy");
 });

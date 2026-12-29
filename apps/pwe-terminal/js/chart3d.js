@@ -7,9 +7,12 @@
 // It shows the same data as the 2D chart; it adds no signals of its own.
 // three.js loads only the first time the 3D view opens.
 
+import { chartTrades, TagLayer } from "./tradetags.js";
+
 const H = 12; // scene height of the price range
 const STEP = 0.62; // x distance between candles
 export const MAX_CANDLES = 120;
+const MAX_BUYS = 200; // beads
 
 // Price → height. Log scale when every price is positive, linear otherwise.
 export function priceScale(prices, height = H) {
@@ -32,12 +35,25 @@ export function priceScale(prices, height = H) {
   };
 }
 
+// 🟢 Buy zone only (Eugenius, 2026-12-26: "show only the buy zone area and
+// only the buy trades (buy tokens), hiding everything else"): the green zone
+// with its entry, a bead on every buy, and nothing else.
+const hasZone = (plan) => plan?.entry > 0 && plan.stop > 0 && plan.tp1 > 0;
+// Sells, tops and "YOU SELL" all sit above their candle; buys sit below. The
+// textless dot under a swing low is no buy.
+export const buyMarks = (markers) =>
+  markers.filter((m) => m.position !== "aboveBar" && m.text);
+// Size of a buy's bead: $1 small, $1,000 or more large.
+export const beadSize = (usd) =>
+  0.13 + 0.08 * Math.min(3, Math.log10(Math.max(1, Number(usd) || 1)));
+
 // The plan's levels, top to bottom, with the colors the 2D overlay uses.
-export function planLevels(plan) {
+export function planLevels(plan, { buyOnly = false } = {}) {
   if (!plan) return [];
   const near = (a, b) => Math.abs(a - b) <= Math.abs(b) * 1e-6;
   const mid = (plan.high + plan.low) / 2;
   const out = [
+    { key: "tp4", label: "TP4 ext", price: plan.tp4, color: "#a3e635" },
     { key: "tp3", label: "TP3", price: plan.tp3, color: "#ec4899" },
     { key: "tp2", label: "TP2", price: plan.tp2, color: "#f472b6" },
     { key: "high", label: "Ceiling", price: plan.high, color: "#f2545b" },
@@ -46,7 +62,13 @@ export function planLevels(plan) {
     { key: "entry", label: "ENTRY", price: plan.entry, color: "#2dd4bf" },
     { key: "stop", label: "Stop", price: plan.stop, color: "#f2545b" },
     { key: "low", label: "Floor", price: plan.low, color: "#22e39a" },
-  ].filter((l) => Number.isFinite(l.price) && l.price > 0);
+  ].filter(
+    (l) =>
+      Number.isFinite(l.price) &&
+      l.price > 0 &&
+      (!buyOnly || (l.key === "entry" && hasZone(plan))),
+  );
+  if (buyOnly && out.length) out[0].label = "🟢 BUY ZONE · Entry";
   // Merge levels that sit on the same price (e.g. TP2 = ceiling).
   const merged = [];
   for (const l of out) {
@@ -132,6 +154,9 @@ export class Chart3D {
     this.auto = true;
     this.view = { theta: -0.45, phi: 1.28, r: 0 };
     this.hud = el.querySelector(".c3-hud");
+    const tags = el.querySelector(".trade-tags");
+    this.tags = tags ? new TagLayer(tags) : null;
+    this.tagsAt = 0; // last time the tags were laid out
   }
 
   async load() {
@@ -238,8 +263,8 @@ export class Chart3D {
   fitR() {
     const n = this.data?.rows.length || 60;
     const t = Math.tan((42 * Math.PI) / 360) * 2;
-    const aspect = this.camera?.aspect || 1.6;
-    return Math.max(18, (H + 5) / t, (n * STEP + 16) / (t * aspect));
+    const aspect = (this.camera?.aspect || 1.6) * (this.free || 1);
+    return Math.max(18, (H + 5) / t, (n * STEP + 18) / (t * aspect));
   }
 
   resize() {
@@ -249,6 +274,10 @@ export class Chart3D {
     this.renderer.setSize(w, h, false);
     this.el.classList.toggle("compact", h < 420);
     this.camera.aspect = w / h;
+    // The cards on the right take room: the scene sits in what is left.
+    const cards = w > 700 ? 270 : 0;
+    this.free = 1 - cards / w;
+    this.camera.setViewOffset(w, h, cards / 2, 0, w, h);
     this.camera.updateProjectionMatrix();
     if (!this.zoomed && this.data) this.view.r = this.fitR();
   }
@@ -294,6 +323,49 @@ export class Chart3D {
     const pulse = 0.55 + 0.35 * Math.sin(performance.now() / 380);
     if (this.glow) this.glow.material.opacity = pulse;
     this.renderer.render(this.scene, this.camera);
+    this.drawTags();
+  }
+
+  // Height of a buy: its own price, or its candle's close when unknown.
+  buyY(t) {
+    return t.priceUsd > 0 && this.scale
+      ? this.scale.y(t.priceUsd)
+      : this.candles[t.bar].close;
+  }
+
+  // 👥 The buyer and seller tags follow their candles on every frame and are
+  // laid out again a few times a second, as the scene turns.
+  drawTags() {
+    if (!this.tags) return;
+    const w = this.el.clientWidth;
+    const h = this.el.clientHeight;
+    const v = new this.T.Vector3();
+    const at = (t) => {
+      const c = this.candles?.[t.bar];
+      if (!c) return null;
+      const y = this.data.buyOnly ? this.buyY(t) : t.buy ? c.low : c.high;
+      v.set(c.x, y, 0).project(this.camera);
+      if (v.z > 1) return null;
+      return { x: ((v.x + 1) / 2) * w, y: ((1 - v.y) / 2) * h };
+    };
+    const now = performance.now();
+    if (now - this.tagsAt < 400) return this.tags.move(at);
+    this.tagsAt = now;
+    const cards = [this.hud, ...this.el.querySelectorAll(".c3-dock > *")];
+    const box = this.el.getBoundingClientRect();
+    this.tags.place(at, {
+      width: w,
+      height: h,
+      keep: cards.map((c) => {
+        const r = c.getBoundingClientRect();
+        return {
+          left: r.left - box.left,
+          top: r.top - box.top,
+          width: r.width,
+          height: r.height,
+        };
+      }),
+    });
   }
 
   // 🐦 The hummingbird: hovers by the latest candle with fast wingbeats and
@@ -427,23 +499,46 @@ export class Chart3D {
     b.visible = true;
   }
 
-  // data: { rows, colors, plan, markers, symbol, strategy, price, tf, momentum }
+  // data: { rows, colors, plan, markers, symbol, strategy, price, tf, momentum,
+  //   trades (null = no tags), nameOf, tagOf, tagLink, buyOnly,
+  //   buys (every buy seen, for the beads) }
   update(data) {
     const rows = (data.rows || []).slice(-MAX_CANDLES);
     const colors = (data.colors || []).slice(-MAX_CANDLES);
     const p = data.plan;
+    const buys = data.buyOnly
+      ? chartTrades(data.buys || [], rows, { max: MAX_BUYS })
+      : [];
     const sig = [
       data.symbol,
       data.tf,
       rows.length,
       rows.at(-1)?.time,
       rows.at(-1)?.close,
-      p ? [p.entry, p.stop, p.tp1, p.tp2, p.tp3, p.high, p.low].join() : "",
+      p
+        ? [p.entry, p.stop, p.tp1, p.tp2, p.tp3, p.tp4, p.high, p.low].join()
+        : "",
       (data.markers || []).length,
       data.strategy,
+      data.buyOnly,
+      buys.length,
+      Math.max(0, ...buys.map((t) => t.at)),
     ].join("|");
     const fresh = !this.data || this.data.symbol !== data.symbol;
-    this.data = { ...data, rows, colors };
+    this.data = { ...data, rows, colors, buys };
+    this.el.classList.toggle("buy-only", !!data.buyOnly);
+    if (data.trades)
+      this.tags?.set(
+        chartTrades(
+          data.buyOnly
+            ? data.trades.filter((t) => t.kind === "buy")
+            : data.trades,
+          rows,
+          data,
+        ).map(data.tagOf || ((t) => t)),
+        data.tagLink,
+      );
+    else this.tags?.clear();
     this.renderHud();
     if (sig === this.sig) return;
     this.sig = sig;
@@ -460,7 +555,7 @@ export class Chart3D {
     const d = this.data;
     const ol = this.hud.querySelector(".c3-steps");
     if (ol) {
-      const si = d.stratInfo;
+      const si = d.buyOnly ? null : d.stratInfo;
       const icon = { done: "✅", wait: "⏳", fail: "❌", todo: "○" };
       const html = si
         ? `<li class="c3-phase">${esc(si.title)}</li>` +
@@ -478,6 +573,12 @@ export class Chart3D {
     this.hud.querySelector(".c3-title").textContent = n
       ? `🧊 ${d.symbol || ""} · ${d.tf || ""} · ${n} candles`
       : "🧊 Pick a coin to see it in 3D";
+    if (d.buyOnly) {
+      this.hud.querySelector(".c3-strat").textContent = hasZone(d.plan)
+        ? `🟢 Buy zone on · ${d.buys.length} buys`
+        : `No buy zone yet: waiting for a setup · ${d.buys.length} buys`;
+      return;
+    }
     this.hud.querySelector(".c3-strat").textContent = !d.plan
       ? `Strategy: ${d.strategy || "—"} · no plan yet (waiting for a setup)`
       : d.planFrom === "strategy"
@@ -504,14 +605,19 @@ export class Chart3D {
   build() {
     const T = this.T;
     this.clear();
-    const { rows, colors, plan, markers = [], price } = this.data;
+    const { rows, colors, plan, price, buyOnly } = this.data;
+    const markers = buyOnly
+      ? buyMarks(this.data.markers || [])
+      : this.data.markers || [];
     if (!rows.length) return;
-    const levels = planLevels(plan);
+    const levels = planLevels(plan, { buyOnly });
     const scale = priceScale([
       ...rows.flatMap((r) => [r.high, r.low]),
       ...levels.map((l) => l.price),
+      hasZone(plan) ? plan.tp1 : null, // the top of the green box
       price,
     ]);
+    this.scale = scale;
     const C = layoutCandles(rows, scale, colors);
     this.candles = C;
     const n = C.length;
@@ -543,7 +649,7 @@ export class Chart3D {
     grid.position.set((x0 + x1) / 2, -0.02, 0);
     root.add(grid);
 
-    for (const c of C) {
+    for (const c of buyOnly ? [] : C) {
       const top = Math.max(c.open, c.close);
       const bot = Math.min(c.open, c.close);
       // On white, the palest shades use a deeper tone so they stay visible.
@@ -586,6 +692,21 @@ export class Chart3D {
         );
     }
 
+    // 🟢 Every buy trade as a bead at its own price.
+    if (buyOnly) {
+      const ball = new T.SphereGeometry(1, 14, 10);
+      const green = mat("#22e39a", {
+        emissive: "#22e39a",
+        emissiveIntensity: 0.45,
+      });
+      for (const t of this.data.buys) {
+        const o = new T.Mesh(ball, green);
+        o.scale.setScalar(beadSize(t.usd));
+        o.position.set(C[t.bar].x, this.buyY(t), 0);
+        root.add(o);
+      }
+    }
+
     // Strategy plan: translucent planes across the whole chart.
     const depth = 5;
     this.slots = [];
@@ -623,7 +744,7 @@ export class Chart3D {
     }
     // No plan yet: show the range the strategy is watching (last 20 candles'
     // high, low and middle) as dashed lines, so you see where it's looking.
-    if (!levels.length && n >= 5) {
+    if (!buyOnly && !levels.length && n >= 5) {
       const R20 = rows.slice(-20);
       const hi = Math.max(...R20.map((r) => r.high));
       const lo = Math.min(...R20.map((r) => r.low));
@@ -654,9 +775,10 @@ export class Chart3D {
       }
     }
     // Risk (entry → stop) and reward (entry → TP1) boxes, like a position tool.
-    if (plan && plan.entry > 0 && plan.stop > 0 && plan.tp1 > 0) {
+    // With buy zone only, the green one stays and the red one goes.
+    if (hasZone(plan)) {
       const ye = scale.y(plan.entry);
-      const zone = (y2, color) =>
+      const zone = (y2, color, opacity = 0.12) =>
         box(
           STEP * 10,
           Math.abs(y2 - ye),
@@ -664,15 +786,15 @@ export class Chart3D {
           new T.MeshBasicMaterial({
             color,
             transparent: true,
-            opacity: 0.12,
+            opacity,
             depthWrite: false,
           }),
           x1 - STEP * 5,
           (y2 + ye) / 2,
           0,
         );
-      zone(scale.y(plan.stop), "#f2545b");
-      zone(scale.y(plan.tp1), "#22e39a");
+      if (!buyOnly) zone(scale.y(plan.stop), "#f2545b");
+      zone(scale.y(plan.tp1), "#22e39a", buyOnly ? 0.28 : 0.12);
     }
 
     // Signal and practice-trade markers on their candles.
@@ -703,6 +825,10 @@ export class Chart3D {
         );
     });
 
+    this.target = { x: (x0 + x1) / 2 + 2, y: H / 2, z: 0 };
+    if (!this.view.r) this.view.r = this.fitR();
+    if (buyOnly) return; // the price is on the order card
+
     // Live price: a pulsing line through the scene.
     const last =
       Number.isFinite(price) && price > 0 ? price : rows[n - 1].close;
@@ -728,9 +854,6 @@ export class Chart3D {
       0,
       0.55,
     );
-
-    this.target = { x: (x0 + x1) / 2 + 2, y: H / 2, z: 0 };
-    if (!this.view.r) this.view.r = this.fitR();
   }
 
   // Labels at the right edge step sideways when another sits at that height.

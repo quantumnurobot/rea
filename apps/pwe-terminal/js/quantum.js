@@ -20,7 +20,8 @@ export class QuantumView {
     this.buckets = [];
     this.momentum = 0;
     this.state = { status: "idle" };
-    this.signals = []; // latest buy/sell signals, newest last
+    this.signals = []; // buy/sell signals, newest last
+    this.buyOnly = false; // 🟢 Buy zone only: sells are not drawn
     this.flow = { buys: 0, sells: 0, buyUsd: 0, sellUsd: 0 };
     this.phase = 0;
     this.orbit = 0;
@@ -58,7 +59,7 @@ export class QuantumView {
   // Buy and sell signals to show: [{ side: "buy"|"sell", label, price, time }]
   // (time in unix seconds). The newest is drawn large, the rest as a list.
   setSignals(list, fmtPrice = (v) => String(v)) {
-    this.signals = list.slice(-4);
+    this.signals = list;
     this.fmtPrice = fmtPrice;
     if (this.reduced || !this.running) this.draw(0);
   }
@@ -107,8 +108,15 @@ export class QuantumView {
     if (this.reduced) this.draw(0);
   }
 
+  setBuyOnly(on) {
+    this.buyOnly = on;
+    if (on && this.flashColor === RED) this.flashT = 0;
+    if (this.reduced || !this.running) this.draw(0);
+  }
+
   // A bright burst for a Quantum flash signal ("buy" teal, "sell" red).
   flash(side, label = "") {
+    if (this.buyOnly && side === "sell") return;
     this.flashT = 1;
     this.flashColor = side === "sell" ? "#f2545b" : "#2dd4bf";
     this.flashLabel = label;
@@ -154,7 +162,12 @@ export class QuantumView {
     const cy = h / 2 + 8;
     const R = Math.max(40, Math.min(w, h) / 2 - 34);
     const net = this.flow.buyUsd - this.flow.sellUsd;
-    const lead = net >= 0 ? TEAL : RED;
+    // Buy zone only: no red, and no green either while sellers lead.
+    const down = this.buyOnly ? MUTED : RED;
+    const lead = net >= 0 ? TEAL : down;
+    const buckets = this.buyOnly
+      ? this.buckets.map((b) => ({ buy: b.buy, sell: 0, n: b.buy > 0 ? 1 : 0 }))
+      : this.buckets;
     const mom = Math.min(1, Math.abs(this.momentum) / 25);
     this.phase += dt * (0.04 + mom * 0.18);
     this.orbit += dt * (0.002 + mom * 0.01) * (this.momentum >= 0 ? 1 : -1);
@@ -176,8 +189,8 @@ export class QuantumView {
     }
 
     // Satellites: last six 10-second windows.
-    const maxV = Math.max(1, ...this.buckets.map((b) => b.buy + b.sell));
-    this.buckets.forEach((b, i) => {
+    const maxV = Math.max(1, ...buckets.map((b) => b.buy + b.sell));
+    buckets.forEach((b, i) => {
       const a = this.orbit + (i / 6) * Math.PI * 2 - Math.PI / 2;
       const x = cx + Math.cos(a) * R * 0.62;
       const y = cy + Math.sin(a) * R * 0.62;
@@ -205,6 +218,7 @@ export class QuantumView {
     this.particles = this.particles.filter((p) => p.t < 1);
     for (const p of this.particles) {
       p.t += p.speed * dt * 1.4;
+      if (this.buyOnly && !p.buy) continue;
       const d = p.buy ? R * (1 - p.t) : R * 0.12 + R * 0.88 * p.t;
       const x = cx + Math.cos(p.angle + p.t * 0.6) * d;
       const y = cy + Math.sin(p.angle + p.t * 0.6) * d;
@@ -317,16 +331,18 @@ export class QuantumView {
     ctx.fillText("Last 60 s", 12, 18);
     ctx.fillStyle = TEAL;
     ctx.fillText(`${this.flow.buys} buys · $${fmt(this.flow.buyUsd)}`, 12, 34);
-    ctx.fillStyle = RED;
-    ctx.fillText(
-      `${this.flow.sells} sells · $${fmt(this.flow.sellUsd)}`,
-      12,
-      50,
-    );
+    if (!this.buyOnly) {
+      ctx.fillStyle = RED;
+      ctx.fillText(
+        `${this.flow.sells} sells · $${fmt(this.flow.sellUsd)}`,
+        12,
+        50,
+      );
+    }
     ctx.textAlign = "right";
     ctx.fillStyle = MUTED;
     ctx.fillText("Momentum 5m", w - 12, 18);
-    ctx.fillStyle = this.momentum >= 0 ? TEAL : RED;
+    ctx.fillStyle = this.momentum >= 0 ? TEAL : down;
     ctx.font = "600 13px Inter, system-ui, sans-serif";
     ctx.fillText(
       `${this.momentum >= 0 ? "+" : ""}${this.momentum.toFixed(1)}%`,
@@ -356,7 +372,10 @@ export class QuantumView {
   // Newest signal as a big badge (bottom left), earlier ones listed above it.
   drawSignals() {
     const { ctx, h } = this;
-    if (!this.signals.length) return;
+    const signals = this.signals
+      .filter((s) => !this.buyOnly || s.side === "buy")
+      .slice(-4);
+    if (!signals.length) return;
     const fp = this.fmtPrice || String;
     const time = (t) =>
       new Date(t * 1000).toLocaleTimeString([], {
@@ -364,7 +383,7 @@ export class QuantumView {
         minute: "2-digit",
         second: "2-digit",
       });
-    const newest = this.signals[this.signals.length - 1];
+    const newest = signals[signals.length - 1];
     const buy = newest.side === "buy";
     const color = buy ? "#22c55e" : "#ef4444";
     const text = `${buy ? "▲" : "▼"} ${newest.label}`;
@@ -389,12 +408,12 @@ export class QuantumView {
     ctx.fillText(`${fp(newest.price)} · ${time(newest.time)}`, x + 10, y + 40);
     // Earlier signals, on a dark backing so they read over the nodes.
     ctx.font = "11px Inter, system-ui, sans-serif";
-    const earlier = this.signals.length - 1;
+    const earlier = signals.length - 1;
     if (earlier > 0) {
       ctx.fillStyle = "#0b1414d9";
       ctx.fillRect(x - 2, y - 6 - earlier * 15 - 6, 230, earlier * 15 + 6);
     }
-    this.signals
+    signals
       .slice(0, -1)
       .reverse()
       .forEach((sg, k) => {

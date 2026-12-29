@@ -37,6 +37,27 @@ export const STRATEGIES = {
     buyLabel: "Micro",
     stops: { on: true, stopPct: 12, trailPct: 8 },
   },
+  // 🎒 Rules in smallport.js.
+  smallport: {
+    label: "🎒 PWE Small Fry",
+    buyLabel: "Dip",
+    stops: { on: true, stopPct: 20, trailPct: 20 },
+  },
+  // 🏔 Rules in highcap.js. Its trades carry their own stop, so picking it
+  // leaves the stop settings alone.
+  highcap: { label: "🏔 High-Cap Dip", buyLabel: "Floor" },
+  // 🔱 Rules in primeswing.js.
+  primeswing: {
+    label: "🔱 Prime Swing Pro",
+    buyLabel: "Band break",
+    stops: { on: true, stopPct: 20, trailPct: 20 },
+  },
+  // 🟢 Rules in greenonly.js.
+  greenonly: {
+    label: "🟢 Green Only",
+    buyLabel: "White candle",
+    stops: { on: true, stopPct: 20, trailPct: 12 },
+  },
 };
 
 // 🔷 Pattern (Eugenius, 2026-12-19: "add a pattern recognition to the
@@ -220,7 +241,7 @@ export function elliottWave1({
       trailPct: 20,
     };
     const waves = [{ n: "0", time: win[lo].time, price: L, low: true }];
-    if (peakRise >= cfg.endMinPct)
+    if (pk >= 0 && peakRise >= cfg.endMinPct)
       waves.push({ n: "1", time: after[pk].time, price: H1, low: false });
     plan.waves = waves;
   }

@@ -1,0 +1,15 @@
+{
+  "name": "pwe-j7-reader",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Reads your J7 Tracker post feed and hands the PWE Terminal counts only",
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/reader.test.mjs",
+    "dev": "npx wrangler@4 dev",
+    "deploy": "npx wrangler@4 deploy"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

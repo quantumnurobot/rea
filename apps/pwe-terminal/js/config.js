@@ -96,6 +96,7 @@ export const API = {
   kyber: "https://aggregator-api.kyberswap.com",
   kyberClientId: "pwe-terminal",
   jupiter: "https://api.jup.ag", // Solana swaps (Swap API v2)
+  jupiterPrice: "https://lite-api.jup.ag", // Solana prices, no key
 };
 
 export const TRADING = {

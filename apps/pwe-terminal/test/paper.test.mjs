@@ -198,3 +198,33 @@ test("closedFrom merges several practice books, newest first", () => {
   assert.equal(paper.journalStats(all).wins, 2);
   paper.useBook("pwe.paper", "1");
 });
+
+test("refund frees a position without a journal row", () => {
+  paper.reset("1");
+  paper.applyTrade({
+    side: "buy",
+    token: "gone",
+    symbol: "GONE",
+    decimals: 18,
+    amountIn: E / 10n,
+    amountOut: 100n * E,
+    usdIn: 300,
+    usdOut: 300,
+  });
+  assert.equal(paper.refund("gone", E / 10n, "ended"), true);
+  assert.equal(paper.ethBalance(), E);
+  assert.equal(paper.tokenBalance("gone"), 0n);
+  assert.equal(paper.closed().length, 0, "neither a win nor a loss");
+  assert.equal(paper.refund("gone", E / 10n), false, "only once");
+  assert.equal(paper.ethBalance(), E);
+});
+
+test("topping a book up adds money and keeps its record", () => {
+  paper.reset();
+  const { eth, history, closed } = structuredClone(paper.load());
+  paper.topUp();
+  assert.equal(paper.ethBalance(), BigInt(eth) * 2n);
+  assert.deepEqual(paper.load().history, history);
+  assert.deepEqual(paper.load().closed, closed);
+  paper.reset();
+});
