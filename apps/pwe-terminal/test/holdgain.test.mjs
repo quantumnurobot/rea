@@ -12,6 +12,7 @@ import {
   moved,
   reached,
 } from "../js/holdgain.js";
+import { momentumSeries, shadeLevel } from "../js/shades.js";
 
 const trade = { entry: 100, tps: [150, 200, 250], tp4: 344 };
 
@@ -66,7 +67,7 @@ const path = (moves) => {
   });
 };
 
-test("medium is shade 4 of 7 or deeper, on the last candle", () => {
+test("the color step is shade 3 of 7 or deeper, on the last candle", () => {
   const up = path(Array(10).fill(3));
   assert.equal(mediumGreen(up), true);
   assert.equal(mediumRed(up), false);
@@ -144,4 +145,19 @@ test("a green candle of the last ten seconds still buys, a red one after it does
   const flat = Array.from({ length: 15 }, (_, k) => bar(20 + k, 124, 124.001));
   assert.equal(greenNow([...up, ...flat]), false);
   assert.equal(greenNow([...up, bar(6, 124, 100), bar(7, 100, 80)]), false);
+});
+
+test("shade 3 of 7 trades, shade 2 doesn't", () => {
+  // Steps that add up to 2/7 and 3/7 of a straight climb (momentumSeries).
+  const at = (level) => {
+    for (let last = 0.02; last < 3; last += 0.02) {
+      const rows = path([1, -1, 1, -1, 1, -1, 1, -1, last]);
+      const l = shadeLevel(true, momentumSeries(rows).at(-1));
+      if (l === level) return rows;
+    }
+    throw new Error(`no candle of level ${level}`);
+  };
+  assert.equal(mediumGreen(at(1)), false);
+  assert.equal(mediumGreen(at(2)), true);
+  assert.equal(mediumGreen(at(2), 3), false, "it was 4 of 7 before");
 });

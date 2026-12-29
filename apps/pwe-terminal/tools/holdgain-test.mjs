@@ -6,7 +6,6 @@ import fs from "node:fs";
 import zlib from "node:zlib";
 import { AGENT_DEFAULTS, decideExit, snipeTargets } from "../js/agents.js";
 import { extendedTarget, risingWell, targetLock } from "../js/guardrail.js";
-import { candleUp, momentumSeries, shadeLevel } from "../js/shades.js";
 import {
   GIVE,
   addPrice,
@@ -25,7 +24,7 @@ function play(ticks, arm, pre = []) {
   const [t0, entry] = ticks[0];
   const tps = snipeTargets(entry, AGENT_DEFAULTS);
   const tp4 = extendedTarget(entry, tps);
-  const { parts, give, color, medium, bar = 5 } = arm;
+  const { give, medium, bar = 5 } = arm;
   const s = { entry, tps, tp4, peak: entry, evenUp: 1 };
   let left = 1;
   let got = 0;
@@ -49,32 +48,15 @@ function play(ticks, arm, pre = []) {
     rows = addPrice(rows, t, px, bar, 60);
     const goal = [...tps, tp4];
     if (give) {
-      const c = arm.warn ? rows.slice(0, -1) : [];
-      const pale =
-        c.length > 7 &&
-        shadeLevel(candleUp(c, c.length - 1), momentumSeries(c).at(-1)) <=
-          (candleUp(c, c.length - 1) ? 0 : 2);
-      if (px <= holdStop(s, pale ? give.map((g) => g * arm.warn) : give))
-        why = "trail";
-      else if (color && s.peak >= tps[color - 1]) {
-        const closed = rows.slice(0, -1);
-        const last = closed.at(-1)?.time;
-        if (last > seen && whiteUpThenRed(closed)) why = "color";
-        seen = last ?? seen;
-      }
+      if (px <= holdStop(s, give)) why = "trail";
       if (why === "end" && medium !== undefined) {
         const closed = rows.slice(0, -1);
         const last = closed.at(-1)?.time;
-        if (last > seen && last >= t0 && mediumRed(closed))
+        if (last > seen && last >= t0 && mediumRed(closed, arm.red))
           if (!medium || s.peak >= tps[medium - 1]) why = "medium";
         seen = last ?? seen;
       }
       if (why !== "end") break;
-      while (parts && hit < 3 && px >= goal[hit]) {
-        got += (left * parts[hit] * at(i)) / entry;
-        left -= left * parts[hit];
-        hit++;
-      }
     } else {
       while (hit < 4 && px >= goal[hit]) {
         const run = hit === 2 && risingWell(rows.slice(0, -1));
@@ -109,34 +91,30 @@ function play(ticks, arm, pre = []) {
   return { net: got - 1 - COST, why, peak: s.peak / entry, sold: got };
 }
 
-const tight = [0.3, 0.2, 0.12, 0.08];
-const wide = [0.5, 0.4, 0.3, 0.2];
 const ARMS = {
   "today (50/25/25 at targets)": {},
-  "hold, trail only": { give: GIVE },
-  "white-red after TP1": { give: GIVE, color: 1 },
-  "red 4/7 after TP1": { give: GIVE, medium: 1 },
-  "  + white tightens x0.6": { give: GIVE, medium: 1, warn: 0.6 },
-  "  2 s candles": { give: GIVE, medium: 1, bar: 2 },
-  "red 4/7 any time": { give: GIVE, medium: 0 },
-  "  2 s candles.": { give: GIVE, medium: 0, bar: 2 },
+  "red 4/7 after TP1": { give: GIVE, medium: 1, red: 3 },
+  "red 3/7 after TP1": { give: GIVE, medium: 1, red: 2 },
+  "red 4/7 any time": { give: GIVE, medium: 0, red: 3 },
+  "red 3/7 any time": { give: GIVE, medium: 0, red: 2 },
 };
 
 // The buy: at once, and after the first closed green candle of 4/7 or deeper.
 function entries(coin, ticks, barS = 5, extra = {}) {
   const out = [{ coin, ticks, how: "at once", ...extra }];
-  const rows = [];
-  for (let i = 0; i < ticks.length && ticks[i][0] - ticks[0][0] < 300; i++) {
-    const n = rows.length;
-    addPrice(rows, ticks[i][0], ticks[i][1], barS, 1e9);
-    if (rows.length === n || n < 3) continue;
-    const c = rows.slice(0, -1);
-    if (mediumGreen(c)) {
+  for (const min of [2, 3]) {
+    const rows = [];
+    for (let i = 0; i < ticks.length && ticks[i][0] - ticks[0][0] < 300; i++) {
+      const n = rows.length;
+      addPrice(rows, ticks[i][0], ticks[i][1], barS, 1e9);
+      if (rows.length === n || n < 3) continue;
+      const c = rows.slice(0, -1);
+      if (!mediumGreen(c, min)) continue;
       if (i + 21 < ticks.length)
         out.push({
           coin,
           ticks: ticks.slice(i + 1),
-          how: "green 4/7",
+          how: `green ${min + 1}/7`,
           pre: c.slice(-12).map((r) => ({ ...r })),
           ...extra,
         });
@@ -145,20 +123,8 @@ function entries(coin, ticks, barS = 5, extra = {}) {
   }
   return out;
 }
-// The first try: a white up candle, then a red one of 2/7 or deeper.
-function whiteUpThenRed(c) {
-  const n = c.length;
-  if (n < 8) return false;
-  const m = momentumSeries(c);
-  const lvl = (k) => shadeLevel(candleUp(c, k), m[k]);
-  if (candleUp(c, n - 1) || lvl(n - 1) < 1) return false;
-  for (let k = n - 5; k < n - 1; k++)
-    if (candleUp(c, k) && lvl(k) === 0) return true;
-  return false;
-}
-
 function report(all) {
-  for (const how of ["at once", "green 4/7"]) {
+  for (const how of ["at once", "green 3/7", "green 4/7"]) {
     console.log(`Bought ${how}:`);
     table(all.filter((b) => b.how === how));
   }

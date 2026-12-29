@@ -6,7 +6,7 @@
 //   targets  reaching TP1 no longer sells parts. It starts the hold.
 //   trail    from then on the stop keeps a share of the best gain, and a
 //            bigger share with every target reached, so it tightens.
-//   color    a closed red candle of shade 4 of 7 or deeper sells everything.
+//   color    a closed red candle of shade 3 of 7 or deeper sells everything.
 //   limits   break even after TP1, TP1 after TP2, TP2 after TP3.
 //
 // The stop loss, the rug alarm and a snipe's time limit are not touched. A coin
@@ -19,7 +19,7 @@
 // Pure functions, unit tested.
 
 import { targetLock } from "./guardrail.js";
-import { SHADE_MID, candleUp, momentumSeries, shadeLevel } from "./shades.js";
+import { SHADE_TRADE, candleUp, momentumSeries, shadeLevel } from "./shades.js";
 
 // Share of the best gain that may be given back after TP1, TP2, TP3 and TP4.
 export const GIVE = [0.4, 0.3, 0.2, 0.12];
@@ -46,14 +46,16 @@ export function holdStop(
   return Math.max(peak - (peak - entry) * g, lock);
 }
 
-// Shade 4 of 7, his "medium color" (Eugenius, 2026-12-29: "i want buy and sell
-// to be activated at the medium color shade every time"). rows: closed candles.
+// The third color step from white (SHADE_TRADE), green to buy and red to sell.
+// It was the medium shade, 4 of 7, for a few hours. rows: closed candles.
 const shadeAt = (rows, up) =>
   rows.length > 3 && candleUp(rows, rows.length - 1) === up
     ? shadeLevel(up, momentumSeries(rows).at(-1))
     : -1;
-export const mediumRed = (rows = []) => shadeAt(rows, false) >= SHADE_MID;
-export const mediumGreen = (rows = []) => shadeAt(rows, true) >= SHADE_MID;
+export const mediumRed = (rows = [], min = SHADE_TRADE) =>
+  shadeAt(rows, false) >= min;
+export const mediumGreen = (rows = [], min = SHADE_TRADE) =>
+  shadeAt(rows, true) >= min;
 // The buy. Auto looks at a coin every few seconds, and 1-second candles come and
 // go in between, so the last medium candle of the past ten seconds counts: green
 // buys, red doesn't, and neither does a price back under that green candle. On

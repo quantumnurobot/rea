@@ -135,6 +135,10 @@ export function whiteThenRed(rows, lookback = 4) {
 // the candle before. Read on the last closed candle, or on the forming candle
 // when it is already deeper than the closed one (the earliest micro entry).
 export const SHADE_MID = 3; // 4th of 7 shades (#4ade80)
+// Where Auto buys (green) and a held gain is sold (red). "At 3 color change
+// from white to green and to red" (Eugenius, 2026-12-29), hours after "the
+// medium color shade", which was 4 of 7.
+export const SHADE_TRADE = 2; // 3rd of 7 shades
 export function greenDeepening(rows) {
   if (!rows || rows.length < 8)
     return { ok: false, why: `only ${rows?.length || 0} candles` };
