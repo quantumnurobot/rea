@@ -135,15 +135,17 @@ const wait = async () => {
   const { page, run, errors } = await open(true);
   // Click: one deeper, right-click: one paler, and it is kept.
   const btn = page.locator("[data-buyshade]").first();
-  assert.match(await btn.textContent(), /Buy shade 2\/7/);
-  await btn.dispatchEvent("click");
-  assert.match(await btn.textContent(), /Buy shade 3\/7/);
-  assert.equal(
-    await page.evaluate(() => localStorage.getItem("pwe.buyShade")),
-    "3",
-  );
+  assert.match(await btn.textContent(), /Buy shade 1\/7/);
+  for (const n of [2, 3]) {
+    await btn.dispatchEvent("click");
+    assert.match(await btn.textContent(), new RegExp(`Buy shade ${n}/7`));
+  }
   await btn.dispatchEvent("contextmenu");
   assert.match(await btn.textContent(), /Buy shade 2\/7/);
+  assert.equal(
+    await page.evaluate(() => localStorage.getItem("pwe.buyShade")),
+    "2",
+  );
   const said = new Set();
   for (let i = 0; i < 30 && said.size < 2; i++) {
     await run(5);

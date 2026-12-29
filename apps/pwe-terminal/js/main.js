@@ -420,9 +420,9 @@ const state = {
   // 🟢 Auto buys only on a green candle of the buy shade or deeper.
   buyMedium: store.get("pwe.buyMedium", true),
   // 🎨 The shades that buy and sell, 1 (white) to 7. He moved the buy from 4 to
-  // 3 to 2 in one afternoon (Eugenius, 2026-12-29: "change the buy to shade
-  // number 2 now for early entry"), so both are his to pick.
-  buyShade: gain.shadePick(store.get("pwe.buyShade", 2), 2),
+  // 3 to 2 to 1 in one afternoon (Eugenius, 2026-12-29: "lets enter on shade
+  // number 1 on green"), so both are his to pick.
+  buyShade: gain.shadePick(store.get("pwe.buyShade", 1), 1),
   sellShade: gain.shadePick(store.get("pwe.sellShade", 3), 3),
   // 🛤 TP4 and the looser trail on strong momentum (Eugenius, 2026-12-29).
   guardRail: store.get("pwe.guardRail", true),
