@@ -7911,7 +7911,7 @@ function setBegin(on, { startAuto = true } = {}) {
   paintFlag("begin", on);
   toast(
     on
-      ? `🏁 Begin strategy on: 🎯 AI Agents + Launch Scout snipes fresh launches, and nothing else buys. Exits: take profit, drawdown, stop-loss, time limit, or a rug alarm. Safety checks stay. Practice only. Click 🏁 Begin again to go back to your other strategies.`
+      ? `🏁 Begin strategy on: 🎯 AI Agents + Launch Scout snipes fresh launches, and nothing else buys. Exits: targets 1 to 4, drawdown, stop-loss, time limit, or a rug alarm. Safety checks stay. Practice only. Click 🏁 Begin again to go back to your other strategies.`
       : "🏁 Begin strategy off: your settings from before are back",
     "soft",
   );
@@ -9593,6 +9593,15 @@ function setTradesOpen(on) {
   tradesIdleAt = Date.now();
   renderTrades();
 }
+// Why a trade has no targets, in words (Eugenius, 2026-12-29: "tp's are not
+// showing ... and what are - (dash)").
+function noTargetsWhy(s) {
+  if (!s) return "No targets: you close this one";
+  if (s.tps?.length) return "";
+  if (s.ewave) return "No targets: sells at the end of the wave";
+  if (s.green) return "No targets: sells on the first red candle";
+  return "No targets: sells at its stop or a rug alarm";
+}
 function openTradeRows() {
   const sel = state.selected;
   if (sel?.token?.address && sel.priceUsd > 0)
@@ -9617,6 +9626,7 @@ function openTradeRows() {
       stop: s ? shownStop(s) : null,
       tps: s ? [...(s.tps || []), ...(guarded(s) ? [s.tp4] : [])] : [],
       tpHit: s?.tpHit || 0,
+      noTps: noTargetsWhy(s),
       fib: !!s?.fib,
       axiom: axiomLink(
         {
@@ -9693,7 +9703,8 @@ function renderTrades() {
         .map((r) => {
           const tp = (i) => {
             const v = r.tps[i];
-            if (!(v > 0)) return "<td>–</td>";
+            if (!(v > 0))
+              return '<td class="muted" title="This trade has no such target">none</td>';
             const done = r.tpHit > i;
             return `<td class="${done ? "tp-done" : "tp"}">${done ? "✓ " : ""}${esc(fmtPrice(v))}${done ? "" : vsEntry(v, r.entry)}</td>`;
           };
@@ -9705,10 +9716,9 @@ function renderTrades() {
             `<td>${esc(fmtPrice(r.entry))}</td>` +
             `<td>${r.px > 0 ? `${esc(fmtPrice(r.px))}` : "…"}</td>` +
             `<td class="stop">${r.stop ? `${r.stop.trailing ? "〰 " : ""}${esc(fmtPrice(r.stop.level))}${vsEntry(r.stop.level, r.entry)}` : "off"}</td>` +
-            tp(0) +
-            tp(1) +
-            tp(2) +
-            tp(3) +
+            (r.noTps
+              ? `<td colspan="4" class="muted">${esc(r.noTps)}</td>`
+              : tp(0) + tp(1) + tp(2) + tp(3)) +
             "</tr>"
           );
         })
@@ -17122,7 +17132,11 @@ function stopLevels(s) {
   }
   if (s.agents)
     return {
-      level: s.entry * (1 - s.agents.cfg.stopLossPct / 100),
+      level: Math.max(
+        s.entry * (1 - s.agents.cfg.stopLossPct / 100),
+        s.tpHit >= 1 ? s.entry : 0,
+        targetLock(s),
+      ),
       trailing: false,
     };
   // 🏔 High-Cap Dip keeps its own, wider stop on its own trades.
@@ -17357,9 +17371,24 @@ function addStop(p, extra = null) {
   const made = state.stops[id];
   if (state.guardRail && !extra && !made.ladder)
     made.tp4 = rail.extendedTarget(entry, made.tps);
+  snipeTps(made);
   saveStops();
   drawStopLine();
 }
+
+// 🎯 Targets of a snipe (Eugenius, 2026-12-29). Its coin is too new to measure
+// swings on, so they split the snipe's own take profit: a third, two thirds
+// and all of it.
+function snipeTps(s) {
+  if (!s.agents || s.tps) return;
+  const tps = agents.snipeTargets(s.entry, s.agents.cfg);
+  if (!tps) return;
+  s.tps = tps;
+  s.tpHit = 0;
+  if (state.guardRail) s.tp4 = rail.extendedTarget(s.entry, tps);
+}
+// Snipes that were open before this get theirs too.
+Object.values(state.stops).forEach(snipeTps);
 
 function dropStopIfFlat(token) {
   if (paper.tokenBalance(token) === 0n) {
@@ -17493,7 +17522,7 @@ function drawStopLine() {
         : `🎯 Trail stop −${((1 - level / s.peak) * 100).toFixed(1)}%${looser ? " · looser, momentum strong" : ""}`
       : s.hold && s.tpHit > 0
         ? "🏔 Rest out at entry"
-        : `🛑 Stop loss ${level >= s.entry ? "at entry" : `−${((1 - level / s.entry) * 100).toFixed(1)}%`}`,
+        : `🛑 Stop loss ${level > s.entry * 1.001 ? `+${((level / s.entry - 1) * 100).toFixed(1)}% locked in` : level >= s.entry ? "at entry" : `−${((1 - level / s.entry) * 100).toFixed(1)}%`}`,
   });
 }
 
@@ -17523,6 +17552,26 @@ async function checkStops({ simOnly = false } = {}) {
       if (await secExit(s, px, state.selected?.token.address === s.token))
         continue;
       if (s.agents) {
+        const byTargets = state.sellTargets && s.tps;
+        if (byTargets) {
+          // All targets the price has passed, at once: a launch can fall back
+          // before the next check.
+          for (let k = 0; k < 4 && px >= nextTarget(s); k++) {
+            if (nextTarget(s) === null) break;
+            const hit = s.tpHit;
+            await fireTarget(s, px);
+            if (s.tpHit === hit || !state.stops[stopId(s.book, s.token)]) break;
+          }
+          if (!state.stops[stopId(s.book, s.token)]) {
+            agentsLog("exit", `🎯 ${s.symbol}: last target reached`);
+            continue;
+          }
+          if (s.tpHit && px <= stopLevels(s).level) {
+            if ((await fireStop(s, false, px)) !== false)
+              agentsLog("exit", `🎯 ${s.symbol}: fell back to its locked stop`);
+            continue;
+          }
+        }
         const d = agents.decideExit(
           {
             costEth: s.entry,
@@ -17531,7 +17580,10 @@ async function checkStops({ simOnly = false } = {}) {
           },
           px,
           Date.now() / 1000,
-          s.agents.cfg,
+          // The targets take the profit instead.
+          byTargets
+            ? { ...s.agents.cfg, takeProfitPct: Infinity }
+            : s.agents.cfg,
         );
         s.agents.peakPct = d.peakPct;
         if (d.exit) {
@@ -18198,6 +18250,9 @@ function exitHeld(s, trailing, take) {
       trailing ||
       (!!take && !/^(🔴 Red|🚨|⌛)/u.test(label) && !/\brug\b/i.test(label))
     );
+  // The stop-loss of a snipe counts as one, like that of any other trade.
+  if (s.agents && state.maxLoss && label.startsWith("🎯 Agents stop loss"))
+    return false;
   // 🚨 "How Auto closes" on Rug only: a rug alarm or the stop-loss, nothing
   // else. 🏁 Begin keeps the playbook its snipes are made of.
   if (state.closeBy === "rug" && !(s.agents && state.begin))
