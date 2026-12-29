@@ -66,23 +66,29 @@ export const RULES = {
   trailPct: 30,
   stopPct: 9, // under the buy price
   restS: 8, // seconds before the same coin may be bought again
+  // 🟢🔴 A red candle sells once the price is this far under its top: about what
+  // the fees and the price impact of a buy and its sell cost.
+  redPct: 3,
 };
 
 // 🟢🔴 Green and red (Eugenius, 2026-12-28: "buy at green and sell at red", and
 // "do not follow the numbers of the elliott wave but show only"). Buys as
 // soon as a candle turns up, while it is still white and forming ("as soon as
-// you see the white candle", same day). Sells all of it when one closes red,
-// with the stop loss underneath. The candles are the ones on the chart, `barS`
-// seconds each; red is read on a candle's last second.
+// you see the white candle", same day). Sells all of it as soon as one turns
+// red, once the price is RULES.redPct under its top, with the stop loss
+// underneath. The candles are the ones on the chart, `barS` seconds each.
+//
+// Until 2026-12-29 every red close sold, and a stopped-out coin was bought back
+// at once while its candle was still up. He asked why his rounds were all red
+// and then "fix it for me": on 30s candles 12 of 12 made-up rounds lost about
+// $250. So a small red candle no longer sells, the red is seen without waiting
+// for the close, and a coin has to turn red before it is bought again.
 // Off (0), the rules above decide.
 function candleOf(c, i, barS) {
   const sec = i - LEAD_S;
   const start = Math.floor(sec / barS) * barS;
   const from = Math.max(1, start + LEAD_S);
-  return {
-    ends: sec - start === barS - 1,
-    green: c.price[i] > c.price[from - 1],
-  };
+  return { green: c.price[i] > c.price[from - 1] };
 }
 
 function mulberry32(a) {
@@ -262,6 +268,28 @@ export function ingredients(c, t, colors = 0) {
         value: `${hype.score}/10`,
         ok: hype.score >= 6,
       },
+      // Made up like the rest: a practice coin has no real posts or jokes.
+      {
+        key: "funny",
+        icon: "😂",
+        name: "Funny",
+        value: `made-up ${c.theme.toLowerCase()} jokes`,
+        ok: true,
+      },
+      {
+        key: "craze",
+        icon: "🚀",
+        name: "Social craze",
+        value: `${x.m1.buys + x.m1.sells} trades last minute`,
+        ok: true,
+      },
+      {
+        key: "x",
+        icon: "𝕏",
+        name: "X says",
+        value: "early hype (made-up posts)",
+        ok: true,
+      },
       {
         key: "community",
         icon: "👥",
@@ -360,6 +388,7 @@ export class Round {
     this.closed = []; // oldest first
     this.buys = []; // oldest first, open and closed
     this.rest = new Map();
+    this.turned = new Set(); // 🟢🔴 sold, and no red candle seen since
   }
   // Enough free money to buy this coin? One buy's worth is kept back for the
   // main coin until its first buy, so a round is never without it.
@@ -403,7 +432,7 @@ export class Round {
             : px <= held.entry * (1 - RULES.stopPct / 100)
               ? "stop loss"
               : bar
-                ? bar.ends && !bar.green
+                ? !bar.green && px <= held.peak * (1 - RULES.redPct / 100)
                   ? "red candle"
                   : ""
                 : px <= held.peak * (1 - RULES.trailPct / 100)
@@ -412,6 +441,7 @@ export class Round {
         if (why) out.push({ type: "sell", trade: this.sell(c, held, px, why) });
         continue;
       }
+      if (bar && !bar.green) this.turned.delete(c.symbol);
       // No new buys in the last seconds: there is no time left to sell them.
       if (
         !this.offered.includes(c.symbol) ||
@@ -420,7 +450,9 @@ export class Round {
       )
         continue;
       // Cheap check first; the full list is only worked out on a turn.
-      const go = bar ? bar.green : turnOf(c, i).ok;
+      const go = bar
+        ? bar.green && !this.turned.has(c.symbol)
+        : turnOf(c, i).ok;
       if (!go || !this.canPay(c.symbol)) continue;
       const x = ingredients(c, t, this.colors);
       if (x.list.every((q) => q.ok))
@@ -458,6 +490,7 @@ export class Round {
     this.fees += trade.qty * px * FEE + NETWORK_USD;
     this.open.delete(c.symbol);
     this.rest.set(c.symbol, this.t + RULES.restS);
+    this.turned.add(c.symbol);
     this.closed.push(trade);
     return trade;
   }

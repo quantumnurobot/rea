@@ -32,3 +32,10 @@ export function lockLevel(entry, peak, steps = LOCK_STEPS) {
   // Never above the peak itself.
   return Math.min(level, peak * 0.999);
 }
+
+// The part of the profit lock that never gives way: the highest `floor` passed.
+export function lockFloor(entry, peak, steps = LOCK_STEPS) {
+  if (!(entry > 0) || !(peak > 0)) return 0;
+  const passed = steps.filter((s) => peak / entry - 1 >= s.at).at(-1);
+  return passed ? Math.min(entry * passed.floor, peak * 0.999) : 0;
+}

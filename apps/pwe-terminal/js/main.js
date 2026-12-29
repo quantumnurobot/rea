@@ -31,6 +31,7 @@ import { QuantumView } from "./quantum.js";
 import * as launch from "./launch.js";
 import * as sim from "./sim.js";
 import * as simWallets from "./simwallets.js";
+import * as devCopy from "./devcopydesk.js";
 import * as ct from "./charttypes.js";
 import * as strategy from "./strategy.js";
 import * as sophonics from "./sophonics.js";
@@ -125,10 +126,15 @@ import * as scalpm from "./scalpi.js";
 import * as pp from "./pumpportal.js";
 import * as hype from "./hype.js";
 import * as xp from "./xpulse.js";
+import { crowdCheck } from "./crowdcheck.js";
+import * as fake from "./fakecheck.js";
+import { addDrop, scorePlan } from "./planscore.js";
+import * as legit from "./legit.js";
 import * as j7 from "./j7.js";
 import { initAiCam } from "./aicampanel.js";
 import { initSignals } from "./signalspanel.js";
-import { lockLevel, LOOSE_LOCK_STEPS } from "./trail.js";
+import { lockFloor, lockLevel, LOOSE_LOCK_STEPS } from "./trail.js";
+import * as rail from "./guardrail.js";
 import {
   formatUnits,
   isAddress,
@@ -164,6 +170,17 @@ import {
 import { executeSwap, quote } from "./swap.js";
 import * as lv from "./levels.js";
 import { axiomUrl } from "./axiom.js";
+import {
+  AREAS,
+  CURVE_DEX,
+  PAPER_AREAS,
+  areaStats,
+  coinFromText,
+  fillDepth,
+  inArea,
+} from "./areas.js";
+import * as safety from "./safety.js";
+import * as proof from "./proof.js";
 import * as early from "./early.js";
 import * as fc from "./forecast.js";
 import * as fcModel from "./forecast-model.js";
@@ -332,6 +349,7 @@ const state = {
   // 👨‍💻 Dev-sell exit and 📦 bundle check (Eugenius, 2026-12-21 "yes").
   devSellExit: store.get("pwe.devSellExit", true),
   bundleCheck: store.get("pwe.bundleCheck", true),
+  crowdGate: store.get("pwe.crowdGate", true), // 🧠 five checks before a buy
   // 🐾 Early-wallet watch (Eugenius, 2026-12-22 "yes"): alert only.
   earlyWatch: store.get("pwe.earlyWatch", true),
   // 👑 Top holders and their thumbnails on the chart (Eugenius, 2026-12-22).
@@ -343,6 +361,9 @@ const state = {
     store.get("pwe.holderTrades", store.get("pwe.holderPics", true)),
   // 👥 A tag on every buyer and seller, 2D and 3D (Eugenius, 2026-12-25).
   tradeTags: store.get("pwe.tradeTags", true),
+  planScore: store.get("pwe.planScore", true), // 🏁 KEEP / GET RID OF points
+  safety: safety.readSafety(store.get("pwe.safety", null)), // 🛡 day and size limits
+  fakeMarks: store.get("pwe.fakeMarks", true), // 🚫 FAKE beside weak buy signals
   // 🟢 Buy zone only on the turning views, 3D and Quantum (Eugenius, 2026-12-26)
   buyOnly: store.get("pwe.buyOnly", true),
   // 👛 Wallet address on simulated buys and sells (Eugenius, 2026-12-25)
@@ -363,6 +384,8 @@ const state = {
   smartPlan: store.get("pwe.smartPlan", true),
   // Selling at targets 1-3 goes past 🚨 Rug-only: his choice, 2026-12-28.
   sellTargets: store.get("pwe.sellTargets", true),
+  // 🛤 TP4 and the looser trail on strong momentum (Eugenius, 2026-12-29).
+  guardRail: store.get("pwe.guardRail", true),
   maxLoss: store.get("pwe.maxLoss", true), // 🛑 stop-loss fires under rug-only
   secExits: store.get("pwe.secExits", true), // ⏱ his seconds exit rules
   sizeDown: store.get("pwe.sizeDown", true), // 📉 half size while losing
@@ -555,6 +578,7 @@ async function baseEthUsd() {
   return ethUsdCache.v;
 }
 let solUsdCache = { t: 0, v: null };
+const solUsdKnown = () => (isSol() ? solUsdCache.v : 0);
 async function solUsd() {
   if (Date.now() - solUsdCache.t < 60_000 && solUsdCache.v)
     return solUsdCache.v;
@@ -585,16 +609,23 @@ const sizeFor = (ethSize) =>
     : String(ethSize);
 // Practice size for signal and auto buys, in the selected coin's own coin:
 // ETH on Base, SOL on Solana (each set in Settings).
-const tradeSize = (chain = simChain()) =>
-  // A book with `split` buys an equal share of its starting balance per
-  // trade (PWE5K: $5,000 ÷ 5 = $1,000 a trade).
-  BOOKS[state.book]?.split
-    ? String(
-        +(Number(paper.startAmount()) / BOOKS[state.book].split).toPrecision(4),
-      )
-    : (isSim() && chain === "solana") || isSol()
-      ? String(state.sig.sizeSol ?? +(Number(state.sig.size) * 20).toFixed(4))
-      : String(state.sig.size);
+const sizeSet = (chain) =>
+  Number(
+    (isSim() && chain === "solana") || isSol()
+      ? (state.sig.sizeSol ?? +(Number(state.sig.size) * 20).toFixed(4))
+      : state.sig.size,
+  );
+// A book with `split` buys an equal share of its starting balance per trade
+// (PWE5K: $5,000 ÷ 5 = $1,000 a trade). Over five trades at once the money has
+// to cover them all, with 2% left for fees: $5,000 for ten is $490 a trade.
+const tradeSize = (chain = simChain()) => {
+  const start = Number(paper.startAmount());
+  const { split } = BOOKS[state.book] || {};
+  const n = maxPick();
+  const share = n > 5 ? start / (n * 1.02) : Infinity;
+  const size = Math.min(split ? start / split : sizeSet(chain), share);
+  return String(split || size === share ? +size.toPrecision(4) : size);
+};
 const decOf = (token) =>
   isSim() || (isSol() && state.paper)
     ? Promise.resolve(18)
@@ -613,13 +644,23 @@ const BOOKS = {
   // with 5 trading multiple paper trading" → "name the paper trading to
   // Pakwone and another account to Denise B same amounts": $1,000 a trade,
   // 5 at once, each.
-  pakwone: { label: "🧭 Pakwone · $5,000 · 5 trades", usd: 5000, split: 5 },
-  deniseb: { label: "💼 Denise B · $5,000 · 5 trades", usd: 5000, split: 5 },
+  pakwone: { label: "🧭 Pakwone · $5,000", usd: 5000, split: 5 },
+  deniseb: { label: "💼 Denise B · $5,000", usd: 5000, split: 5 },
   // Eugenius (2026-12-28): "create a paper trading account of $5,000", a new
   // one with no trades in it; the same five $1,000 trades as the two above.
   // He named it PKWONE the same day; 🧭 Pakwone above is his older account.
   // Opened only by picking it; 🟢 Buy practice has a PKWONE of its own.
-  pwe5000: { label: "💵 PKWONE · new $5,000 · 5 trades", usd: 5000, split: 5 },
+  pwe5000: { label: "💵 PKWONE · new $5,000", usd: 5000, split: 5 },
+  // Eugenius (2026-12-28): "add trades to maximum to 10 coins and create a
+  // paper trading account and adjust the qty of solana needed": ten trades of
+  // $500 need $5,000, and buying and selling all ten costs about $100 in fees.
+  // `max`: buys by hand stop at this many coins too, not only Auto's.
+  pwe10: {
+    label: "🔟 PWE 10 Coins · $5,100 · 10 trades of $500",
+    usd: 5100,
+    split: 10.2,
+    max: 10,
+  },
   // 🔥 Opened by the button when the open book can't buy; $50 a trade.
   quick: { label: "🔥 Quick practice · $1,000", usd: 1000, split: 20 },
   // 🌱 Only for people who came in through the four questions (start.html).
@@ -657,8 +698,12 @@ function wipeAllBooks() {
   try {
     for (let i = localStorage.length - 1; i >= 0; i--) {
       const k = localStorage.key(i) || "";
-      if (!/^pwe\.(paper(\.|$)|bookSince\.|bookStart\.)/.test(k)) continue;
-      if (/^pwe\.paper(\.|$)/.test(k)) backup[k] = localStorage.getItem(k);
+      if (
+        !/^pwe\.(paper(\.|$)|devcopy\.book\.|bookSince\.|bookStart\.)/.test(k)
+      )
+        continue;
+      if (/^pwe\.(paper(\.|$)|devcopy\.book\.)/.test(k))
+        backup[k] = localStorage.getItem(k);
       localStorage.removeItem(k);
     }
     state.stops = {};
@@ -764,17 +809,37 @@ async function prepareBook(name) {
     store.set(`pwe.bookStart.${key}`, (usd / px).toFixed(6));
   }
 }
+const knowsStart = (name) =>
+  store.get(
+    `pwe.bookStart.${isSim() ? `pwe.paper.sim.${simChain()}` : isSol() ? "pwe.paper.solana" : "pwe.paper"}.${name}`,
+    null,
+  ) !== null;
 async function setBook(name, { quiet = false } = {}) {
   // 🧪 A simulation wallet needs no live prices, so it opens at once.
   if (!simWallets.isWallet(name)) await prepareBook(name);
+  // Its coins are counted from today's price, so without one it stays shut.
+  if (BOOKS[name].max && !knowsStart(name)) {
+    if ($("book-pick")) $("book-pick").value = state.book;
+    return toast(
+      `${BOOKS[name].label.split(" · ")[0]} needs the live ${nativeSym()} price to work out how much ${nativeSym()} you get. Pick it again in a moment`,
+      "error",
+    );
+  }
   state.book = name;
   if (!SPLIT_BOOK) store.set("pwe.book", name);
   syncBook();
   const sel = $("book-pick");
   if (sel) sel.value = name;
+  paintMaxOpen();
   refreshTokenBalance?.();
   loadPortfolio?.();
-  if (!quiet)
+  const { usd, split, max } = BOOKS[name];
+  if (!quiet && max)
+    toast(
+      `${BOOKS[name].label.split(" · ")[0]}: ${paper.startAmount()} ${nativeSym()} to start ($${usd.toLocaleString("en-US")}). Each trade is ${tradeSize()} ${nativeSym()} ($${Math.round(usd / split)}), up to ${max} coins at once, and about $${usd - Math.round(usd / split) * max} is there for fees. The other book is kept as it is.`,
+      "ok",
+    );
+  else if (!quiet)
     toast(
       `${BOOKS[name].label}: ${paper.startAmount()} ${nativeSym()} to start${name ? "" : ""}. The other book is kept as it is.`,
       "ok",
@@ -1109,7 +1174,6 @@ const SCAN_MIN_LIQ = 5_000;
 const minLiqFor = (p) => (p?.pweSim || p?.pumpFun ? 0 : SCAN_MIN_LIQ);
 // Bonding-curve launches (pump.fun, Meteora DBC, LaunchLab…) show no pool
 // liquidity in the data; their market cap stands in (HITLER, 2026-12-21).
-const CURVE_DEX = /pump|dbc|launch|bonk|moonshot|believe/i;
 const liqOk = (p) =>
   !p?.liquidity && CURVE_DEX.test(p?.dex || "")
     ? (p.marketCap || p.fdv || 0) >= SCAN_MIN_LIQ
@@ -1156,10 +1220,13 @@ function focusStay(now = Date.now()) {
   const p = state.selected;
   const held = !!p && paper.tokenBalance(p.token.address) > 0n;
   if (held) scan.since = now;
+  // 🏁 He got rid of its plan: Auto doesn't wait there, but opening it by hand
+  // leaves time to press Undo.
+  const gone = !!p && !held && planDropped(p.token.address);
   return stayOn({
     on: state.focus,
     pool: p?.pool,
-    pick: scan.pick,
+    pick: gone ? "" : scan.pick,
     held,
     wave: !!p && ew?.p.pool === p.pool,
     rugged: !!p && rugged.has(p.token.address),
@@ -1171,7 +1238,7 @@ function focusStay(now = Date.now()) {
       !!p &&
       !scan.fireNext &&
       (!lastRows.length || rowsKey(lastRows) === oldRows),
-    no: !!p && ruledOut(p),
+    no: !!p && !gone && ruledOut(p),
   });
 }
 function focusPick(pool) {
@@ -1595,7 +1662,7 @@ function qualAlert(q) {
       .map((x) => `${x.p.token.symbol} (${x.why})`)
       .join(
         ", ",
-      )}. ${free ? `Auto checks them in order · ${free} practice slot${free === 1 ? "" : "s"} free` : `all ${autoMaxOpen()} practice slots are full`}`,
+      )}. ${free ? `Auto checks them in order · ${free} practice slot${free === 1 ? "" : "s"} free` : `all ${maxPick()} practice slots are full`}`,
     "queue",
   );
 }
@@ -1691,13 +1758,14 @@ function autoBlock(now = Date.now()) {
   const open = paper.holdings().filter((h) => h.amount > 0n).length;
   if (open >= autoMaxOpen())
     return stuck(
-      `all ${autoMaxOpen()} practice places are taken until a trade closes`,
+      `all ${maxPick()} practice places are taken until a trade closes`,
     );
   // Under 1% of the start is too little for any buy.
   if (Number(paper.ethBalance()) / 1e18 < Number(paper.startAmount()) / 100)
     return stuck("this practice book has run out of money");
   if (starter.roomUsd() !== null && starter.roomUsd() < 1)
     return stuck("today's practice loss limit is reached");
+  if (dayStopped()) return stuck(dayStopText());
   if (simRenewDue() && simHeld())
     return stuck(
       "this session has no launches left, and a trade is still open",
@@ -1971,14 +2039,32 @@ const isPweCoin = (addr) =>
 // Auto can read several screener lists at once (each cached for a minute).
 const FEEDS = {
   list: ["This list", null],
-  new: ["New pairs", () => market().newPools()],
-  trending: ["Trending", () => market().trendingPools()],
+  new: ["New pairs", () => sharedFeed("new", () => market().newPools())],
+  trending: [
+    "Trending",
+    () => sharedFeed("trending", () => market().trendingPools()),
+  ],
   launch: ["Launch scan", () => launchFeed()],
+  axiom: ["🔺 Axiom (coins you pasted)", () => axiomPools()],
+  fomo: [
+    "🔥 FOMO",
+    async () => (state.fomoOn ? (await loadFomoFeed()).pools : []),
+  ],
   watch: ["Watchlist", () => market().getPools(state.watch.map((w) => w.pool))],
   pwe: ["PWE coins (watch and alert only)", () => loadPweCoins()],
   pwelaunch: ["🚀 Launch only (simulated PWE coins)", () => pweLaunchFeed()],
 };
 state.scanFeeds = store.get("pwe.scanFeeds", ["list"]);
+// One-time: Auto reads all five areas he wants to paper trade (Eugenius,
+// 2026-12-28), not only the list on screen. Unticked later, it stays so.
+if (
+  !store.get("pwe.scanFeeds.areas.v1", false) &&
+  !store.get("pwe.starter", null) // a newcomer's answers picked the lists
+) {
+  state.scanFeeds = [...new Set([...state.scanFeeds, ...PAPER_AREAS])];
+  store.set("pwe.scanFeeds", state.scanFeeds);
+  store.set("pwe.scanFeeds.areas.v1", true);
+}
 const feedCache = new Map();
 // A stale list is served at once and refreshed in the background, and a
 // first fetch gives up after 8 s, so Auto never stands still waiting in the
@@ -1991,7 +2077,10 @@ function feedFetch(key) {
     .then(() => FEEDS[key][1]())
     .catch(() => c?.pools || [])
     .then((pools) => {
-      const out = (pools || []).filter((p) => !p.placeholder);
+      const out = inArea(
+        (pools || []).filter((p) => !p.placeholder),
+        key,
+      );
       if (key === "pwe") for (const p of out) if (!p.pweSim) p.pweWatch = true;
       feedCache.set(key, { at: Date.now(), pools: out });
       return out;
@@ -2024,7 +2113,7 @@ async function pumpPoolsSlow() {
   pumpSlow.at = now;
   const by = new Map(
     pumpNew
-      .filter((c) => now - c.at <= PUMP_MAX_AGE && !rugged.has(c.mint))
+      .filter((c) => now - c.at <= PUMP_MAX_AGE && !offLimits(c.mint))
       .slice(0, 60)
       .map((c) => [c.mint, c]),
   );
@@ -2056,7 +2145,7 @@ async function pumpPools({ minBuys = 4, minBuyers = 3 } = {}) {
   if (pumpLive.noTrades) return pumpPoolsSlow();
   const now = Date.now();
   const hot = pumpNew
-    .filter((c) => now - c.at <= PUMP_MAX_AGE && !rugged.has(c.mint))
+    .filter((c) => now - c.at <= PUMP_MAX_AGE && !offLimits(c.mint))
     .map((c) => ({ c, b: pumpBurst(c.mint, now) }))
     .filter(
       ({ b }) => b.buys >= minBuys && b.buyers >= minBuyers && b.buys > b.sells,
@@ -2083,18 +2172,24 @@ async function pumpPools({ minBuys = 4, minBuyers = 3 } = {}) {
   return out;
 }
 registerScanSource("pump", "🔴 pump.fun live launches (Solana)", async () =>
-  pumpPools(),
+  inArea(await pumpPools(), "launch"),
 );
 
 registerScanSource("strategy", "Strategy scan", async () => {
   const keys = state.scanFeeds.length ? state.scanFeeds : ["list"];
   const byPool = new Map();
   for (const k of keys)
-    for (const p of await feedPools(k)) byPool.set(p.pool, p);
+    // A coin on several lists belongs to the first one that has it.
+    for (const p of await feedPools(k))
+      byPool.set(p.pool, { ...p, area: byPool.get(p.pool)?.area || p.area });
   if (state.early && !highHunt())
-    for (const p of await earlyForAuto()) byPool.set(p.pool, p);
+    for (const p of await earlyForAuto())
+      byPool.set(p.pool, {
+        ...p,
+        area: byPool.get(p.pool)?.area || "early",
+      });
   const all = [...byPool.values()];
-  const pumpHot = await pumpPools().catch(() => []);
+  const pumpHot = inArea(await pumpPools().catch(() => []), "launch");
   // 📣 High-buzz coins are looked at first.
   const cands = scanCandidates(all.filter((p) => !p.pweWatch))
     .map((p, i) => ({ p, i, b: buzzScore(p).score }))
@@ -2154,7 +2249,7 @@ async function scanQueue() {
         if (c.launch > now || held.has(c.token)) continue;
         if (out.some((p) => p.pool === c.pool)) continue;
         const pool = await sim.getPool(c.pool);
-        if (pool) out.push(pool);
+        if (pool) out.push({ ...pool, area: "pwelaunch" });
       }
       out.sort(
         (a, b) =>
@@ -2213,6 +2308,7 @@ async function nextWatched(now) {
         (x) => x.token?.symbol?.toUpperCase() === k,
       ) || (isSim() ? null : await watchPool(sym));
     if (!p || p.pool === state.selected?.pool) continue;
+    if (offLimits(p.token.address)) continue;
     if (paper.tokenBalance(p.token.address) > 0n) continue;
     if (now - (scan.seen.get(p.pool) || 0) < 60_000) continue;
     return p;
@@ -2300,7 +2396,7 @@ function moveJump(now) {
   let best = null;
   for (const p of watchList) {
     if (p.pool === state.selected?.pool) continue;
-    if (isPweCoin(p.token.address) || rugged.has(p.token.address)) continue;
+    if (isPweCoin(p.token.address) || offLimits(p.token.address)) continue;
     if (state.emaWave && ewDone.includes(p.token.address)) continue;
     if (paper.tokenBalance(p.token.address) > 0n) continue;
     if (now - (scan.seen.get(p.pool) || 0) < 30_000) continue;
@@ -2382,7 +2478,7 @@ async function hotTick() {
     let best = null;
     for (const p of q) {
       if (!p?.token || p.pool === state.selected?.pool) continue;
-      if (isPweCoin(p.token.address) || rugged.has(p.token.address)) continue;
+      if (isPweCoin(p.token.address) || offLimits(p.token.address)) continue;
       if (paper.tokenBalance(p.token.address) > 0n) continue;
       if (now - (scan.seen.get(p.pool) || 0) < 30_000) continue;
       const m5 = Number(p.change?.m5);
@@ -2506,7 +2602,7 @@ async function scanStep() {
   let list = queue.filter(
     (p) =>
       p.pool !== state.selected?.pool &&
-      !rugged.has(p.token?.address) &&
+      !offLimits(p.token?.address) &&
       !(p.token?.address && paper.tokenBalance(p.token.address) > 0n) &&
       // 🏁 Begin buys launch snipes only, so it doesn't spend its turn (30 s a
       // coin with 🎯 One coin on) on coins that it can't buy.
@@ -2525,7 +2621,7 @@ async function scanStep() {
     const ok = (p) =>
       !p.placeholder &&
       !(p.token?.address && paper.tokenBalance(p.token.address) > 0n) &&
-      !rugged.has(p.token?.address) &&
+      !offLimits(p.token?.address) &&
       !p.pweWatch &&
       !autoJunk(p) &&
       !autoLate(p) &&
@@ -2579,6 +2675,7 @@ async function scanStep() {
       w.p.pool !== state.selected?.pool &&
       now - (scan.seen.get(w.p.pool) || 0) >= gap &&
       !autoLate(w.p) &&
+      !offLimits(w.p.token.address) &&
       !paper.tokenBalance(w.p.token.address),
   );
   // 🔥 Second firing: the next qualifier goes first.
@@ -2587,6 +2684,7 @@ async function scanStep() {
   const fireOk =
     fire &&
     fire.pool !== state.selected?.pool &&
+    !offLimits(fire.token.address) &&
     !paper.tokenBalance(fire.token.address);
   // Looking a watched name up can sit in the market-data line for half a
   // minute; Auto moves on after 2 s and visits it once the answer is in.
@@ -2866,6 +2964,9 @@ const tfLockLabel = () => (state.tfLock ? `🔒 ${state.tfLock}` : "🔓 TF");
 function bindTfFloat() {
   const src = $("tf");
   const box = $("tf-float");
+  // 🧠 Auto-pick leads the row (Eugenius, 2026-12-28: "add this to the top of
+  // the chart where the menu is"). The same button is kept on every rebuild.
+  const pick = $("strat-auto");
   const build = () => {
     box.innerHTML =
       // First, so nobody has to scroll the row for it (Eugenius, 2026-12-26)
@@ -2873,6 +2974,8 @@ function bindTfFloat() {
         ? `<button type="button" data-simwallets class="${state.simWallets ? "active" : ""}" aria-pressed="${state.simWallets}" title="👛 Wallet address on the simulated buys and sells: on the 2D and 3D chart's trade tags, the full-wave orders and the wave demo. Off leaves BUY or SELL and the amount">👛 Wallet address</button>`
         : "") +
       `<button type="button" data-tradetags class="${state.tradeTags ? "active" : ""}" aria-pressed="${state.tradeTags}" title="👥 Trade tags: a tag on every buyer (under the candle) and seller (over it) with the wallet, BUY or SELL and the amount, on the 2D and the 3D chart. Click one to open the trade in the explorer. Information only">👥 Trade tags</button>` +
+      `<button type="button" data-planscore class="${state.planScore ? "active" : ""}" aria-pressed="${state.planScore}" title="🏁 Plan points: a large notification that gives the trade plan points out of 100 and says KEEP or GET RID OF. You choose. Get rid of takes the plan off the chart and Auto leaves that coin alone until you press Undo. The points alone never change what Auto does">🏁 Plan points</button>` +
+      `<button type="button" data-fakemarks class="${state.fakeMarks ? "active" : ""}" aria-pressed="${state.fakeMarks}" title="🚫 FAKE marks: a large red FAKE next to the candle when a buy signal doesn't meet the rules of the strategy in use, or when sentiment, X or social media says NO. It also says when the developer is the one buying. Marks only: Auto's own checks stay as they are. A green LEGIT CAUSE strip means the project and its market standing hold up all the same: see ⚖ above the chart">🚫 FAKE marks</button>` +
       `<button type="button" data-focus class="${state.focus ? "active" : ""}" aria-pressed="${state.focus}" title="🎯 One coin: the chart stays on the coin you pick, and on a coin Auto buys until its trade closes. Before a buy Auto gives each coin at least 30 seconds. Next coin moves on. Off = Auto jumps between coins every few seconds">🎯 One coin</button>` +
       [...src.querySelectorAll("[data-tf]")]
         .map(
@@ -2891,7 +2994,7 @@ function bindTfFloat() {
       `<button type="button" data-podcast class="${state.podcast ? "active" : ""}" aria-pressed="${state.podcast}" title="🎙 PWE Podcast: two hosts talk you through what's happening, once every 30 seconds (trades, the coin on screen, strength, hype, Auto's scan). Close talk is the exit rules, not a forecast. Uses your browser's voices; follows Mute">🎙 Podcast</button>` +
       `<button type="button" data-music class="${state.music ? "active" : ""}" aria-pressed="${state.music}" title="🎵 Trading music: original music made in your browser that follows the trade (calm while scanning, build-up when a buy is close, upbeat in profit, darker in the red). Ducks under the podcast. Right-click for volume. Follows Mute">🎵 ${"▁▃▅"[state.musicVol] || "▁"}</button>` +
       `<button type="button" data-emalines class="${state.emaLines ? "active" : ""}" aria-pressed="${state.emaLines}" title="〰 EMA 34 and EMA 89 on the chart: green while price is over a rising line, red otherwise">〰 EMA</button>` +
-      `<button type="button" data-maxopen title="🔢 How many practice trades Auto may hold at once (different coins). Click: one more · right-click: one less (1-5)">🔢 ${autoMaxOpen()} trade${autoMaxOpen() === 1 ? "" : "s"}</button>` +
+      `<button type="button" data-maxopen title="🔢 How many practice trades Auto may hold at once (different coins). Click: one more · right-click: one less (1 to 10)">🔢 ${maxPick()} trade${maxPick() === 1 ? "" : "s"}</button>` +
       `<button type="button" data-sellnow class="sell-now" title="💰 SELL NOW: close the practice trade on this coin at once (also Shift+S, or say &quot;sell&quot;)">💰 SELL NOW</button>` +
       `<button type="button" data-myexits class="${state.myExits ? "active" : ""}" aria-pressed="${state.myExits}" title="🐦 My rules: buy on 1s at the 0.786 Fib or Elliott wave 0 (GR only). Close only when the bird turns red after the wave-1 top, or the trailing stop goes red. TPs, SELL signals and the other exits wait. Rug-watch, the hard stop-loss and 💰 SELL NOW always close. Click to turn off">🐦 My rules</button>` +
       `<button type="button" data-pakalways class="${state.pakAlways ? "active" : ""}" aria-pressed="${state.pakAlways}" title="🧭 Pakwone always: every Auto buy needs GR (long). RG closes an Auto long and opens a practice short, covered on GR. Practice only">🧭 GR/RG</button>` +
@@ -2904,6 +3007,7 @@ function bindTfFloat() {
       `<button type="button" data-secexits class="${state.secExits ? "active" : ""}" aria-pressed="${state.secExits}" title="⏱ Seconds exits (every strategy): a SELL signal after the buy closes; from +150% a give-back of 8% from the top closes and +300% closes (rug zone); wave 1 ends when price falls 23.6% of the wave's vertical height (top − point 0) from the top, which works as the trailing stop; a red candle alone never closes. 🛑 Max loss still works. Practice only">⏱ Sec exits</button>` +
       `<button type="button" data-smartplan class="${state.smartPlan ? "active" : ""}" aria-pressed="${state.smartPlan}" title="🎯 Smart entry: Auto leaves a real coin alone when it has already run (up 16%+ in an hour, 7%+ in 15 minutes, or far over its average) or swings too wildly, and sets targets 1-3 from the coin's own swings. Off = the strategy's own levels. Practice only">🎯 Smart entry</button>` +
       `<button type="button" data-selltargets class="${state.sellTargets ? "active" : ""}" aria-pressed="${state.sellTargets}" title="🌺 Sell at targets: 50% at target 1, 25% at target 2, 25% at target 3, even with 🚨 Rug-only on. Off = the targets are lines only while Rug-only is on. Practice only">🌺 Sell at targets</button>` +
+      `<button type="button" data-guardrail class="${state.guardRail ? "active" : ""}" aria-pressed="${state.guardRail}" title="🛤 Guard rail: adds TP4, an extended target. At target 3 the trade closes, or keeps half of what is left for TP4 while momentum is strong. While closed candles keep rising with strong momentum the trailing stop hangs further back, never under the planned stop loss, a target already reached, or 20% under the top. Practice only">🛤 Guard rail</button>` +
       `<button type="button" data-maxloss class="${state.maxLoss ? "active" : ""}" aria-pressed="${state.maxLoss}" title="🛑 Max loss: the planned stop-loss on each practice trade fires even with 🚨 Rug-only on, so a slow bleed can't run far past the plan. Off = rug-only holds through it. Practice only">🛑 Max loss</button>` +
       `<button type="button" data-sizedown class="${state.sizeDown ? "active" : ""}" aria-pressed="${state.sizeDown}" title="📉 Size down: while fewer than 35% of the last 3 hours' practice trades (5+) won, Auto buys half size. Practice only">📉 Size</button>` +
       `<button type="button" data-mevguard class="${state.mevGuard ? "active" : ""}" aria-pressed="${state.mevGuard}" title="🛡 MEV guard: buys go out with the tightest slippage that still fits the coin's usual move, with your priority fee and tip. Auto skips bundled launches and waits while sandwich bots work a pool. Sells keep your full slippage so you can always get out">🛡 MEV</button>` +
@@ -2941,6 +3045,7 @@ function bindTfFloat() {
       `<button type="button" data-fib class="${state.fib ? "active" : ""}" aria-pressed="${state.fib}" title="📐 Fibonacci on the last swing: entry zone 0.5-0.786, TP1 swing high, TP2 1.272, TP3 1.618. When on, Auto buys only in the zone and uses these TPs">📐 Fib</button>` +
       `<button type="button" data-light title="Chart background: dark → white → grey">${BG_ICON[state.chartBg] || "🌙"}</button>` +
       `<button type="button" data-to3d title="3D chart with the strategy plan">🧊 3D</button>`;
+    if (pick && !pick.closest(".c3-hud")) box.prepend(pick);
   };
   build();
   box.addEventListener("contextmenu", (e) => {
@@ -2950,7 +3055,7 @@ function bindTfFloat() {
     }
     if (e.target.closest("[data-maxopen]")) {
       e.preventDefault();
-      return setMaxOpen(Math.max(1, autoMaxOpen() - 1));
+      return setMaxOpen(Math.max(1, maxPick() - 1));
     }
     if (e.target.closest("[data-sbox]")) {
       e.preventDefault();
@@ -3000,7 +3105,7 @@ function bindTfFloat() {
     }
     if (e.target.closest("[data-sellnow]")) return void sellNow();
     if (e.target.closest("[data-maxopen]"))
-      return setMaxOpen((autoMaxOpen() % MAX_OPEN_CAP) + 1);
+      return setMaxOpen((maxPick() % maxCap()) + 1);
     if (e.target.closest("[data-myexits]")) {
       state.myExits = !state.myExits;
       store.set("pwe.myExits", state.myExits);
@@ -3094,6 +3199,12 @@ function bindTfFloat() {
         "🌺 Sell at targets off: Rug-only holds through the targets",
       ],
       [
+        "guardrail",
+        "guardRail",
+        "🛤 Guard rail on: TP4 as an extended target, looser trailing stop while momentum is strong",
+        "🛤 Guard rail off: target 3 closes the trade, the trailing stop keeps its normal distance",
+      ],
+      [
         "maxloss",
         "maxLoss",
         "🛑 Max loss on: the stop-loss fires even under rug-only",
@@ -3148,6 +3259,18 @@ function bindTfFloat() {
         "👥 Trade tags off",
       ],
       [
+        "planscore",
+        "planScore",
+        "🏁 Plan points on: every trade plan gets points and a KEEP or GET RID OF",
+        "🏁 Plan points off. Coins whose plan you got rid of stay off Auto's list",
+      ],
+      [
+        "fakemarks",
+        "fakeMarks",
+        "🚫 FAKE marks on: a buy signal that fails your strategy's rules gets a red FAKE",
+        "🚫 FAKE marks off",
+      ],
+      [
         "forecast",
         "forecast",
         "🔮 Forecast on: chances for the next 10 minutes on every coin, and Auto uses them",
@@ -3188,12 +3311,18 @@ function bindTfFloat() {
           tradeTagsChanged();
         }
         if (key === "simWallets") simWalletsChanged();
+        if (key === "fakeMarks") paintFakes();
+        if (key === "planScore") planScoreTick();
         // 🚪 The same switch as "How Auto closes", so the two never disagree.
         if (
           key === "sellTargets" &&
           state.sellTargets === (state.closeBy === "rug")
         )
           setCloseBy(state.sellTargets ? "targets" : "rug");
+        if (key === "guardRail") {
+          runStrategy();
+          drawStopLine();
+        }
         if (key === "smartPlan") {
           guide = null;
           runStrategy();
@@ -4458,17 +4587,22 @@ const agentStats = {
 };
 async function scoutPools() {
   const feeds = isSim()
-    ? [["Simulator", () => sim.newPools()]]
+    ? [["Simulator", () => sim.newPools(), "new"]]
     : [
-        ["GeckoTerminal new pools", () => api.newPools()],
-        ["DEX Screener latest", () => dexscreener.newPools()],
-        ["DEX Screener boosted", () => dexscreener.trendingPools()],
-        ...(isSol() ? [["pump.fun live (PumpPortal)", () => pumpPools()]] : []),
+        ["GeckoTerminal new pools", () => api.newPools(), "new"],
+        ["DEX Screener latest", () => dexscreener.newPools(), "new"],
+        ["DEX Screener boosted", () => dexscreener.trendingPools(), "trending"],
+        ...(isSol()
+          ? [["pump.fun live (PumpPortal)", () => pumpPools(), "launch"]]
+          : []),
       ];
   const lists = await Promise.all(
-    feeds.map(async ([name, fn]) => {
+    feeds.map(async ([name, fn, area]) => {
       try {
-        const l = await fn();
+        const l = (await fn()).map((p) => ({
+          ...p,
+          area: p.pweSim ? "pwelaunch" : area,
+        }));
         agentStats.sources[name] = `ok · ${l.length}`;
         return l;
       } catch (err) {
@@ -4668,7 +4802,7 @@ async function beginAside() {
   aside.next = Date.now() + 2000;
   try {
     const list = (await scanQueue()).filter(
-      (p) => p.agentSnipe && p.sim && !rugged.has(p.token.address),
+      (p) => p.agentSnipe && p.sim && !offLimits(p.token.address),
     );
     if (list.length) await asideSnipe(list[0]);
   } finally {
@@ -4722,9 +4856,11 @@ async function asideSnipe(p) {
     const open = paper.holdings().filter((h) => h.amount > 0n);
     // Full: not marked done, so it is still bought if a trade closes in time.
     if (open.length >= autoMaxOpen()) return;
-    const size = Math.min(
-      Number(tradeSize(p.chain)) * factor,
-      (p.liquidity * BEGIN_POOL_SHARE) / px,
+    const size = affordable(
+      Math.min(
+        Number(tradeSize(p.chain)) * factor,
+        (p.liquidity * BEGIN_POOL_SHARE) / px,
+      ),
     );
     const amountIn = parseUnits(String(+size.toPrecision(3)), 18);
     if (paper.ethBalance() < amountIn)
@@ -4768,7 +4904,9 @@ async function asideSnipe(p) {
     rugWatchAdd(p);
     moodRemember(address);
     xRemember(p);
+    crowdRemember(p);
     paper.tagPosition(address, { via: "auto", why: why.slice(0, 120) });
+    devCopy.followBuy(address, why);
     bought = f;
   } finally {
     syncBook();
@@ -4987,7 +5125,7 @@ function rugWatchAdd(p) {
     symbol: p.token.symbol,
     sim: !!p.sim,
     chain: p.sim ? "sim" : CHAIN.key,
-    liq: p.liquidity || 0,
+    liq: p.sim ? p.liquidity || 0 : fillDepth(p, solUsdKnown()),
     liqEntry: p.liquidity || 0,
     px: [],
     since: Date.now(),
@@ -5031,7 +5169,8 @@ function devAddrOf(w) {
   if (a) w.dev = a;
   return a;
 }
-let devFetchTick = 0;
+let devFetching = false;
+const devTrades = new Map(); // pool -> its last read, used once
 async function devSellAlarm(w) {
   if (!state.devSellExit) return null;
   const dev = devAddrOf(w);
@@ -5041,10 +5180,21 @@ async function devSellAlarm(w) {
   if (state.selected?.token.address === w.token)
     tr = [...state.tradeBuf.values()];
   else if (w.sim) tr = await sim.trades(w.pool).catch(() => null);
-  else if (Date.now() - (w.devAt || 0) > 45_000 && devFetchTick !== rugTickN) {
-    devFetchTick = rugTickN;
-    w.devAt = Date.now();
-    tr = await api.trades(w.pool, w.token).catch(() => null);
+  else {
+    // One read at a time, never waited for: a slow answer must not hold up the
+    // price checks of the other open coins. It is used on the next round.
+    tr = devTrades.get(w.pool) || null;
+    devTrades.delete(w.pool);
+    const gap = Math.max(45_000, Object.keys(state.rugWatch).length * 9_000);
+    if (!tr && !devFetching && Date.now() - (w.devAt || 0) > gap) {
+      devFetching = true;
+      w.devAt = Date.now();
+      api
+        .trades(w.pool, w.token)
+        .then((got) => devTrades.set(w.pool, got))
+        .catch(() => {})
+        .finally(() => (devFetching = false));
+    }
   }
   if (!tr) return null;
   earlyFeed(w.token, tr);
@@ -5053,14 +5203,23 @@ async function devSellAlarm(w) {
     ? `dev wallet sold${ds.usd > 0 ? ` $${Math.round(ds.usd).toLocaleString()}` : ""} after the buy`
     : null;
 }
-let rugTickN = 0;
+// Base addresses come back in mixed case; Solana's are case-sensitive.
+const poolId = (a) => (/^0x/i.test(a) ? a.toLowerCase() : a);
 async function rugWatchTick() {
-  rugTickN++;
   rugWatchAdopt();
   const list = Object.entries(state.rugWatch);
   if (!list.length || rugBusy) return;
   rugBusy = true;
   try {
+    // All open coins in one request (up to 30), so ten are read as fast as one.
+    const t0 = Date.now();
+    const real = list.filter(([, w]) => !w.sim && w.chain === CHAIN.key);
+    const live = new Map();
+    for (let i = 0; i < real.length; i += 30)
+      for (const p of await dexscreener
+        .getPools(real.slice(i, i + 30).map(([, w]) => w.pool))
+        .catch(() => []))
+        live.set(poolId(p.pool), p);
     for (const [id, w] of list) {
       if (!w.sim && w.chain !== CHAIN.key) continue;
       paper.useBook(w.book, w.start);
@@ -5070,10 +5229,9 @@ async function rugWatchTick() {
         delete state.rugWatch[id];
         continue;
       }
-      const t0 = Date.now();
-      const pool = await (
-        w.sim ? sim.getPool(w.pool) : dexscreener.getPool(w.pool)
-      ).catch(() => null);
+      const pool = w.sim
+        ? await sim.getPool(w.pool).catch(() => null)
+        : live.get(poolId(w.pool));
       if (!pool) continue;
       w.lastMs = Date.now() - t0;
       w.px.push({ t: Date.now(), px: pool.priceUsd });
@@ -5251,6 +5409,7 @@ function feedRow(p) {
       ${img ? `<img src="${esc(img)}" alt="" loading="lazy" />` : `<i class="ph">${esc(p.token.symbol.slice(0, 2))}</i>`}
       <span><b>${p.pweFeatured ? "⭐ " : p.pweSim ? "🚀 " : ""}${esc(p.token.symbol)}</b><small>${ewDone.includes(p.token.address) ? `<i class="stage ew-done" title="🌊 EMA waves traded this coin through wave 3 and closed. It isn't bought again">✅ Waves done</i>` : ""}${p.pweFeatured ? "Main attraction · PWE launch (sim) · " : p.pweSim ? "PWE launch (sim) · " : ""}${stage}${esc(p.token.name || p.name)} · ${esc(p.pair.symbol)}</small></span>
       <button class="star${watched ? " on" : ""}" data-star="${esc(p.pool)}" title="Watchlist" aria-label="Toggle watchlist">★</button>
+      ${state.feed === "axiom" ? axiomDrop(p.pool, p.token.symbol) : ""}
     </span>
     <span class="rb-cell" data-rb="${esc(p.token.address)}">${researchBadge(p.token.address)}</span>
     <span>${p.sim ? `<i class="chain-tag ${p.chain}">${p.chain === "solana" ? "SOL" : "BASE"}</i>` : ""}${buzzTag(p)}${xCell(p)} ${fmtAge(p.createdAt)}</span>
@@ -5295,11 +5454,12 @@ function renderFeed() {
           p.placeholder
             ? `<li class="row placeholder"><span class="tok"><i class="ph">${esc(p.symbol.slice(0, 2))}</i><span><b>${esc(
                 p.symbol,
-              )}</b><small>${esc(p.name)}${/sim launch|unlocks/.test(p.name) ? "" : ` · not live on ${CHAIN.key === "solana" ? "Solana" : "Base"} yet`}</small></span></span></li>`
+              )}</b><small>${esc(p.name)}${/sim launch|unlocks/.test(p.name) ? "" : ` · ${esc(p.why || `not live on ${CHAIN.key === "solana" ? "Solana" : "Base"} yet`)}`}</small></span></span>${p.axiomPool ? axiomDrop(p.axiomPool, p.symbol) : ""}</li>`
             : feedRow(p),
         )
         .join("")
-    : `<li class="muted small pad">${state.feed === "watch" ? "Star a pair to add it here." : onEarly ? (state.feedPools.length ? "No coin is just starting to rise right now. This list checks again every 10 seconds." : "Looking for coins that just started rising…") : "No pairs match."}</li>`;
+    : `<li class="muted small pad">${feedWaiting ? `Loading ${esc(AREAS[state.feed] || "the list")}…` : state.feed === "watch" ? "Star a pair to add it here." : onEarly ? (state.feedPools.length ? "No coin is just starting to rise right now. This list checks again every 10 seconds." : "Looking for coins that just started rising…") : state.feed === "axiom" ? (isSim() || CHAIN.key !== "solana" ? "" : "Copy a coin's link on Axiom and paste it above. It opens here with live prices, ready for a practice trade.") : "No pairs match."}</li>`;
+  $("axiom-add").hidden = state.feed !== "axiom";
   if (hidden)
     $("feed-list").insertAdjacentHTML(
       "beforeend",
@@ -5371,6 +5531,7 @@ function bindFeedSort() {
 }
 
 let feedToken = 0;
+let feedWaiting = false; // the list on screen hasn't answered yet
 // Live lists: when two windows are open (⧉ split screen) they share one
 // fetch through localStorage, so the free GeckoTerminal limit (about 10
 // calls a minute for both) isn't spent twice and the lists stay current.
@@ -5392,6 +5553,24 @@ function sharedFeed(kind, fetcher) {
     return pools;
   });
 }
+// GeckoTerminal's line can hold a list for half a minute, and the tab stood
+// empty all that time (measured 2026-12-28). After 4 s the same kind of list
+// from DEX Screener stands in, and `later` runs once the real one is here.
+async function quickFeed(kind, fn, later) {
+  const main = sharedFeed(kind, () => market()[fn]());
+  if (state.source !== "gecko" || !later) return main;
+  main.catch(() => {}); // awaited below, or not needed any more
+  const quick = new Promise((r) => setTimeout(r, 4000))
+    .then(() => dexscreener[fn]())
+    .catch(() => []);
+  let standIn = true;
+  const got = await Promise.race([
+    main.then((l) => ((standIn = false), l)),
+    quick.then((l) => (l.length ? l : main)),
+  ]);
+  if (standIn) main.then(later, () => {});
+  return got;
+}
 let feedAt = 0; // when the list on screen was fetched
 let rowsAt = 0; // when the rows' prices and % were last refreshed
 const ago = (t) => {
@@ -5403,6 +5582,7 @@ function paintFeedAge() {
   if (
     !el ||
     !feedAt ||
+    feedWaiting ||
     !["early", "new", "trending", "watch"].includes(state.feed)
   )
     return;
@@ -5497,20 +5677,30 @@ async function refreshFeedRows() {
 async function loadFeed({ quiet = false } = {}) {
   if (quiet && frozen()) return;
   const mine = ++feedToken;
-  if (!quiet) $("feed-status").textContent = "Loading…";
+  if (!quiet) {
+    $("feed-status").textContent = "Loading…";
+    feedWaiting = !state.feedPools.length;
+    if (feedWaiting) renderFeed();
+  }
+  // Only a list that is still empty needs a stand-in.
+  const later = state.feedPools.length
+    ? null
+    : () => mine === feedToken && loadFeed({ quiet: true });
   try {
     let pools;
     let status = "";
     const t0 = Date.now();
     if (state.feed === "early") pools = await earlyCoins();
     else if (state.feed === "new")
-      pools = await sharedFeed("new", () => market().newPools());
+      pools = await quickFeed("new", "newPools", later);
     else if (state.feed === "trending")
-      pools = await sharedFeed("trending", () => market().trendingPools());
+      pools = await quickFeed("trending", "trendingPools", later);
     else if (state.feed === "watch")
       pools = await market().getPools(state.watch.map((w) => w.pool));
     else if (state.feed === "pwe") pools = await loadPweCoins();
-    else if (state.feed === "launch") pools = await launchFeed();
+    else if (state.feed === "launch") pools = await launchFeed(later);
+    else if (state.feed === "axiom")
+      ({ pools, status } = await loadAxiomFeed());
     else if (state.feed === "pwelaunch") {
       pools = await pweLaunchFeed();
       status = isSim()
@@ -5520,6 +5710,8 @@ async function loadFeed({ quiet = false } = {}) {
       ({ pools, status } = await loadFomoFeed());
     else return; // search results stay until the user picks another tab
     if (mine !== feedToken || (quiet && frozen())) return;
+    feedWaiting = false;
+    pools = inArea(pools, state.feed);
     state.feedPools = pools;
     if (state.feed !== "early") earlySee(pools);
     renderFeed();
@@ -5530,8 +5722,107 @@ async function loadFeed({ quiet = false } = {}) {
         `${pools.length} launches under ${state.launch.maxAgeHours}h, biggest first push first. Open a coin for the full launch check.`;
     else paintFeedAge();
   } catch (err) {
-    if (mine === feedToken) $("feed-status").textContent = err.message;
+    if (mine !== feedToken) return;
+    feedWaiting = false;
+    if (!quiet) renderFeed();
+    $("feed-status").textContent = err.message;
   }
+}
+
+// 🔺 Axiom tab (Eugenius, 2026-12-28: paper trade Axiom's coins too). Axiom has
+// no public list a page may read, so these are the coins he finds there and
+// pastes the link of. Nothing is sent to Axiom.
+const AXIOM_MAX = 30;
+state.axiomCoins = store.get("pwe.axiom.coins", []); // [{ pool, symbol, name }]
+const saveAxiom = () => store.set("pwe.axiom.coins", state.axiomCoins);
+const axiomDrop = (pool, symbol) =>
+  `<button type="button" class="star" data-axdrop="${esc(pool)}" title="Take ${esc(symbol)} off this list. A practice trade on it stays open" aria-label="Take ${esc(symbol)} off the Axiom list">✕</button>`;
+// DEX Screener first: GeckoTerminal's line is the slow one.
+async function axiomPools() {
+  const want = state.axiomCoins.map((c) => c.pool);
+  if (!want.length || !isSol()) return [];
+  const got = await dexscreener.getPools(want).catch(() => []);
+  const have = new Set(got.map((p) => p.pool));
+  const left = want.filter((a) => !have.has(a));
+  if (left.length) got.push(...(await api.getPools(left).catch(() => [])));
+  const by = new Map(got.map((p) => [p.pool, p]));
+  return state.axiomCoins.map(
+    (c) =>
+      by.get(c.pool) || {
+        placeholder: true,
+        axiomPool: c.pool,
+        symbol: c.symbol,
+        name: c.name || c.symbol,
+        why: "no price right now",
+      },
+  );
+}
+async function loadAxiomFeed() {
+  if (isSim())
+    return {
+      pools: [],
+      status: "Axiom coins are real. Switch Data to GeckoTerminal to use them.",
+    };
+  if (CHAIN.key !== "solana")
+    return {
+      pools: [],
+      status: "Axiom coins are on Solana. Switch the chain to Solana.",
+    };
+  const pools = await axiomPools();
+  const n = pools.length;
+  return {
+    pools,
+    status: n
+      ? `${n} coin${n === 1 ? "" : "s"} you added from Axiom · live prices`
+      : "Axiom has no public list to read, so paste the coins you find there",
+  };
+}
+// The pool of a pasted address, which may be the pool's own or the coin's.
+async function poolOf(address) {
+  for (const src of [dexscreener, api]) {
+    const own = await src.getPool(address).catch(() => null);
+    if (own) return own;
+    const best = (await src.tokenPools(address).catch(() => []))[0];
+    if (best) return best;
+  }
+  return null;
+}
+async function addAxiomCoin(text) {
+  const say = (t) => ($("feed-status").textContent = t);
+  const c = coinFromText(text);
+  if (!c)
+    return say("That isn't a coin link. Copy the coin's page link on Axiom");
+  if (isSim())
+    return say(
+      "Axiom coins are real. Switch Data to GeckoTerminal, then paste it again",
+    );
+  if (c.chain !== "solana" || CHAIN.key !== "solana")
+    return say("Axiom coins are on Solana. Switch the chain to Solana first");
+  const mine = ++feedToken;
+  say("Looking the coin up…");
+  const p = await poolOf(c.address);
+  if (!p) {
+    if (mine === feedToken)
+      say("No price for this coin yet. Brand-new coins take about a minute");
+    return;
+  }
+  state.axiomCoins = [
+    { pool: p.pool, symbol: p.token.symbol, name: p.token.name },
+    ...state.axiomCoins.filter((x) => x.pool !== p.pool),
+  ].slice(0, AXIOM_MAX);
+  saveAxiom();
+  feedCache.delete("axiom");
+  $("axiom-link").value = "";
+  if (mine !== feedToken) return; // he went on to another list meanwhile
+  scanPause("you opened a coin");
+  selectPool({ ...p, area: "axiom" });
+  document.querySelector('.tab[data-feed="axiom"]').click();
+}
+function bindAxiom() {
+  $("axiom-add").addEventListener("submit", (e) => {
+    e.preventDefault();
+    addAxiomCoin($("axiom-link").value);
+  });
 }
 
 // 🔥 FOMO tab: coins the top FOMO traders hold (Eugenius, 2026-12-22 "add
@@ -5585,8 +5876,8 @@ function launchScan(pools) {
 }
 // 🚀 Launch scan feed; with PWE launch practice on, every simulated PWE coin
 // that has launched is listed too, at the top (Eugenius, 2026-12-19).
-async function launchFeed() {
-  const pools = [...(await market().newPools())];
+async function launchFeed(later = null) {
+  const pools = [...(await quickFeed("new", "newPools", later))];
   if (isSim() && sim.info().pwe) {
     const now = Date.now() / 1000;
     const have = new Set(pools.map((p) => p.pool));
@@ -5647,9 +5938,15 @@ async function loadPweCoins() {
 }
 
 async function runSearch(query) {
-  const q = query.trim();
+  let q = query.trim();
   if (!q) return;
+  // A pasted link: an Axiom one goes to the 🔺 Axiom list, any other site's is
+  // looked up by the address in it.
+  const link = coinFromText(q);
+  if (link?.axiom) return addAxiomCoin(q);
+  if (link) q = link.address;
   feedToken++;
+  feedWaiting = false;
   state.feed = "search";
   document
     .querySelectorAll(".tab")
@@ -5760,7 +6057,13 @@ function renderHead() {
 
 // auto: Auto opened it, not you.
 async function selectPool(p, { auto = false } = {}) {
-  if (state.selected?.pool !== p.pool) oldRows = rowsKey(engine().rows);
+  if (state.selected?.pool !== p.pool) {
+    oldRows = rowsKey(engine().rows);
+    // The last coin's candles go now, not when the new ones arrive: a trade
+    // opened in between was closed at the LAST coin's price (a paper buy ended
+    // at a false +576% within a second on live data, 2026-12-28).
+    lastRows = [];
+  }
   state.selected = p;
   scan.since = Date.now();
   scan.freed = "";
@@ -5843,7 +6146,7 @@ async function refreshPool() {
   try {
     const fresh = await market().getPool(state.selected.pool);
     if (fresh && fresh.pool === state.selected?.pool) {
-      state.selected = fresh;
+      state.selected = { ...fresh, area: state.selected.area };
       renderHead();
     }
   } catch {
@@ -6110,7 +6413,7 @@ function podcastSnap() {
   } catch {}
   const s = state.stops[stopId(paper.bookKey(), p.token.address)];
   if (s && s.entry > 0 && px > 0 && paper.tokenBalance(p.token.address) > 0n) {
-    const lvS = stopLevels(s);
+    const lvS = shownStop(s);
     const tp = s.tps?.[s.tpHit || 0];
     snap.trade = {
       pnlPct: (px / s.entry - 1) * 100,
@@ -6312,6 +6615,10 @@ function syncDock() {
   if (on === !!dock.childElementCount) return;
   if (on) for (const id of DOCK_IDS) dock.append($(id));
   else a.append(...dock.children);
+  // The menu row is hidden there: 🧠 Auto-pick goes beside the 3D view's picker.
+  const pick = $("strat-auto");
+  if (on) document.querySelector("#chart3d .c3-pick").after(pick);
+  else $("tf-float").prepend(pick);
   renderChartStatus();
   renderChartPnl();
 }
@@ -7008,6 +7315,20 @@ const STRAT_FOLDER = [
         what: "Puts a tag on every buyer and seller on the 2D and the 3D chart: the wallet, BUY or SELL, and the dollar amount. Buys sit under the candle in green, sells over it in red, up to the newest 60 trades we can read. Where a candle has no room left its dot gets a yellow ring; point at it to read the rest. Click a tag to open that trade in the explorer.",
       },
       {
+        btn: "planscore",
+        on: () => state.planScore,
+        name: "🏁 Plan points, KEEP or GET RID OF",
+        since: "Dec 29",
+        what: "Gives the trade plan on the chart up to 100 points: reward against risk 20, what is left after costs 15, the price against the entry 20, the strategy's own rules 15, the five crowd checks 15 and safety 15. What can't be read isn't counted. 60 or more says KEEP, less says GET RID OF. A plan that doesn't pay after costs, a price at the stop loss, a failed rug gate, a rug alarm or a crash chance of 50% or more always says GET RID OF. Press Keep and the notification makes room until the points fall. Press Get rid of and the plan leaves the chart and Auto leaves the coin alone until you press Undo; an open practice trade is not sold. The points alone never change what Auto buys or sells. The point limits are chosen by hand: a KEEP can still lose.",
+      },
+      {
+        btn: "fakemarks",
+        on: () => state.fakeMarks,
+        name: "🚫 FAKE marks (information only)",
+        since: "Dec 29",
+        what: "Puts a large red FAKE next to the candle when a buy signal (⚡ LONG, ⚡ SCALPI LONG or the pullback BUY) doesn't meet the rules of the strategy in use on that candle or the two before it, read from the chart's own candles. A signal is also FAKE when sentiment, X or social media says NO and none of them says yes. If the coin's developer wallet is one of the buyers, the mark says DEVELOPER BUYING. A green LEGIT CAUSE strip on the mark means the coin still has a legitimate offering (own website and X account, or verified) and a real market standing (pool, holders, age), with nothing against the developer's record. Press ⚖ above the chart for the evidence. What can't be read never counts. 🏔 High-Cap Dip reads other candles, so its rules aren't checked here. The mark on the forming candle can still change until it closes. It never changes what Auto buys or sells, and a signal without the mark can still lose.",
+      },
+      {
         btn: "forecast",
         on: () => state.forecast,
         name: "🔮 Forecast (Auto uses it)",
@@ -7207,7 +7528,7 @@ function stratFolderHtml() {
   };
   return (
     `<p class="muted small pad">Every strategy you're developing, in one folder. Buttons here are the same as on the chart. Practice wallets only, not advice.</p>` +
-    `<div class="sf-set"><label title="${esc(CLOSE_BY[state.closeBy].what)}">🚪 How Auto closes <select data-closeby>${closeByOptions()}</select></label><label>🔢 Trades at once <select id="sf-maxopen">${Array.from({ length: MAX_OPEN_CAP }, (_, i) => `<option value="${i + 1}"${i + 1 === autoMaxOpen() ? " selected" : ""}>${i + 1}</option>`).join("")}</select></label>` +
+    `<div class="sf-set"><label title="${esc(CLOSE_BY[state.closeBy].what)}">🚪 How Auto closes <select data-closeby>${closeByOptions()}</select></label><label>🔢 Trades at once <select id="sf-maxopen">${maxOpenOptions()}</select></label>` +
     `<label>💵 Buy per trade <input id="sf-size" type="number" min="0" step="0.01" value="${esc(tradeSize())}" /> ${(isSim() && simChain() === "solana") || isSol() ? "SOL" : "ETH"}</label></div>` +
     `<details open class="sf-group sf-lines"><summary>👁 Chart lines and volume (show / hide)</summary><div class="sf-linelist">${lineListHtml()}</div></details>` +
     STRAT_FOLDER.map(
@@ -7239,7 +7560,7 @@ function bindStratFolder() {
       store.set("pwe.signals", state.sig);
       refreshSigUi?.();
       toast(
-        `💵 Auto buys ${v} ${sol ? "SOL" : "ETH"} per practice trade`,
+        `💵 Auto buys ${tradeSize()} ${sol ? "SOL" : "ETH"} per practice trade${Number(tradeSize()) < v ? `, so the money covers ${maxPick()} trades` : ""}`,
         "soft",
       );
     }
@@ -7590,7 +7911,7 @@ function setBegin(on, { startAuto = true } = {}) {
   paintFlag("begin", on);
   toast(
     on
-      ? `🏁 Begin strategy on: 🎯 AI Agents + Launch Scout snipes fresh launches, and nothing else buys. Exits: take profit, drawdown, stop-loss, time limit, or a rug alarm. Safety checks stay. Practice only. Click 🏁 Begin again to go back to your other strategies.`
+      ? `🏁 Begin strategy on: 🎯 AI Agents + Launch Scout snipes fresh launches, and nothing else buys. Exits: targets 1 to 4, drawdown, stop-loss, time limit, or a rug alarm. Safety checks stay. Practice only. Click 🏁 Begin again to go back to your other strategies.`
       : "🏁 Begin strategy off: your settings from before are back",
     "soft",
   );
@@ -7810,7 +8131,7 @@ async function ewTick() {
 }
 async function ewStart() {
   const p = state.selected;
-  if (rugged.has(p.token.address) || ewDone.includes(p.token.address)) return;
+  if (offLimits(p.token.address) || ewDone.includes(p.token.address)) return;
   if (state.feed === "pwelaunch" && !p.pweSim) return;
   if (paper.tokenBalance(p.token.address) > 0n) return;
   const tf = ewTf();
@@ -7854,6 +8175,8 @@ async function ewFollow() {
   // The stop-loss, a rug alarm or you closed it.
   if (holds && !s()?.ewave) return ewEnd("the trade was closed");
   if (rugged.has(p.token.address) && !holds) return ewEnd("rug alarm");
+  if (planDropped(p.token.address) && !holds)
+    return ewEnd("you got rid of its plan");
   if (!holds && (state.selected?.pool !== p.pool || paper.bookKey() !== book))
     return ewEnd("you moved to another coin");
   if (!holds && scan.freed === p.pool) return ewEnd("Next coin");
@@ -7928,7 +8251,7 @@ async function ewSweep() {
           !p.placeholder &&
           !autoJunk(p) &&
           p.pool !== state.selected?.pool &&
-          !rugged.has(p.token.address) &&
+          !offLimits(p.token.address) &&
           !ewDone.includes(p.token.address) &&
           !isPweCoin(p.token.address) &&
           !paper.tokenBalance(p.token.address) &&
@@ -8251,9 +8574,10 @@ function autoSince() {
 // 🏆 PWE Auto record (Eugenius, 2026-12-20: "simply show pwe is a winning
 // auto platform"): the real practice record, whole trades (TP scale-outs
 // count once), vs a 50% coin flip. Past practice only, never a promise.
-let recordCache = { at: 0, text: "" };
+let recordCache = { at: 0, book: null, n: 0, w: 0, text: "" };
 function autoRecord() {
-  if (Date.now() - recordCache.at < 10_000) return recordCache.text;
+  if (recordCache.book === state.book && Date.now() - recordCache.at < 10_000)
+    return recordCache;
   let n = 0;
   let w = 0;
   let pnl = 0;
@@ -8268,11 +8592,24 @@ function autoRecord() {
   const text = n
     ? `🏆 PWE Auto practice record: ${n} trade${n === 1 ? "" : "s"} · ${w} win${w === 1 ? "" : "s"} (${Math.round((w / n) * 100)}% vs a 50% coin flip) · ${signedUsd(pnl)} · past practice, not a forecast`
     : "🏆 PWE Auto practice record: no closed trades yet";
-  recordCache = { at: Date.now(), text };
-  return text;
+  recordCache = { at: Date.now(), book: state.book, n, w, text };
+  return recordCache;
+}
+// The win rate, large, left of the open coins in the P&L box (Eugenius,
+// 2026-12-28: "show win rate larger font"). Same numbers as the 🏆 line, or
+// those of the area picked in the box.
+function cpWinRate(n, w) {
+  const pct = n ? Math.round((w / n) * 100) : null;
+  const cls = !n || w * 2 === n ? "" : w * 2 > n ? "up" : "down";
+  return (
+    `<div class="cp-win" title="Closed practice trades that ended in profit. Past practice, not a forecast.">` +
+    `<small>Win rate · practice</small>` +
+    `<b class="${cls}">${pct === null ? "–" : `${pct}%`}</b>` +
+    `<small>${n ? `${w} of ${n} trade${n === 1 ? "" : "s"}` : "no closed trades yet"}</small></div>`
+  );
 }
 function paintPaperTime() {
-  const rec = autoRecord();
+  const rec = autoRecord().text;
   for (const el of document.querySelectorAll("[data-record]"))
     el.textContent = rec;
   const now = Date.now();
@@ -8445,6 +8782,9 @@ function ensureChart() {
   chart = LC.createChart($("chart"), {
     autoSize: true,
     layout: {
+      // No logo on the chart: the footer in index.html carries the library's
+      // required credit and link instead. Keep one or the other.
+      attributionLogo: false,
       background: { color: "#0b1414" },
       textColor: "#9fb8b4",
       fontFamily: "Inter, system-ui, sans-serif",
@@ -9005,8 +9345,8 @@ function showHype(open = false) {
 }
 // 𝕏 X hype flag (Eugenius, 2026-12-24: "for each new coin, search its name and
 // ticker on X and flag early social hype"). Shown on the coin list, Up next,
-// Top picks, the 🔥 card and the journal. It only informs: no buy check, no
-// scan order and no safety gate reads it.
+// Top picks, the 🔥 card and the journal. It only informs: no scan
+// order and no safety gate reads it, and of the buy checks only 🧠 crowdStop().
 const xReadOf = (p) =>
   p.sim ? sim.xRead(p.token.address) : xp.xRead(p.token.address);
 function xBadge(p) {
@@ -9089,6 +9429,133 @@ function initX() {
     paintPanel();
   });
 }
+// 🧠 Five checks before a buy (js/crowdcheck.js): sentiment, funny, narrative,
+// social craze and what X says. Read in the background and worked out from
+// memory, so an Auto buy never waits for them.
+let themes = null; // DEX Screener's trending themes, null until read
+let themesAt = 0;
+let takenOver = new Set();
+const THEMES_OLD_MS = 10 * 60_000;
+function crowdFor(p) {
+  const token = p.token.address;
+  const cut = Date.now() - 60_000;
+  const flow = { buys: 0, sells: 0 };
+  if (state.selected?.pool === p.pool)
+    for (const t of state.tradeBuf.values())
+      if (Date.parse(t.time) >= cut)
+        t.kind === "buy" ? flow.buys++ : flow.sells++;
+  const read = xReadOf(p);
+  const st = xp.xStatus();
+  const common = {
+    pool: p,
+    desc:
+      researchCache.get(token)?.res?.facts?.project?.description ||
+      dexscreener.descOf(token),
+    flow,
+    x: read ? xp.xFlag(read, p) : null,
+  };
+  if (p.sim) {
+    // Made-up coins have made-up themes: the simulator's own categories.
+    const cats = Object.values(top.categoryStats(state.feedPools));
+    const own = top.category(p);
+    const c = cats.find((q) => q.key === own.key && q.key !== "other");
+    return crowdCheck({
+      ...common,
+      metas: cats,
+      theme: c && Number.isFinite(c.h1) ? { name: c.label, h1: c.h1 } : null,
+    });
+  }
+  return crowdCheck({
+    ...common,
+    metas: Date.now() - themesAt < THEMES_OLD_MS ? themes : null,
+    takeover: takenOver.has(token),
+    j7: j7.j7Read(token),
+    xOff: !st.on
+      ? "posts can't be read yet"
+      : st.problem ||
+        (xp.isNew(p.createdAt) ? "" : "only coins under a day old"),
+  });
+}
+// Why the checks hold this Auto buy back, or "".
+const crowdStop = (p) => {
+  if (!state.crowdGate) return "";
+  const c = crowdFor(p);
+  return c.ok ? "" : c.why;
+};
+const CROWD_MARK = { good: "✅", weak: "➖", bad: "⛔", unknown: "❔" };
+const CROWD_FROM = {
+  trades: "real trades, not posts",
+  words: "a guess from its words",
+  themes: "DEX Screener themes",
+  posts: "X posts",
+};
+let crowdHtml = "";
+function renderCrowd() {
+  const p = state.selected;
+  const el = $("crowd");
+  if (!p?.token || p.placeholder) {
+    el.hidden = true;
+    return;
+  }
+  const c = crowdFor(p);
+  const from = (q) => (p.sim ? "simulated" : CROWD_FROM[q.from]);
+  const word = !state.crowdGate
+    ? "shown only"
+    : state.begin
+      ? "shown only for 🏁 Begin"
+      : state.emaWave
+        ? "shown only for 🌊 EMA waves"
+        : c.ok
+          ? "Auto may buy"
+          : `Auto waits: ${c.why}`;
+  const html =
+    `<div class="crowd-list">${c.list
+      .map(
+        (q) =>
+          `<div class="crowd-${q.state}" title="${esc(`${q.why} (${from(q)})`)}"><span>${q.icon} ${q.name}</span><b>${CROWD_MARK[q.state]} ${esc(q.value)}</b><small>${esc(`${!p.sim && q.from === "words" ? "guess: " : ""}${q.why}`)}</small></div>`,
+      )
+      .join("")}</div>` +
+    `<div class="crowd-foot"><b class="${c.ok ? "up" : ""}">🧠 ${c.good} good of ${c.read} read</b><span>${p.sim ? "simulated · " : ""}${esc(word)}</span></div>`;
+  $("crowd-gate").setAttribute("aria-pressed", String(state.crowdGate));
+  $("crowd-gate").textContent = `Auto obeys: ${state.crowdGate ? "ON" : "OFF"}`;
+  el.hidden = false;
+  if (html === crowdHtml) return;
+  crowdHtml = html;
+  $("crowd-body").innerHTML = html;
+}
+function initCrowd() {
+  $("crowd-gate").addEventListener("click", () => {
+    state.crowdGate = !state.crowdGate;
+    store.set("pwe.crowdGate", state.crowdGate);
+    renderCrowd();
+  });
+  const read = async () => {
+    if (isSim()) return;
+    const list = await dexscreener.trendingThemes().catch(() => null);
+    if (list?.length) {
+      themes = list;
+      themesAt = Date.now();
+    }
+    takenOver = await dexscreener.takeovers().catch(() => takenOver);
+  };
+  read();
+  every(60_000, read);
+  every(1_000, renderCrowd);
+  every(1_000, renderLegit);
+}
+// The checks at the moment of the first buy stay with the trade.
+function crowdRemember(p) {
+  const held = paper.holdings().find((h) => h.address === p.token.address);
+  if (!held || held.tag?.crowd) return;
+  const { good, read, list } = crowdFor(p);
+  paper.tagPosition(p.token.address, {
+    crowd: {
+      good,
+      read,
+      is: Object.fromEntries(list.map((q) => [q.key, q.state])),
+    },
+  });
+}
 function hypeTick() {
   if (frozen()) return; // no new pop-up, and an open one stays readable
   const pop = $("hype-pop");
@@ -9129,6 +9596,15 @@ function setTradesOpen(on) {
   tradesIdleAt = Date.now();
   renderTrades();
 }
+// Why a trade has no targets, in words (Eugenius, 2026-12-29: "tp's are not
+// showing ... and what are - (dash)").
+function noTargetsWhy(s) {
+  if (!s) return "No targets: you close this one";
+  if (s.tps?.length) return "";
+  if (s.ewave) return "No targets: sells at the end of the wave";
+  if (s.green) return "No targets: sells on the first red candle";
+  return "No targets: sells at its stop or a rug alarm";
+}
 function openTradeRows() {
   const sel = state.selected;
   if (sel?.token?.address && sel.priceUsd > 0)
@@ -9150,9 +9626,10 @@ function openTradeRows() {
       px,
       pnl: Number.isFinite(pnl) ? pnl : px > 0 ? units * px - h.costUsd : null,
       pct: entry > 0 && px > 0 ? (px / entry - 1) * 100 : null,
-      stop: s ? stopLevels(s) : null,
-      tps: s?.tps || [],
+      stop: s ? shownStop(s) : null,
+      tps: s ? [...(s.tps || []), ...(guarded(s) ? [s.tp4] : [])] : [],
       tpHit: s?.tpHit || 0,
+      noTps: noTargetsWhy(s),
       fib: !!s?.fib,
       axiom: axiomLink(
         {
@@ -9229,7 +9706,8 @@ function renderTrades() {
         .map((r) => {
           const tp = (i) => {
             const v = r.tps[i];
-            if (!(v > 0)) return "<td>–</td>";
+            if (!(v > 0))
+              return '<td class="muted" title="This trade has no such target">none</td>';
             const done = r.tpHit > i;
             return `<td class="${done ? "tp-done" : "tp"}">${done ? "✓ " : ""}${esc(fmtPrice(v))}${done ? "" : vsEntry(v, r.entry)}</td>`;
           };
@@ -9241,14 +9719,14 @@ function renderTrades() {
             `<td>${esc(fmtPrice(r.entry))}</td>` +
             `<td>${r.px > 0 ? `${esc(fmtPrice(r.px))}` : "…"}</td>` +
             `<td class="stop">${r.stop ? `${r.stop.trailing ? "〰 " : ""}${esc(fmtPrice(r.stop.level))}${vsEntry(r.stop.level, r.entry)}` : "off"}</td>` +
-            tp(0) +
-            tp(1) +
-            tp(2) +
+            (r.noTps
+              ? `<td colspan="4" class="muted">${esc(r.noTps)}</td>`
+              : tp(0) + tp(1) + tp(2) + tp(3)) +
             "</tr>"
           );
         })
         .join("")
-    : `<tr><td colspan="9" class="muted">${rows.length ? "No open trades match this filter" : "No open practice trades"}</td></tr>`;
+    : `<tr><td colspan="10" class="muted">${rows.length ? "No open trades match this filter" : "No open practice trades"}</td></tr>`;
   const tot = shown.reduce((s, r) => s + (r.pnl || 0), 0);
   $("trades-foot").textContent = shown.length
     ? `Open P&L ${signedUsd(tot)} · ${shown.length} trade${shown.length === 1 ? "" : "s"} · 〰 = trailing stop · ✓ = TP taken · practice only, not advice`
@@ -9519,17 +9997,24 @@ function standbyWhy() {
   if (!state.sig.auto) return "Auto is off, so nothing is bought";
   return b.stuck ? `Not buying: ${b.text}` : `Auto is ${b.text}`;
 }
-function cpTradeName() {
-  const open = paper.holdings().filter((h) => h.amount > 0n && h.symbol);
+function cpTradeName(area) {
+  const open = paper
+    .holdings()
+    .filter(
+      (h) =>
+        h.amount > 0n && h.symbol && (area === "all" || h.tag?.area === area),
+    );
   const here = state.selected?.token.address;
   open.sort((a, b) => (b.address === here) - (a.address === here));
+  if (!open.length && area !== "all")
+    return `<b class="cp-sym standby">no open trade<small class="cp-wait">${esc(AREAS[area])}</small></b>`;
   if (!open.length)
     // No open trade (Eugenius, 2026-12-20): "stand-by", pink.
     // Under it, what Auto waits for (2026-12-28: "$0.00 and stand by").
     return `<b class="cp-sym standby" title="No open practice trade">stand-by<small class="cp-wait">${esc(standbyWhy())}</small></b>`;
   // Each open trade with its live P&L (his "show p&L on it too").
-  const size = open.length === 1 ? 24 : open.length === 2 ? 18 : 15;
-  const rows = open.slice(0, MAX_OPEN_CAP).map((h) => {
+  const size = [24, 18, 15, 15, 15][open.length - 1] || 13;
+  const rows = open.slice(0, maxCap()).map((h) => {
     const px =
       h.address === here && Number(state.selected.priceUsd) > 0
         ? Number(state.selected.priceUsd)
@@ -9573,11 +10058,44 @@ async function openHeldCoin(token) {
   if (state.sig.auto) scan.next = Date.now() + 20_000;
   return selectPool(p);
 }
+// 🗂 Area tabs, top right in the P&L box (Eugenius, 2026-12-28: "add the area
+// that is paper trading on the top right of Quick P&L as a tab filter").
+state.pnlArea = store.get("pwe.pnl.area", "all");
+function pnlOf(area) {
+  const rows = paper.closedFrom(journalBooks());
+  const held = paper.holdingsFrom(journalBooks());
+  const s = areaStats(area, {
+    rows,
+    trades: paper.positions(rows),
+    open: held.map((h) => ({
+      area: h.tag?.area,
+      pnl: openPnlMemo.get(`${h.book}:${h.address}`) ?? 0,
+    })),
+  });
+  // Everything: the account's own total, paper shorts included.
+  return area === "all" ? { ...s, total: bookTotalPnl().total } : s;
+}
+const pnlTabs = (area) =>
+  `<span class="cp-areas" role="group" aria-label="Show practice results of">` +
+  Object.entries({ all: "All", ...AREAS })
+    .filter(([k]) => k !== "fomo" || state.fomoOn)
+    .map(
+      ([k, name]) =>
+        `<button type="button" data-pnlarea="${k}" aria-pressed="${k === area}" title="${k === "all" ? "Every practice trade" : `Practice trades on coins from ${esc(name)}. Trades from before Dec 28, 2026 have no list saved and count under All only`}">${esc(name)}</button>`,
+    )
+    .join("") +
+  `</span>`;
+let pnlTabAt = 0; // when a tab was last pressed
+function setPnlArea(k) {
+  state.pnlArea = k;
+  store.set("pwe.pnl.area", k);
+  renderChartPnl();
+}
 function renderChartPnl() {
   const el = $("chart-pnl");
   if (!el) return;
-  const area = $("chart-area");
-  const off = !state.paper || !state.selected || !lastJournal || noCards(area);
+  const box = $("chart-area");
+  const off = !state.paper || !state.selected || !lastJournal || noCards(box);
   el.hidden = off;
   if (off) return;
   const cls = (v) => (v > 0 ? "up" : v < 0 ? "down" : "");
@@ -9585,18 +10103,9 @@ function renderChartPnl() {
     rememberOpenPnl({
       [state.selected.token.address]: Number(state.selected.priceUsd),
     });
-  const { total } = bookTotalPnl();
+  const area = AREAS[state.pnlArea] ? state.pnlArea : "all";
+  const { total, realized, today, todayN, n, wins } = pnlOf(area);
   const startUsd = BOOKS[state.book]?.usd || null;
-  const day = new Date().toDateString();
-  const today = paper
-    .closedFrom(journalBooks())
-    .filter((t) => t.closedAt && new Date(t.closedAt).toDateString() === day);
-  const todayUsd = today.reduce(
-    (s, t) => s + (Number.isFinite(t.pnlUsd) ? t.pnlUsd : 0),
-    0,
-  );
-  const todayN = paper.positions(today).length;
-  const subUsd = realizedSubtotal();
   // This coin's open practice trade, in dollars and percent.
   const p = state.selected;
   const last =
@@ -9616,27 +10125,39 @@ function renderChartPnl() {
   }
   const bookName = state.book ? state.book.toUpperCase() : "Practice";
   const flashes = [...el.querySelectorAll(".cp-flash")];
+  const focused = el.contains(document.activeElement)
+    ? document.activeElement.dataset.pnlarea
+    : null;
   el.innerHTML =
     `<small class="cp-head">📒 ${esc(bookName)} P&amp;L · practice</small>` +
     `<span class="auto-state" data-auto-state></span>` +
     `<small class="paper-time" data-paper-time></small>` +
-    `<small class="paper-time" data-record></small>` +
+    // The 🏆 record is the whole account's.
+    (area === "all" ? `<small class="paper-time" data-record></small>` : "") +
+    `<div class="cp-mid">` +
     (state.selected && paper.tokenBalance(state.selected.token.address) > 0n
       ? `<button type="button" class="cp-sellnow sell-now" data-sellnow-card title="Close the practice trade on this coin now (Shift+S)">💰 SELL NOW</button>`
       : "") +
-    `<span class="cp-total"><b class="${cls(total)}">${signedUsd(total)}</b>${startUsd ? ` <small>${total >= 0 ? "+" : ""}${((total / startUsd) * 100).toFixed(1)}% of $${startUsd}</small>` : ""}</span>` +
-    `<div class="cp-foot"><div class="cp-foot-l">` +
-    `<span>Subtotal <b class="${cls(subUsd)}">${signedUsd(subUsd)}</b> <small>closed trades</small></span>` +
-    `<span>Today <b class="${cls(todayUsd)}">${signedUsd(todayUsd)}</b> <small>${todayN} trade${todayN === 1 ? "" : "s"}</small></span>` +
-    `</div>${cpTradeName()}</div>` +
+    pnlTabs(area) +
+    `</div>` +
+    `<span class="cp-total"><b class="${cls(total)}">${signedUsd(total)}</b>${area !== "all" ? ` <small>${esc(AREAS[area])}</small>` : startUsd ? ` <small>${total >= 0 ? "+" : ""}${((total / startUsd) * 100).toFixed(1)}% of $${startUsd}</small>` : ""}</span>` +
+    `<div class="cp-foot-l">` +
+    `<span>Subtotal <b class="${cls(realized)}">${signedUsd(realized)}</b> <small>closed trades</small></span>` +
+    `<span>Today <b class="${cls(today)}">${signedUsd(today)}</b> <small>${todayN} trade${todayN === 1 ? "" : "s"}</small></span>` +
+    `</div><div class="cp-foot">${cpWinRate(n, wins)}${cpTradeName(area)}</div>` +
+    `<button type="button" class="cp-proof" data-checks title="🛡 Safety, 🧮 math and 🔬 science of the practice trades">${proof.VERDICT[proofNow().verdict]} · 🔬 Checks</button>` +
     coin;
   el.append(...flashes);
+  if (focused)
+    el.querySelector(`[data-pnlarea="${focused}"]`)?.focus({
+      preventScroll: true,
+    });
   paintAutoState();
   // Top right of the chart, left of the price axis and under ⏭ Up next
   // (Eugenius, 2026-12-19); drag it anywhere, double-click to reset.
   if (dragPos("pnl", el)) return;
   const c = $("chart").getBoundingClientRect();
-  const a = area.getBoundingClientRect();
+  const a = box.getBoundingClientRect();
   const scale = chart?.priceScale("right").width() || 64;
   // Below ⏭ Up next (its tab, and its list when that is open).
   let top = c.top - a.top + 52;
@@ -9865,7 +10386,7 @@ function renderChartStrat() {
   }
   const s = state.stops[stopId(paper.bookKey(), p.token.address)];
   if (s) {
-    const lv = stopLevels(s);
+    const lv = shownStop(s);
     ind.push(
       `${lv.trailing ? "🔒 Trail stop" : "🛑 Stop"} <b>${fmtPrice(lv.level)}</b>`,
     );
@@ -9932,8 +10453,8 @@ const CARD_SEL = [
   "#quick-order",
   "#pwe-call",
   "#plan-panel",
+  "#plan-score",
   "#holders-strip",
-  ".strat-auto-ll",
 ];
 function placeFree(el, cands, ignore = []) {
   const a = $("chart-area").getBoundingClientRect();
@@ -10009,7 +10530,7 @@ function planData() {
       by: h.tag?.label || "",
     };
   }
-  const stop = s ? stopLevels(s) : null;
+  const stop = s ? shownStop(s) : null;
   let tps = s?.tps || [];
   const entry = d.pos?.entry ?? plan?.entry ?? null;
   const stopPx = stop?.level ?? (d.pos ? null : plan?.stop) ?? null;
@@ -10026,13 +10547,21 @@ function planData() {
     d.guide = tps.length > 0 && !!s;
   }
   const pctTo = (v) => (px > 0 && v > 0 ? ((v - px) / px) * 100 : null);
+  const tp4 = s ? guarded(s) && s.tp4 : planTp4(plan);
+  if (tp4) d.rows.push({ k: "TP4 ext", v: tp4, hit: false });
   if (tps[2]) d.rows.push({ k: "TP3", v: tps[2], hit: (s?.tpHit || 0) >= 3 });
   if (tps[1]) d.rows.push({ k: "TP2", v: tps[1], hit: (s?.tpHit || 0) >= 2 });
   if (tps[0]) d.rows.push({ k: "TP1", v: tps[0], hit: (s?.tpHit || 0) >= 1 });
   if (entry) d.rows.push({ k: "Entry", v: entry });
   if (stopPx)
     d.rows.push({
-      k: stop?.trailing ? "Trail stop" : s?.tpHit ? "Stop (BE)" : "Stop loss",
+      k: stop?.trailing
+        ? stop.looser
+          ? "Trail stop, loose"
+          : "Trail stop"
+        : s?.tpHit
+          ? "Stop (BE)"
+          : "Stop loss",
       v: stopPx,
     });
   // What the plan was checked for: the open trade's own levels, or the plan's.
@@ -10499,7 +11028,8 @@ function renkoSource(rows) {
 let shownRenko = null; // bricks on screen when the chart type is Renko
 
 // Renko bricks have their own times: move each marker to the brick its candle made.
-function mapMarkers(list) {
+function mapMarkers(all) {
+  const list = fakeLook(all);
   let out = list;
   if (shownRenko) {
     out = [];
@@ -10512,6 +11042,264 @@ function mapMarkers(list) {
   return out
     .map((m) => (state.chartLight ? { ...m, color: lc(m.color) } : m))
     .sort((a, b) => a.time - b.time);
+}
+
+// ---------- 🚫 FAKE marks ----------
+// The rules are in fakecheck.js. Here: which signals are on the chart, what is
+// known about the coin right now, and the drawing.
+let fakes = [];
+let fakeKey = "";
+let fakePrim = null; // { series, prim }
+let fakeDrawn = []; // boxes on screen, the trade tags stay off them
+let fakeOwn = []; // candles with a buy of the strategy itself
+const fakeSeen = new Map(); // verdict of a closed candle: it stays
+const fakeCrowd = new Map(); // "pool|candle" -> what the crowd said then
+const FAKE_MAX = 40; // newest signals checked
+const isBuySignal = (m) =>
+  m.position === "belowBar" &&
+  m.text !== "YOU BUY" &&
+  /BUY|LONG/.test(m.text || "");
+// The arrow of a FAKE signal turns red and gives its place to the mark.
+function fakeLook(list) {
+  if (!fakes.length) return list;
+  const at = new Set(fakes.map((f) => f.time));
+  return list.map((m) =>
+    at.has(m.time) && isBuySignal(m) ? { ...m, color: "#e11d2e", text: "" } : m,
+  );
+}
+function coinDev(p) {
+  return (
+    p.devAddr ||
+    pumpDevs.get(p.token.address) ||
+    (p.sim ? sim.devOf?.(p.token.address) : null) ||
+    rugCache.get(p.token.address)?.res?.devAddr ||
+    null
+  );
+}
+// ⚖ Legit cause (js/legit.js): what stands behind the coin that is open now.
+const LEGIT_REFRESH_MS = 5 * 60_000;
+// The full research can wait a minute behind GeckoTerminal's limit. Jupiter and
+// DEX Screener answer at once, so they are read first.
+const legitEarly = new Map(); // token -> { at, facts } (facts null: on its way)
+async function readLegitEarly(p) {
+  const token = p.token.address;
+  if (p.sim || legitEarly.has(token)) return;
+  legitEarly.set(token, { at: Date.now(), facts: null });
+  if (legitEarly.size > 200) legitEarly.delete(legitEarly.keys().next().value);
+  const [jup, links] = await Promise.all([
+    isSol() ? jupToken(token) : null,
+    p.links ||
+      cached(`links:${p.pool}`, 600_000, async () => {
+        const q = await dexscreener.getPool(p.pool);
+        return q?.links || null;
+      }).catch(() => null),
+  ]);
+  if (!jup && !links) return;
+  legitEarly.set(token, {
+    at: Date.now(),
+    facts: {
+      project: research.projectFacts({ links, jup }),
+      rec: legit.jupRecord(jup),
+      market: { holders: jup?.holderCount ?? null },
+    },
+  });
+}
+function legitFor(p) {
+  const full = researchCache.get(p.token.address)?.res?.facts;
+  const f = full || legitEarly.get(p.token.address)?.facts;
+  const dev = coinDev(p);
+  const low = String(dev || "").toLowerCase();
+  const n = { buy: new Set(), sell: new Set() };
+  if (dev && state.selected?.pool === p.pool)
+    for (const t of tradesSeen(p))
+      if (String(t.wallet || "").toLowerCase() === low)
+        n[t.kind]?.add(t.tx || t.id || `${t.time}:${t.usd}`);
+  return legit.legitCheck({
+    project: f?.project,
+    early: !full,
+    rec: f?.rec,
+    market: {
+      liquidity: p.liquidity,
+      holders: f?.market?.holders,
+      born: Date.parse(p.createdAt || "") || null,
+      buys: p.txns?.h24?.buys,
+      sells: p.txns?.h24?.sells,
+    },
+    dev: dev ? { buys: n.buy.size, sells: n.sell.size } : null,
+  });
+}
+let legitHtml = "";
+let legitAsked = 0;
+function renderLegit() {
+  const p = state.selected;
+  if (!p?.token || p.placeholder) return;
+  if (!document.hidden && !frozen()) readLegitEarly(p).catch(() => {});
+  const early = legitEarly.get(p.token.address);
+  const hit =
+    researchCache.get(p.token.address) || (early?.facts ? early : null);
+  // A coin that stays open is read again, so an old answer doesn't stand.
+  if (
+    hit &&
+    !p.sim &&
+    !document.hidden &&
+    !frozen() &&
+    Date.now() - Math.max(hit.at, legitAsked) > LEGIT_REFRESH_MS
+  ) {
+    legitAsked = Date.now();
+    runResearch(p).catch(() => {});
+  }
+  const c = legitFor(p);
+  const btn = $("legit-btn");
+  btn.textContent = `⚖ ${c.title}`;
+  btn.dataset.is = c.state;
+  const html =
+    `<b>⚖ ${esc(p.token.symbol)}: ${esc(c.title)}</b>` +
+    c.parts
+      .map(
+        (q) =>
+          `<section class="legit-${q.state}"><h4>${CROWD_MARK[q.state === "mixed" ? "weak" : q.state]} ${q.name}: ${{ good: "good", mixed: "not enough yet", bad: "against it", unknown: "unknown" }[q.state]}</h4><ul>${q.notes.map((t) => `<li>${esc(t)}</li>`).join("")}</ul></section>`,
+      )
+      .join("") +
+    `<small>${
+      p.sim
+        ? "Simulated coin: made-up evidence."
+        : hit
+          ? `Read at ${new Date(hit.at).toLocaleTimeString()} from Jupiter, ${hit === early ? "" : "GeckoTerminal, "}DEX Screener and the trades seen here.`
+          : "Still being read."
+    } This is evidence of today. It can't prove a developer is honest, and it doesn't say the price will rise. Auto doesn't use it.</small>`;
+  if (html === legitHtml) return;
+  legitHtml = html;
+  $("legit-pop").innerHTML = html;
+}
+// only: check these signals instead of the ones on the chart.
+function readFakes(only = null) {
+  const p = state.selected;
+  const rows = chartRows;
+  if (!state.fakeMarks || !p?.token || p.placeholder || rows.length < 2)
+    return [];
+  const key = state.emaWave ? "ema" : activeStrategy();
+  const step = Math.max(1, rows.at(-1).time - rows.at(-2).time);
+  const id = `${p.pool}|${state.tf}|${key}|${state.elliottMode}`;
+  const from = rows[0].time;
+  const times =
+    only ||
+    baseMarkers
+      .filter((m) => m.time >= from && isBuySignal(m))
+      .map((m) => m.time)
+      .slice(-FAKE_MAX);
+  if (!times.length) return [];
+  const trades = tradesSeen(p);
+  const ctx = {
+    elliottMode: state.elliottMode,
+    sigOpts: sigOpts(),
+    brickPct: Number(state.sig.brickPct) || 0,
+    primeCfg,
+    emaCfg: ewCfg(),
+    mc: capOf(p),
+    createdAt: p.createdAt,
+    trades,
+    step,
+  };
+  const fresh = Date.now() / 1000 - Math.max(10, 3 * step);
+  const dev = coinDev(p);
+  return fake.fakeMarks(rows, {
+    times,
+    own: fakeOwn,
+    verdict: (i) => {
+      if (!key) return { ok: null, why: "" }; // 🧠 still reading the market
+      const k = `${id}|${rows[i].time}`;
+      const old = fakeSeen.get(k);
+      if (old) return old;
+      const v = fake.meetsStrategy(rows, i, key, ctx);
+      if (i < rows.length - 1 && v.ok !== null) {
+        fakeSeen.set(k, v);
+        if (fakeSeen.size > 1000) fakeSeen.delete(fakeSeen.keys().next().value);
+      }
+      return v;
+    },
+    // The crowd is only known now, so an old candle keeps what was read then.
+    crowd: (time) => {
+      const k = `${p.pool}|${time}`;
+      if (time >= fresh) {
+        fakeCrowd.set(k, fake.crowdNo(crowdFor(p).list));
+        if (fakeCrowd.size > 500)
+          fakeCrowd.delete(fakeCrowd.keys().next().value);
+      }
+      return fakeCrowd.get(k) || "";
+    },
+    dev: (i) => fake.devBuying(trades, dev, rows, i, step),
+  });
+}
+class FakePrimitive {
+  attached({ requestUpdate }) {
+    this.req = requestUpdate;
+  }
+  detached() {
+    this.req = null;
+  }
+  update() {
+    this.req?.();
+  }
+  updateAllViews() {}
+  paneViews() {
+    return [
+      {
+        zOrder: () => "top",
+        renderer: () => ({
+          draw: (target) =>
+            target.useMediaCoordinateSpace(({ context, mediaSize }) => {
+              fakeDrawn = [];
+              if (!candles || !fakes.length) return;
+              fakeDrawn = fake.drawFakes(context, fakes, fakeSpot, mediaSize);
+            }),
+        }),
+      },
+    ];
+  }
+}
+function fakeSpot(f) {
+  // On Renko the mark sits on the brick its candle made.
+  const bar = shownRenko
+    ? shownRenko.findLast((b) => b.src <= f.time)
+    : chartRows[f.i]?.time === f.time
+      ? chartRows[f.i]
+      : chartRows.find((r) => r.time === f.time);
+  if (!bar) return null;
+  const x = chart.timeScale().timeToCoordinate(bar.time);
+  const y = candles.priceToCoordinate(bar.low);
+  const up = candles.priceToCoordinate(bar.high);
+  return x === null || y === null || up === null ? null : { x, y, up };
+}
+// redraw: also put the arrows on again when the marks changed.
+function paintFakes(redraw = true) {
+  if (!candles) return;
+  fakes = readFakes();
+  if (fakes.length) {
+    const c = legitFor(state.selected);
+    fakes = fake.withCause(fakes, { ok: c.state === "yes", text: c.short });
+  }
+  if (fakePrim?.series !== candles) {
+    const prim = new FakePrimitive();
+    candles.attachPrimitive(prim);
+    fakePrim = { series: candles, prim };
+  }
+  const key = JSON.stringify(fakes);
+  const changed = key !== fakeKey;
+  fakeKey = key;
+  if (redraw && changed) showMarkers(shownMarkers);
+  fakePrim.prim.update();
+}
+// For the tests: the marks, how many are on screen, and every signal checked.
+window.pweFakes = () => ({
+  marks: fakes,
+  drawn: fakeDrawn.length,
+  signals: baseMarkers.filter(isBuySignal).map((m) => m.time),
+});
+
+let shownMarkers = [];
+function showMarkers(list) {
+  shownMarkers = list;
+  candles.setMarkers(mapMarkers(list));
 }
 
 // 🌊 Elliott wave numbers (0, 1, 2, 3) on the candles they belong to. Only
@@ -10537,7 +11325,7 @@ function drawWaveNumbers(waves, onChart) {
         text: `(${w.n})`,
       }))
     : [];
-  candles.setMarkers(mapMarkers([...baseMarkers, ...wm]));
+  showMarkers([...baseMarkers, ...wm]);
 }
 
 // Keeps the trade on screen: when a BUY / YOU BUY / YOU SELL marker sits left
@@ -10754,11 +11542,15 @@ function announceFlash(f) {
     () => document.body.classList.remove("flash-buy", "flash-sell"),
     3000,
   );
+  const isFake =
+    f.side === "buy" && readFakes([f.time]).find((x) => x.time === f.time);
   notify(
     f.side === "buy"
-      ? `🟢 ⚡ LONG flash on ${p.token.symbol}`
+      ? isFake
+        ? `🚫 FAKE ⚡ LONG flash on ${p.token.symbol}: ${isFake.why}`
+        : `🟢 ⚡ LONG flash on ${p.token.symbol}`
       : `🔴 ⚡ SHORT flash on ${p.token.symbol}: sell signal`,
-    f.side === "buy" ? "signal" : "sell",
+    f.side !== "buy" ? "sell" : isFake ? "review" : "signal",
   );
   if (f.side !== "buy") flashExit(p, f);
   else consensusFire(p);
@@ -10910,7 +11702,7 @@ async function sellOnRedTick(p) {
 // strong it holds and closes once momentum fades (checked every second in
 // waveFast). After the close Auto watches the wave 2 pullback and buys
 // again when momentum turns back up (rebuyTick).
-const momentumStrong = (mo) => !!mo && mo.m >= 0.3 && mo.delta > -0.15;
+const { momentumStrong } = rail;
 async function flashExit(p, f) {
   if (state.sig.flashExit === false || !state.paper) return;
   if (!(paper.tokenBalance(p.token.address) > 0n)) return;
@@ -11255,7 +12047,7 @@ function drawStrategyOverlay(P, S, V = P) {
   const tp2IsCeiling = near(P.tp2, P.high);
   overlayRange = {
     min: Math.min(P.low, P.stop ?? P.low),
-    max: Math.max(V.tp3 || 0, P.high),
+    max: Math.max(viewTop(V) || 0, P.high),
   };
   return [
     tp2IsCeiling ? null : pl(P.high, "#f2545b", 1, 0, "Ceiling / resistance"),
@@ -11269,10 +12061,19 @@ function drawStrategyOverlay(P, S, V = P) {
 // 📋 The trade plan's own lines, in the order it was made: entry, targets 1-3,
 // and the stop loss only when the plan pays. While a practice trade is open
 // its real lines (YOUR BUY, TP, Stop) show instead.
+const planTp4 = (P) =>
+  state.guardRail && !OWN_STOP.includes(state.strategy)
+    ? rail.extendedTarget(P?.entry, [P?.tp1, P?.tp2, P?.tp3])
+    : null;
+// A far TP4 is left out of the price scale, or the candles would be flat.
+const viewTop = (P) => {
+  const tp4 = planTp4(P);
+  return tp4 && tp4 <= P.entry * 1.5 ? tp4 : P.tp3;
+};
 function planLines(P, tag) {
   const p = state.selected;
   if (!candles || !p || paper.tokenBalance(p.token.address) > 0n) return [];
-  if (otherEntry()) return [];
+  if (otherEntry() || planDropped(p.token.address)) return [];
   const pct = (v) =>
     `${v >= P.entry ? "+" : "−"}${Math.abs((v / P.entry - 1) * 100).toFixed(1)}%`;
   const now = Number(lastRows.at(-1)?.close);
@@ -11282,6 +12083,7 @@ function planLines(P, tag) {
       ? ` · start, now ${pct(now)}`
       : "";
   const tp = (n, v) => `TP${n} ${pct(v)}${P.hit >= n ? " ✓" : ""}`;
+  const tp4 = planTp4(P);
   const line = (price, color, lineWidth, lineStyle, title) =>
     price > 0
       ? candles.createPriceLine({
@@ -11298,6 +12100,7 @@ function planLines(P, tag) {
     P.tp1 ? line(P.tp1, "#f9a8d4", 1, 2, tp(1, P.tp1)) : null,
     P.tp2 ? line(P.tp2, "#f472b6", 1, 2, tp(2, P.tp2)) : null,
     P.tp3 ? line(P.tp3, "#ec4899", 1, 2, tp(3, P.tp3)) : null,
+    tp4 ? line(tp4, "#a3e635", 1, 3, `${tp(4, tp4)} extended`) : null,
     P.stop ? line(P.stop, "#f2545b", 2, 2, `Stop loss ${pct(P.stop)}`) : null,
   ].filter(Boolean);
 }
@@ -11312,7 +12115,14 @@ function planCost(p) {
     autoLive() && state.capSize && !state.begin
       ? smallport.sizeByCap(capOf(p)).mult
       : 1;
-  return costOf(Number(tradeSize()) * mult * (otUsd || 0), p.liquidity);
+  const usd = Number(tradeSize()) * mult * (otUsd || 0);
+  if (p.sim) return costOf(usd, p.liquidity);
+  const depth = fillDepth(p, solUsdKnown());
+  const most =
+    autoLive() && state.safety.on
+      ? (safety.maxBuyUsd(depth, state.safety.impactPct) ?? Infinity)
+      : Infinity;
+  return costOf(Math.min(usd, most), depth, { real: true });
 }
 
 // Entry and targets come from the strategy; the profit check and the stop
@@ -11430,13 +12240,251 @@ function guideFrom(p, rows, px) {
   });
 }
 function drawGuide() {
-  if (!state.stratOverlay) return;
+  if (!state.stratOverlay || planDropped(state.selected?.token?.address))
+    return;
   const m = moveNow();
   const g = m || guideNow();
   if (!g || (!m && !g.check.ok)) return;
-  overlayRange = { min: g.stop ?? g.low, max: m ? g.tp3 : g.tp1 };
+  overlayRange = { min: g.stop ?? g.low, max: m ? viewTop(g) : g.tp1 };
   stratLines.push(...planLines(g, ""));
 }
+
+// ---------- 🏁 Points for the plan: KEEP or GET RID OF ----------
+// The rules are in planscore.js. Here: what is known about the coin on screen,
+// the large notification, and what his choice does.
+//   Keep         the notification makes room; it comes back when the points
+//                fall to GET RID OF
+//   Get rid of   the plan leaves the chart, and Auto neither buys nor returns
+//                to that coin until Undo. A practice trade that is already
+//                open is left alone: selling it stays his own click.
+// The points themselves never change what Auto buys or sells.
+const planDrops = new Map(Object.entries(store.get("pwe.planDrops", {})));
+const planDropped = (address) => planDrops.has(address);
+// Coins Auto must leave alone: a rug alarm, or he got rid of the plan.
+const offLimits = (address) => rugged.has(address) || planDropped(address);
+const scoreUi = {
+  pool: "", // the coin the card is about
+  since: 0, // when it came up, against clicks meant for the coin before
+  verdict: "", // shown now
+  next: { verdict: "", n: 0 }, // a new verdict has to last
+  last: null, // the last scorePlan()
+  card: null, // the last one that agrees with the verdict shown
+  open: false,
+  html: "",
+};
+const scoreKept = new Map(); // pool -> "keep" (his choice) | "x" (closed)
+const SCORE_STEADY = 3; // seconds a new verdict lasts before it is shown
+const SCORE_CLICK_MS = 700;
+let stratRead = { key: "", at: 0, res: null };
+function strategyReads(p) {
+  const rows = chartRows;
+  const key = state.emaWave ? "ema" : activeStrategy();
+  if (!key || rows.length < 2 || rowsKey(lastRows) === oldRows) return null;
+  const id = `${p.pool}|${state.tf}|${key}|${rows.at(-1).time}`;
+  if (stratRead.key === id && Date.now() - stratRead.at < 3000)
+    return stratRead.res;
+  const res = fake.meetsStrategy(rows, rows.length - 1, key, {
+    elliottMode: state.elliottMode,
+    sigOpts: sigOpts(),
+    brickPct: Number(state.sig.brickPct) || 0,
+    primeCfg,
+    emaCfg: ewCfg(),
+    mc: capOf(p),
+    createdAt: p.createdAt,
+    trades: tradesSeen(p),
+    step: Math.max(1, rows.at(-1).time - rows.at(-2).time),
+  });
+  stratRead = { key: id, at: Date.now(), res };
+  return res;
+}
+function planPoints() {
+  const p = state.selected;
+  if (!state.planScore || !p?.token || p.placeholder) return null;
+  const d = planData();
+  const row = (re) => d?.rows.find((r) => re.test(r.k))?.v ?? null;
+  const entry = row(/^Entry/);
+  if (!entry || !row(/^TP1/)) return null;
+  const gate = rugCache.get(p.token.address)?.res;
+  return scorePlan(
+    {
+      check: d.check,
+      px: d.px,
+      entry,
+      stop: row(/stop/i),
+      tp1: row(/^TP1/),
+      held: !!d.pos,
+      strategy: d.pos ? null : strategyReads(p),
+      crowd: crowdFor(p).list,
+      // The simulator has no contract to read, so its gate knows nothing.
+      rug: gate && !p.sim ? { known: true, fails: gate.fails || [] } : null,
+      crash: forecastFor(p)?.rug,
+      rugged: rugged.has(p.token.address),
+    },
+    scoreUi.pool === p.pool ? scoreUi.verdict : "",
+  );
+}
+const SCORE_WORD = { keep: "KEEP", drop: "GET RID OF" };
+function planScoreTick() {
+  const p = state.selected;
+  const U = scoreUi;
+  if (U.pool !== (p?.pool || "")) {
+    Object.assign(U, {
+      pool: p?.pool || "",
+      since: Date.now(),
+      verdict: "",
+      next: { verdict: "", n: 0 },
+      open: false,
+      card: null,
+    });
+  }
+  const r = (U.last = planPoints());
+  if (r?.verdict && r.verdict !== U.verdict) {
+    U.next =
+      U.next.verdict === r.verdict
+        ? { verdict: r.verdict, n: U.next.n + 1 }
+        : { verdict: r.verdict, n: 1 };
+    if (U.next.n >= SCORE_STEADY) {
+      const first = !U.verdict;
+      U.verdict = r.verdict;
+      // A plan he kept comes back only to say that it went bad.
+      const was = scoreKept.get(p.pool);
+      if (was === "keep" ? !first && r.verdict === "drop" : !(first && was))
+        U.open = true;
+    }
+  } else U.next = { verdict: "", n: 0 };
+  // Never "KEEP" beside the points of a GET RID OF that may not last.
+  if (!r || r.verdict === U.verdict) U.card = r;
+  renderPlanScore();
+}
+function renderPlanScore() {
+  const box = $("plan-score");
+  const p = state.selected;
+  const { card: r, verdict, open } = scoreUi;
+  const gone = !!p?.token && planDropped(p.token.address);
+  $("chart-area").classList.toggle("plan-gone", gone);
+  const view = $("chart-area").className;
+  box.hidden =
+    !state.planScore ||
+    !p?.token ||
+    !(gone || (r && verdict)) ||
+    /view-(quantum|erp)/.test(view);
+  if (box.hidden) return;
+  const big = open && !gone && !notesHidden;
+  const sym = esc(p.token.symbol);
+  const pts = r?.points ?? "–";
+  const held = paper.tokenBalance(p.token.address) > 0n;
+  const kept = scoreKept.get(p.pool) === "keep";
+  box.className = `plan-score draggable-card ${gone ? "gone" : verdict}${big ? " big" : ""}`;
+  const html = gone
+    ? `<div class="ps-mini"><span>🗑 You got rid of the plan for <b>${sym}</b>. Auto leaves it alone</span><button type="button" data-ps="undo">Undo</button></div>`
+    : !big
+      ? `<button type="button" class="ps-mini" data-ps="open" title="Show the points of this plan"><b>${pts}</b><span>${SCORE_WORD[verdict]}${kept ? " · you kept it" : ""}</span></button>`
+      : `<div class="ps-head"><div class="ps-points"><b>${pts}</b><small>of 100 points</small></div>` +
+        `<div class="ps-word"><small>📋 Plan for ${sym}${held ? " · practice trade open" : ""}</small><strong>${SCORE_WORD[verdict]}</strong></div>` +
+        `<button type="button" class="ps-x" data-ps="x" aria-label="Close" title="Close (a small button stays to open it again)">×</button></div>` +
+        `<p class="ps-why">${kept && verdict === "drop" ? "You kept this plan and its points fell. " : ""}${esc(r.why)}</p>` +
+        `<ul class="ps-parts">${r.parts
+          .map(
+            (q) =>
+              `<li class="${q.points === null ? "none" : ""}" title="${esc(q.why)}"><span>${q.icon} ${q.name}</span><i><em style="width:${q.points === null ? 0 : (q.points / q.max) * 100}%"></em></i><b>${q.points === null ? "not read" : `${q.points}/${q.max}`}</b></li>`,
+          )
+          .join("")}</ul>` +
+        `<div class="ps-pick"><button type="button" class="ps-keep" data-ps="keep">✅ Keep</button><button type="button" class="ps-drop" data-ps="drop">🗑 Get rid of</button></div>` +
+        `<small class="ps-foot">${held ? "Get rid of doesn't sell your open trade: use SELL NOW for that. " : ""}Points read the plan now. Not a forecast, not advice</small>`;
+  if (html !== scoreUi.html) {
+    scoreUi.html = html;
+    // The buttons keep the keyboard's place when the points change.
+    const at = box.contains(document.activeElement)
+      ? document.activeElement.dataset.ps
+      : "";
+    box.innerHTML = html;
+    if (at) box.querySelector(`[data-ps="${at}"]`)?.focus();
+  }
+  // On a cramped chart the large one floats over the page (css), undragged.
+  const tight = big && $("chart-area").matches(".cramped");
+  if (tight || !dragPos("planscore", box)) box.style.left = box.style.top = "";
+}
+function savePlanDrops() {
+  // Simulated coins are new in every session, so theirs aren't kept.
+  store.set(
+    "pwe.planDrops",
+    Object.fromEntries([...planDrops].filter(([a]) => !planDropsSim.has(a))),
+  );
+}
+const planDropsSim = new Set();
+function dropPlan(p) {
+  const a = p.token.address;
+  if (p.sim) planDropsSim.add(a);
+  const all = addDrop(Object.fromEntries(planDrops), a, Date.now());
+  planDrops.clear();
+  for (const [k, v] of Object.entries(all)) planDrops.set(k, v);
+  savePlanDrops();
+  scoreKept.delete(p.pool);
+  scoreUi.open = false;
+  rebuyWatch.delete(a);
+  for (const [k, v] of scan.watch)
+    if (v.p?.token?.address === a) scan.watch.delete(k);
+  const held = paper.tokenBalance(a) > 0n;
+  toast(
+    held
+      ? `🗑 Plan for ${p.token.symbol} removed. Your open practice trade stays, with its stop loss, until it closes or you press SELL NOW`
+      : `🗑 Plan for ${p.token.symbol} removed. Auto won't buy it. Undo is on its chart`,
+    "soft",
+  );
+  runStrategy();
+  // Auto goes on to the next coin, unless a trade is open here.
+  if (!held && state.selected?.pool === p.pool) {
+    focusFree();
+    if (state.sig.auto) {
+      scan.next = Date.now();
+      setTimeout(scanTick, 0);
+    }
+  }
+}
+function undoDrop(p) {
+  planDrops.delete(p.token.address);
+  planDropsSim.delete(p.token.address);
+  savePlanDrops();
+  scoreUi.open = true;
+  toast(
+    `↩️ ${p.token.symbol} is back: its plan shows again and Auto may buy it`,
+    "soft",
+  );
+  runStrategy();
+}
+function initPlanScore() {
+  const box = $("plan-score");
+  makeDraggable(box, "planscore", renderPlanScore);
+  box.addEventListener("click", (e) => {
+    const act = e.target.closest("[data-ps]")?.dataset.ps;
+    const p = state.selected;
+    if (!act || !p || scoreUi.pool !== p.pool) return;
+    // Auto may have changed the coin under his finger.
+    if (Date.now() - scoreUi.since < SCORE_CLICK_MS) return;
+    if (act === "keep" || act === "x") {
+      scoreKept.set(p.pool, act);
+      scoreUi.open = false;
+      if (act === "keep")
+        toast(`✅ You kept the plan for ${p.token.symbol}`, "soft");
+    } else if (act === "open") {
+      // Asked for by hand, so 🔕 doesn't keep it away.
+      if (notesHidden) setNotesHidden(false);
+      scoreUi.open = true;
+    } else if (act === "drop") dropPlan(p);
+    else if (act === "undo") undoDrop(p);
+    renderPlanScore();
+  });
+  every(1_000, planScoreTick);
+  // The last coin's points never stand on the next coin's chart.
+  window.addEventListener("pwe:select", planScoreTick);
+}
+// For tests and support: the points of the plan on screen.
+window.pwePlanScore = () => ({
+  ...(scoreUi.card || scoreUi.last),
+  shown: scoreUi.verdict,
+  open: scoreUi.open,
+  dropped: [...planDrops.keys()],
+});
 
 // For tests and support: the plan on screen and its lines on the chart.
 window.pwePlan = () => ({
@@ -11817,6 +12865,8 @@ async function solPrice() {
 // { refused }. Auto may move the chart on right after the fill, so the trade
 // is looked up in the book it was opened in, not on screen.
 async function copyPracticeBuy(p, why) {
+  if (planDropped(p.token.address))
+    return { refused: `🗑 you got rid of the plan for ${p.token.symbol}` };
   // A copy opens its coin on the chart, so it waits like every other move.
   const stay = focusStay().why;
   if ((stay === "pick" || stay === "held") && p.pool !== state.selected.pool)
@@ -12077,6 +13127,15 @@ function initLive() {
       mevFor(p, "buy", sol * (solUsdCache.v || 0)).slippageBps,
   });
   onSolChange(() => liveDesk.refresh());
+  // 🔬 What practice has shown so far, before any real SOL goes in.
+  $("live-btn")?.addEventListener("click", () => {
+    const r = proofNow();
+    $("live-proof").textContent = `${proof.VERDICT[r.verdict]}.${
+      r.verdict === "passed"
+        ? ""
+        : " Practice hasn't shown that Auto earns money after costs."
+    }`;
+  });
 }
 window.pweLive = liveDesk.status;
 
@@ -12466,8 +13525,8 @@ function drawTradeTags() {
     height: `${height}px`,
   });
   tagLayer.set(chartTrades(d.trades, bars, d).map(d.tagOf), d.tagLink);
-  // Stay off the cards that float over the chart.
-  const keep = [];
+  // Stay off the FAKE marks and the cards that float over the chart.
+  const keep = [...fakeDrawn];
   for (const el of $("chart-area").children) {
     if (el === chartEl || el === tagLayer.el || el.offsetParent === null)
       continue;
@@ -13053,6 +14112,7 @@ async function runResearch(p, { force = false } = {}) {
     fresh,
     jupBuyers: research.jupBuyerFacts(jup),
     project: research.projectFacts({ info, links, jup }),
+    rec: legit.jupRecord(jup),
     market: {
       liquidity: p.liquidity,
       holders: info?.holders?.count ?? jup?.holderCount ?? null,
@@ -13449,6 +14509,7 @@ function render3d() {
         tp1: g(/^TP1/),
         tp2: g(/^TP2/),
         tp3: g(/^TP3/),
+        tp4: g(/^TP4/),
       };
       planFrom = d.guideR ? "trade (guide 1R/2R/3R)" : "trade";
     }
@@ -13456,9 +14517,11 @@ function render3d() {
   chart3d.update({
     rows,
     colors: state.candleShades ? shadeColors(rows) : [],
-    plan,
+    plan: plan && { tp4: planTp4(plan), ...plan },
     planFrom,
-    markers: baseMarkers,
+    markers: fakeLook(baseMarkers).map((m) =>
+      m.color === "#e11d2e" && !m.text ? { ...m, text: "🚫 FAKE" } : m,
+    ),
     ...tagData(),
     buyOnly: state.buyOnly,
     buys: p ? tradesSeen(p).filter((t) => t.kind === "buy") : [],
@@ -14587,7 +15650,7 @@ async function wave0Tick(p, r, rows) {
   ml.push({ ts: last.time, text: "🌊 WAVE 0 · BUY" });
   stratMarks.set(p.pool, ml.slice(-20));
   notify(
-    `🌊 Wave 0 buy on ${p.token.symbol}: ${why.join(", ")}. Skipped the scorecard and slow checks; the safety check still ran. ${autoRecord()}.`,
+    `🌊 Wave 0 buy on ${p.token.symbol}: ${why.join(", ")}. Skipped the scorecard and slow checks; the safety check still ran. ${autoRecord().text}.`,
     "signal",
   );
   podcastEvent(
@@ -14742,6 +15805,7 @@ function runStrategy() {
           ["TP1", V.tp1],
           ["TP2", V.tp2],
           ["TP3", V.tp3],
+          ...(planTp4(V) ? [["TP4 extended", planTp4(V)]] : []),
         ]),
     ["Stop loss", V.stop],
   ]
@@ -14819,7 +15883,7 @@ function drawFullWave(r) {
       text: `(${w.n})`,
     }))
     .filter((w) => w.time !== undefined);
-  candles.setMarkers(mapMarkers([...baseMarkers, ...wm]));
+  showMarkers([...baseMarkers, ...wm]);
   if (!state.stratOverlay) return;
   const look = {
     buy: ["#22c55e", `🌊 Buy ${state.waveBack}%`],
@@ -15533,9 +16597,12 @@ function paintStratAuto() {
         ? "🧠 Reading the market…"
         : "🧠 Auto-pick";
   if (b.textContent !== text) b.textContent = text;
-  b.title = state.stratAuto
-    ? "🧠 Auto-pick on: Auto reads the market and picks one strategy for each coin. Only that one may buy, and it stays for that coin. The fit comes from the strategy's own rules, not a forecast. Click to choose the strategy yourself"
-    : "🧠 Auto-pick off: you choose the strategy. Click to let Auto read the market and choose";
+  // The row is narrow: a long reading is cut there and whole here.
+  b.title = `${text}\n${
+    state.stratAuto
+      ? "🧠 Auto-pick on: Auto reads the market and picks one strategy for each coin. Only that one may buy, and it stays for that coin. The fit comes from the strategy's own rules, not a forecast. Click to choose the strategy yourself"
+      : "🧠 Auto-pick off: you choose the strategy. Click to let Auto read the market and choose"
+  }`;
 }
 window.pweStrategy = () => ({
   auto: autoPicking(),
@@ -15957,6 +17024,7 @@ function applyProfile(key) {
       .join("");
   });
   $("sopho-require").checked = state.sophoRequire;
+  paintMaxOpen();
   refreshSigUi();
   refreshStopUi();
   showProfile();
@@ -16040,6 +17108,24 @@ function lastCandleRed() {
   const n = lastRows.length;
   return n >= 2 && !candleUp(lastRows, n - 1);
 }
+// 🛤 The guard rail (js/guardrail.js). Only trades on targets 1-3 have a TP4;
+// strategies with their own exits keep them.
+const guarded = (s) => state.guardRail && s.tp4 > 0;
+const lockedIn = (s) =>
+  state.stopCfg.lock === false
+    ? 0
+    : lockFloor(s.entry, s.peak, state.myExits ? LOOSE_LOCK_STEPS : undefined);
+const nextTarget = (s) =>
+  s.tps?.[s.tpHit || 0] ??
+  (guarded(s) && state.sellTargets && s.tpHit === 3 ? s.tp4 : null);
+// The coin on screen only: the others have no candles here, so their trailing
+// stop keeps its normal distance.
+const runningWell = (s) =>
+  guarded(s) &&
+  state.selected?.pool === s.pool &&
+  rail.risingWell(lastRows.slice(0, -1));
+const targetLock = (s) =>
+  guarded(s) ? rail.targetLock({ ...s, hit: s.tpHit || 0 }) : 0;
 function stopLevels(s) {
   // 🌊 EMA waves: the plain stop-loss; the waves themselves close the trade.
   // 🟢 Green Only: the same, a red candle closes it.
@@ -16049,7 +17135,11 @@ function stopLevels(s) {
   }
   if (s.agents)
     return {
-      level: s.entry * (1 - s.agents.cfg.stopLossPct / 100),
+      level: Math.max(
+        s.entry * (1 - s.agents.cfg.stopLossPct / 100),
+        s.tpHit >= 1 ? s.entry : 0,
+        targetLock(s),
+      ),
       trailing: false,
     };
   // 🏔 High-Cap Dip keeps its own, wider stop on its own trades.
@@ -16071,6 +17161,7 @@ function stopLevels(s) {
   // Break even after TP1; 🔱 Prime Swing Pro only after its third target.
   if (s.tpHit >= (s.prime ? 3 : 1))
     hard = Math.max(hard, s.entry * (s.evenUp || 1));
+  hard = Math.max(hard, targetLock(s));
   const trailOn = trailPct > 0 && s.peak >= s.entry * (1 + trailPct / 100);
   let trail = trailOn ? s.peak * (1 - trailPct / 100) : 0;
   if (state.stopCfg.lock !== false)
@@ -16086,7 +17177,14 @@ function stopLevels(s) {
       trail,
       s.peak * (1 - (loose ? ELLIOTT_TRAIL_LOOSE : ELLIOTT_TRAIL)),
     );
-  return { level: Math.max(hard, trail), trailing: trail > hard };
+  const looser = trail > hard && runningWell(s);
+  if (looser)
+    trail = rail.looserTrail({
+      level: trail,
+      peak: s.peak,
+      floor: Math.max(hard, lockedIn(s)),
+    });
+  return { level: Math.max(hard, trail), trailing: trail > hard, looser };
 }
 
 // Records which strategy bought a practice position and its planned risk, so
@@ -16094,6 +17192,7 @@ function stopLevels(s) {
 function tagBuy(p, extra) {
   const h = paper.holdings().find((x) => x.address === p.token.address);
   if (!h || h.amount === 0n || h.tag?.preset) return;
+  if (AREAS[p.area]) paper.tagPosition(p.token.address, { area: p.area });
   const qty = Number(h.amount) / 10 ** h.decimals;
   const entry = qty > 0 && h.costUsd > 0 ? h.costUsd / qty : p.priceUsd;
   let riskPct = null;
@@ -16161,7 +17260,8 @@ function addStop(p, extra = null) {
     symbol: p.token.symbol,
     sim: !!p.sim,
     chain: p.sim ? "sim" : CHAIN.key,
-    liq: p.liquidity || 0,
+    // What its sells are priced against.
+    liq: p.sim ? p.liquidity || 0 : fillDepth(p, solUsdKnown()),
     entry,
     peak: Math.max(state.stops[id]?.peak || 0, entry),
     at: state.stops[id]?.at || Date.now(), // when the trade opened
@@ -16271,9 +17371,27 @@ function addStop(p, extra = null) {
       : {}),
     ...(extra || {}),
   };
+  const made = state.stops[id];
+  if (state.guardRail && !extra && !made.ladder)
+    made.tp4 = rail.extendedTarget(entry, made.tps);
+  snipeTps(made);
   saveStops();
   drawStopLine();
 }
+
+// 🎯 Targets of a snipe (Eugenius, 2026-12-29). Its coin is too new to measure
+// swings on, so they split the snipe's own take profit: a third, two thirds
+// and all of it.
+function snipeTps(s) {
+  if (!s.agents || s.tps) return;
+  const tps = agents.snipeTargets(s.entry, s.agents.cfg);
+  if (!tps) return;
+  s.tps = tps;
+  s.tpHit = 0;
+  if (state.guardRail) s.tp4 = rail.extendedTarget(s.entry, tps);
+}
+// Snipes that were open before this get theirs too.
+Object.values(state.stops).forEach(snipeTps);
 
 function dropStopIfFlat(token) {
   if (paper.tokenBalance(token) === 0n) {
@@ -16321,6 +17439,7 @@ function drawBuyLine() {
 // TP1-TP3 of the open practice trade as solid lines, with what each sells.
 let tpLines = [];
 const TP_LINE_TEXT = ["sell 25%", "sell 25%", "sell ½ rest · 25% rides"];
+const SELL_LINE_TEXT = ["sell 50%", "sell 25%", "sell the rest"];
 function drawTpLines(s) {
   for (const l of tpLines) candles.removePriceLine(l);
   tpLines = [];
@@ -16335,10 +17454,21 @@ function drawTpLines(s) {
         lineWidth: 2,
         lineStyle: hit ? 2 : 0,
         axisLabelVisible: true,
-        title: `🌺 TP${i + 1} ${hit ? "✓ taken" : s.high ? `sell ${highcap.HIGH_CAP.targetShare}%` : s.prime ? `sell ${primeOf(s).tpShare}% of the rest` : TP_LINE_TEXT[i]}`,
+        title: `🌺 TP${i + 1} ${hit ? "✓ taken" : s.high ? `sell ${highcap.HIGH_CAP.targetShare}%` : s.prime ? `sell ${primeOf(s).tpShare}% of the rest` : (state.sellTargets ? SELL_LINE_TEXT : TP_LINE_TEXT)[i]}`,
       }),
     );
   });
+  if (guarded(s))
+    tpLines.push(
+      candles.createPriceLine({
+        price: s.tp4,
+        color: "#a3e635",
+        lineWidth: 1,
+        lineStyle: 2,
+        axisLabelVisible: true,
+        title: `🛤 TP4 extended${s.tpHit >= 3 && state.sellTargets ? " · sell the rest" : ""}`,
+      }),
+    );
 }
 
 // The YOUR BUY line flashes for 20 s after a practice buy.
@@ -16377,7 +17507,7 @@ function drawStopLine() {
   const planned = (l) => chartLines.get(l)?.o.title?.startsWith("📋");
   for (const l of stratLines.filter(planned)) candles.removePriceLine(l);
   stratLines = stratLines.filter((l) => chartLines.has(l));
-  const { level, trailing } = stopLevels(s);
+  const { level, trailing, looser } = shownStop(s);
   // The trail line turns red as price comes within 1% of it (about to cross).
   const px = Number(lastRows[lastRows.length - 1]?.close);
   const w1 = elliottW1();
@@ -16392,10 +17522,10 @@ function drawStopLine() {
     title: trailing
       ? state.strategy === "elliott" && state.elliottMode === "w1"
         ? `🌊 Wave-1 trail${near ? " · crossing" : s.armed ? " · SELL armed" : ""}`
-        : `🎯 Trail stop ${state.stopCfg.trailPct}%`
+        : `🎯 Trail stop −${((1 - level / s.peak) * 100).toFixed(1)}%${looser ? " · looser, momentum strong" : ""}`
       : s.hold && s.tpHit > 0
         ? "🏔 Rest out at entry"
-        : `🛑 Stop loss ${level >= s.entry ? "at entry" : `−${((1 - level / s.entry) * 100).toFixed(1)}%`}`,
+        : `🛑 Stop loss ${level > s.entry * 1.001 ? `+${((level / s.entry - 1) * 100).toFixed(1)}% locked in` : level >= s.entry ? "at entry" : `−${((1 - level / s.entry) * 100).toFixed(1)}%`}`,
   });
 }
 
@@ -16425,6 +17555,26 @@ async function checkStops({ simOnly = false } = {}) {
       if (await secExit(s, px, state.selected?.token.address === s.token))
         continue;
       if (s.agents) {
+        const byTargets = state.sellTargets && s.tps;
+        if (byTargets) {
+          // All targets the price has passed, at once: a launch can fall back
+          // before the next check.
+          for (let k = 0; k < 4 && px >= nextTarget(s); k++) {
+            if (nextTarget(s) === null) break;
+            const hit = s.tpHit;
+            await fireTarget(s, px);
+            if (s.tpHit === hit || !state.stops[stopId(s.book, s.token)]) break;
+          }
+          if (!state.stops[stopId(s.book, s.token)]) {
+            agentsLog("exit", `🎯 ${s.symbol}: last target reached`);
+            continue;
+          }
+          if (s.tpHit && px <= stopLevels(s).level) {
+            if ((await fireStop(s, false, px)) !== false)
+              agentsLog("exit", `🎯 ${s.symbol}: fell back to its locked stop`);
+            continue;
+          }
+        }
         const d = agents.decideExit(
           {
             costEth: s.entry,
@@ -16433,7 +17583,10 @@ async function checkStops({ simOnly = false } = {}) {
           },
           px,
           Date.now() / 1000,
-          s.agents.cfg,
+          // The targets take the profit instead.
+          byTargets
+            ? { ...s.agents.cfg, takeProfitPct: Infinity }
+            : s.agents.cfg,
         );
         s.agents.peakPct = d.peakPct;
         if (d.exit) {
@@ -16489,8 +17642,8 @@ async function checkStops({ simOnly = false } = {}) {
       } else if (px <= level) await fireStop(s, trailing, px);
       else if (
         s.tps &&
-        s.tpHit < (s.ladder ? s.tps.length : 3) &&
-        px >= s.tps[s.tpHit] &&
+        nextTarget(s) &&
+        px >= nextTarget(s) &&
         // 🪜 and 🎯 sell into the push
         (s.ladder || state.sellTargets || sellColorOk(s.token))
       )
@@ -16595,7 +17748,8 @@ function highAddDue(s, px) {
     s.addWei &&
     !(s.tpHit > 0) &&
     autoLive() &&
-    !rugged.has(s.token) &&
+    (s.sim || !dayStopped()) &&
+    !offLimits(s.token) &&
     px <= (s.prime ? s.addAt : highcap.addPrice(s.entry)) &&
     px > stopLevels(s).level
   );
@@ -16618,6 +17772,7 @@ async function highAdd(s, px) {
           liquidity: s.liqNow ?? s.liq,
           nativeUsd,
           amountIn,
+          real: true,
         });
     const h = paper.holdings().find((x) => x.address === s.token);
     if (!h || h.amount === 0n) return;
@@ -16635,6 +17790,7 @@ async function highAdd(s, px) {
       usdIn: q.amountInUsd,
       usdOut: q.amountOutUsd,
     });
+    devCopy.followBuy(s.token, "Auto's second buy");
     const n = paper.holdings().find((x) => x.address === s.token);
     s.entry = n.costUsd / (Number(n.amount) / 10 ** n.decimals);
     s.peak = Math.max(s.entry, px);
@@ -16739,7 +17895,7 @@ function longExitWhy(s, px) {
 // the target is extended by 61.8% of the move so far (announced on the chart).
 function targetOf(s) {
   if (s.target > 0) return s.target;
-  return s.tps?.[s.tpHit || 0] || s.tps?.at?.(-1) || null;
+  return nextTarget(s) || s.tps?.at?.(-1) || null;
 }
 function targetTick(s, px) {
   const t = targetOf(s);
@@ -16816,6 +17972,37 @@ function announceClose(s, label, up) {
 //    means wave 1 has ended: this works as the trailing stop;
 // 4. a red candle alone never closes (see exitHeld).
 const SEC_X = { zone: 1.5, zoneGive: 0.08, top: 3, retr: 0.236, arm: 0.05 };
+// Rule 3 above, as a price.
+function waveTrail(s) {
+  const low0 = s.low0 > 0 && s.low0 <= s.entry ? s.low0 : s.entry;
+  const H = s.peak - low0;
+  const level = s.peak - SEC_X.retr * H;
+  // 🛤 Further back while momentum is strong, inside the guard rail.
+  const looser = H > 0 && runningWell(s);
+  return {
+    H,
+    looser,
+    level: looser
+      ? rail.looserTrail({
+          level,
+          peak: s.peak,
+          floor: Math.max(targetLock(s), lockedIn(s)),
+        })
+      : level,
+  };
+}
+// The stop as it is shown: the wave's own trailing stop when that one is
+// closer than the plain stop and really closes the trade.
+function shownStop(s) {
+  const plain = stopLevels(s);
+  const waveCloses =
+    guarded(s) &&
+    state.secExits &&
+    state.closeBy === "wave" &&
+    s.peak >= s.entry * (1 + SEC_X.arm);
+  const wave = waveCloses ? waveTrail(s) : null;
+  return wave?.level > plain.level ? { ...wave, trailing: true } : plain;
+}
 async function secExit(s, px, onScreen) {
   // 🎯 A snipe closes on the agents playbook only (checkStops) or a rug alarm.
   if (
@@ -16842,12 +18029,9 @@ async function secExit(s, px, onScreen) {
   if (!label && peakUp >= SEC_X.zone && px <= s.peak * (1 - SEC_X.zoneGive))
     label = `⏱ Rug zone: gave back 8% from the +${(peakUp * 100).toFixed(0)}% top, closed 100%`;
   if (!label && peakUp >= SEC_X.arm) {
-    const low0 = s.low0 > 0 && s.low0 <= s.entry ? s.low0 : s.entry;
-    const H = s.peak - low0;
-    const level = s.peak - SEC_X.retr * H;
-    s.vLevel = level; // shown on the stop line
+    const { level, H } = waveTrail(s);
     if (H > 0 && px <= level)
-      label = `⏱ Wave 1 end: fell 23.6% of the wave's height from the +${(peakUp * 100).toFixed(0)}% top, closed 100% at ${fmtPct(up * 100)}`;
+      label = `⏱ Wave 1 end: fell ${(((s.peak - level) / H) * 100).toFixed(1)}% of the wave's height from the +${(peakUp * 100).toFixed(0)}% top, closed 100% at ${fmtPct(up * 100)}`;
   }
   if (!label) return false;
   if ((await fireStop(s, false, px, { share: 1n, label })) === false)
@@ -16863,7 +18047,8 @@ async function waveFast() {
   const px = Number(lastRows[lastRows.length - 1]?.close);
   if (!p || !(px > 0) || checkingStops) return;
   const list = Object.values(state.stops).filter(
-    (s) => s.token === p.token.address && !s.agents && !s.ewave && !s.green,
+    // The same coin can have a second pool at quite another price.
+    (s) => s.pool === p.pool && !s.agents && !s.ewave && !s.green,
   );
   if (!list.length) return;
   checkingStops = true;
@@ -17010,6 +18195,8 @@ const TP_SHARE = [4n, 3n, 2n];
 const TP_TEXT = ["25%", "25%", "50% of the rest · 25% rides on the trail"];
 async function fireTarget(s, px) {
   const n = s.tpHit;
+  // 🛤 Target 3 with strong momentum: half of what is left runs on to TP4.
+  const runOn = n === 2 && !s.ladder && state.sellTargets && runningWell(s);
   s.tpHit = n + 1;
   const done = await fireStop(
     s,
@@ -17030,13 +18217,24 @@ async function fireTarget(s, px) {
               bps: smallport.ladderBps(n),
               label: `🪜 Step ${n + 1} of ${s.tps.length} (+${smallport.SMALL_PORT.rungs[n]}%): took ${smallport.SMALL_PORT.rungPct}% off`,
             }
-          : {
-              share: (state.sellTargets ? smart.SELL_PARTS : TP_SHARE)[n],
-              label: `🌺 TP${n + 1} hit (sold ${state.sellTargets ? `${SHARES[n] * 100}%` : TP_TEXT[n]})`,
-            },
+          : n === 3
+            ? { share: 1n, label: "🌺 TP4 extended target hit (sold the rest)" }
+            : runOn
+              ? {
+                  share: 2n,
+                  label:
+                    "🌺 TP3 hit, momentum strong (sold half of the rest, TP4 is next)",
+                }
+              : {
+                  share: (state.sellTargets ? smart.SELL_PARTS : TP_SHARE)[n],
+                  label: `🌺 TP${n + 1} hit (sold ${state.sellTargets ? `${SHARES[n] * 100}%` : TP_TEXT[n]})`,
+                },
   );
   if (done === false) s.tpHit = n; // 🎮 held for his command
-  if ((s.ladder || s.tpHit < 3) && state.stops[stopId(s.book, s.token)])
+  if (
+    (s.ladder || s.tpHit < 3 || runOn) &&
+    state.stops[stopId(s.book, s.token)]
+  )
     saveStops();
 }
 
@@ -17055,6 +18253,9 @@ function exitHeld(s, trailing, take) {
       trailing ||
       (!!take && !/^(🔴 Red|🚨|⌛)/u.test(label) && !/\brug\b/i.test(label))
     );
+  // The stop-loss of a snipe counts as one, like that of any other trade.
+  if (s.agents && state.maxLoss && label.startsWith("🎯 Agents stop loss"))
+    return false;
   // 🚨 "How Auto closes" on Rug only: a rug alarm or the stop-loss, nothing
   // else. 🏁 Begin keeps the playbook its snipes are made of.
   if (state.closeBy === "rug" && !(s.agents && state.begin))
@@ -17204,6 +18405,19 @@ async function sellNow() {
   renderChartPnl();
 }
 window.pweSellNow = sellNow;
+// Debug/tests: the open trade on this coin and what the guard rail does with it.
+window.pweGuard = () => {
+  const p = state.selected;
+  const s = p && state.stops[stopId(paper.bookKey(), p.token.address)];
+  return s
+    ? {
+        trade: s,
+        ...shownStop(s),
+        strong: runningWell(s),
+        left: String(paper.tokenBalance(s.token)),
+      }
+    : null;
+};
 document.addEventListener("click", (e) => {
   if (e.target.closest("[data-sellnow-card]")) sellNow();
 });
@@ -17235,6 +18449,7 @@ async function fireStop(s, trailing, px, take = null) {
           liquidity: s.liq,
           nativeUsd: await solUsd(),
           amountIn,
+          real: true,
         });
       else {
         decimals = await tokenDecimals(s.token).catch(() => 18);
@@ -17249,6 +18464,7 @@ async function fireStop(s, trailing, px, take = null) {
               liquidity: s.liqNow ?? s.liq,
               nativeUsd: ethUsd,
               amountIn,
+              real: true,
             });
           },
         );
@@ -17356,15 +18572,18 @@ function runSignals(rows) {
   lastSetup = null;
   $("sig-buy").hidden = true;
   drawScalpi(rows);
+  const strat = stratBuyMarkers(rows);
+  fakeOwn = strat.filter(isBuySignal).map((m) => m.time);
   const flashMarkers = [
     ...scalpiMarkers(rows),
     ...quantumFlashMarkers(rows),
-    ...stratBuyMarkers(rows),
+    ...strat,
     ...tradeMarkers(rows),
   ];
   if (!state.sig.on || !rows.length) {
     baseMarkers = flashMarkers;
-    candles.setMarkers(mapMarkers(flashMarkers));
+    paintFakes(false);
+    showMarkers(flashMarkers);
     keepTradeInView(flashMarkers);
     feedQuantumSignals([]);
     $("sig-status").textContent = state.sig.on
@@ -17407,7 +18626,8 @@ function runSignals(rows) {
       });
   }
   baseMarkers = [...markers, ...flashMarkers];
-  candles.setMarkers(mapMarkers(baseMarkers));
+  paintFakes(false);
+  showMarkers(baseMarkers);
   keepTradeInView(baseMarkers);
   feedQuantumSignals(setups);
   const last = setups[setups.length - 1];
@@ -17494,7 +18714,6 @@ function maybeAutoBuy(setup, rows) {
   if (recent) practiceBuyNow(tradeSize(), "Auto practice buy on signal");
 }
 
-// Auto buys stop at this many open practice positions (set by the profile).
 // One-time: 5 trades at once (Eugenius, 2026-12-20: "max for 5").
 // Then (same day): "lets trade 2 different trades for now".
 if (!store.get("pwe.maxOpen.v2", false)) {
@@ -17510,24 +18729,70 @@ if (!store.get("pwe.maxOpen.v3", false)) {
   store.set("pwe.signals", state.sig);
   store.set("pwe.maxOpen.v3", true);
 }
-const autoMaxOpen = () => Math.min(Number(state.sig.maxOpen) || 5, 5);
+// One-time: 10 trades (Eugenius, 2026-12-29: "increase to 10 coin offering and
+// monitoring"). 🌱 The starter book keeps the number from its own answers.
+if (!store.get("pwe.maxOpen.v10", false)) {
+  if (state.book !== "starter") {
+    state.sig.maxOpen = 10;
+    store.set("pwe.signals", state.sig);
+  }
+  store.set("pwe.maxOpen.v10", true);
+}
 // 🔢 Trades at once (Eugenius, 2026-12-20: "activate multiple trading and
-// create qty of trades to buy"): 1-10 practice positions open at the same
-// time, each bought with the practice size per trade.
-const MAX_OPEN_CAP = 5; // his "max for 5"
-function setMaxOpen(n) {
-  n = Math.max(1, Math.min(MAX_OPEN_CAP, Math.round(Number(n) || 3)));
-  state.sig.maxOpen = n;
-  store.set("pwe.signals", state.sig);
+// create qty of trades to buy"): how many practice positions may be open at the
+// same time, each bought with the practice size per trade. One number for all
+// practice books, so it stays as picked when the book changes ("I thought i
+// selected 9 trades", 2026-12-29).
+const ownMax = () => BOOKS[state.book]?.max || 0;
+function maxCap() {
+  return state.book === "starter" ? 5 : 10;
+}
+function maxPick() {
+  return Math.max(1, Math.min(maxCap(), Number(state.sig.maxOpen) || maxCap()));
+}
+// The simulator buys on both chains at once: both count.
+const heldElsewhere = () =>
+  isSim()
+    ? paper.holdingsFrom(journalBooks().filter((k) => k !== paper.bookKey()))
+        .length
+    : 0;
+// Auto buys stop at this many open positions in the open book.
+const autoMaxOpen = () => Math.max(0, maxPick() - heldElsewhere());
+// Its limit is for buys by hand too: another coin when all places are taken.
+const overOwnMax = (token) =>
+  ownMax() > 0 &&
+  !(paper.tokenBalance(token) > 0n) &&
+  paper.holdings().filter((h) => h.amount > 0n).length + heldElsewhere() >=
+    ownMax();
+const maxOpenOptions = () =>
+  Array.from(
+    { length: maxCap() },
+    (_, i) =>
+      `<option value="${i + 1}"${i + 1 === maxPick() ? " selected" : ""}>${i + 1}</option>`,
+  ).join("");
+function paintMaxOpen() {
+  const n = maxPick();
   for (const b of document.querySelectorAll("[data-maxopen]"))
     b.textContent = `🔢 ${n} trade${n === 1 ? "" : "s"}`;
-  const sf = $("sf-maxopen");
-  if (sf) sf.value = String(n);
-  if ($("qo-maxopen")) $("qo-maxopen").value = String(n);
+  for (const id of ["sf-maxopen", "qo-maxopen"])
+    if ($(id)) $(id).innerHTML = maxOpenOptions();
+}
+function setMaxOpen(n) {
+  n = Math.max(1, Math.min(maxCap(), Math.round(Number(n) || 3)));
+  state.sig.maxOpen = n;
+  store.set("pwe.signals", state.sig);
+  paintMaxOpen();
   toast(
-    `🔢 Auto may hold ${n} practice trade${n === 1 ? "" : "s"} at once (different coins). Click to add, right-click to lower`,
+    `🔢 Auto may hold ${n} practice trade${n === 1 ? "" : "s"} at once (different coins), up to ${tradeSize()} ${nativeSym()} each. Click to add, right-click to lower${n > 1 && state.focus ? ". 🎯 One coin is on, so the chart's own buys still go one at a time" : ""}`,
     "soft",
   );
+}
+
+// After losses the last places have less than a full trade left: Auto then buys
+// with what is there, down to a quarter of the size.
+function affordable(size) {
+  const left = Math.floor((Number(paper.ethBalance()) / 1e18) * 1e4) / 1e4;
+  return left < size && left >= size / 4 ? left : size;
 }
 
 const shadeWait = new Set(); // agents snipes held back by 🟩, retried later
@@ -17600,6 +18865,10 @@ async function practiceBuyNow(sizeEth, why = "Practice buy on signal", opts) {
     });
     return;
   }
+  if (auto && dayStopped()) {
+    autoWhy.push({ t: Date.now(), why: `🛡 ${dayStopText()}` });
+    return;
+  }
   if (auto && pool && autoBuying.has(pool)) return;
   if (auto && pool) autoBuying.add(pool);
   try {
@@ -17641,13 +18910,20 @@ async function practiceBuyOnce(
       return;
     }
     if (rugged.has(state.selected.token.address)) return; // rugged earlier
+    if (planDropped(state.selected.token.address)) {
+      autoWhy.push({
+        t: Date.now(),
+        why: `🗑 you got rid of the plan for ${state.selected.token.symbol}`,
+      });
+      return;
+    }
     const open = paper.holdings().filter((h) => h.amount > 0n);
     if (open.some((h) => h.address === state.selected.token.address)) return; // already holding this coin
     if (open.length >= autoMaxOpen()) {
       if (Date.now() - (scan.fullNote || 0) < 120_000) return;
       scan.fullNote = Date.now();
       notify(
-        `🤖 Auto skipped ${state.selected.token.symbol}: ${autoMaxOpen()} practice positions already open`,
+        `🤖 Auto skipped ${state.selected.token.symbol}: ${maxPick()} practice positions already open`,
         "review",
       );
       return;
@@ -17932,6 +19208,20 @@ async function practiceBuyOnce(
         return;
       }
     }
+    // 🧠 Sentiment, funny, narrative, craze and X, read beforehand. His own
+    // ask, so it counts with 🔓 gates released too. 🏁 Begin buys in a coin's
+    // first seconds, before there is anything to read.
+    // The 🌊 plan's own candles decide, as with the other readings.
+    if (!state.begin && !plan) {
+      const p = state.selected;
+      const no = crowdStop(p);
+      if (no) {
+        autoWhy.push({ t: Date.now(), why: `🧠 ${p.token.symbol}: ${no}` });
+        if (state.scanMode === "agents")
+          agentsLog("block", `🧠 ${p.token.symbol}: ${no}`);
+        return;
+      }
+    }
     if (state.bundleCheck || mevHard) {
       const p = state.selected;
       const hard = mevHard || !state.gatesOff;
@@ -18076,7 +19366,17 @@ async function practiceBuyOnce(
     if (Number(sizeEth) * px > most)
       sizeEth = String(+((most * 0.99) / px).toPrecision(3));
   }
+  // 🛡 A buy too big for the coin's pool is made smaller.
+  if (why.startsWith("Auto")) {
+    const p = state.selected;
+    const fit = await safeSize(p, sizeEth);
+    if (state.selected?.pool !== p.pool || dayStopped()) return;
+    if (fit.why) autoWhy.push({ t: Date.now(), why: fit.why });
+    if (!fit.size) return;
+    sizeEth = fit.size;
+  }
   if (!state.paper) setPractice(true);
+  if (why.startsWith("Auto")) sizeEth = String(affordable(Number(sizeEth)));
   setSide("buy");
   $("amount").value = String(sizeEth);
   state.sellRaw = null;
@@ -18110,6 +19410,7 @@ async function practiceBuyOnce(
   toast(why, "info");
   const pool = state.selected;
   const spend = state.quote.amountIn;
+  devCopy.expect();
   try {
     await practiceTrade();
   } finally {
@@ -18134,6 +19435,8 @@ async function practiceBuyOnce(
     ...(why.startsWith("Voice") ? {} : { via: "auto" }),
     why: why.slice(0, 120),
   });
+  // 👨‍💻 The developer wallets copy it (practice money).
+  if (why.startsWith("Auto")) devCopy.followBuy(pool.token.address, why);
   emit("buy", { pool, reason: why });
   if (why.startsWith("Auto") && paper.tokenBalance(pool.token.address)) {
     // 🔴 The same trade for his own wallet, when live is on. Not awaited: he
@@ -18687,6 +19990,25 @@ function renderBalanceLine() {
   else el.textContent = "";
 }
 
+// What a practice fill on a real Solana coin pays. A list's price can be a
+// minute old, and a new coin moves several times its price in that time, so:
+// the coin's newest trade if it is under 30 s old, else DEX Screener's price
+// (which also prices the exits), else the list's.
+async function freshPrice(p) {
+  const last = [...state.tradeBuf.values()]
+    .filter((t) => t.priceUsd > 0)
+    .sort((a, b) => Date.parse(b.time) - Date.parse(a.time))[0];
+  if (
+    state.selected?.pool === p.pool &&
+    Date.now() - Date.parse(last?.time) < 30_000
+  )
+    return last.priceUsd;
+  const now = await dexscreener
+    .tokenPrices([p.token.address], { [p.token.address]: p.pool })
+    .catch(() => ({}));
+  return now[p.token.address] || p.priceUsd;
+}
+
 let quoteTimer;
 let quoteSeq = 0;
 function scheduleQuote() {
@@ -18725,10 +20047,11 @@ async function getQuote() {
     else if (isSol() && state.paper)
       q = sim.estimateQuote({
         side: state.side,
-        priceUsd: p.priceUsd,
-        liquidity: p.liquidity,
+        priceUsd: await freshPrice(p),
+        liquidity: fillDepth(p, await solUsd()),
         nativeUsd: await solUsd(),
         amountIn,
+        real: true,
       });
     else if (isSol())
       q = await quoteSol({
@@ -18758,6 +20081,7 @@ async function getQuote() {
             liquidity: p.liquidity,
             nativeUsd: ethUsd,
             amountIn,
+            real: true,
           }),
           estimated: true,
         };
@@ -18939,7 +20263,15 @@ window.pweMev = () =>
     : null;
 
 async function onTradeClick() {
-  if (state.paper) return practiceTrade();
+  if (state.paper) {
+    // An old quote is filled at today's price, not the one it was typed at.
+    if (isSol() && state.quote && Date.now() - state.quote.at > 5000) {
+      const pool = state.selected?.pool;
+      await getQuote();
+      if (state.selected?.pool !== pool) return;
+    }
+    return practiceTrade();
+  }
   if (isSol()) {
     if (!solWallet.connected) return openWalletPicker();
   } else if (!wallet.connected) return openWalletPicker();
@@ -19153,6 +20485,10 @@ async function practiceTrade() {
   updateTradeButton();
   try {
     const decimals = state.tokenDec ?? (await decOf(p.token.address));
+    if (state.side === "buy" && overOwnMax(p.token.address))
+      throw new Error(
+        `This account holds ${ownMax()} coins at once, and all places are taken. Sell one first. Nothing was bought.`,
+      );
     // Simulator: the real fill happens now (realistic mode adds the delay,
     // sandwich bots and the odd failed transaction here).
     const f = p.sim
@@ -19190,6 +20526,7 @@ async function practiceTrade() {
       moodRemember(p.token.address);
       researchRemember(p.token.address);
       xRemember(p);
+      crowdRemember(p);
     } else dropStopIfFlat(p.token.address);
     if (state.side === "buy") buyFlashUntil = Date.now() + 20_000;
     if (state.side === "buy")
@@ -19328,6 +20665,205 @@ function openHours(hours = 3) {
       ?.writeText(text)
       .then(() => toast("📋 Copied: paste it to Claude", "soft"))
       .catch(() => toast("Copy blocked: select the text and copy it", "error"));
+}
+// ---------- 🛡 Safety · 🧮 Math · 🔬 Science ----------
+// (Eugenius, 2026-12-29: "can you offer safety, math, and science on this
+// build out so we can receive proper trading efforts"). Rules: safety.js and
+// proof.js. The day's limit holds practice Auto on real prices only: the
+// simulator is for trying things out, and 🌱 Starter has its own limit.
+function dayNow() {
+  if (
+    isSim() ||
+    !state.paper ||
+    starter.roomUsd() !== null ||
+    simWallets.isWallet(state.book)
+  )
+    return null;
+  const usd =
+    BOOKS[state.book]?.usd ??
+    (isSol() ? Number(paper.startAmount()) * (solUsdKnown() || 0) : 0);
+  const books = journalBooks();
+  return safety.dayState({
+    rows: paper.closedFrom(books),
+    open: [
+      ...paper
+        .holdingsFrom(books)
+        .map((h) => openPnlMemo.get(`${h.book}:${h.address}`)),
+      shortsOpenPnl(),
+    ],
+    startUsd: usd,
+    cfg: state.safety,
+    now: Date.now(),
+  });
+}
+const liftKey = () => `${state.book}|${safety.dayOf(Date.now())}`;
+const dayLifted = () => store.get("pwe.safety.lift", "") === liftKey();
+const dayStopped = () => state.safety.on && !dayLifted() && !!dayNow()?.over;
+const dayStopText = () =>
+  `today's loss limit of ${fmtUsdFull(dayNow()?.limit ?? 0)} is reached. 🔬 Checks can lift it`;
+
+// The size Auto may buy of this coin: { size, why }. No size: no buy.
+async function safeSize(p, sizeEth) {
+  if (!state.safety.on || p.sim) return { size: sizeEth };
+  const px = await nativeUsdNow().catch(() => null);
+  const most = safety.maxBuyUsd(
+    fillDepth(p, isSol() ? px : 0),
+    state.safety.impactPct,
+  );
+  // Without a price or a pool size nothing can be judged; the quote that
+  // follows has its own answer to that.
+  if (!(px > 0) || most === null || Number(sizeEth) * px <= most)
+    return { size: sizeEth };
+  if (most < safety.MIN_BUY_USD)
+    return {
+      why: `🛡 ${p.token.symbol}'s pool is too small: even a ${fmtUsd(safety.MIN_BUY_USD)} buy moves the price over ${state.safety.impactPct}%`,
+    };
+  return {
+    // Rounded down, so it stays inside the limit.
+    size: String(+((most * 0.995) / px).toPrecision(3)),
+    why: `🛡 ${p.token.symbol}: ${fmtUsd(most)} instead of ${fmtUsd(Number(sizeEth) * px)}, because its pool is small`,
+  };
+}
+
+let proofCache = { at: 0, key: "", v: null };
+function proofNow() {
+  const key = `${isSim()}|${state.book}`;
+  if (proofCache.key !== key || Date.now() - proofCache.at > 10_000)
+    proofCache = {
+      at: Date.now(),
+      key,
+      v: proof.proofOf(paper.positions(paper.closedFrom(journalBooks())), {
+        rules: paper.FILL_RULES,
+        sim: isSim(),
+      }),
+    };
+  return proofCache.v;
+}
+window.pweProof = () => ({ ...proofNow(), day: dayNow() });
+
+const pct1 = (v) =>
+  v === null
+    ? "–"
+    : `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(1)}%`;
+const pct0 = (v) => (v === null ? "–" : `${Math.round(v * 100)}%`);
+
+function safetyHtml() {
+  const c = state.safety;
+  const d = dayNow();
+  const pick = (key, list, label) =>
+    `<label>${label} <select data-safety="${key}">${list.map((v) => `<option value="${v}"${v === c[key] ? " selected" : ""}>${v}%</option>`).join("")}</select></label>`;
+  const day = isSim()
+    ? "The limits work on real prices. In the simulator they rest."
+    : starter.roomUsd() !== null
+      ? "🌱 Starter has its own daily limit."
+      : !d
+        ? "Open a practice account to see today's limit."
+        : d.limit === null
+          ? "Waiting for the coin price to work out today's limit."
+          : `Today: down <b>${fmtUsdFull(d.lost)}</b> of the ${fmtUsdFull(d.limit)} limit. ${!c.on ? "The limits are off." : !d.over ? "Auto may buy." : dayLifted() ? "Limit reached, but you lifted it for today." : "<b class='down'>Limit reached: Auto buys nothing more today.</b>"}`;
+  return (
+    `<h4>🛡 Safety</h4><p>${day}</p>` +
+    `<div class="ck-set"><label><input type="checkbox" data-safety="on"${c.on ? " checked" : ""} /> Limits on</label>` +
+    pick("dayPct", safety.DAY_PCTS, "Most Auto may lose in a day") +
+    pick("impactPct", safety.IMPACT_PCTS, "Most a buy may move the price") +
+    (c.on && d?.over && !dayLifted()
+      ? `<button type="button" class="btn small-btn" data-lift>Let Auto buy again today</button>`
+      : "") +
+    `</div>`
+  );
+}
+function mathHtml(r) {
+  const m = r.math;
+  const none =
+    m.n === 0
+      ? `<p>No finished Auto trades to count yet.</p>`
+      : `<p>An average trade made <b class="${pctClass(m.avg)}">${pct1(m.avg)}</b> after costs, over ${m.n} trade${m.n === 1 ? "" : "s"}.</p>` +
+        `<dl><dt>Average win</dt><dd>${pct1(m.avgWin)}</dd><dt>Average loss</dt><dd>${m.avgLoss === null ? "–" : pct1(-m.avgLoss)}</dd>` +
+        `<dt>Trades won</dt><dd>${pct0(m.winRate)}</dd><dt>Needed to break even</dt><dd>${pct0(m.needWinRate)}</dd></dl>`;
+  return (
+    `<h4>🧮 Math</h4>${none}` +
+    (r.extra
+      ? `<p class="muted">Each trade is charged ${r.extra.toFixed(1)}% more than the practice fill, for the trading fees, network fees and slippage a real trade pays.</p>`
+      : "") +
+    (r.old
+      ? `<p class="muted">${r.old} older trade${r.old === 1 ? " is" : "s are"} left out. Until December 29, 2026 practice fills cost too little, and a bug closed some trades at another coin's price.</p>`
+      : "")
+  );
+}
+function scienceHtml(r) {
+  const s = r.science;
+  if (r.sim)
+    return `<h4>🔬 Science</h4><p><b>${proof.VERDICT.sim}.</b> These coins and prices are made up. Only trades on real prices count as evidence.</p>`;
+  const range =
+    s.lo === null
+      ? ""
+      : `<p>The true average is likely between <b>${pct1(s.lo)}</b> and <b>${pct1(s.hi)}</b> a trade.</p>`;
+  const need =
+    s.key === "early"
+      ? `<p>The first reading comes at ${proof.NEED.start} trades on ${proof.NEED.startCoins} coins. Now: ${s.n} on ${s.coins}.</p>`
+      : s.missing.length && s.key !== "losing"
+        ? `<p>Still missing: ${s.missing.join(", ")}.</p>`
+        : "";
+  return (
+    `<h4>🔬 Science</h4><p><b>${proof.VERDICT[s.key]}</b></p>${range}${need}` +
+    (r.byStrategy.length
+      ? `<table class="journal-table"><thead><tr><th>Strategy</th><th>Trades</th><th>Average</th><th>Verdict</th></tr></thead><tbody>${r.byStrategy
+          .map(
+            (x) =>
+              `<tr><td>${esc(x.label)}</td><td>${x.n}</td><td class="${pctClass(x.avg)}">${pct1(x.avg)}</td><td>${proof.VERDICT[x.key]}</td></tr>`,
+          )
+          .join("")}</tbody></table>`
+      : "") +
+    `<p class="muted">Passing takes ${proof.NEED.trades} trades on ${proof.NEED.coins} coins, a gain after costs that luck can't explain, also without the ${proof.NEED.best} best trades and in both halves of the time. Past practice is not a promise.</p>`
+  );
+}
+function paintChecks() {
+  const box = $("checks-box");
+  if (!box || box.hidden) return;
+  const r = proofNow();
+  const html = `${safetyHtml()}${mathHtml(r)}${scienceHtml(r)}`;
+  const body = box.querySelector(".ck-body");
+  // An open menu would close under his finger.
+  if (body.dataset.html === html || body.contains(document.activeElement))
+    return;
+  body.dataset.html = html;
+  body.innerHTML = html;
+}
+function openChecks() {
+  let box = $("checks-box");
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "checks-box";
+    box.className = "hours-box checks-box";
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-label", "Safety, math and science");
+    box.innerHTML = `<div class="hb-head"><b>🛡 Safety · 🧮 Math · 🔬 Science</b><button type="button" data-ckclose aria-label="Close">✕</button></div><div class="ck-body"></div>`;
+    document.body.append(box);
+    box.addEventListener("click", (e) => {
+      if (e.target.closest("[data-ckclose]")) box.hidden = true;
+      if (e.target.closest("[data-lift]")) {
+        store.set("pwe.safety.lift", liftKey());
+        document.activeElement?.blur();
+        paintChecks();
+        toast("🛡 Auto may buy again until midnight", "soft");
+      }
+    });
+    box.addEventListener("change", (e) => {
+      const k = e.target.dataset.safety;
+      if (!k) return;
+      state.safety = safety.readSafety({
+        ...state.safety,
+        [k]: k === "on" ? e.target.checked : e.target.value,
+      });
+      store.set("pwe.safety", state.safety);
+      e.target.blur();
+      paintChecks();
+    });
+    setInterval(paintChecks, 2000);
+  }
+  box.hidden = false;
+  proofCache.at = 0;
+  paintChecks();
 }
 window.pweHours = (h = 3) =>
   analysisText(analyzeHours(lastHoursRows(), { hours: h }));
@@ -19560,6 +21096,7 @@ function bindJournal() {
   let armed = null;
   $("journal-report")?.addEventListener("click", () => openReport(3));
   $("journal-hours")?.addEventListener("click", () => openHours(3));
+  $("journal-checks")?.addEventListener("click", openChecks);
   const btn = $("journal-reset");
   btn.addEventListener("click", () => {
     if (!armed) {
@@ -20114,6 +21651,7 @@ function bind() {
     }),
   );
   bindFomo();
+  bindAxiom();
   $("f-minliq").addEventListener("input", renderFeed);
   if (!(state.source in SOURCES)) state.source = "gecko";
   $("source").value = sourcePick();
@@ -20196,6 +21734,13 @@ function bind() {
   $("early-on").addEventListener("change", (e) => setEarly(e.target.checked));
   const pick = (e) => {
     if (e.target.closest("[data-early-off]")) return setEarly(false);
+    const drop = e.target.closest("[data-axdrop]")?.dataset.axdrop;
+    if (drop) {
+      state.axiomCoins = state.axiomCoins.filter((c) => c.pool !== drop);
+      saveAxiom();
+      feedCache.delete("axiom");
+      return loadFeed();
+    }
     const star = e.target.closest("[data-star]");
     if (star) {
       e.stopPropagation();
@@ -20426,6 +21971,18 @@ async function start() {
   beginOnce();
   emaWaveOnce();
   initSimWallets();
+  devCopy.init({
+    store,
+    esc,
+    notify,
+    toast,
+    signedUsd,
+    isSim,
+    autoOn: autoLive,
+    openPnl: (book, token) => openPnlMemo.get(`${book}:${token}`),
+    isPweCoin,
+  });
+  every(2000, devCopy.tick);
   forexDesk.init({ store, esc, toast });
   buyLoop.init({ store, esc, toast });
   every(2000, renderTrades);
@@ -20461,6 +22018,7 @@ async function start() {
   initHolders();
   every(3000, hypeTick);
   initX();
+  initCrowd();
   initAiCam({
     read: () => {
       const p = state.selected;
@@ -20482,7 +22040,24 @@ async function start() {
     store.set("pwe.chartStrat.folded", chartStratFolded);
     renderChartStrat();
   });
+  // The box is redrawn every 2 s, which would swallow a slow click, so the
+  // press itself picks the tab. detail 0 is the keyboard.
+  $("chart-pnl").addEventListener("pointerdown", (e) => {
+    if (e.button === 0 && e.target.closest("[data-checks]")) {
+      pnlTabAt = Date.now();
+      return openChecks();
+    }
+    const t = e.target.closest("[data-pnlarea]");
+    if (t && e.button === 0) {
+      pnlTabAt = Date.now();
+      setPnlArea(t.dataset.pnlarea);
+    }
+  });
   $("chart-pnl").addEventListener("click", (e) => {
+    if (e.detail && Date.now() - pnlTabAt < 1500) return (pnlTabAt = 0);
+    const t = e.target.closest("[data-pnlarea]");
+    if (t) return setPnlArea(t.dataset.pnlarea);
+    if (e.target.closest("[data-checks]")) return openChecks();
     // A coin name in the P&L box opens that coin on the chart (Eugenius,
     // 2026-12-21: "give links to those ... to get that coin on the chart").
     const c = e.target.closest("[data-opencoin]");
@@ -20528,6 +22103,8 @@ async function start() {
     });
   every(2000, render3d);
   initTradeTags();
+  every(1_000, paintFakes);
+  initPlanScore();
   every(1500, autoFitTick);
   every(1000, stratAutoTick);
   every(20_000, forecastSettle);
@@ -20655,7 +22232,7 @@ async function start() {
   {
     const q = $("qo-maxopen");
     if (q) {
-      q.value = String(autoMaxOpen());
+      paintMaxOpen();
       q.addEventListener("change", () => setMaxOpen(q.value));
     }
   }

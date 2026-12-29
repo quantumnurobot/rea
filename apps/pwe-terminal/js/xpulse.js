@@ -1,6 +1,7 @@
 // 𝕏 X hype check: how many X posts talk about a new coin, and whether that
-// looks like early hype or copy-paste. A flag to read, never a buy signal:
-// nothing here may feed a buy check, the rug gate or the scan order.
+// looks like early hype or copy-paste. A flag to read, never a buy signal: it
+// may not feed the rug gate or the scan order. As one of the 🧠 five checks
+// (crowdcheck.js) it can hold an Auto practice buy back, never start one.
 //
 // A web page can't read X posts: X's API is paid, needs a secret key and is
 // meant for servers, and X forbids scraping. So a small server of your own

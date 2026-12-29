@@ -55,6 +55,14 @@ export function decideExit(pos, valueEth, nowSec, cfg) {
   return { exit: false, pnlPct, peakPct };
 }
 
+// Targets 1-3 of a snipe, as prices: a third, two thirds and all of the take
+// profit. Replayed on recorded launches: closer targets won more trades but
+// earned less a trade.
+export const snipeTargets = (entry, cfg) =>
+  entry > 0 && cfg?.takeProfitPct > 0
+    ? [1 / 3, 2 / 3, 1].map((k) => entry * (1 + (k * cfg.takeProfitPct) / 100))
+    : null;
+
 // ---------- 🏁 Begin only ----------
 // While Begin is on, Auto buys nothing but its own snipes. Your own buys (the
 // button, voice) don't start with "Auto" and still work.

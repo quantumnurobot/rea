@@ -33,7 +33,7 @@
         <input
           id="search"
           type="search"
-          placeholder="Search token name, symbol or paste a 0x address"
+          placeholder="Search token name, symbol or paste an address or link"
           autocomplete="off"
         />
       </form>
@@ -340,6 +340,7 @@
         were lost. At the limit, live and Auto stop until tomorrow. Limits are
         locked while live is on.
       </p>
+      <p><b>🔬 Practice so far:</b> <span id="live-proof"></span></p>
       <ul id="live-no-list" class="live-no"></ul>
       <label class="live-ack"
         ><input id="live-ack" type="checkbox" /> This is a separate small
@@ -443,6 +444,18 @@
       </p>
       <div id="simw-list" class="simw-list"></div>
     </details>
+    <details id="devcopy" class="simw">
+      <summary>👨‍💻 My developer wallets <span id="devcopy-sum"></span></summary>
+      <p class="muted small">
+        Each wallet starts with $1,000 of made-up money. When Auto buys a coin,
+        the wallet buys it too, and it sells when Auto's account sells. Copies
+        pay 1% more and get 1% less than Auto, because a copy lands later.
+        Practice only: nothing here can touch a real wallet. For real money, 🔴
+        Live asks you to approve every trade in Phantom. Your own PWE coins are
+        copied in the simulator only.
+      </p>
+      <div id="devcopy-list" class="dc-list"></div>
+    </details>
     <main class="layout">
       <section class="panel feed" aria-label="Pairs">
         <nav class="tabs" role="tablist">
@@ -471,6 +484,14 @@
             title="Coins the top FOMO traders hold right now, read live from their public Solana wallets. New buys first. Not advice: a holder may be about to sell"
           >
             🔥 FOMO
+          </button>
+          <button
+            class="tab"
+            data-feed="axiom"
+            role="tab"
+            title="Coins you found on Axiom: paste the coin's link to paper trade it here. Nothing is sent to Axiom"
+          >
+            🔺 Axiom
           </button>
           <button class="tab" data-feed="pwe" role="tab">PWE coins</button>
           <button
@@ -544,6 +565,16 @@
           >
           <span id="feed-status" class="muted small"></span>
         </div>
+        <form id="axiom-add" class="axiom-add" hidden>
+          <input
+            id="axiom-link"
+            type="text"
+            placeholder="Paste a coin link from Axiom"
+            aria-label="Coin link from Axiom"
+            autocomplete="off"
+          />
+          <button class="btn small-btn" type="submit">Add coin</button>
+        </form>
         <div
           class="feed-head"
           title="Click a header to sort; click again to reverse, a third time to reset"
@@ -943,6 +974,33 @@
             </div>
           </details>
         </div>
+        <div
+          id="crowd"
+          class="crowd"
+          aria-label="Five checks before a buy"
+          hidden
+        >
+          <div id="crowd-body"></div>
+          <button
+            id="legit-btn"
+            class="btn small-btn"
+            type="button"
+            popovertarget="legit-pop"
+            title="Is there a legitimate cause behind this coin? Its offering, its market standing and its developer's record, with the evidence. Shown only: Auto doesn't use it. Not advice"
+          >
+            ⚖ Cause unknown
+          </button>
+          <div id="legit-pop" class="legit-pop" popover></div>
+          <button
+            id="crowd-gate"
+            class="btn small-btn"
+            type="button"
+            aria-pressed="true"
+            title="ON: Auto's practice buys need 2 or more good checks, buyers in at least 4 of 10 trades and no bot-like posts on X. An unread check never counts as good. OFF: they are only shown. Not advice"
+          >
+            Auto obeys: ON
+          </button>
+        </div>
         <div id="chart-state" class="chart-state" role="status" hidden>
           <span id="cst-freeze" class="cst cst-freeze" hidden>
             <b>❄️ FROZEN <span id="cst-time" aria-live="off"></span></b>
@@ -1007,7 +1065,17 @@
             class="tf-float"
             role="group"
             aria-label="Timeframe (pinned on the chart)"
-          ></div>
+          >
+            <button
+              id="strat-auto"
+              type="button"
+              class="strat-auto"
+              aria-pressed="true"
+              title="Read the market and pick the strategy that fits this coin"
+            >
+              🧠 Auto-pick
+            </button>
+          </div>
           <div id="typed-hint" class="typed-hint" role="status" hidden></div>
           <div
             id="quick-order"
@@ -1187,15 +1255,6 @@
             title="Strategy used by Auto and the plan lines"
             >🧭<select id="strat-float-pick" aria-label="Strategy"></select
           ></label>
-          <button
-            id="strat-auto"
-            type="button"
-            class="strat-auto strat-auto-ll"
-            aria-pressed="true"
-            title="Read the market and pick the strategy that fits this coin"
-          >
-            🧠 Auto-pick
-          </button>
           <canvas
             id="quantum"
             class="quantum"
@@ -1211,6 +1270,13 @@
           >
             🟢 Buy
           </button>
+          <div
+            id="plan-score"
+            class="plan-score"
+            role="region"
+            aria-label="Points for the trade plan: keep or get rid of"
+            hidden
+          ></div>
           <button
             id="plan-tab"
             class="plan-tab"
@@ -1972,6 +2038,11 @@
                     <th>TP1</th>
                     <th>TP2</th>
                     <th>TP3</th>
+                    <th
+                      title="The extended target, reached only while momentum is strong"
+                    >
+                      TP4
+                    </th>
                   </tr>
                 </thead>
                 <tbody id="trades-body"></tbody>
@@ -2826,6 +2897,14 @@
             >
               ⏱ 3 h
             </button>
+            <button
+              id="journal-checks"
+              class="btn small-btn"
+              type="button"
+              title="🛡 Safety limits, 🧮 the average trade after costs, and 🔬 whether there is enough proof"
+            >
+              🔬 Checks
+            </button>
             <button id="journal-reset" class="btn small-btn" type="button">
               Reset
             </button>
@@ -2883,13 +2962,14 @@
       >. Swaps routed by
       <a href="https://kyberswap.com" target="_blank" rel="noopener"
         >KyberSwap</a
-      >. Charts by
-      <a
-        href="https://www.tradingview.com/lightweight-charts/"
-        target="_blank"
-        rel="noopener"
-        >TradingView Lightweight Charts</a
       >.
+      <span id="chart-credit"
+        >Charts: TradingView Lightweight Charts™, Copyright (c) 2024
+        TradingView, Inc.
+        <a href="https://www.tradingview.com/" target="_blank" rel="noopener"
+          >https://www.tradingview.com/</a
+        ></span
+      >
     </footer>
 
     <div
@@ -3258,7 +3338,7 @@
             class="btn small-btn"
             type="button"
             aria-pressed="true"
-            title="🟢🔴 On: buys as soon as a candle on this chart turns up, while it is still white, and sells it all when one closes red. Off: buys the turn up from a dip and sells by the trailing stop. The stop loss works in both."
+            title="🟢🔴 On: buys as soon as a candle on this chart turns up, while it is still white, and sells it all when one turns red and the price is 3% under its top. Off: buys the turn up from a dip and sells by the trailing stop. The stop loss works in both."
           ></button>
         </div>
         <div
@@ -3332,7 +3412,17 @@
           <h3 id="bl-totals-name"></h3>
           <div id="bl-totals-list" class="fxd-kv"></div>
         </div>
-        <h3>Finished rounds</h3>
+        <div class="bl-past-head">
+          <h3>Finished rounds</h3>
+          <button
+            id="bl-reset"
+            class="btn small-btn"
+            type="button"
+            title="Clears the finished rounds and totals of the account on screen and starts round 1 again with its full practice money. The other account stays as it is"
+          >
+            🧹 Reset
+          </button>
+        </div>
         <table class="trades-table">
           <thead>
             <tr>
@@ -3349,18 +3439,21 @@
         </table>
         <h3>How it buys</h3>
         <small class="muted"
-          >Eight signs stay positive all round; the ninth comes and goes. When
-          all nine are positive it buys <span id="bl-trade"></span>.
+          >Eleven signs stay positive all round; the last comes and goes. When
+          all twelve are positive it buys <span id="bl-trade"></span>.
           <span id="bl-how-colors"
-            >The ninth is the candle: it buys as soon as a candle on the chart
-            turns up, while it is still white, and sells it all when one closes
-            red. The Elliott numbers are only shown, no trade follows them.
-            These made-up candles climb smoothly, which suits this rule far more
-            than real ones do: replayed on the real trades of 26 coins with 3%
-            costs, 1 to 6 of 100 such trades won and the average trade lost
-            about 3%.</span
+            >The last is the candle: it buys as soon as a candle on the chart
+            turns up, while it is still white. It sells it all when a candle
+            turns red and the price is <span id="bl-red"></span> under its top,
+            about what a buy and a sell cost, so a small red candle doesn't
+            sell. After a sale it waits for a red candle before it buys that
+            coin again. The Elliott numbers are only shown, no trade follows
+            them. These made-up candles climb smoothly, which suits this rule
+            far more than real ones do: replayed on the recorded trades of 155
+            real coins with 3% costs, about 19 of 100 such trades won and the
+            average trade lost about 3%.</span
           ><span id="bl-how-turn"
-            >The ninth is momentum: the price turns up from a dip and is still
+            >The last is momentum: the price turns up from a dip and is still
             near the low. It holds while the price climbs and sells
             <span id="bl-trail"></span> under the highest price.</span
           >

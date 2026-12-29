@@ -202,6 +202,52 @@ function setOn(v) {
   save();
   paint();
 }
+// 🧹 Reset (Eugenius, 2026-12-29: "Reset button. On the buy practice screen"):
+// the account on screen starts over at round 1 with its full money; length and
+// coins stay. Its old rounds are kept once in this browser as a backup.
+function reset() {
+  save();
+  x.store.set(`${keyOf(account)}.backup`, {
+    at: new Date().toISOString(),
+    ...x.store.get(keyOf(account), null),
+  });
+  const n = past.length;
+  const { on, minutes } = timer;
+  past = [];
+  timer = new LoopTimer({ on, minutes });
+  round = new Round(newSeed(), timer.lengthS, round.offered, money());
+  syncColors();
+  drawn = "";
+  save();
+  paint();
+  x.toast(
+    `🧹 Buy practice reset: round 1, ${fmtUsdFull(money().start)}. ${n} finished rounds cleared, a backup stays in this browser.`,
+    "soft",
+  );
+}
+// Two presses, so a stray one doesn't wipe the rounds.
+function bindReset() {
+  const b = $("bl-reset");
+  const label = b.textContent;
+  let armed = 0;
+  const calm = () => {
+    clearTimeout(armed);
+    armed = 0;
+    b.textContent = label;
+    b.classList.remove("confirm");
+  };
+  b.addEventListener("click", () => {
+    if (armed) {
+      calm();
+      return reset();
+    }
+    b.textContent = "Press again to reset";
+    b.classList.add("confirm");
+    armed = setTimeout(calm, 4000);
+  });
+  // Another account on screen: the second press must not clear that one.
+  $("bl-account").addEventListener("click", calm);
+}
 function setMinutes(m) {
   timer.setMinutes(m);
   round.lengthS = timer.lengthS;
@@ -230,6 +276,9 @@ function ensureChart() {
   chart = window.LightweightCharts.createChart($("bl-chart"), {
     autoSize: true,
     layout: {
+      // No logo on the chart: the footer in index.html carries the library's
+      // required credit and link instead. Keep one or the other.
+      attributionLogo: false,
       background: { color: "#0b1414" },
       textColor: "#9fb8b4",
       fontFamily: "Inter, system-ui, sans-serif",
@@ -688,7 +737,9 @@ export function init(ctx) {
     paint();
   });
   bindName();
+  bindReset();
   $("bl-trail").textContent = `${RULES.trailPct}%`;
+  $("bl-red").textContent = `${RULES.redPct}%`;
   $("bl-stop").textContent = `${RULES.stopPct}%`;
   $("bl-fees").textContent =
     `${BOT_FEE * 100}% to the trading bot, ${POOL_FEE * 100}% to the pool and $${NETWORK_USD.toFixed(2)} to the network`;

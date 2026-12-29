@@ -42,6 +42,7 @@ try {
       // Checks that skip most simulated coins; without them a buy comes soon.
       "pwe.forecast": false,
       "pwe.bundleCheck": false,
+      "pwe.crowdGate": false,
       "pwe.gatesOff": true,
     }))
       localStorage.setItem(k, JSON.stringify(v));
