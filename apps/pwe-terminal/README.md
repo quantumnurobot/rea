@@ -291,4 +291,4 @@ The browser test loads the real page, checks the feed, the WETH-pair flip, HTML 
 
 ## Third-party code
 
-`vendor/lightweight-charts.standalone.production.js` is TradingView Lightweight Charts™ 4.2.3, Apache License 2.0 (`vendor/lightweight-charts.LICENSE`). Its attribution logo is left on, as the library asks.
+`vendor/lightweight-charts.standalone.production.js` is TradingView Lightweight Charts™ 4.2.3, Apache License 2.0 (`vendor/lightweight-charts.LICENSE`). Its logo is off on the charts (Eugenius, 2026-12-29), so the page footer (`#chart-credit`) must keep the notice from `vendor/lightweight-charts.NOTICE` and the link to tradingview.com, which the library asks for.
