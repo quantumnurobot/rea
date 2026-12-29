@@ -1,6 +1,7 @@
 // Browser test for minimum announcements (Eugenius, 2026-12-29: "you have been
 // repeating the same"): with sound on and Auto trading the simulator, only
-// trades, rug alarms and sell questions are spoken, and no line twice in a row.
+// trades, rug alarms, sell questions and one warning per coin (FAKE signal, GET
+// RID OF plan) are spoken, and no line twice in a row.
 // Usage: node test/announce.smoke.mjs [simulated seconds] (MEASURE=1 only prints)
 import { createRequire } from "node:module";
 const { chromium } = createRequire(import.meta.url)("playwright");
@@ -66,13 +67,44 @@ try {
     for (const [i, [t, text]] of said.entries()) {
       assert.match(
         text,
-        /^(Practice buy|Bought|Sold|Practice sell|Rug alarm|Second)|Sell\?$/,
+        /^(Practice buy|Bought|Sold|Practice sell|Rug alarm|Second)|Sell\?$|^Fake buy signal on |the plan says get rid of it\./,
       );
       assert.ok(
         !said.slice(0, i).some(([t2, x]) => x === text && t - t2 < 20_000),
         `said twice: ${text}`,
       );
     }
+    // 🚫 Warnings: coins picked by hand, Auto off. Each kind is heard, once per
+    // coin, and only when the terminal really marks it.
+    await page.evaluate(() => {
+      window.__said.length = 0;
+      if (document.querySelector("#auto-btn").ariaPressed === "true")
+        document.querySelector("#auto-btn").click();
+    });
+    const heard = { fake: 0, drop: 0 };
+    for (let i = 0; i < 24 && !(heard.fake && heard.drop); i++) {
+      await page.evaluate((k) => {
+        const rows = [...document.querySelectorAll("#feed-list .row")];
+        rows[k % rows.length].click();
+      }, i);
+      for (let n = 0; n < 40; n++) {
+        await page.clock.fastForward(1000);
+        await page.evaluate(() => 0);
+      }
+      const now = await page.evaluate(() => ({
+        said: window.__said.map((x) => x[1]),
+        fakes: window.pweFakes().marks.length,
+      }));
+      const fakes = now.said.filter((t) => /^Fake/.test(t)).length;
+      const drops = now.said.filter((t) => /get rid of/.test(t)).length;
+      if (fakes > heard.fake) assert.ok(now.fakes > 0, "a FAKE mark is shown");
+      heard.fake = fakes;
+      heard.drop = drops;
+    }
+    const lines = (await page.evaluate(() => window.__said)).map((x) => x[1]);
+    console.log(lines.join("\n"));
+    assert.ok(heard.fake && heard.drop, `both heard: ${JSON.stringify(heard)}`);
+    assert.equal(new Set(lines).size, lines.length, "once per coin");
     assert.deepEqual(errors, []);
     console.log("announcements: ok");
   }

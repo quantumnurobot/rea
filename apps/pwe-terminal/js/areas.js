@@ -8,6 +8,7 @@ export const AREAS = {
   early: "🌱 Early",
   new: "New pairs",
   trending: "Trending",
+  migrated: "🎓 Migrated", // 📋 Terminal offer setting (offer.js)
   launch: "Launch scan",
   axiom: "🔺 Axiom",
   fomo: "🔥 FOMO",

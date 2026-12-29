@@ -64,3 +64,32 @@ test("spoken lines are short", () => {
     "🌊 Wave 1 topped on NEON. Sell?",
   );
 });
+
+test("a warning is said once per coin, and not used up while sound is off", async () => {
+  const said = [];
+  const store = new Map();
+  globalThis.localStorage = {
+    getItem: (k) => store.get(k) ?? null,
+    setItem: (k, v) => store.set(k, v),
+  };
+  globalThis.speechSynthesis = {
+    speak: (u) => said.push(u.text),
+    cancel() {},
+    getVoices: () => [],
+  };
+  globalThis.SpeechSynthesisUtterance = class {
+    constructor(text) {
+      this.text = text;
+    }
+  };
+  const { warnOnce } = await import("../js/voice.js");
+  const { setMuted } = await import("../js/sound.js");
+  setMuted(true);
+  assert.equal(warnOnce("fake:a", "Fake buy signal on NEON."), false);
+  setMuted(false);
+  assert.equal(warnOnce("fake:a", "Fake buy signal on NEON."), true);
+  assert.equal(warnOnce("fake:a", "Fake buy signal on NEON."), false);
+  // Another coin with the same name is another coin.
+  assert.equal(warnOnce("fake:b", "Fake buy signal on NEON 2."), true);
+  assert.equal(said.length, 2);
+});

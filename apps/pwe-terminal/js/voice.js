@@ -136,8 +136,9 @@ export function brief(message) {
 // (price, percent) don't make it a new line. A coin can be bought and sold
 // again soon, so trades are only held back for a few seconds.
 const SAID = "pwe.said";
-function firstTime(text, ms) {
-  const key = text.replace(/(^|[^\p{L}\d])[+−-]?\$?\d[\d.,]*%?/gu, "$1#");
+const sameLine = (text) =>
+  text.replace(/(^|[^\p{L}\d])[+−-]?\$?\d[\d.,]*%?/gu, "$1#");
+function firstTime(key, ms) {
   const now = Date.now();
   try {
     const seen = JSON.parse(localStorage.getItem(SAID) || "{}");
@@ -156,7 +157,19 @@ export function callOut(message, how = {}) {
   if (!on || isMuted() || !isImportant(message, how)) return;
   const text = brief(message);
   const trade = TRADE.includes(how.sound);
-  if (firstTime(text, trade ? 20_000 : 600_000)) say(text, isRug(message));
+  if (firstTime(sameLine(text), trade ? 20_000 : 600_000))
+    say(text, isRug(message));
+}
+// 🚫 A warning about a coin (Eugenius, 2026-12-29: "a notification via audio
+// when you find a fake or a trade that is not conducive to continue"), said
+// once per coin a day. While sound is off nothing is used up.
+const warned = new Set();
+export function warnOnce(key, text) {
+  if (!on || isMuted() || !voiceAvailable() || warned.has(key)) return false;
+  warned.add(key);
+  if (!firstTime(key, 86_400_000)) return false;
+  say(text);
+  return true;
 }
 
 let last = "";
@@ -170,7 +183,8 @@ export function say(text, urgent = false) {
   if (t === last && Date.now() - lastAt < 5000) return;
   last = t;
   lastAt = Date.now();
-  if (urgent || (speechSynthesis.pending && !urgentNow))
+  // The few important lines wait their turn; with everything on, the newest wins.
+  if (urgent || (announceAll() && speechSynthesis.pending && !urgentNow))
     speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(t);
   const v = pickVoice();
