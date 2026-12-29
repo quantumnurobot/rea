@@ -340,6 +340,7 @@
         were lost. At the limit, live and Auto stop until tomorrow. Limits are
         locked while live is on.
       </p>
+      <p><b>🔬 Practice so far:</b> <span id="live-proof"></span></p>
       <ul id="live-no-list" class="live-no"></ul>
       <label class="live-ack"
         ><input id="live-ack" type="checkbox" /> This is a separate small
@@ -980,6 +981,16 @@
           hidden
         >
           <div id="crowd-body"></div>
+          <button
+            id="legit-btn"
+            class="btn small-btn"
+            type="button"
+            popovertarget="legit-pop"
+            title="Is there a legitimate cause behind this coin? Its offering, its market standing and its developer's record, with the evidence. Shown only: Auto doesn't use it. Not advice"
+          >
+            ⚖ Cause unknown
+          </button>
+          <div id="legit-pop" class="legit-pop" popover></div>
           <button
             id="crowd-gate"
             class="btn small-btn"
@@ -2027,6 +2038,11 @@
                     <th>TP1</th>
                     <th>TP2</th>
                     <th>TP3</th>
+                    <th
+                      title="The extended target, reached only while momentum is strong"
+                    >
+                      TP4
+                    </th>
                   </tr>
                 </thead>
                 <tbody id="trades-body"></tbody>
@@ -2880,6 +2896,14 @@
               title="⏱ What worked in the last 3 hours: win rate, average win and loss, by how each trade opened and what closed it. Copy it to paste to Claude"
             >
               ⏱ 3 h
+            </button>
+            <button
+              id="journal-checks"
+              class="btn small-btn"
+              type="button"
+              title="🛡 Safety limits, 🧮 the average trade after costs, and 🔬 whether there is enough proof"
+            >
+              🔬 Checks
             </button>
             <button id="journal-reset" class="btn small-btn" type="button">
               Reset

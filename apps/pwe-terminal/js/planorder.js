@@ -11,6 +11,7 @@
 // not reached.
 
 import { atr } from "./signals.js";
+import { impactOf } from "./safety.js";
 
 export const SHARES = [0.5, 0.25, 0.25]; // sold at targets 1, 2 and 3
 export const COST_PCT = 2; // buying and selling once: about 1% each way
@@ -27,9 +28,13 @@ export const netGain = (entry, tps, costPct = COST_PCT) =>
 
 // Fees plus what the trade's own size moves the price: all of it on the buy,
 // and about 0.4 of it on the three smaller sells.
-export const costOf = (usd, liquidity) =>
+// On a real coin the trade meets only half of the listed liquidity, so the move
+// is about twice as large (safety.js impactOf).
+export const costOf = (usd, liquidity, { real = false } = {}) =>
   usd > 0 && liquidity > 0
-    ? COST_PCT + Math.min(90, (usd / liquidity) * 100) * 1.4
+    ? COST_PCT +
+      Math.min(90, real ? impactOf(usd, liquidity) : (usd / liquidity) * 100) *
+        1.4
     : COST_PCT;
 
 // chartStop: the strategy's or the chart's own level. noisePct: the coin's
