@@ -168,7 +168,7 @@ The strip above the chart (along the bottom on the full page) reads the coin on 
 | 🚀 Social craze | How fast trades come in against the hour before, plus J7 posts when J7 is connected. Ads don't count. |
 | 𝕏 X says        | Post counts from your own X server. Without a key it stays ❔.                                        |
 
-With **Auto obeys** on (the default) Auto's practice buys need 2 or more good checks, at least 4 buyers in 10 trades and no bot-like posts on X. ❔ never counts as good. It also counts with 🔓 gates released. 🏁 Begin, the 🌊 EMA waves plan (its own candles decide) and buys you make yourself are not held back. In the simulator every reading is made up.
+With **Auto obeys** on (the default) Auto's practice buys need 2 or more good checks, at least 4 buyers in 10 trades and no bot-like posts on X. ❔ never counts as good. It also counts with 🔓 gates released. 🏁 Begin, the 🌊 EMA waves plan (its own candles decide) and buys you make yourself are not held back. 📋 Terminal offer setting buys calm dips, so there only a warning (mostly sellers, bot-like posts) stops a buy. In the simulator every reading is made up.
 
 ### 📡 Signals (read-only sources, information only)
 

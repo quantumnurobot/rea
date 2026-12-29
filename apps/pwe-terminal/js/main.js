@@ -9851,9 +9851,12 @@ function crowdFor(p) {
   });
 }
 // Why the checks hold this Auto buy back, or "".
+// 📋 The offer setting buys calm dips, and "a crowd piling in" is the chase it
+// avoids, so there only a warning holds a buy back.
 const crowdStop = (p) => {
   if (!state.crowdGate) return "";
   const c = crowdFor(p);
+  if (state.scanMode === "offer") return c.stop;
   return c.ok ? "" : c.why;
 };
 const CROWD_MARK = { good: "✅", weak: "➖", bad: "⛔", unknown: "❔" };
@@ -9879,9 +9882,9 @@ function renderCrowd() {
       ? "shown only for 🏁 Begin"
       : state.emaWave
         ? "shown only for 🌊 EMA waves"
-        : c.ok
+        : !crowdStop(p)
           ? "Auto may buy"
-          : `Auto waits: ${c.why}`;
+          : `Auto waits: ${crowdStop(p)}`;
   const html =
     `<div class="crowd-list">${c.list
       .map(
@@ -19639,6 +19642,10 @@ async function practiceBuyOnce(
       const g = await rugGate(p);
       if (state.selected?.pool !== p.pool) return;
       if (!g.pass) {
+        autoWhy.push({
+          t: Date.now(),
+          why: `🛡 rug gate: ${g.fails.slice(0, 2).join("; ")}`,
+        });
         notify(
           `🛡 Rug gate blocked ${p.token.symbol}: ${g.fails.slice(0, 2).join("; ")}`,
           "review",
@@ -19769,7 +19776,10 @@ async function practiceBuyOnce(
   clearTimeout(quoteTimer);
   await getQuote();
   if (why.startsWith("Auto") && frozen()) return;
-  if (!state.quote) return toast("No quote for this trade right now", "error");
+  if (!state.quote) {
+    autoWhy.push({ t: Date.now(), why: "no quote for this trade right now" });
+    return toast("No quote for this trade right now", "error");
+  }
   if (
     why.startsWith("Auto") &&
     starter.roomUsd() !== null &&
