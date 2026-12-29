@@ -10,6 +10,7 @@ import {
   ingredients,
   replay,
 } from "../js/buyloop.js";
+import { GREEN, shadeColors } from "../js/shades.js";
 
 const ROUND_S = 900;
 
@@ -202,39 +203,51 @@ test("PKWONE: $5,000 and $500 a buy; the $300 rounds stay as they were", () => {
   assert.equal(new Round(9).cash, START_USD);
 });
 
-test("green and red: buys as a candle turns up, sells on a red one or the stop", () => {
+test("green and white: buys green, sells white or red, as the chart shows it", () => {
   for (const barS of [1, 5, 30]) {
-    const r = replay(11, ROUND_S, ROUND_S, undefined, undefined, [[0, barS]]);
-    assert.ok(r.buys.length > 5, `${r.buys.length} buys on ${barS}s`);
-    for (const b of r.closed) {
-      const rows = r.bars(b.symbol, barS);
-      const bar = (s) =>
-        rows.find((q) => q.time === Math.floor(s / barS) * barS);
-      const c = r.coins.find((q) => q.symbol === b.symbol);
-      assert.ok(
-        c.price[b.at + 120] > bar(b.at).open,
-        "bought while the candle was up",
-      );
-      if (b.why === "red candle")
-        assert.ok(
-          bar(b.exitAt).close < bar(b.exitAt).open,
-          "sold on a red one",
-        );
-      else assert.match(b.why, /stop loss|round over/);
-      // Held through green candles only.
-      for (const q of rows)
-        if (q.time >= b.at && q.time + barS <= b.exitAt - 1)
-          assert.ok(q.close >= q.open, "no red candle was sat through");
+    const r = new Round(11, ROUND_S);
+    r.setColors(barS);
+    // The newest candle on the chart, as the screen colors it.
+    const shade = (symbol) => {
+      const c = shadeColors(r.bars(symbol, barS)).at(-1);
+      if (c.level === 0) return "white";
+      return GREEN.includes(c.color) ? "green" : "red";
+    };
+    let sold = 0;
+    while (!r.done) {
+      const held = [...r.open.keys()];
+      const news = r.step();
+      for (const { type, trade } of news) {
+        const now = shade(trade.symbol);
+        if (type === "buy") assert.equal(now, "green");
+        else if (/candle/.test(trade.why)) {
+          assert.equal(trade.why, `${now} candle`);
+          assert.notEqual(now, "green");
+          sold += now === "white";
+        } else assert.match(trade.why, /stop loss|round over/);
+      }
+      if (r.t % 7 === 0)
+        for (const s of held.filter((q) => r.open.has(q)))
+          assert.equal(shade(s), "green", "held only while green");
     }
+    assert.ok(sold > 5, `${sold} sold at white on ${barS}s`);
   }
 });
 
-test("green and red: doesn't wait for the candle to close", () => {
+test("green and white: fees don't sink a round on any candle size", () => {
+  for (const barS of [1, 2, 5, 15, 30, 60, 300])
+    for (const seed of [3, 17, 91]) {
+      const r = replay(seed, 3600, 3600, undefined, undefined, [[0, barS]]);
+      assert.ok(r.summary().pnl > 0, `${barS}s, seed ${seed}`);
+    }
+});
+
+test("green and white: doesn't wait for the candle to close", () => {
   const r = replay(11, ROUND_S, ROUND_S, undefined, undefined, [[0, 30]]);
   assert.ok(r.buys.some((b) => b.at % 30 !== 29));
 });
 
-test("green and red can be switched during a round and survives a reload", () => {
+test("green and white can be switched during a round and survives a reload", () => {
   const r = new Round(5, 900);
   while (r.t < 300) r.step();
   r.setColors(5);

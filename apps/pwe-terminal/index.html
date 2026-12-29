@@ -3338,7 +3338,7 @@
             class="btn small-btn"
             type="button"
             aria-pressed="true"
-            title="🟢🔴 On: buys as soon as a candle on this chart turns up, while it is still white, and sells it all when one closes red. Off: buys the turn up from a dip and sells by the trailing stop. The stop loss works in both."
+            title="🟢⚪ On: buys when the candle on this chart turns green and sells it all when it turns white. Off: buys the turn up from a dip and sells by the trailing stop. The stop loss works in both."
           ></button>
         </div>
         <div
@@ -3412,7 +3412,17 @@
           <h3 id="bl-totals-name"></h3>
           <div id="bl-totals-list" class="fxd-kv"></div>
         </div>
-        <h3>Finished rounds</h3>
+        <div class="bl-past-head">
+          <h3>Finished rounds</h3>
+          <button
+            id="bl-reset"
+            class="btn small-btn"
+            type="button"
+            title="Clears the finished rounds and totals of the account on screen and starts round 1 again with its full practice money. The other account stays as it is"
+          >
+            🧹 Reset
+          </button>
+        </div>
         <table class="trades-table">
           <thead>
             <tr>
@@ -3432,13 +3442,15 @@
           >Eleven signs stay positive all round; the last comes and goes. When
           all twelve are positive it buys <span id="bl-trade"></span>.
           <span id="bl-how-colors"
-            >The last is the candle: it buys as soon as a candle on the chart
-            turns up, while it is still white, and sells it all when one closes
-            red. The Elliott numbers are only shown, no trade follows them.
-            These made-up candles climb smoothly, which suits this rule far more
-            than real ones do: replayed on the real trades of 26 coins with 3%
-            costs, 1 to 6 of 100 such trades won and the average trade lost
-            about 3%.</span
+            >The last is the candle: it buys when the candle on the chart turns
+            green and sells it all when it turns white, the palest shade, where
+            a move runs out. It also sells when the price drops so fast that the
+            candle is red without a white one first. It doesn't wait for a
+            candle to close. The Elliott numbers are only shown, no trade
+            follows them. These made-up candles climb smoothly, which suits this
+            rule far more than real ones do: replayed on the recorded trades of
+            155 real coins with 3% costs, about 1 of 100 such trades won and the
+            average trade lost about 3%.</span
           ><span id="bl-how-turn"
             >The last is momentum: the price turns up from a dip and is still
             near the low. It holds while the price climbs and sells
