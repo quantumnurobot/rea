@@ -3340,6 +3340,9 @@ function bindTfFloat() {
   const pick = $("strat-auto");
   const build = () => {
     box.innerHTML =
+      // 🎨 First after Auto-pick (Eugenius, 2026-12-29: "add 7 shades candle to
+      // the menu on the chart"): the row scrolls and its end is easy to miss.
+      `<button type="button" data-shades class="${state.candleShades ? "active" : ""}" aria-pressed="${state.candleShades}" title="🎨 7 shades: up candles go from white to dark green and down candles from white to dark red, by how strong the move is. The number is the shade of the candle forming now. Off: plain green and red candles. It changes the colors only, not what Auto does">🎨 7 shades<span class="shade-now"></span></button>` +
       // First, so nobody has to scroll the row for it (Eugenius, 2026-12-26)
       (isSim()
         ? `<button type="button" data-simwallets class="${state.simWallets ? "active" : ""}" aria-pressed="${state.simWallets}" title="👛 Wallet address on the simulated buys and sells: on the 2D and 3D chart's trade tags, the full-wave orders and the wave demo. Off leaves BUY or SELL and the amount">👛 Wallet address</button>`
@@ -3913,6 +3916,15 @@ function bindTfFloat() {
     }
     if (e.target.closest("[data-autotf]"))
       return setAutoTf(state.autoTf === "30s" ? "2m" : "30s");
+    if (e.target.closest("[data-shades]")) {
+      setShades(!state.candleShades);
+      return toast(
+        state.candleShades
+          ? "🎨 7 shades on: white to dark green going up, white to dark red going down"
+          : "🎨 7 shades off: plain green and red candles",
+        "soft",
+      );
+    }
     if (e.target.closest("[data-whitered]")) {
       state.whiteRed = !state.whiteRed;
       store.set("pwe.whiteRed", state.whiteRed);
@@ -7850,6 +7862,13 @@ const STRAT_FOLDER = [
         name: () => `📉 Long exit · ${state.longRetr}%`,
         since: "Dec 19",
         what: "Closes 100% under the retracement from the high since the buy, or on a pink or dark red candle. Announced on the chart and by the podcast.",
+      },
+      {
+        btn: "shades",
+        on: () => state.candleShades,
+        name: "🎨 7 shades on the candles (colors only)",
+        since: "Dec 29",
+        what: "Up candles go from white to dark green and down candles from white to dark red in 7 steps, by how strong the move is. On a straight climb a candle smaller than the ones before it is one or two shades lighter, so you see it slow down. The number on the button is the shade of the candle forming now.",
       },
       {
         btn: "whitered",
@@ -17096,11 +17115,30 @@ function bindShades() {
   const el = $("candle-shades");
   if (!el) return;
   el.checked = !!state.candleShades;
-  el.addEventListener("change", () => {
-    state.candleShades = el.checked;
-    store.set("pwe.candleShades", el.checked);
-    if (state.selected) loadChart({ quiet: true });
-  });
+  el.addEventListener("change", () => setShades(el.checked));
+}
+// 🎨 The checkbox in the settings and the button over the chart are one switch.
+function setShades(on) {
+  state.candleShades = !!on;
+  store.set("pwe.candleShades", state.candleShades);
+  if ($("candle-shades")) $("candle-shades").checked = state.candleShades;
+  for (const b of document.querySelectorAll("[data-shades]")) {
+    b.classList.toggle("active", state.candleShades);
+    b.setAttribute("aria-pressed", String(state.candleShades));
+  }
+  paintShadeNow();
+  if (state.selected) loadChart({ quiet: true });
+}
+// The shade of the candle that is forming, on the button: "5/7" on its color.
+function paintShadeNow() {
+  const last = state.candleShades && shadeColors(chartRows.slice(-40)).at(-1);
+  for (const el of document.querySelectorAll("[data-shades] .shade-now")) {
+    el.hidden = !last;
+    if (!last) continue;
+    el.textContent = `${last.level + 1}/7`;
+    el.style.background = last.color;
+    el.style.color = last.level >= 5 ? "#fff" : "#10201e";
+  }
 }
 function bindWatermark() {
   const el = $("wm-opacity");
@@ -22779,6 +22817,7 @@ async function start() {
   every(1_000, flowBuyTick);
   every(1_000, () => {
     musicTick();
+    paintShadeNow();
     syncRail();
     renderLevels();
     birdRedTick();
