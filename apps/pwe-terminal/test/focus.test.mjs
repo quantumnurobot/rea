@@ -1,12 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-  LOOK_MAX_MS,
-  LOOK_MIN_MS,
-  LOOK_MS,
-  focusText,
-  stayOn,
-} from "../js/focus.js";
+import { LOOK_MIN_MS, LOOK_MS, focusText, stayOn } from "../js/focus.js";
 
 const base = { on: true, pool: "A", pick: "", since: 0, now: LOOK_MS + 1 };
 
@@ -49,13 +43,35 @@ test("the Auto bar says why it stays", () => {
   assert.equal(focusText("look", "CAT"), "");
 });
 
-test("a look ends early on a coin Auto can't buy, and waits for candles", () => {
+test("the chart holds 30 seconds at least and a minute at most", () => {
+  assert.equal(LOOK_MIN_MS, 30_000);
+  assert.equal(LOOK_MS, 60_000);
+});
+
+test("a look ends at 30 seconds on a coin Auto can't buy", () => {
   const until = (x) => stayOn({ ...base, since: 1000, now: 2000, ...x }).until;
   assert.equal(until({ no: true }), 1000 + LOOK_MIN_MS);
-  assert.equal(until({ loading: true, no: true }), 1000 + LOOK_MAX_MS);
   // Your own pick and an open trade still keep the chart.
   assert.equal(stayOn({ ...base, pick: "A", no: true }).why, "pick");
   assert.equal(stayOn({ ...base, held: true, no: true }).why, "held");
+});
+
+test("after its trade closes a coin keeps the chart 30 to 60 seconds", () => {
+  const shut = { ...base, closed: true, since: 1000, now: 2000 };
+  assert.deepEqual(stayOn(shut), { why: "closed", until: 1000 + LOOK_MS });
+  assert.equal(stayOn({ ...shut, no: true }).until, 1000 + LOOK_MIN_MS);
+  assert.equal(stayOn({ ...shut, now: 1000 + LOOK_MS }).why, "");
+});
+
+test("after a close, a rug alarm or Next coin still lets go at once", () => {
+  const shut = { ...base, closed: true, since: 1000, now: 2000 };
+  assert.equal(stayOn({ ...shut, rugged: true }).why, "");
+  assert.equal(stayOn({ ...shut, freed: "A" }).why, "");
+  assert.equal(stayOn({ ...shut, on: false }).why, "");
+});
+
+test("the Auto bar counts down after a close", () => {
+  assert.match(focusText("closed", "CAT", 42), /staying on CAT.*42 s.*closed/);
 });
 
 test("the EMA waves plan keeps its coin through wave 2, until Next coin", () => {
