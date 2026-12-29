@@ -9,7 +9,7 @@
       content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' wss://pumpportal.fun https://api.geckoterminal.com https://api.dexscreener.com https://aggregator-api.kyberswap.com https://api.jup.ag https://lite-api.jup.ag https://api-v3.raydium.io https://base.blockscout.com https://api.rugcheck.xyz https://api.honeypot.is https://api.gopluslabs.io https://mainnet.base.org https://api.kraken.com https://api.hyperliquid.xyz https://api.coinbase.com https://api.frankfurter.dev https://*.workers.dev"
     />
     <link rel="icon" href="assets/favicon-bird.png" type="image/png" />
-    <link rel="stylesheet" href="css/terminal.css?v=2fc8a3d" />
+    <link rel="stylesheet" href="css/terminal.css?v=04e7b23" />
   </head>
   <body>
     <header class="topbar">
@@ -341,6 +341,7 @@
         were lost. At the limit, live and Auto stop until tomorrow. Limits are
         locked while live is on.
       </p>
+      <p><b>🔬 Practice so far:</b> <span id="live-proof"></span></p>
       <ul id="live-no-list" class="live-no"></ul>
       <label class="live-ack"
         ><input id="live-ack" type="checkbox" /> This is a separate small
@@ -981,6 +982,16 @@
           hidden
         >
           <div id="crowd-body"></div>
+          <button
+            id="legit-btn"
+            class="btn small-btn"
+            type="button"
+            popovertarget="legit-pop"
+            title="Is there a legitimate cause behind this coin? Its offering, its market standing and its developer's record, with the evidence. Shown only: Auto doesn't use it. Not advice"
+          >
+            ⚖ Cause unknown
+          </button>
+          <div id="legit-pop" class="legit-pop" popover></div>
           <button
             id="crowd-gate"
             class="btn small-btn"
@@ -2875,6 +2886,14 @@
             >
               ⏱ 3 h
             </button>
+            <button
+              id="journal-checks"
+              class="btn small-btn"
+              type="button"
+              title="🛡 Safety limits, 🧮 the average trade after costs, and 🔬 whether there is enough proof"
+            >
+              🔬 Checks
+            </button>
             <button id="journal-reset" class="btn small-btn" type="button">
               Reset
             </button>
@@ -3709,6 +3728,6 @@
         or sells, and Auto doesn't listen to it.</small
       >
     </aside>
-    <script type="module" src="js/main.js?v=2fc8a3d"></script>
+    <script type="module" src="js/main.js?v=04e7b23"></script>
   </body>
 </html>

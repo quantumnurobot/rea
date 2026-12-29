@@ -11,15 +11,15 @@
 // buyers in those candles. A coin with too few candles gets no mark.
 // Pure functions, unit tested. A check of rules, not a forecast.
 
-import * as signals from "./signals.js?v=2fc8a3d";
-import * as ct from "./charttypes.js?v=2fc8a3d";
-import * as strategies from "./strategies.js?v=2fc8a3d";
-import { hummingbird } from "./strategy.js?v=2fc8a3d";
-import { smallPortStrategy } from "./smallport.js?v=2fc8a3d";
-import { PRIME, primeSwingStrategy } from "./primeswing.js?v=2fc8a3d";
-import { greenOnlyStrategy } from "./greenonly.js?v=2fc8a3d";
-import { buyRule, EMA_WAVE } from "./emawave.js?v=2fc8a3d";
-import { fmtUsd } from "./format.js?v=2fc8a3d";
+import * as signals from "./signals.js?v=04e7b23";
+import * as ct from "./charttypes.js?v=04e7b23";
+import * as strategies from "./strategies.js?v=04e7b23";
+import { hummingbird } from "./strategy.js?v=04e7b23";
+import { smallPortStrategy } from "./smallport.js?v=04e7b23";
+import { PRIME, primeSwingStrategy } from "./primeswing.js?v=04e7b23";
+import { greenOnlyStrategy } from "./greenonly.js?v=04e7b23";
+import { buyRule, EMA_WAVE } from "./emawave.js?v=04e7b23";
+import { fmtUsd } from "./format.js?v=04e7b23";
 
 export const BACK = 2; // candles before the signal that still count for it
 
@@ -172,7 +172,17 @@ export function fakeMarks(rows, { times, own = [], verdict, crowd, dev }) {
   return out;
 }
 
+// What stands behind the coin (legit.js), on the marks: a legit cause belongs
+// to the coin, so every mark says it; anything else only the newest one.
+export function withCause(marks, cause) {
+  return marks.map((m, k) =>
+    cause?.text && (cause.ok || k === marks.length - 1) ? { ...m, cause } : m,
+  );
+}
+
 const RED = "#e11d2e";
+const GREEN = "#0b7a43";
+const GREY = "#3a4448";
 // Where each mark goes, newest first, so a busy chart keeps the latest.
 // spots: [{ x, y (the candle's low), up (its high), w, h }] oldest first. Under
 // the candle, else over it; the newest one always gets a place.
@@ -216,10 +226,19 @@ export function drawFakes(ctx, marks, at, { width, height }) {
     const lines = [...m.lines];
     if (k === marks.length - 1 && m.short) lines.push(m.short);
     ctx.font = SMALL;
-    const wide = lines.map((t) => ctx.measureText(t).width);
+    const wide = [...lines, m.cause?.text || ""].map(
+      (t) => ctx.measureText(t).width,
+    );
     ctx.font = BIG;
     const w = Math.ceil(Math.max(ctx.measureText("FAKE").width, ...wide)) + 14;
-    list.push({ ...p, lines, w, h: 34 + lines.length * 14 });
+    const strip = m.cause ? 18 : 0;
+    list.push({
+      ...p,
+      lines,
+      cause: m.cause,
+      w,
+      h: 34 + lines.length * 14 + strip,
+    });
   });
   const spots = placeFakes(list, { width, height });
   ctx.save();
@@ -239,6 +258,10 @@ export function drawFakes(ctx, marks, at, { width, height }) {
     ctx.stroke();
     ctx.fillStyle = RED;
     ctx.fillRect(p.left, p.top, s.w, s.h);
+    if (s.cause) {
+      ctx.fillStyle = s.cause.ok ? GREEN : GREY;
+      ctx.fillRect(p.left, p.top + s.h - 18, s.w, 18);
+    }
     ctx.strokeStyle = "#fff";
     ctx.lineWidth = 1.5;
     ctx.strokeRect(p.left, p.top, s.w, s.h);
@@ -248,6 +271,7 @@ export function drawFakes(ctx, marks, at, { width, height }) {
     ctx.fillText("FAKE", mid, p.top + 18);
     ctx.font = SMALL;
     s.lines.forEach((t, j) => ctx.fillText(t, mid, p.top + 39 + j * 14));
+    if (s.cause) ctx.fillText(s.cause.text, mid, p.top + s.h - 9);
   });
   ctx.restore();
   return drawn;
