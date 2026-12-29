@@ -186,7 +186,7 @@ const GREY = "#3a4448";
 // Where each mark goes, newest first, so a busy chart keeps the latest.
 // spots: [{ x, y (the candle's low), up (its high), w, h }] oldest first. Under
 // the candle, else over it; the newest one always gets a place.
-// keep: boxes { left, top, w, h } no mark may cover, such as YOU BUY.
+// keep: boxes { left, top, w, h } no mark may cover, such as ENTRY BUY.
 // -> per spot { left, top }, or null when there is no room.
 export function placeFakes(spots, { width, height, keep = [] }) {
   const taken = [...keep];

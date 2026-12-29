@@ -67,13 +67,13 @@ test("buy zone only keeps the entry and the buys, and drops the rest", () => {
   assert.deepEqual(planLevels({ ...plan, stop: null }, { buyOnly: true }), []);
   assert.deepEqual(planLevels(null, { buyOnly: true }), []);
   const marks = buyMarks([
-    { position: "belowBar", text: "YOU BUY" },
+    { position: "belowBar", text: "ENTRY BUY" },
     { position: "belowBar", text: "" },
     { position: "aboveBar", text: "YOU SELL" },
   ]);
   assert.deepEqual(
     marks.map((m) => m.text),
-    ["YOU BUY"],
+    ["ENTRY BUY"],
   );
   assert.ok(beadSize(1000) > beadSize(10));
   assert.equal(beadSize(undefined), beadSize(1));

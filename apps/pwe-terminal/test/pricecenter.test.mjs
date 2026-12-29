@@ -55,7 +55,7 @@ test("the trade fills the chart between the room on each side", () => {
   assert.deepEqual(viewWithRoom(5, 9, 0, 250, 90), { from: 1, to: 13 });
 });
 
-test("a FAKE box stays off the YOU BUY mark", () => {
+test("a FAKE box stays off the ENTRY BUY mark", () => {
   const spot = { x: 200, y: 300, up: 290, w: 120, h: 48 };
   const area = { width: 800, height: 600 };
   const keep = [{ left: 160, top: 296, w: 80, h: 54 }];

@@ -36,8 +36,23 @@ async function open(path, flags = {}, clock = false) {
   await page.goto(base + path);
   return page;
 }
-const middle = ({ y, h }, what) =>
-  assert.ok(Math.abs(y / h - 0.5) < 0.02, `${what}: price at ${y} of ${h}`);
+// No trade: the price is in the middle, or, once a move has a plan, the chart
+// runs from the plan's entry to now and says so.
+let plans = 0;
+const middle = (f, what) => {
+  if (!f.plan)
+    return assert.ok(
+      Math.abs(f.y / f.h - 0.5) < 0.02,
+      `${what}: price at ${f.y} of ${f.h}`,
+    );
+  plans++;
+  assert.ok(
+    f.vis.from <= f.buy && f.vis.to >= f.n - 1,
+    `${what}: entry to now`,
+  );
+  assert.ok(f.y >= 0 && f.y <= f.h, `${what}: live price in view`);
+  assert.ok(f.top >= 0 && f.bottom <= f.h, `${what}: ${f.top}-${f.bottom}`);
+};
 
 // Every candle from the buy to now is in view, and its highs and lows use most
 // of the height.
@@ -80,7 +95,7 @@ async function trade() {
       .elementsFromPoint(c.x + buyX, c.y + buyY + 20)
       .some((e) => e.closest("#quick-order, #pwe-call, .draw-bar"));
   });
-  assert.equal(hidden, false, "the YOU BUY mark is not under a card");
+  assert.equal(hidden, false, "the ENTRY BUY mark is not under a card");
   if (f.held) assert.ok(f.buyX >= f.room - 2, `buy at ${f.buyX}, ${f.room}`);
   // Nor does a FAKE box, and the live candle is clear of the 📋 Trade plan.
   const over = f.fakes.filter(
@@ -90,7 +105,7 @@ async function trade() {
       b.top < f.buyY + 48 &&
       b.top + b.height > f.buyY,
   );
-  if (f.held) assert.deepEqual(over, [], "no FAKE box on the YOU BUY mark");
+  if (f.held) assert.deepEqual(over, [], "no FAKE box on the ENTRY BUY mark");
   const liveHidden = await page.evaluate(() => {
     const { liveX, y } = window.pweFit();
     const c = document.querySelector("#chart").getBoundingClientRect();
