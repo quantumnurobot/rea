@@ -7,7 +7,7 @@
 // real SOL the answers can only lower 🔴 Live's limits; switching Live on and
 // approving each trade stays with the person and their own wallet.
 
-import { LIMITS, readLimits } from "./livecap.js?v=72b55cf";
+import { LIMITS, readLimits } from "./livecap.js?v=98669d7";
 
 export const BOOK = "starter";
 export const START_USD = 1000; // practice money
