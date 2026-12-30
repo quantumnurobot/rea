@@ -121,10 +121,16 @@ const hold = async () => {
       if (process.argv[2])
         await page.screenshot({ path: `${process.argv[2]}/hold-open.png` });
     }
+    if (!t.sells.some((x) => x.token === token)) continue;
+    // The final sale is saved a moment before its stop goes; a part sale's
+    // stop stays.
+    await run(2);
+    last = await read();
     assert.ok(
-      !t.sells.some((x) => x.token === token),
+      !last.stops.some((x) => x.token === token),
       "nothing is sold in parts",
     );
+    break;
   }
   assert.ok(held, "a target was reached and the trade held");
   assert.ok(last, "the held trade closed");
