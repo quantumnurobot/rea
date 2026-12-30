@@ -10,6 +10,7 @@ import {
   GIVE,
   MOVE_MIN,
   aboveEmas,
+  abovePoc,
   addPrice,
   entryNow,
   holdStop,
@@ -100,23 +101,25 @@ const ARMS = {
   "red 3/7 any time": { give: GIVE, medium: 0 },
 };
 
-// The buy: at once, on a green candle, and the same above the EMAs, with
-// the 9% move of 💸 Beat the fees. before: the prices of the ten minutes
+// The buy: at once, on a green candle, and the same above the EMAs and the
+// point of control, with the 9% move of 💸 Beat the fees. before: the prices of the ten minutes
 // ahead of the first tick.
 const HOWS = {
   "shade 1 + 9% move": (r) => moved(r) >= MOVE_MIN && entryNow(r, 1),
   "shade 1 + 9% move + EMA 20/50": (r) =>
     moved(r) >= MOVE_MIN && aboveEmas(r) && entryNow(r, 1),
-  "shade 2 + 9% move + EMA 20/50": (r) =>
-    moved(r) >= MOVE_MIN && aboveEmas(r) && entryNow(r, 2),
+  "shade 1 + 9% move + POC": (r) =>
+    moved(r) >= MOVE_MIN && abovePoc(r) && entryNow(r, 1),
+  "shade 1 + 9% move + EMA 20/50 + POC": (r) =>
+    moved(r) >= MOVE_MIN && aboveEmas(r) && abovePoc(r) && entryNow(r, 1),
 };
 function entries(coin, ticks, barS = 5, extra = {}, before = []) {
   const out = [{ coin, ticks, how: "at once", ...extra }];
   for (const [how, ok] of Object.entries(HOWS)) {
     const rows = [];
-    for (const [t, px] of before) addPrice(rows, t, px, barS, 1e9);
+    for (const [t, px, v] of before) addPrice(rows, t, px, barS, 1e9, v);
     for (let i = 0; i < ticks.length && ticks[i][0] - ticks[0][0] < 300; i++) {
-      addPrice(rows, ticks[i][0], ticks[i][1], barS, 1e9);
+      addPrice(rows, ticks[i][0], ticks[i][1], barS, 1e9, ticks[i][2]);
       if (rows.length < 4 || !ok(rows)) continue;
       if (i + 21 < ticks.length)
         out.push({
@@ -238,7 +241,7 @@ if (mode === "one") {
       } catch {
         continue;
       }
-      if (Array.isArray(o)) m.get(o[0])?.t.push([o[1], o[2]]);
+      if (Array.isArray(o)) m.get(o[0])?.t.push([o[1], o[2], o[3]]);
       else if ("coin" in o) m.set(o.coin, { ...o, t: [] });
     }
     for (const c of m.values()) {

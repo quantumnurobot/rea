@@ -9,6 +9,7 @@ import {
   redAt,
   shadePick,
   aboveEmas,
+  abovePoc,
   entryNow,
   moveNeeded,
   moved,
@@ -196,4 +197,27 @@ test("above EMA 20 and 50: the last closed candle, over both, 12 candles", () =>
   const bounce = path([...Array(60).fill(-0.5), ...Array(12).fill(0.5)]);
   assert.equal(aboveEmas([...bounce, forming]), false);
   assert.equal(aboveEmas([]), false);
+});
+
+test("above the point of control: over the most traded price", () => {
+  const forming = { time: 999, open: 1, high: 1, low: 1, close: 1 };
+  const at = (close, volume) => ({
+    open: close,
+    high: close * 1.001,
+    low: close * 0.999,
+    close,
+    volume,
+  });
+  const low = Array(12).fill(at(1, 100));
+  assert.equal(abovePoc([...low, at(2, 5), forming]), true);
+  // Most of it was traded higher up: a bounce below that price doesn't count.
+  const high = Array(12).fill(at(3, 100));
+  assert.equal(abovePoc([...high, at(1, 5), at(2, 5), forming]), false);
+  // Few candles but nearly all the volume at 3.
+  assert.equal(abovePoc([...low, at(3, 9000), at(2, 5), forming]), false);
+  // No volumes: the price with the most candles.
+  const bare = [...low, at(3, 0), at(2, 0)].map((r) => ({ ...r, volume: 0 }));
+  assert.equal(abovePoc([...bare, forming]), true);
+  assert.equal(abovePoc([...low.slice(2), at(2, 5), forming]), false, "11");
+  assert.equal(abovePoc([]), false);
 });

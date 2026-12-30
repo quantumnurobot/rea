@@ -47,7 +47,14 @@ await page.addInitScript(() => {
   localStorage.setItem("pwe.sound", "on");
   localStorage.setItem("pwe.birdTalk", "true");
   // The full coin list, and no extra buy gates, so there are trades to announce.
-  for (const k of ["early", "buyMedium", "emaGate", "feeGuard", "crowdGate"])
+  for (const k of [
+    "early",
+    "buyMedium",
+    "emaGate",
+    "pocGate",
+    "feeGuard",
+    "crowdGate",
+  ])
     localStorage.setItem(`pwe.${k}`, "false");
 });
 try {

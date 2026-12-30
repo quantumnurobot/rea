@@ -28,7 +28,13 @@ const open = async (gates) => {
     set("pwe.trades.open", true);
     // Only the first page's buys come without the gates.
     if (!gates)
-      for (const k of ["buyMedium", "emaGate", "feeGuard", "crowdGate"])
+      for (const k of [
+        "buyMedium",
+        "emaGate",
+        "pocGate",
+        "feeGuard",
+        "crowdGate",
+      ])
         set(`pwe.${k}`, false);
     set("pwe.sim.pweOnly", true);
     set("pwe.sim", {
@@ -135,7 +141,9 @@ const hold = async () => {
 const wait = async (ema) => {
   const { page, run, errors } = await open(true);
   const want = [ema ? "ema" : "fees", "green"];
-  if (!ema) await page.locator("[data-emagate]").first().dispatchEvent("click");
+  // Only the rule this page is about, besides the buy shade.
+  for (const k of ema ? [] : ["emagate", "pocgate"])
+    await page.locator(`[data-${k}]`).first().dispatchEvent("click");
   // Click: one deeper, right-click: one paler, and it is kept.
   const btn = page.locator("[data-buyshade]").first();
   assert.match(await btn.textContent(), /Buy shade 1\/7/);

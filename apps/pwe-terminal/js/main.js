@@ -422,6 +422,8 @@ const state = {
   buyMedium: store.get("pwe.buyMedium", true),
   // 📈 Auto buys only when the last closed candle closed over EMA 20 and 50.
   emaGate: store.get("pwe.emaGate", true),
+  // 🧲 The same, over the point of control (the most traded price).
+  pocGate: store.get("pwe.pocGate", true),
   // 🎨 The shades that buy and sell, 1 (white) to 7. He moved the buy from 4 to
   // 3 to 2 to 1 in one afternoon (Eugenius, 2026-12-29: "lets enter on shade
   // number 1 on green"), so both are his to pick.
@@ -3480,6 +3482,7 @@ function bindTfFloat() {
       `<button type="button" data-buyshade title="${BUY_SHADE_TITLE}">${buyShadeLabel()}</button>` +
       `<button type="button" data-sellshade title="${SELL_SHADE_TITLE}">${sellShadeLabel()}</button>` +
       `<button type="button" data-emagate class="${state.emaGate ? "active" : ""}" aria-pressed="${state.emaGate}" title="📈 Above EMA 20 and 50: Auto buys only when the last closed candle closed over both lines. A coin needs 12 candles first. The lines on the chart are EMA 34 and 89, these two are only read. EMA waves, Green Only and the offer setting don't use it. Practice only">📈 Above EMA 20/50</button>` +
+      `<button type="button" data-pocgate class="${state.pocGate ? "active" : ""}" aria-pressed="${state.pocGate}" title="🧲 Above POC: Auto buys only when the last closed candle closed above the point of control, the price where most of the coin was traded so far. A coin needs 12 candles first. EMA waves, Green Only and the offer setting don't use it. Practice only">🧲 Above POC</button>` +
       `<button type="button" data-holdgain class="${state.holdGain ? "active" : ""}" aria-pressed="${state.holdGain}" title="💎 Hold the gain: once target 1 is reached nothing is sold in parts. The stop keeps 60% of the best gain, then 70%, 80% and 88% as targets 2, 3 and 4 are reached, and a closed red candle of the sell shade (5-second candles) sells everything. A coin rugged in one go falls through any stop, and then the whole trade is lost. Practice only">💎 Hold the gain</button>` +
       `<button type="button" data-feeguard class="${state.feeGuard ? "active" : ""}" aria-pressed="${state.feeGuard}" title="💸 Beat the fees: Auto buys only coins that moved at least 9% in the last 5 minutes, three times the usual costs of a trade, plus what the trade itself pushes the price. Fewer trades. On recorded real coins it left a third of the buys and 45 in 100 won instead of 20, with an average result of about zero after costs. Practice only">💸 Beat the fees</button>` +
       // First, so nobody has to scroll the row for it (Eugenius, 2026-12-26)
@@ -3799,6 +3802,12 @@ function bindTfFloat() {
         "redAnytime",
         "🔴 Your red sell shade sells any time in the trade",
         "🔴 Your red sell shade sells only after TP1",
+      ],
+      [
+        "pocgate",
+        "pocGate",
+        "🧲 Auto buys only after a candle closed above the point of control",
+        "🧲 Auto buys without looking at the point of control",
       ],
       [
         "emagate",
@@ -5418,7 +5427,7 @@ async function asideSnipe(p) {
   };
   const crowd = crowdStop(p); // 🧠 the five checks
   if (crowd) return wait(`🧠 ${symbol}: ${crowd}, waiting`);
-  if (state.buyMedium || state.feeGuard || state.emaGate) {
+  if (state.buyMedium || state.feeGuard || state.emaGate || state.pocGate) {
     const rows = await sim.ohlcv(p.pool, "1s");
     if (state.buyMedium && !gain.entryNow(rows, state.buyShade))
       return wait(
@@ -5426,6 +5435,8 @@ async function asideSnipe(p) {
       );
     if (state.emaGate && !gain.aboveEmas(rows))
       return wait(`📈 ${symbol}: waiting for a close above EMA 20 and EMA 50`);
+    if (state.pocGate && !gain.abovePoc(rows))
+      return wait(`🧲 ${symbol}: waiting for a close above the POC`);
     const quiet = state.feeGuard && tooQuiet(p, rows);
     if (quiet) return wait(quiet);
   }
@@ -8112,6 +8123,13 @@ const STRAT_FOLDER = [
         name: "💎 Hold the gain (after target 1)",
         since: "Dec 29",
         what: "Once target 1 is reached nothing is sold in parts. The stop keeps 60% of the best gain, then 70%, 80% and 88% as targets 2, 3 and 4 are reached, and a closed red candle of the sell shade (5-second candles) sells everything. The stop loss, the rug alarm and a snipe's time limit stay. A coin rugged in one go falls through any stop, and then the whole trade is lost.",
+      },
+      {
+        btn: "pocgate",
+        on: () => state.pocGate,
+        name: "🧲 Above the point of control",
+        since: "Dec 29",
+        what: "Auto buys only when the last closed candle closed above the point of control (POC), the price where most of the coin was traded in the candles Auto reads. A coin needs 12 candles first. It comes on top of the buy shade, EMA 20 and 50, the five checks and 💸 Beat the fees. EMA waves, Green Only and the offer setting don't use it.",
       },
       {
         btn: "emagate",
@@ -19938,6 +19956,17 @@ async function practiceBuyOnce(
         autoWhy.push({
           t: Date.now(),
           why: `📈 ${state.selected.token.symbol}: waiting for a close above EMA 20 and EMA 50`,
+        });
+        if (state.scanMode === "agents")
+          shadeWait.add(state.selected.token.address);
+        return;
+      }
+    }
+    if (state.pocGate && !plan && !white && !own) {
+      if (!gain.abovePoc(lastRows)) {
+        autoWhy.push({
+          t: Date.now(),
+          why: `🧲 ${state.selected.token.symbol}: waiting for a close above the POC`,
         });
         if (state.scanMode === "agents")
           shadeWait.add(state.selected.token.address);

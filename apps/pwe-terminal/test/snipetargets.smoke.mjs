@@ -26,7 +26,13 @@ try {
     set("pwe.trades.open", true);
     set("pwe.holdGain", false); // this one tests the part sales
     // The buy gates have their own test (holdgain.smoke.mjs).
-    for (const k of ["buyMedium", "emaGate", "feeGuard", "crowdGate"])
+    for (const k of [
+      "buyMedium",
+      "emaGate",
+      "pocGate",
+      "feeGuard",
+      "crowdGate",
+    ])
       set(`pwe.${k}`, false);
     set("pwe.sim.pweOnly", true);
     set("pwe.sim", {

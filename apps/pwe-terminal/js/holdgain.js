@@ -20,6 +20,7 @@
 
 import { targetLock } from "./guardrail.js";
 import { emaSeries } from "./scalpi.js";
+import { volumeProfile } from "./sophonics.js";
 import { candleUp, momentumSeries, shadeLevel } from "./shades.js";
 
 // Share of the best gain that may be given back after TP1, TP2, TP3 and TP4.
@@ -100,6 +101,20 @@ export function aboveEmas(rows = []) {
   return EMA_LENS.every((n) => closes.at(-1) > emaSeries(closes, n).at(-1));
 }
 
+// 🧲 Above the point of control (Eugenius, 2026-12-29: "start a buying position
+// above the point of control (POC)"): the last closed candle closed over the
+// price where most of the coin was traded, in the candles there are. Without
+// volumes it is the price with the most candles. It waits for 12 of them too.
+export function abovePoc(rows = []) {
+  const closed = rows.slice(0, -1);
+  if (closed.length < EMA_ROWS) return false;
+  const some = closed.some((r) => r.volume > 0);
+  const p = volumeProfile(
+    some ? closed : closed.map((r) => ({ ...r, volume: 1 })),
+  );
+  return !!p && closed.at(-1).close > p.poc;
+}
+
 // 💸 Beat the fees (Eugenius, 2026-12-29: "we should not be taking small wins
 // with fees ... concentrate on lesser trades"). A coin that hardly moves can't
 // earn the costs back: the last five minutes have to span three times them, and
@@ -146,7 +161,7 @@ export function credible({ entry, px, flow = null, warning = "" }) {
 
 // Adds a price to a coin's own candles. Quiet spells make no candle, like on
 // the chart. Returns the same array, at most `keep` long.
-export function addPrice(rows, t, px, barS = BAR_S, keep = 40) {
+export function addPrice(rows, t, px, barS = BAR_S, keep = 40, vol = 0) {
   if (!(px > 0)) return rows;
   const time = Math.floor(t / barS) * barS;
   const last = rows[rows.length - 1];
@@ -154,6 +169,7 @@ export function addPrice(rows, t, px, barS = BAR_S, keep = 40) {
     last.high = Math.max(last.high, px);
     last.low = Math.min(last.low, px);
     last.close = px;
+    if (vol) last.volume = (last.volume || 0) + vol;
   } else if (!last || px !== last.close) {
     const open = last ? last.close : px;
     rows.push({
@@ -162,6 +178,7 @@ export function addPrice(rows, t, px, barS = BAR_S, keep = 40) {
       high: Math.max(open, px),
       low: Math.min(open, px),
       close: px,
+      ...(vol ? { volume: vol } : {}),
     });
     if (rows.length > keep) rows.shift();
   }
