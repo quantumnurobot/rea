@@ -6,7 +6,7 @@
 //   targets  reaching TP1 no longer sells parts. It starts the hold.
 //   trail    from then on the stop keeps a share of the best gain, and a
 //            bigger share with every target reached, so it tightens.
-//   color    a closed red candle of shade 4 of 7 or deeper sells everything.
+//   color    a closed red candle of the sell shade or deeper sells everything.
 //   limits   break even after TP1, TP1 after TP2, TP2 after TP3.
 //
 // The stop loss, the rug alarm and a snipe's time limit are not touched. A coin
@@ -18,8 +18,10 @@
 // candles sold too early (tools/holdgain-test.mjs).
 // Pure functions, unit tested.
 
-import { targetLock } from "./guardrail.js?v=98669d7";
-import { SHADE_MID, candleUp, momentumSeries, shadeLevel } from "./shades.js?v=98669d7";
+import { targetLock } from "./guardrail.js?v=0385df45";
+import { emaSeries } from "./scalpi.js?v=0385df45";
+import { volumeProfile } from "./sophonics.js?v=0385df45";
+import { candleUp, momentumSeries, shadeLevel } from "./shades.js?v=0385df45";
 
 // Share of the best gain that may be given back after TP1, TP2, TP3 and TP4.
 export const GIVE = [0.4, 0.3, 0.2, 0.12];
@@ -46,28 +48,86 @@ export function holdStop(
   return Math.max(peak - (peak - entry) * g, lock);
 }
 
-// Shade 4 of 7, his "medium color" (Eugenius, 2026-12-29: "i want buy and sell
-// to be activated at the medium color shade every time"). rows: closed candles.
+// The shades he trades by, 1 (white) to 7 (darkest): green to buy, red to sell.
+export const shadePick = (v, otherwise) =>
+  Number.isInteger(v) && v >= 1 && v <= 7 ? v : otherwise;
+// rows: closed candles.
 const shadeAt = (rows, up) =>
   rows.length > 3 && candleUp(rows, rows.length - 1) === up
-    ? shadeLevel(up, momentumSeries(rows).at(-1))
-    : -1;
-export const mediumRed = (rows = []) => shadeAt(rows, false) >= SHADE_MID;
-export const mediumGreen = (rows = []) => shadeAt(rows, true) >= SHADE_MID;
-// The buy. Auto looks at a coin every few seconds, and 1-second candles come and
-// go in between, so the last medium candle of the past ten seconds counts: green
-// buys, red doesn't, and neither does a price back under that green candle. On
-// slower candles that is simply the last closed one.
+    ? shadeLevel(up, momentumSeries(rows).at(-1)) + 1
+    : 0;
+export const redAt = (rows = [], shade = 3) => shadeAt(rows, false) >= shade;
+export const greenAt = (rows = [], shade = 2) => shadeAt(rows, true) >= shade;
+// A white candle turning up: the palest shade, after a red candle.
+const whiteUp = (rows) => {
+  const last = rows.at(-1);
+  const before = rows.at(-2);
+  return (
+    shadeAt(rows, true) === 1 &&
+    !candleUp(rows, rows.length - 2) &&
+    (last.close > last.open || last.close > before.close)
+  );
+};
+// The buy, on a closed green candle of the buy shade. At shade 1 a white candle
+// turning up counts at once, while it is still forming ("fire the buy even it is
+// white", Eugenius, 2026-12-29). rows: candles, the last one still forming.
+// Auto looks at a coin every few seconds, and 1-second candles come and go in
+// between, so the newest one of the past ten seconds counts. A red candle of
+// 3/7 after it cancels it, and so does a price back under it.
 export const GREEN_S = 10;
-export function greenNow(rows = []) {
+export function entryNow(rows = [], shade = 2) {
+  const px = rows.at(-1)?.close;
   const end = rows.at(-1)?.time;
   for (let n = rows.length; n > 3; n--) {
-    if (n < rows.length && end - rows[n - 1].time >= GREEN_S) break;
+    if (n < rows.length - 1 && end - rows[n - 1].time > GREEN_S) break;
     const c = rows.slice(Math.max(0, n - 40), n);
-    if (mediumRed(c)) return false;
-    if (mediumGreen(c)) return rows.at(-1).close >= c.at(-1).open;
+    const forming = n === rows.length;
+    if (!forming && redAt(c)) return false;
+    if (forming ? shade === 1 && whiteUp(c) : greenAt(c, shade))
+      return px >= c.at(-1).open;
   }
   return false;
+}
+
+// 📈 Above EMA 20 and EMA 50 (Eugenius, 2026-12-29: "the candle must be above
+// close candle afer ema 20 to 50"): the last closed candle closed over both
+// lines. Like the other EMA rules it needs 12 candles, so a young coin's lines
+// start at its first one. rows: candles, the last one still forming.
+export const EMA_LENS = [20, 50];
+export const EMA_ROWS = 12;
+export function aboveEmas(rows = []) {
+  const closes = rows.slice(0, -1).map((r) => r.close);
+  if (closes.length < EMA_ROWS) return false;
+  return EMA_LENS.every((n) => closes.at(-1) > emaSeries(closes, n).at(-1));
+}
+
+// 🧲 Above the point of control (Eugenius, 2026-12-29: "start a buying position
+// above the point of control (POC)"): the last closed candle closed over the
+// price where most of the coin was traded, in the candles there are. Without
+// volumes it is the price with the most candles. It waits for 12 of them too.
+export function abovePoc(rows = []) {
+  const closed = rows.slice(0, -1);
+  if (closed.length < EMA_ROWS) return false;
+  const some = closed.some((r) => r.volume > 0);
+  const p = volumeProfile(
+    some ? closed : closed.map((r) => ({ ...r, volume: 1 })),
+  );
+  return !!p && closed.at(-1).close > p.poc;
+}
+
+// The same entry rules on closed one-minute candles, for 📋 Terminal offer
+// setting. on: { shade (0 = off), emas, poc }. "" when it may buy.
+export function minuteEntry(
+  closed = [],
+  { shade = 1, emas = true, poc = true },
+) {
+  const rows = [...closed, closed.at(-1)]; // nothing is forming here
+  if (shade && !greenAt(closed, shade))
+    return `waiting for a green candle of ${shade}/7 or deeper`;
+  if (emas && !aboveEmas(rows))
+    return "waiting for a close above EMA 20 and EMA 50";
+  if (poc && !abovePoc(rows)) return "waiting for a close above the POC";
+  return "";
 }
 
 // 💸 Beat the fees (Eugenius, 2026-12-29: "we should not be taking small wins
@@ -116,7 +176,7 @@ export function credible({ entry, px, flow = null, warning = "" }) {
 
 // Adds a price to a coin's own candles. Quiet spells make no candle, like on
 // the chart. Returns the same array, at most `keep` long.
-export function addPrice(rows, t, px, barS = BAR_S, keep = 40) {
+export function addPrice(rows, t, px, barS = BAR_S, keep = 40, vol = 0) {
   if (!(px > 0)) return rows;
   const time = Math.floor(t / barS) * barS;
   const last = rows[rows.length - 1];
@@ -124,6 +184,7 @@ export function addPrice(rows, t, px, barS = BAR_S, keep = 40) {
     last.high = Math.max(last.high, px);
     last.low = Math.min(last.low, px);
     last.close = px;
+    if (vol) last.volume = (last.volume || 0) + vol;
   } else if (!last || px !== last.close) {
     const open = last ? last.close : px;
     rows.push({
@@ -132,6 +193,7 @@ export function addPrice(rows, t, px, barS = BAR_S, keep = 40) {
       high: Math.max(open, px),
       low: Math.min(open, px),
       close: px,
+      ...(vol ? { volume: vol } : {}),
     });
     if (rows.length > keep) rows.shift();
   }
