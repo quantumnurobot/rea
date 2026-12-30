@@ -11,6 +11,7 @@ import {
   aboveEmas,
   abovePoc,
   entryNow,
+  minuteEntry,
   moveNeeded,
   moved,
   reached,
@@ -220,4 +221,15 @@ test("above the point of control: over the most traded price", () => {
   assert.equal(abovePoc([...bare, forming]), true);
   assert.equal(abovePoc([...low.slice(2), at(2, 5), forming]), false, "11");
   assert.equal(abovePoc([]), false);
+});
+
+test("the entry rules on closed one-minute candles, each with its switch", () => {
+  const up = path([...Array(20).fill(-0.5), ...Array(20).fill(1)]);
+  assert.equal(minuteEntry(up, {}), "");
+  const down = path([...Array(20).fill(1), ...Array(20).fill(-1)]);
+  assert.match(minuteEntry(down, {}), /green candle of 1\/7/);
+  assert.match(minuteEntry(down, { shade: 0 }), /EMA 20 and EMA 50/);
+  assert.match(minuteEntry(down, { shade: 0, emas: false }), /the POC/);
+  assert.equal(minuteEntry(down, { shade: 0, emas: false, poc: false }), "");
+  assert.notEqual(minuteEntry([], {}), "");
 });

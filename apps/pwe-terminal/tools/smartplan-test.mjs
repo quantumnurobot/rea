@@ -13,6 +13,7 @@ import path from "node:path";
 import { choose, readMarket } from "../js/autostrat.js";
 import { SHARES, guidePlan } from "../js/planorder.js";
 import { setups } from "../js/offer.js";
+import { aboveEmas, abovePoc, greenAt } from "../js/holdgain.js";
 import { entryCheck, smartPlan } from "../js/smartplan.js";
 import {
   extendedTarget,
@@ -129,6 +130,17 @@ const GUARDS = {
   both: { tp4: true, loose: true },
 };
 const guarded = Object.fromEntries(Object.keys(GUARDS).map((k) => [k, []]));
+// The same buys, only where the entry rules say yes too.
+const ENTRY = {
+  "green candle": (c) => greenAt(c, 1),
+  "above EMA 20/50": (c) => aboveEmas([...c, c.at(-1)]),
+  "above the POC": (c) => abovePoc([...c, c.at(-1)]),
+  "all three": (c) =>
+    Object.values(ENTRY)
+      .slice(0, 3)
+      .every((f) => f(c)),
+};
+const entered = Object.fromEntries(Object.keys(ENTRY).map((k) => [k, []]));
 let coins = 0;
 for (const f of fs.readdirSync(dir)) {
   const pool = path.basename(f, ".json");
@@ -137,6 +149,7 @@ for (const f of fs.readdirSync(dir)) {
   if (rows.length < 40) continue;
   coins++;
   const free = [0, 0];
+  const next = {};
   for (let i = 25; i < rows.length - 1; i++) {
     const now = rows[i].time;
     if (now < first[pool] || rows[i + 1].time - now > 180) continue;
@@ -175,6 +188,19 @@ for (const f of fs.readdirSync(dir)) {
       costPct: COST * 100,
     });
     const check = entryCheck(seen);
+    if (check.ok && check.known && plan?.check.ok)
+      for (const [k, ok] of Object.entries(ENTRY)) {
+        if (now < (next[k] || 0) || !ok(seen)) continue;
+        const { tp1, tp2, tp3, stop } = plan;
+        const t = trade(rows, i, {
+          tps: [tp1, tp2, tp3],
+          stop,
+          sell: true,
+          low0,
+        });
+        next[k] = t.end + 60;
+        entered[k].push({ ...t, pool });
+      }
     if (check.ok && check.known && plan?.check.ok && now >= free[1]) {
       const own = {
         tps: [plan.tp1, plan.tp2, plan.tp3],
@@ -206,6 +232,7 @@ function say(name, list) {
 console.log(`${coins} coins, costs ${cost}% a trade`);
 say("before", before);
 say("after ", after);
+for (const [k, list] of Object.entries(entered)) say(`after, ${k}`, list);
 for (const [k, list] of Object.entries(guarded)) {
   say(`guard rail (${k})`, list);
   const diff = list.map((t, i) => t.net - after[i].net);

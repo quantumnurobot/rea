@@ -87,7 +87,7 @@ const open = async (gates) => {
 const hold = async () => {
   const { page, run, read, url, errors } = await open(false);
   let seen = null;
-  for (let i = 0; i < 45 && !seen; i++) {
+  for (let i = 0; i < 90 && !seen; i++) {
     await run(10);
     const t = await read();
     if (t.stops.length) seen = t;

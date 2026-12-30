@@ -115,6 +115,21 @@ export function abovePoc(rows = []) {
   return !!p && closed.at(-1).close > p.poc;
 }
 
+// The same entry rules on closed one-minute candles, for 📋 Terminal offer
+// setting. on: { shade (0 = off), emas, poc }. "" when it may buy.
+export function minuteEntry(
+  closed = [],
+  { shade = 1, emas = true, poc = true },
+) {
+  const rows = [...closed, closed.at(-1)]; // nothing is forming here
+  if (shade && !greenAt(closed, shade))
+    return `waiting for a green candle of ${shade}/7 or deeper`;
+  if (emas && !aboveEmas(rows))
+    return "waiting for a close above EMA 20 and EMA 50";
+  if (poc && !abovePoc(rows)) return "waiting for a close above the POC";
+  return "";
+}
+
 // 💸 Beat the fees (Eugenius, 2026-12-29: "we should not be taking small wins
 // with fees ... concentrate on lesser trades"). A coin that hardly moves can't
 // earn the costs back: the last five minutes have to span three times them, and

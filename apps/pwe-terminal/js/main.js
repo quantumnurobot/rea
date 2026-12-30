@@ -2423,6 +2423,15 @@ async function offerStep() {
       capPct: state.stopCfg.stopPct,
       costPct: planCost(p),
     });
+    // 🟢 📈 🧲 His entry rules, on the candles this setting reads.
+    const hold =
+      s.buy &&
+      gain.minuteEntry(minutes, {
+        shade: state.buyMedium ? state.buyShade : 0,
+        emas: state.emaGate,
+        poc: state.pocGate,
+      });
+    if (hold) Object.assign(s, { buy: false, why: hold });
     offerRun.last = `${p.token.symbol}: ${s.why}`;
     if (!s.buy) return void autoWhy.push({ t: Date.now(), why: s.why });
     await offerBuy(p, s);
@@ -3488,8 +3497,8 @@ function bindTfFloat() {
       `<button type="button" data-shades class="${state.candleShades ? "active" : ""}" aria-pressed="${state.candleShades}" title="🎨 7 shades: up candles go from white to dark green and down candles from white to dark red, by how strong the move is. The number is the shade of the candle forming now. Off: plain green and red candles. It changes the colors only, not what Auto does">🎨 7 shades<span class="shade-now"></span></button>` +
       `<button type="button" data-buyshade title="${BUY_SHADE_TITLE}">${buyShadeLabel()}</button>` +
       `<button type="button" data-sellshade title="${SELL_SHADE_TITLE}">${sellShadeLabel()}</button>` +
-      `<button type="button" data-emagate class="${state.emaGate ? "active" : ""}" aria-pressed="${state.emaGate}" title="📈 Above EMA 20 and 50: Auto buys only when the last closed candle closed over both lines. A coin needs 12 candles first. The lines on the chart are EMA 34 and 89, these two are only read. EMA waves, Green Only and the offer setting don't use it. Practice only">📈 Above EMA 20/50</button>` +
-      `<button type="button" data-pocgate class="${state.pocGate ? "active" : ""}" aria-pressed="${state.pocGate}" title="🧲 Above POC: Auto buys only when the last closed candle closed above the point of control, the price where most of the coin was traded so far. A coin needs 12 candles first. EMA waves, Green Only and the offer setting don't use it. Practice only">🧲 Above POC</button>` +
+      `<button type="button" data-emagate class="${state.emaGate ? "active" : ""}" aria-pressed="${state.emaGate}" title="📈 Above EMA 20 and 50: Auto buys only when the last closed candle closed over both lines. A coin needs 12 candles first. The lines on the chart are EMA 34 and 89, these two are only read. 📋 Terminal offer setting uses it on one-minute candles. EMA waves and Green Only don't use it. Practice only">📈 Above EMA 20/50</button>` +
+      `<button type="button" data-pocgate class="${state.pocGate ? "active" : ""}" aria-pressed="${state.pocGate}" title="🧲 Above POC: Auto buys only when the last closed candle closed above the point of control, the price where most of the coin was traded so far. A coin needs 12 candles first. 📋 Terminal offer setting uses it on one-minute candles. EMA waves and Green Only don't use it. Practice only">🧲 Above POC</button>` +
       `<button type="button" data-holdgain class="${state.holdGain ? "active" : ""}" aria-pressed="${state.holdGain}" title="💎 Hold the gain: once target 1 is reached nothing is sold in parts. The stop keeps 60% of the best gain, then 70%, 80% and 88% as targets 2, 3 and 4 are reached, and a closed red candle of the sell shade (5-second candles) sells everything. A coin rugged in one go falls through any stop, and then the whole trade is lost. Practice only">💎 Hold the gain</button>` +
       `<button type="button" data-feeguard class="${state.feeGuard ? "active" : ""}" aria-pressed="${state.feeGuard}" title="💸 Beat the fees: Auto buys only coins that moved at least 9% in the last 5 minutes, three times the usual costs of a trade, plus what the trade itself pushes the price. Fewer trades. On recorded real coins it left a third of the buys and 45 in 100 won instead of 20, with an average result of about zero after costs. Practice only">💸 Beat the fees</button>` +
       // First, so nobody has to scroll the row for it (Eugenius, 2026-12-26)
@@ -3512,7 +3521,7 @@ function bindTfFloat() {
       `<button type="button" data-tradelamp class="trade-lamp" title="Auto light: dim = Auto off · glowing = Auto searching · flashing = in a practice trade. Click to turn Auto on or off">💡</button>` +
       `<button type="button" data-hype title="🔥 Hype score 1-10 for this coin (click to read it)">🔥 <b class="hype-n">–</b></button>` +
       `<button type="button" data-classic class="${state.classicFire ? "active" : ""}" aria-pressed="${state.classicFire}" title="🔁 Classic firing: the earlier, looser Auto gates. Pakwone doesn't block (non-GR buys at half size, snipes skip it), no bearish-pattern skip. Stops and the color rule stay. Practice only">🔁 Classic</button>` +
-      `<button type="button" data-buymedium class="${state.buyMedium ? "active" : ""}" aria-pressed="${state.buyMedium}" title="🟢 Buy by shade: Auto buys only after a closed green candle of the buy shade or deeper. EMA waves, Green Only and the offer setting buy on their own candles. Practice only">🟢 Buy by shade</button>` +
+      `<button type="button" data-buymedium class="${state.buyMedium ? "active" : ""}" aria-pressed="${state.buyMedium}" title="🟢 Buy by shade: Auto buys only after a closed green candle of the buy shade or deeper. 📋 Terminal offer setting uses it on one-minute candles. EMA waves and Green Only buy on their own candles. Practice only">🟢 Buy by shade</button>` +
       `<button type="button" data-redanytime class="${state.redAnytime ? "active" : ""}" aria-pressed="${state.redAnytime}" title="🔴 Red sells any time: a closed red candle of the sell shade sells everything from the moment of the buy. Off: only after target 1. On recorded real coins selling any time won fewer trades (29 instead of 46 in 100) with about the same average result. Needs 💎 Hold the gain. Practice only">🔴 Red sells any time</button>` +
       `<button type="button" data-longhold class="${state.longHold ? "active" : ""}" aria-pressed="${state.longHold}" title="⏳ Longer hold: when a snipe's own time limit is over it stays open, up to 30 minutes, while the coin is credible: price not under the buy, buyers not outnumbered, no warning from the five checks. Practice only">⏳ Longer hold</button>` +
       `<button type="button" data-whitered class="${state.whiteRed ? "active" : ""}" aria-pressed="${state.whiteRed}" title="⚪→🔴 Exit hold: on the coin on screen, SELL signals, wave exits, targets and the trailing stop wait until a candle turns white and then red and the hummingbird has been red for 5 seconds. The hard stop-loss still fires. Practice only">⚪→🔴 Exit</button>` +
@@ -8258,21 +8267,21 @@ const STRAT_FOLDER = [
         on: () => state.pocGate,
         name: "🧲 Above the point of control",
         since: "Dec 29",
-        what: "Auto buys only when the last closed candle closed above the point of control (POC), the price where most of the coin was traded in the candles Auto reads. A coin needs 12 candles first. It comes on top of the buy shade, EMA 20 and 50, the five checks and 💸 Beat the fees. EMA waves, Green Only and the offer setting don't use it.",
+        what: "Auto buys only when the last closed candle closed above the point of control (POC), the price where most of the coin was traded in the candles Auto reads. A coin needs 12 candles first. It comes on top of the buy shade, EMA 20 and 50, the five checks and 💸 Beat the fees. 📋 Terminal offer setting uses it on one-minute candles. EMA waves and Green Only don't use it.",
       },
       {
         btn: "emagate",
         on: () => state.emaGate,
         name: "📈 Above EMA 20 and 50",
         since: "Dec 29",
-        what: "Auto buys only when the last closed candle closed over both EMA 20 and EMA 50, on the candles Auto reads. A coin needs 12 candles first. The buy shade, the five checks and 💸 Beat the fees come on top. EMA waves, Green Only and the offer setting don't use it.",
+        what: "Auto buys only when the last closed candle closed over both EMA 20 and EMA 50, on the candles Auto reads. A coin needs 12 candles first. The buy shade, the five checks and 💸 Beat the fees come on top. 📋 Terminal offer setting uses it on one-minute candles. EMA waves and Green Only don't use it.",
       },
       {
         btn: "buymedium",
         on: () => state.buyMedium,
         name: "🟢 Buy by shade",
         since: "Dec 29",
-        what: "Auto buys only after a closed green candle of your buy shade or deeper (the button Buy shade picks it, 1 to 7), also with 🔓 gates off. EMA waves, Green Only and the offer setting buy on their own candles.",
+        what: "Auto buys only after a closed green candle of your buy shade or deeper (the button Buy shade picks it, 1 to 7), also with 🔓 gates off. 📋 Terminal offer setting uses it on one-minute candles. EMA waves and Green Only buy on their own candles.",
       },
       {
         btn: "feeguard",
@@ -20163,8 +20172,8 @@ async function practiceBuyOnce(
     }
     // 🟢 Medium green (Eugenius, 2026-12-29): every Auto buy that reads the
     // seconds candles waits for a green one of the buy shade, with 🔓
-    // gates off as well. 🌊 EMA waves, 🟢 Green Only and 📋 the offer setting
-    // buy on their own candles.
+    // gates off as well. 🌊 EMA waves and 🟢 Green Only buy on their own
+    // candles, 📋 the offer setting checks its one-minute ones in offerStep().
     if (state.buyMedium && !plan && !white && !own) {
       if (!gain.entryNow(lastRows, state.buyShade)) {
         autoWhy.push({
