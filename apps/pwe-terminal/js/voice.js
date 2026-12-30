@@ -92,9 +92,91 @@ export function pickVoice(list = getVoices()) {
 export const voiceList = () => rankVoices(getVoices());
 const natural = (v) => voiceScore(v) >= 100;
 
+// 🗣 How much is announced (Eugenius, 2026-12-29: "keep it at minimum announce
+// because you have been repeating the same"). "min" (default) says only the
+// important moments, once each; "all" says every notice, as before.
+export const announceAll = () => {
+  try {
+    return localStorage.getItem("pwe.announce") === "all";
+  } catch {
+    return false;
+  }
+};
+export function setAnnounceAll(v) {
+  try {
+    localStorage.setItem("pwe.announce", v ? "all" : "min");
+  } catch {
+    /* ignore */
+  }
+  if (!v && voiceAvailable()) speechSynthesis.cancel();
+}
+const TRADE = ["buy", "sell", "profit", "loss"];
+const isRug = (m) => /RUG-WATCH/i.test(m);
+const asksToSell = (m) => /Sell\? Your call/.test(m);
+// Signals share the "sell" sound with real sales, but nothing was traded.
+const isSignal = (m) => /\b(call|flash) on /.test(m);
+// Part sales at the targets are left to the screen; the final sale is said.
+const isPartSale = (m) => /\bsold 1\/\d+ of /i.test(m);
+// A buy, a sale or close, a rug alarm, a sell question, or real money.
+export const isImportant = (message, { sound, real } = {}) =>
+  !!real ||
+  (TRADE.includes(sound) && !isSignal(message) && !isPartSale(message)) ||
+  isRug(message) ||
+  asksToSell(message);
+// The short spoken form: what happened, without the explanation.
+export function brief(message) {
+  const m = String(message).replace(/\s*\([^()]*\)/g, "");
+  const first = (t) => t.split(/\. | · /)[0];
+  if (asksToSell(m)) return `${first(m)}. Sell?`;
+  // The last "sold" names the coin; one before it is the reason.
+  const sold = m.match(/^.*\b(sold (?!100%)\S.*)$/i)?.[1];
+  const text = first(sold ? `S${sold.slice(1)}` : m);
+  return isRug(m) ? `Rug alarm. ${text}` : text;
+}
+// True the first time a line comes up, in any open tab. Changing numbers
+// (price, percent) don't make it a new line. A coin can be bought and sold
+// again soon, so trades are only held back for a few seconds.
+const SAID = "pwe.said";
+const sameLine = (text) =>
+  text.replace(/(^|[^\p{L}\d])[+−-]?\$?\d[\d.,]*%?/gu, "$1#");
+function firstTime(key, ms) {
+  const now = Date.now();
+  try {
+    const seen = JSON.parse(localStorage.getItem(SAID) || "{}");
+    if (now < seen[key]) return false;
+    for (const k in seen) if (now >= seen[k]) delete seen[k];
+    seen[key] = now + ms;
+    localStorage.setItem(SAID, JSON.stringify(seen));
+  } catch {
+    /* no storage: say it */
+  }
+  return true;
+}
+// Speaks a notice if the announcement level lets it through.
+export function callOut(message, how = {}) {
+  if (announceAll()) return say(message);
+  if (!on || isMuted() || !isImportant(message, how)) return;
+  const text = brief(message);
+  const trade = TRADE.includes(how.sound);
+  if (firstTime(sameLine(text), trade ? 20_000 : 600_000))
+    say(text, isRug(message));
+}
+// 🚫 A warning about a coin (Eugenius, 2026-12-29: "a notification via audio
+// when you find a fake or a trade that is not conducive to continue"), said
+// once per coin a day. While sound is off nothing is used up.
+const warned = new Set();
+export function warnOnce(key, text) {
+  if (!on || isMuted() || !voiceAvailable() || warned.has(key)) return false;
+  warned.add(key);
+  if (!firstTime(key, 86_400_000)) return false;
+  say(text);
+  return true;
+}
+
 let last = "";
 let lastAt = 0;
-export function say(text) {
+let urgentNow = null; // a rug alarm being spoken: nothing cuts it off
+export function say(text, urgent = false) {
   if (!on || isMuted() || !voiceAvailable()) return;
   const t = spoken(text);
   if (!t) return;
@@ -102,7 +184,9 @@ export function say(text) {
   if (t === last && Date.now() - lastAt < 5000) return;
   last = t;
   lastAt = Date.now();
-  if (speechSynthesis.pending) speechSynthesis.cancel();
+  // The few important lines wait their turn; with everything on, the newest wins.
+  if (urgent || (announceAll() && speechSynthesis.pending && !urgentNow))
+    speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(t);
   const v = pickVoice();
   if (v) {
@@ -113,6 +197,12 @@ export function say(text) {
   u.rate = v && natural(v) ? 1 : 1.05;
   u.pitch = 1;
   u.volume = 0.9;
+  if (urgent) {
+    urgentNow = u;
+    u.onend = u.onerror = () => {
+      if (urgentNow === u) urgentNow = null;
+    };
+  }
   speechSynthesis.speak(u);
 }
 

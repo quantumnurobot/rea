@@ -189,11 +189,26 @@ export async function nativeUsd() {
   return usd;
 }
 
-async function listedTokens(path) {
+// What each project wrote about itself on DEX Screener, as far as it was seen.
+const descs = new Map(); // token -> text
+export const descOf = (token) => descs.get(token) || "";
+function keepDescs(items) {
+  for (const x of items) {
+    if (typeof x.description !== "string" || !x.description.trim()) continue;
+    if (descs.size > 2000) descs.delete(descs.keys().next().value);
+    descs.set(lower(x.tokenAddress), x.description.trim().slice(0, 600));
+  }
+}
+async function listed(path) {
   const json = await ds(path);
   const items = (Array.isArray(json) ? json : []).filter(
     (x) => x?.chainId === chain() && x.tokenAddress,
   );
+  keepDescs(items);
+  return items;
+}
+async function listedTokens(path) {
+  const items = await listed(path);
   const order = [...new Set(items.map((x) => lower(x.tokenAddress)))];
   const pairs = await pairsForTokens(order);
   const icon = new Map(items.map((x) => [lower(x.tokenAddress), x.icon]));
@@ -209,6 +224,26 @@ async function listedTokens(path) {
 export const newPools = () => listedTokens("/token-profiles/latest/v1");
 // Tokens with the most active DEX Screener boosts.
 export const trendingPools = () => listedTokens("/token-boosts/top/v1");
+
+// Themes trending on DEX Screener now, with how their coins' total value
+// moved (%). All chains together.
+export async function trendingThemes() {
+  const json = await ds("/metas/trending/v1");
+  return (Array.isArray(json) ? json : [])
+    .filter((m) => typeof m?.slug === "string" && typeof m.name === "string")
+    .map((m) => ({
+      slug: m.slug,
+      name: m.name.slice(0, 40),
+      h1: num(m.marketCapChange?.h1),
+    }));
+}
+// Coins whose community took the project over (the newest on DEX Screener).
+export const takeovers = async () =>
+  new Set(
+    (await listed("/community-takeovers/latest/v1")).map((x) =>
+      lower(x.tokenAddress),
+    ),
+  );
 
 export async function searchPools(query) {
   const json = await ds(

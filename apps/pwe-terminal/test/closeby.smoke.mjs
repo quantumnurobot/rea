@@ -18,23 +18,29 @@ try {
   page.on("pageerror", (e) => errors.push(e.stack));
   await page.route(/^https:|^wss:/, (r) => r.abort());
   const NOW = Date.parse("2026-12-28T14:00:00Z");
-  await page.addInitScript((start) => {
-    if (localStorage.getItem("pwe.seeded")) return;
-    const set = (k, v) => localStorage.setItem(k, JSON.stringify(v));
-    set("pwe.seeded", 1);
-    set("pwe.hype.read", false);
-    set("pwe.bookPak.v1", true);
-    set("pwe.resetAll.v2", true);
-    set("pwe.sim.pweOnly", true);
-    set("pwe.sim", {
-      start,
-      seed: 15,
-      realistic: true,
-      pwe: true,
-      only: true,
-      pace: "fast",
-    });
-  }, NOW / 1000 - 2040);
+  await page.addInitScript(
+    (start) => {
+      if (localStorage.getItem("pwe.seeded")) return;
+      const set = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+      set("pwe.seeded", 1);
+      set("pwe.hype.read", false);
+      // The buy gates have their own tests (holdgain, crowdcheck).
+      for (const k of ["buyMedium", "feeGuard", "crowdGate"])
+        set(`pwe.${k}`, false);
+      set("pwe.bookPak.v1", true);
+      set("pwe.resetAll.v2", true);
+      set("pwe.sim.pweOnly", true);
+      set("pwe.sim", {
+        start,
+        seed: 15,
+        realistic: true,
+        pwe: true,
+        only: true,
+        pace: "fast",
+      });
+    },
+    NOW / 1000 - 2040,
+  );
   await page.clock.install({ time: new Date(NOW) });
   const url = `http://127.0.0.1:${server.address().port}/`;
   const run = async (seconds) => {
