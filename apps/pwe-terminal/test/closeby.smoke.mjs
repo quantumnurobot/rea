@@ -25,7 +25,13 @@ try {
       set("pwe.seeded", 1);
       set("pwe.hype.read", false);
       // The buy gates have their own tests (holdgain, crowdcheck).
-      for (const k of ["buyMedium", "feeGuard", "crowdGate"])
+      for (const k of [
+        "buyMedium",
+        "emaGate",
+        "pocGate",
+        "feeGuard",
+        "crowdGate",
+      ])
         set(`pwe.${k}`, false);
       set("pwe.bookPak.v1", true);
       set("pwe.resetAll.v2", true);

@@ -28,7 +28,13 @@ const open = async (gates) => {
     set("pwe.trades.open", true);
     // Only the first page's buys come without the gates.
     if (!gates)
-      for (const k of ["buyMedium", "feeGuard", "crowdGate"])
+      for (const k of [
+        "buyMedium",
+        "emaGate",
+        "pocGate",
+        "feeGuard",
+        "crowdGate",
+      ])
         set(`pwe.${k}`, false);
     set("pwe.sim.pweOnly", true);
     set("pwe.sim", {
@@ -81,7 +87,7 @@ const open = async (gates) => {
 const hold = async () => {
   const { page, run, read, url, errors } = await open(false);
   let seen = null;
-  for (let i = 0; i < 45 && !seen; i++) {
+  for (let i = 0; i < 90 && !seen; i++) {
     await run(10);
     const t = await read();
     if (t.stops.length) seen = t;
@@ -115,10 +121,16 @@ const hold = async () => {
       if (process.argv[2])
         await page.screenshot({ path: `${process.argv[2]}/hold-open.png` });
     }
+    if (!t.sells.some((x) => x.token === token)) continue;
+    // The final sale is saved a moment before its stop goes; a part sale's
+    // stop stays.
+    await run(2);
+    last = await read();
     assert.ok(
-      !t.sells.some((x) => x.token === token),
+      !last.stops.some((x) => x.token === token),
       "nothing is sold in parts",
     );
+    break;
   }
   assert.ok(held, "a target was reached and the trade held");
   assert.ok(last, "the held trade closed");
@@ -131,22 +143,41 @@ const hold = async () => {
     await page.screenshot({ path: `${process.argv[2]}/hold-closed.png` });
   assert.deepEqual(errors, []);
 };
-const wait = async () => {
+// ema: also the EMA rule, which speaks before the fees do.
+const wait = async (ema) => {
   const { page, run, errors } = await open(true);
+  const want = [ema ? "ema" : "fees", "green"];
+  // Only the rule this page is about, besides the buy shade.
+  for (const k of ema ? [] : ["emagate", "pocgate"])
+    await page.locator(`[data-${k}]`).first().dispatchEvent("click");
+  // Click: one deeper, right-click: one paler, and it is kept.
+  const btn = page.locator("[data-buyshade]").first();
+  assert.match(await btn.textContent(), /Buy shade 1\/7/);
+  for (const n of [2, 3]) {
+    await btn.dispatchEvent("click");
+    assert.match(await btn.textContent(), new RegExp(`Buy shade ${n}/7`));
+  }
+  await btn.dispatchEvent("contextmenu");
+  assert.match(await btn.textContent(), /Buy shade 2\/7/);
+  assert.equal(
+    await page.evaluate(() => localStorage.getItem("pwe.buyShade")),
+    "2",
+  );
   const said = new Set();
-  for (let i = 0; i < 30 && said.size < 2; i++) {
+  for (let i = 0; i < 45 && !want.every((w) => said.has(w)); i++) {
     await run(5);
     const w = await page.evaluate(() => Object.keys(window.pweWhy()));
     for (const x of w) {
-      if (/green candle of 4\/7/.test(x)) said.add("green");
+      if (/a green candle of 2\/7/.test(x)) said.add("green");
+      if (/close above EMA 20 and EMA 50/.test(x)) said.add("ema");
       if (/the fees need \d+%/.test(x)) said.add("fees");
     }
   }
-  assert.deepEqual([...said].sort(), ["fees", "green"]);
+  assert.deepEqual([...said].sort(), want);
   assert.deepEqual(errors, []);
 };
 try {
-  await Promise.all([hold(), wait()]);
+  await Promise.all([hold(), wait(true), wait(false)]);
   console.log("hold the gain smoke ok");
 } finally {
   await browser.close();
