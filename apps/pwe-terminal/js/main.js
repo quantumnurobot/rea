@@ -1910,12 +1910,9 @@ function autoBlock(now = Date.now()) {
   // Seen on his screen (2026-12-28): Auto on for a day, 0 trades. The rules
   // read a trend, and a coin a few seconds old has none yet.
   if (isSim() && state.begin && !state.gatesOff)
-    return {
-      ...stuck(
-        "the buy rules are locked (🔒 Gates), and a brand-new coin almost never passes GR only",
-      ),
-      lead: "⛔ Auto skips nearly every coin",
-    };
+    return stuck(
+      "the buy rules are locked (🔒 Gates), and a brand-new coin almost never passes GR only",
+    );
   const last = lastAutoWhy();
   return {
     text: last
@@ -1923,59 +1920,18 @@ function autoBlock(now = Date.now()) {
       : "waiting for a coin that passes the checks",
   };
 }
-// Shown at once when Auto can't buy, and after 3 minutes without a trade.
-const AUTO_QUIET_MS = 180_000;
-const QUICK_TITLE = $("auto-block-go").title;
-let autoQuietFrom = Date.now();
-function paintAutoBlock() {
-  const bar = $("auto-block");
-  const now = Date.now();
-  const books = isSim()
-    ? ["solana", "base"].map((c) => bookKeyFor(`pwe.paper.sim.${c}`))
-    : [paper.bookKey()];
-  const b = autoBlock(now);
-  if (paper.holdingsFrom(books).length && !(b.stuck && !state.sig.auto))
-    autoQuietFrom = now;
-  // A first visit isn't told that Auto is off; it hasn't been asked for yet.
-  const show =
-    (state.sig.auto || RETURNING) &&
-    (b.stuck && !b.lead
-      ? !paper.holdingsFrom(books).length || state.sig.auto
-      : b.lead
-        ? !paper.holdingsFrom(books).length
-        : now - autoQuietFrom > AUTO_QUIET_MS);
+// The notice that said this over the chart, with its two buttons, is gone
+// (Eugenius, 2026-12-29: "get rid of that altogether"). The reason stays under
+// stand-by in the P&L box, and 🔥 is a quiet on/off button in the coin list.
+const QUICK_TITLE = document.querySelector("[data-quick]").title;
+function paintQuick() {
   const undo = quickUndo();
-  const offer = offerSaved();
-  const kept = offerRuns();
-  $("auto-block-undo").hidden = !undo && !offer;
-  // While the offer setting is on, the button must not lead to made-up coins:
-  // it sets the offer up again after something was changed by hand.
-  $("auto-block-go").hidden = offer ? kept : !show;
-  const go = offer ? "📋 Set it up again" : "🔥 Start practice buying";
-  if ($("auto-block-go").textContent.trim() !== go) {
-    $("auto-block-go").textContent = go;
-    $("auto-block-go").title = offer
-      ? "Real coin prices and practice money only. Turns the setting and Auto on again"
-      : QUICK_TITLE;
-  }
-  // Full page shows it only while Auto isn't buying, over the chart.
-  bar.classList.toggle("blocked", show);
-  bar.hidden = !show && !undo && !offer;
-  if (!show) {
-    bar.classList.remove("stuck");
-    const said = undo
-      ? `🔥 Quick practice is on. What it changed: ${undo.changed.join(" · ") || "a new session"}.`
-      : offer
-        ? offerText(kept)
-        : "";
-    if ($("auto-block-text").textContent !== said)
-      $("auto-block-text").textContent = said;
-    return;
-  }
-  bar.classList.toggle("stuck", !!b.stuck);
-  const text = `${b.lead || (b.stuck ? "⛔ Auto can't buy" : "⏳ No buy yet")}: ${b.text}.`;
-  if ($("auto-block-text").textContent !== text)
-    $("auto-block-text").textContent = text;
+  paintFlag("quick", !!undo);
+  const title = undo
+    ? `🔥 Practice buying is on. What it changed: ${undo.changed.join(" · ") || "a new session"}. Click again to put your settings back`
+    : QUICK_TITLE;
+  for (const b of document.querySelectorAll("[data-quick]"))
+    if (b.title !== title) b.title = title;
 }
 // 🔥 One click that gets practice buying whatever was set before: simulated
 // launches at the quick pace, 🏁 Begin, Auto on, nothing paused. The open book
@@ -2059,11 +2015,10 @@ async function quickPractice() {
       changed.add("$1,000 of practice money was added to the quick book");
   }
   if (!state.sig.auto) $("auto-btn").click();
-  autoQuietFrom = Date.now();
   store.set(QUICK_UNDO, { ...before, changed: [...changed] });
-  paintAutoBlock();
+  paintQuick();
   toast(
-    `🔥 Quick practice is on: a simulated launch every 20 to 40 seconds, and Auto buys the ones that pass. Practice money only. ↩ Undo puts your settings back`,
+    `🔥 Quick practice is on: a simulated launch every 20 to 40 seconds, and Auto buys the ones that pass. Practice money only. Click 🔥 Start practice buying again to put your settings back`,
     "ok",
   );
 }
@@ -2098,7 +2053,7 @@ function refillQuickBook() {
 }
 const bookLow = () =>
   Number(paper.ethBalance()) / 1e18 <= Number(paper.startAmount()) / 10;
-// ↩ What the button changed, and the way back. Live settings are never part
+// What the button changed, and the way back. Live settings are never part
 // of it: nothing here reads or writes them.
 const QUICK_UNDO = "pwe.quick.undo";
 // [state key, saved under, button, value while quick practice runs, words]
@@ -2147,15 +2102,14 @@ async function undoQuick() {
   $("source").value = u.source;
   $("source").dispatchEvent(new Event("change", { bubbles: true }));
   if (u.frozen && !frozen()) $("freeze-btn").click();
-  autoQuietFrom = Date.now();
-  paintAutoBlock();
+  paintQuick();
   toast("↩ Your settings from before are back. Practice trades are kept", "ok");
 }
 
 // ---------- 📋 Terminal offer setting (js/offer.js) ----------
 // One click: real coin prices, practice money, trending and just migrated
 // coins, in its own practice account. Every setting it changes is saved first
-// and comes back with ↩ Undo. It never touches Live: that has to be off.
+// and comes back with a second click. It never touches Live: that has to be off.
 const OFFER_KEY = "pwe.offer.undo";
 // What was set before, or null while the setting is off.
 const offerSaved = () => (isSim() ? null : store.get(OFFER_KEY, null));
@@ -2167,12 +2121,6 @@ const offerRuns = () =>
   !state.emaWave &&
   !!state.sig.auto &&
   !frozen();
-function offerText(kept) {
-  if (!kept)
-    return `📋 ${OFFER.name} was changed by hand: Auto, the coin scan or the account is a different one now.`;
-  const n = proofNow().science.n;
-  return `📋 ${OFFER.name} is on: real prices, practice money, trending and migrated coins. ${n} of ${proof.NEED.trades} finished trades for 🔬 Checks. Your other accounts are kept as they are.`;
-}
 function setOfferFlags(want) {
   for (const [k, key, attr] of OFFER_FLAGS) {
     if (!(k in want)) continue;
@@ -2192,7 +2140,7 @@ async function offerOn() {
     await offerStart();
   } finally {
     offerBusy = false;
-    paintAutoBlock();
+    paintQuick();
   }
 }
 async function offerStart() {
@@ -2246,7 +2194,7 @@ async function offerStart() {
   if (state.sig.auto) $("auto-btn").click();
   if (!state.paper) setPractice(true);
   if (isSim()) {
-    // 🔥 Quick practice stays as it is, so ↩ Undo returns to its session.
+    // 🔥 Quick practice stays as it is, so turning this off returns to its session.
     state.source = "gecko";
     store.set("pwe.source", "gecko");
     sourceChanged();
@@ -2270,10 +2218,9 @@ async function offerStart() {
   setScanModeTo("offer");
   if (frozen()) $("freeze-btn").click();
   if (!state.sig.auto) $("auto-btn").click();
-  autoQuietFrom = Date.now();
   paintOffer();
   toast(
-    `📋 ${OFFER.name} is on: real coin prices with $1,000 of practice money. Auto looks at trending coins and coins that migrated in the last ${OFFER.hours} hours. Your PWE coins stay in the practice simulator. ↩ Undo puts your settings back`,
+    `📋 ${OFFER.name} is on: real coin prices with $1,000 of practice money. Auto looks at trending coins and coins that migrated in the last ${OFFER.hours} hours. Your PWE coins stay in the practice simulator. Click 📋 again to put your settings back`,
     "ok",
   );
 }
@@ -2316,9 +2263,8 @@ async function offerOff({ quiet = false, source = "" } = {}) {
   focusPick(u.pick || "");
   if (u.frozen && !frozen()) $("freeze-btn").click();
   if (u.auto && !state.sig.auto) $("auto-btn").click();
-  autoQuietFrom = Date.now();
   paintOffer();
-  paintAutoBlock();
+  paintQuick();
   if (!quiet)
     toast(
       `↩ ${OFFER.name} is off and your settings from before are back. Its practice trades are kept`,
@@ -3260,14 +3206,12 @@ function bindScan() {
   });
   setInterval(scanTick, 1000);
   const run = (job) => job.catch((err) => toast(err.message, "error"));
-  $("auto-block-go").addEventListener("click", () =>
-    run(offerSaved() ? offerOn() : quickPractice()),
-  );
-  $("auto-block-undo").addEventListener("click", () =>
-    run(offerSaved() ? offerOff() : undoQuick()),
-  );
+  for (const b of document.querySelectorAll("[data-quick]"))
+    b.addEventListener("click", () =>
+      run(quickUndo() ? undoQuick() : quickPractice()),
+    );
   paintOffer();
-  setInterval(paintAutoBlock, 1000);
+  setInterval(paintQuick, 1000);
   renderScan();
 }
 
@@ -10773,6 +10717,7 @@ function standbyWhy() {
   if (!state.sig.auto) return "Auto is off, so nothing is bought";
   return b.stuck ? `Not buying: ${b.text}` : `Auto is ${b.text}`;
 }
+window.pweStandby = standbyWhy;
 function cpTradeName(area) {
   const open = paper
     .holdings()

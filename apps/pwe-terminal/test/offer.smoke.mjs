@@ -1,6 +1,6 @@
 // 📋 "call it Terminal offer setting and set it up for trend and migration and
 // my pwecoins are just practice" (Eugenius, 2026-12-29). One click changes to
-// real prices with practice money; ↩ Undo brings every setting back, and no
+// real prices with practice money; a second click brings every setting back, and no
 // other account loses a trade. Prices are made up; nothing leaves the page.
 // node test/offer.smoke.mjs [folder for screenshots]
 import assert from "node:assert/strict";
@@ -136,7 +136,6 @@ const read = (page) =>
       simWon: get(SIM).closed.filter((t) => t.symbol === "WON").length,
     };
   }, SIM);
-const strip = (page) => page.locator("#auto-block-text").textContent();
 const click = (page) =>
   page.evaluate(() => document.querySelector("[data-offer]").click());
 const running = (page) =>
@@ -163,28 +162,14 @@ async function check(name) {
     null,
     { timeout: 60_000 },
   );
-  assert.match(await strip(page), /Terminal offer setting is on: real prices/);
   if (dir) await page.screenshot({ path: `${dir}/offer-${name}.png` });
 
-  // Changed by hand: the strip says so, and one click sets it up again.
-  await page.evaluate(() => document.querySelector("#auto-btn").click());
-  const again = page.locator("#auto-block-go");
-  await again.waitFor();
-  assert.match(await strip(page), /Auto is off/);
-  assert.match(await again.textContent(), /Set it up again/);
-  await page.evaluate(() => document.querySelector("#auto-block-go").click());
-  await running(page);
-
-  // It stays after a reload, and Undo still knows the settings before it.
+  // It stays after a reload, and a second click still knows the settings before it.
   await page.reload({ waitUntil: "commit" });
   await page.waitForFunction(() => window.pweOffer?.().on);
   await page.waitForTimeout(3000);
   assert.equal((await read(page)).scan, "offer");
-  if (name === "quick")
-    await page.evaluate(() =>
-      document.querySelector("#auto-block-undo").click(),
-    );
-  else await click(page);
+  await click(page);
   await page.waitForFunction(() => !window.pweOffer().on);
   await page.waitForTimeout(6000); // opening a book waits for prices
   assert.deepEqual(await read(page), before, `${name}: everything is back`);

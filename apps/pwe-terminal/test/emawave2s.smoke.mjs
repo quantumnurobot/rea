@@ -140,17 +140,14 @@ async function check({ focus, seed }) {
       /^Auto practice buy on 🌊 EMA wave (0: 2s candle closed above the EMA 34 and 89|2 end)/,
     );
 
-  // ❄️ Frozen: no new buys, and the strip says so.
+  // ❄️ Frozen: no new buys, and the scan bar says so.
   await page.evaluate(() => document.querySelector("#freeze-btn").click());
   await run(5);
   const was = await book();
   const count = (x) => x.open.length + x.closed.length;
   await run(60);
   assert.ok(count(await book()) <= count(was), "no buys while frozen");
-  assert.match(
-    await page.locator("#auto-block-text").textContent(),
-    /Freeze is on/,
-  );
+  assert.match(await page.locator("#scan-text").textContent(), /FROZEN/);
   assert.deepEqual(errors, []);
   await ctx.close();
   return line;
