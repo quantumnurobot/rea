@@ -1,7 +1,8 @@
 // "STILL NO FIRING" (Eugenius, 2026-12-28): settings saved over weeks could
-// keep Auto silent while it read "Active". Whatever they are, the terminal
-// says why, and 🔥 Start practice buying gets a practice buy; ↩ Undo puts the
-// settings back. Trade records and Live settings are never touched.
+// keep Auto silent while it read "Active". Whatever they are, the P&L box says
+// why, and 🔥 Start practice buying above the coin list gets a practice buy; a
+// second click puts the settings back. Nothing pops up about it (2026-12-29:
+// "get rid of that altogether"). Trade records and Live settings are never touched.
 // node test/quickpractice.smoke.mjs [shot-prefix]
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -50,10 +51,10 @@ const held = Object.fromEntries(
 const begin = { "pwe.begin": true, "pwe.scanMode": "agents" };
 const strategy = { "pwe.begin": false, "pwe.scanMode": "strategy" };
 
-// name -> [saved settings, Data source, what the line must say]
+// name -> [saved settings, Data source, what the P&L box must say]
 const CASES = {
   "Auto off": [{ ...begin, auto: false }, "gecko", /Auto is off/],
-  "live data": [begin, "gecko", /waiting for a real launch|can't buy/, 200],
+  "live data": [begin, "gecko", /waiting for a real launch|Not buying/, 200],
   "sim wallet open": [
     { ...begin, "pwe.book": "simw3" },
     "sim",
@@ -104,9 +105,9 @@ const CASES = {
       "pwe.book": "quick",
     },
     "sim",
-    /skips nearly every coin/,
+    /buy rules are locked/,
   ],
-  "Begin off": [strategy, "gecko", /No buy yet|can't buy/, 200],
+  "Begin off": [strategy, "gecko", /^Auto is |Not buying/, 200],
 };
 const SETTINGS = [
   "pwe.begin",
@@ -181,9 +182,15 @@ async function check(name, [saved, source, says, wait = 3]) {
   await run(3);
   if (source !== "gecko") await page.locator("#source").selectOption(source);
   await run(wait);
-  const text = page.locator("#auto-block-text");
-  assert.ok(await page.locator("#auto-block").isVisible(), `${name}: line`);
-  assert.match(await text.textContent(), says, name);
+  const quick = page.locator("[data-quick]");
+  const quiet = async () =>
+    assert.doesNotMatch(
+      await page.locator("body").innerText(),
+      /No buy yet|Auto can't buy|Auto skips nearly/,
+      `${name}: no notice`,
+    );
+  assert.match(await page.evaluate(() => window.pweStandby()), says, name);
+  await quiet();
   if (process.argv[2] && name === "money gone")
     await page.screenshot({ path: `${process.argv[2]}-why.png` });
 
@@ -216,10 +223,14 @@ async function check(name, [saved, source, says, wait = 3]) {
       if (await page.locator(".cp-wait").count()) break;
     }
     assert.match(await page.locator(".cp-wait").textContent(), /Not buying/);
+    await quiet();
     if (process.argv[2])
       await page.screenshot({ path: `${process.argv[2]}-full.png` });
+    await page.locator("#chart-full-exit").click();
+    await run(2);
   }
-  await page.locator("#auto-block-go").click();
+  assert.equal(await quick.getAttribute("aria-pressed"), "false", name);
+  await quick.click();
   let r;
   let took = 0;
   do {
@@ -228,24 +239,20 @@ async function check(name, [saved, source, says, wait = 3]) {
     r = await read();
   } while (!(r.buys > before.buys) && took < 300);
   assert.ok(r.buys > before.buys, `${name}: no practice buy in ${took} s`);
-  if (full) {
-    if (process.argv[2])
-      await page.screenshot({ path: `${process.argv[2]}-full-on.png` });
-    await page.locator("#chart-full-exit").click();
-    await run(2);
-  }
+  await quiet();
+  assert.equal(await quick.getAttribute("aria-pressed"), "true", name);
   assert.match(
-    await text.textContent(),
+    await quick.getAttribute("title"),
     /What it changed: .*Data is Simulated/,
   );
   if (process.argv[2] && name === "money gone")
     await page.screenshot({ path: `${process.argv[2]}-on.png` });
 
-  // It stays after a reload, and Undo still puts everything back.
+  // It stays after a reload, and a second click still puts everything back.
   await page.reload();
   await run(3);
   assert.equal(await page.locator("#source").inputValue(), "sim", name);
-  await page.locator("#auto-block-undo").click();
+  await quick.click();
   await run(8); // opening a book waits up to 4 s for prices
   const after = await read();
   // Never saved means the default, which is on for the four exit rules.

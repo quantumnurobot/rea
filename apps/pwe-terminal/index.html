@@ -397,18 +397,6 @@
       </button>
     </div>
 
-    <div id="auto-block" class="auto-block" role="status" hidden>
-      <span id="auto-block-text"></span>
-      <button
-        id="auto-block-go"
-        type="button"
-        title="Simulated coins and practice money only. Opens simulated launches at a quick pace with Begin and Auto on, and clears whatever was stopping Auto"
-      >
-        🔥 Start practice buying
-      </button>
-      <button id="auto-block-undo" type="button" hidden>↩ Undo</button>
-    </div>
-
     <div id="sim-banner" class="sim-banner" role="status" hidden>
       <b>🎮 Launch simulator</b> Simulated Solana and Base launches for
       practice. These are not real coins and nothing is sent to any chain.
@@ -585,6 +573,15 @@
             title="📋 One click: real coin prices with practice money. Auto trades trending coins and coins that just migrated, in an account of its own. PWE coins stay in the practice simulator. Click again to put your settings back"
           >
             📋 Terminal offer setting
+          </button>
+          <button
+            class="btn small-btn offer-btn"
+            type="button"
+            data-quick
+            aria-pressed="false"
+            title="🔥 Simulated coins and practice money only. Opens simulated launches at a quick pace with Begin and Auto on, and clears whatever was stopping Auto. Click again to put your settings back"
+          >
+            🔥 Start practice buying
           </button>
           <span id="feed-status" class="muted small"></span>
         </div>

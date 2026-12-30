@@ -124,7 +124,7 @@ try {
     await auto(page);
     await page.waitForFunction(() =>
       /loss limit of \$500/.test(
-        document.querySelector("#auto-block-text").textContent,
+        document.querySelector(".cp-wait")?.textContent,
       ),
     );
     await page.waitForTimeout(12_000);
