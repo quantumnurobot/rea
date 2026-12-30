@@ -186,9 +186,10 @@ const GREY = "#3a4448";
 // Where each mark goes, newest first, so a busy chart keeps the latest.
 // spots: [{ x, y (the candle's low), up (its high), w, h }] oldest first. Under
 // the candle, else over it; the newest one always gets a place.
+// keep: boxes { left, top, w, h } no mark may cover, such as ENTRY BUY.
 // -> per spot { left, top }, or null when there is no room.
-export function placeFakes(spots, { width, height }) {
-  const taken = [];
+export function placeFakes(spots, { width, height, keep = [] }) {
+  const taken = [...keep];
   const out = spots.map(() => null);
   for (let k = spots.length - 1; k >= 0; k--) {
     const s = spots[k];
@@ -217,7 +218,7 @@ export function placeFakes(spots, { width, height }) {
 const BIG = "900 28px system-ui, sans-serif";
 const SMALL = "800 11px system-ui, sans-serif";
 // Draws the marks on a chart canvas. -> the boxes drawn. at(mark) -> { x, y, up } or null when off it.
-export function drawFakes(ctx, marks, at, { width, height }) {
+export function drawFakes(ctx, marks, at, { width, height, keep = [] }) {
   const list = [];
   marks.forEach((m, k) => {
     const p = at(m);
@@ -240,7 +241,7 @@ export function drawFakes(ctx, marks, at, { width, height }) {
       h: 34 + lines.length * 14 + strip,
     });
   });
-  const spots = placeFakes(list, { width, height });
+  const spots = placeFakes(list, { width, height, keep });
   ctx.save();
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
