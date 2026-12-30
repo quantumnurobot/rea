@@ -62,7 +62,7 @@ try {
   await page.clock.install({ time: new Date("2026-12-29T14:00:00Z") });
   await page.goto(`http://127.0.0.1:${server.address().port}/?sim=1`);
   await page.waitForSelector("#feed-list li[data-pool]");
-  await page.evaluate(() => document.querySelector("#auto-block-go").click());
+  await page.evaluate(() => document.querySelector("[data-quick]").click());
   for (let i = 0; i < seconds; i++) {
     await page.clock.fastForward(1000);
     await page.evaluate(() => 0);
