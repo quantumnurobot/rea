@@ -167,6 +167,7 @@ import * as rail from "./guardrail.js";
 import * as gain from "./holdgain.js";
 import * as trailc from "./trailclose.js";
 import * as lossg from "./lossguard.js";
+import * as skipt from "./skiptally.js";
 import { beginWait, offerWait, whyLine } from "./whynot.js";
 import {
   formatUnits,
@@ -451,6 +452,7 @@ const state = {
   buyMedium: store.get("pwe.buyMedium", true),
   // 📈 Auto buys only when the last closed candle closed over EMA 20 and 50.
   emaGate: store.get("pwe.emaGate", true),
+  emaPair: store.get("pwe.emaPair", "10/20"), // 📈 which EMAs the close must clear
   // 🧲 The same, over the point of control (the most traded price).
   pocGate: store.get("pwe.pocGate", true),
   // 🎨 The shades that buy and sell, 1 (white) to 7. He moved the buy from 4 to
@@ -1751,6 +1753,12 @@ function emit(name, detail) {
 
 // 🤖 Why Auto hasn't bought: the strategy step of each coin it left (30 min).
 const autoWhy = [];
+// 📊 Every reason also goes into the "Skipped since start" tally (skiptally.js).
+let skipTally = skipt.newTally();
+autoWhy.push = function (...xs) {
+  for (const x of xs) skipt.note(skipTally, x?.why);
+  return Array.prototype.push.apply(this, xs);
+};
 function autoWhyText() {
   const cut = Date.now() - 30 * 60_000;
   const m = new Map();
@@ -2448,6 +2456,7 @@ async function offerStep() {
         shade: state.buyMedium ? state.buyShade : 0,
         emas: state.emaGate,
         poc: state.pocGate,
+        lens: gain.emaLensOf(state.emaPair),
       });
     if (hold) Object.assign(s, { buy: false, why: hold });
     offerRun.last = `${p.token.symbol}: ${s.why}`;
@@ -3513,7 +3522,8 @@ function bindTfFloat() {
       `<button type="button" data-shades class="${state.candleShades ? "active" : ""}" aria-pressed="${state.candleShades}" title="🎨 7 shades: up candles go from white to dark green and down candles from white to dark red, by how strong the move is. The number is the shade of the candle forming now. Off: plain green and red candles. It changes the colors only, not what Auto does">🎨 7 shades<span class="shade-now"></span></button>` +
       `<button type="button" data-buyshade title="${BUY_SHADE_TITLE}">${buyShadeLabel()}</button>` +
       `<button type="button" data-sellshade title="${SELL_SHADE_TITLE}">${sellShadeLabel()}</button>` +
-      `<button type="button" data-emagate class="${state.emaGate ? "active" : ""}" aria-pressed="${state.emaGate}" title="📈 Above EMA 20 and 50: Auto buys only when the last closed candle closed over both lines. A coin needs 12 candles first. The lines on the chart are EMA 34 and 89, these two are only read. 📋 Terminal offer setting uses it on one-minute candles. EMA waves and Green Only don't use it. Practice only">📈 Above EMA 20/50</button>` +
+      `<button type="button" data-emagate class="${state.emaGate ? "active" : ""}" aria-pressed="${state.emaGate}" title="📈 Above EMA ${state.emaPair}: Auto buys only when the last closed candle closed over both lines. A coin needs 12 candles first. 📋 Terminal offer setting uses it on one-minute candles. EMA waves and Green Only don't use it. Practice only">📈 Above EMA <span data-emapairtext>${state.emaPair}</span></button>` +
+      `<button type="button" data-emapair data-dwell aria-label="Switch the EMA close check between EMA 10/20 and EMA 20/50">⇄ ${state.emaPair === "10/20" ? "20/50" : "10/20"}</button>` +
       `<button type="button" data-pocgate class="${state.pocGate ? "active" : ""}" aria-pressed="${state.pocGate}" title="🧲 Above POC: Auto buys only when the last closed candle closed above the point of control, the price where most of the coin was traded so far. A coin needs 12 candles first. 📋 Terminal offer setting uses it on one-minute candles. EMA waves and Green Only don't use it. Practice only">🧲 Above POC</button>` +
       `<button type="button" data-holdgain class="${state.holdGain ? "active" : ""}" aria-pressed="${state.holdGain}" title="💎 Hold the gain: once target 1 is reached nothing is sold in parts. The stop keeps 60% of the best gain, then 70%, 80% and 88% as targets 2, 3 and 4 are reached, and a closed red candle of the sell shade (5-second candles) sells everything. A coin rugged in one go falls through any stop, and then the whole trade is lost. Practice only">💎 Hold the gain</button>` +
       `<button type="button" data-feeguard class="${state.feeGuard ? "active" : ""}" aria-pressed="${state.feeGuard}" title="💸 Beat the fees: Auto buys only coins that moved at least 9% in the last 5 minutes, three times the usual costs of a trade, plus what the trade itself pushes the price. Fewer trades. On recorded real coins it left a third of the buys and 45 in 100 won instead of 20, with an average result of about zero after costs. Practice only">💸 Beat the fees</button>` +
@@ -3637,6 +3647,7 @@ function bindTfFloat() {
   });
   // The main timeframe bar stays the one source of truth.
   box.addEventListener("click", (e) => {
+    if (e.target.closest("[data-emapair]")) return setEmaPair();
     if (e.target.closest("[data-mc]")) return setAxisMc(!state.axisMc);
     if (e.target.closest("[data-autofit]")) return setAutoFit(!state.autoFit);
     if (e.target.closest("[data-fib]")) return setFib(!state.fib);
@@ -3844,8 +3855,8 @@ function bindTfFloat() {
       [
         "emagate",
         "emaGate",
-        "📈 Auto buys only after a candle closed above EMA 20 and EMA 50",
-        "📈 Auto buys without looking at EMA 20 and EMA 50",
+        "📈 Auto buys only after a candle closed above both EMAs (⇄ picks 10/20 or 20/50)",
+        "📈 Auto buys without looking at the EMA close",
       ],
       [
         "buymedium",
@@ -5264,6 +5275,7 @@ registerScanSource(
         agentStats.lastReason = `no pool under ${scoutMaxMin()} min old from the sources that answered`;
       else if (!ok.length)
         agentStats.lastReason = `all ${fresh.length} fresh pools already checked or under $${state.agents.scoutMinLiqUsd} liquidity`;
+      if (!ok.length) skipt.noteScan(skipTally);
       ok.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
       for (const p of ok)
         out.push({
@@ -5465,8 +5477,10 @@ async function asideSnipe(p) {
       return wait(
         `🟢 ${symbol}: waiting for a green candle of ${state.buyShade}/7 or deeper`,
       );
-    if (state.emaGate && !gain.aboveEmas(rows))
-      return wait(`📈 ${symbol}: waiting for a close above EMA 20 and EMA 50`);
+    if (state.emaGate && !gain.aboveEmas(rows, gain.emaLensOf(state.emaPair)))
+      return wait(
+        `📈 ${symbol}: ${gain.emaWaitText(gain.emaLensOf(state.emaPair))}`,
+      );
     if (state.pocGate && !gain.abovePoc(rows))
       return wait(`🧲 ${symbol}: waiting for a close above the POC`);
     const quiet = state.feeGuard && tooQuiet(p, rows);
@@ -8478,6 +8492,19 @@ function bindStratFolder() {
   });
 }
 
+// 📈 The EMA close check reads EMA 10/20 or EMA 20/50 (Eugenius, 2026-12-31).
+function setEmaPair(pair = state.emaPair === "10/20" ? "20/50" : "10/20") {
+  state.emaPair = gain.EMA_PAIRS[pair] ? pair : gain.EMA_PAIR;
+  store.set("pwe.emaPair", state.emaPair);
+  for (const el of document.querySelectorAll("[data-emapairtext]"))
+    el.textContent = state.emaPair;
+  for (const b of document.querySelectorAll("[data-emapair]"))
+    b.textContent = `⇄ ${state.emaPair === "10/20" ? "20/50" : "10/20"}`;
+  toast(
+    `📈 Auto's EMA check now waits for a candle to close above EMA ${state.emaPair.replace("/", " and EMA ")}`,
+    "soft",
+  );
+}
 function setEmaBuy(on) {
   state.emaBuy = on;
   store.set("pwe.emaBuy", on);
@@ -9420,6 +9447,16 @@ function drawScalpi(rows) {
     scalpiSeries.e34.setData(line(S?.e34));
     scalpiSeries.e89.setData(line(S?.e89));
   }
+  // 〰 EMA 10 / 20 on the candles on screen.
+  if (lineShown("ema1020") && rows.length >= 2) {
+    const closes = rows.map((r) => r.close);
+    const on = (arr) => rows.map((r, i) => ({ time: r.time, value: arr[i] }));
+    scalpiSeries.e10.setData(on(scalpm.emaSeries(closes, 10)));
+    scalpiSeries.e20.setData(on(scalpm.emaSeries(closes, 20)));
+  } else {
+    scalpiSeries.e10.setData([]);
+    scalpiSeries.e20.setData([]);
+  }
   if (!S || !candles) return;
   for (const [price, title] of [
     [S.orHigh, "⚡ OR high"],
@@ -9860,7 +9897,15 @@ function ensureChart() {
     vwap: scLine("#f5c04a", 2),
     e34: scLine("#2dd4bf", 2),
     e89: scLine("#a78bfa", 2),
+    // 〰 EMA 10 / 20 (Eugenius, 2026-12-31), their own colors
+    e10: scLine("#fbbf24", 2),
+    e20: scLine("#60a5fa", 2),
   };
+  scalpiSeries.e10.applyOptions({ lastValueVisible: true, title: "EMA 10" });
+  scalpiSeries.e20.applyOptions({ lastValueVisible: true, title: "EMA 20" });
+  if (!lineShown("ema1020"))
+    for (const sr of [scalpiSeries.e10, scalpiSeries.e20])
+      sr.applyOptions({ visible: false });
   scalpiSeries.e34.applyOptions({ lastValueVisible: true, title: "EMA 34" });
   if (!lineShown("ema"))
     for (const sr of [scalpiSeries.e34, scalpiSeries.e89])
@@ -10987,6 +11032,44 @@ function paintAutoWhy() {
   if (el.dataset.tone !== w.tone) el.dataset.tone = w.tone;
 }
 setInterval(paintAutoWhy, 1000);
+// 📊 Skipped since start, beside it: the top gate first, ▸ all for the rest,
+// ↺ to start counting again. Both are rest-to-click; the text shows nothing.
+let skipOpen = false;
+const skipClock = (ms) =>
+  new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+function paintSkipTally() {
+  const box = $("skip-tally");
+  if (!box) return;
+  const all = skipt.rows(skipTally);
+  box.hidden = !all.length;
+  if (!all.length) return;
+  const top = skipt.topGate(skipTally);
+  const list = skipOpen ? all : all.slice(0, 3);
+  const html =
+    `📊 Skipped since ${esc(skipClock(skipTally.since))}: ` +
+    list
+      .map(
+        (r) =>
+          `<span class="${r.key === top?.key ? "st-top" : ""}">${esc(r.label)} ${r.n}</span>`,
+      )
+      .join(" · ") +
+    (!skipOpen && all.length > 3 ? ` · +${all.length - 3} more` : "");
+  const t = box.querySelector(".st-text");
+  if (t.innerHTML !== html) t.innerHTML = html;
+  const more = box.querySelector("[data-skipmore]");
+  const label = skipOpen ? "▴ fewer" : "▸ all";
+  if (more.textContent !== label) more.textContent = label;
+}
+setInterval(paintSkipTally, 2000);
+document.addEventListener("click", (e) => {
+  if (e.target.closest?.("[data-skipmore]")) {
+    skipOpen = !skipOpen;
+    paintSkipTally();
+  } else if (e.target.closest?.("[data-skipreset]")) {
+    skipTally = skipt.newTally();
+    paintSkipTally();
+  }
+});
 function cpTradeName(area) {
   const open = paper
     .holdings()
@@ -13019,6 +13102,7 @@ const LINE_KINDS = [
   ["levels", "📊 Day/week high & low (PDH, PDL, PWH, PWL)", false],
   ["scalpi", "⚡ Scalpi opening-range lines", false],
   ["ema", "〰 EMA 34 / 89", true],
+  ["ema1020", "〰 EMA 10 / 20", true],
   ["volume", "▮ Volume bars (bottom)", true],
 ];
 const LINE_HIDDEN = { lineVisible: false, axisLabelVisible: false, title: "" };
@@ -13044,7 +13128,12 @@ function setLineCat(cat, on) {
   lineCats = { ...lineCats, [cat]: on };
   store.set("pwe.lineCats.v1", lineCats);
   if (cat === "volume") volumes?.applyOptions({ visible: on });
-  else if (cat === "ema") {
+  else if (cat === "ema1020") {
+    for (const sr of [scalpiSeries?.e10, scalpiSeries?.e20])
+      try {
+        sr?.applyOptions({ visible: on });
+      } catch {}
+  } else if (cat === "ema") {
     for (const sr of [scalpiSeries?.e34, scalpiSeries?.e89])
       try {
         sr?.applyOptions({ visible: on });
@@ -20477,10 +20566,11 @@ async function practiceBuyOnce(
       }
     }
     if (state.emaGate && !plan && !white && !own) {
-      if (!gain.aboveEmas(lastRows)) {
+      const lens = gain.emaLensOf(state.emaPair);
+      if (!gain.aboveEmas(lastRows, lens)) {
         autoWhy.push({
           t: Date.now(),
-          why: `📈 ${state.selected.token.symbol}: waiting for a close above EMA 20 and EMA 50`,
+          why: `📈 ${state.selected.token.symbol}: ${gain.emaWaitText(lens)}`,
         });
         if (state.scanMode === "agents")
           shadeWait.add(state.selected.token.address);
