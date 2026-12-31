@@ -1,0 +1,62 @@
+name: Record pump.fun launches
+
+# New pump.fun launches from their first seconds, for replaying 🏁 Begin on
+# real launches (apps/pwe-terminal/tools/record-launches.py). About three days,
+# saved hour by hour on the pwe-launches branch.
+#
+# Off until you start it: it runs only when something is pushed to the branch
+# pwe-launch-recorder-run (or from the Actions tab, once this file is on the
+# default branch). Merging this file anywhere else starts nothing.
+# A file named STOP on the pwe-launches branch ends it early.
+on:
+  push:
+    branches: [pwe-launch-recorder-run]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: record-launches
+  cancel-in-progress: false
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    permissions:
+      contents: write # the pwe-launches branch only
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          sparse-checkout: apps/pwe-terminal/tools
+      - name: Record and save each hour
+        env:
+          BRANCH: pwe-launches
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -u
+          tool="$PWD/apps/pwe-terminal/tools/record-launches.py"
+          data="$RUNNER_TEMP/data"
+          url="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}"
+          git clone -q --depth 1 --single-branch --branch "$BRANCH" "$url" "$data" 2>/dev/null || {
+            git init -q "$data"
+            git -C "$data" checkout -q -b "$BRANCH"
+            git -C "$data" remote add origin "$url"
+          }
+          cd "$data"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Each call picks launches for 60 minutes, then follows the last
+          # ones for their 15 minutes: four of them fit in one job.
+          for hour in 1 2 3 4; do
+            git pull -q --rebase origin "$BRANCH" 2>/dev/null || true
+            if [ -e STOP ]; then echo "STOP found"; exit 0; fi
+            python3 -I "$tool" launches 77 || true
+            git add launches && git commit -q -m "Launches recorded $(date -u +%FT%H:%MZ)" || continue
+            git push -q origin "HEAD:$BRANCH" || { git pull -q --rebase origin "$BRANCH" && git push -q origin "HEAD:$BRANCH"; }
+          done
