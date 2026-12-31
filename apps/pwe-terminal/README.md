@@ -264,7 +264,17 @@ If the site moves, change the address in `app.html`, `app.webmanifest` and
 
 Published on GitHub Pages at https://quantumnurobot.github.io/rea/ from the `gh-pages` branch, which holds a copy of the `.html` pages, `app.webmanifest`, `css/`, `js/`, `assets/`, `data/` and `vendor/` from this folder. To update it, copy those into the `gh-pages` branch and push.
 
-## Run it
+## Run it on your own PC
+
+Your own copy, with every change on the terminal branch, before anything goes on the public site:
+
+1. On GitHub, open the `claude/project-thread-8hxqkz` branch, then **Code** and **Download ZIP**.
+2. Unzip it, and open the `apps/pwe-terminal` folder inside.
+3. Double-click **Start PWE Terminal.cmd** on Windows, or **Start PWE Terminal.command** on a Mac (the first time, right-click it and choose Open).
+
+A small window opens and the terminal opens in Chrome at http://localhost:5173. Keep the window open while you trade; close it to stop. Nothing needs installing: it uses Node.js or Python if the PC has one, otherwise Windows PowerShell. Only this PC can open it. Phantom works there too, because wallet extensions run on `localhost`. Practice books are kept per address, so the ones from the public site don't show up here.
+
+## Run it from a terminal
 
 ```bash
 cd apps/pwe-terminal

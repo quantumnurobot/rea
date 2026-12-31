@@ -239,6 +239,7 @@ import {
 import * as phantom from "./phantompractice.js";
 import { PHANTOM } from "./phantompractice.js";
 import { initDwell } from "./dwell.js";
+import { initDwellPicks, refreshPicks } from "./dwellpick.js";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -8377,7 +8378,7 @@ function stratFolderHtml() {
   };
   return (
     `<p class="muted small pad">Every strategy you're developing, in one folder. Buttons here are the same as on the chart. Practice wallets only, not advice.</p>` +
-    `<div class="sf-set"><label title="${esc(CLOSE_BY[state.closeBy].what)}">🚪 How Auto closes <select data-closeby>${closeByOptions()}</select></label>${trailSetHtml()}<label>🔢 Trades at once <select id="sf-maxopen">${maxOpenOptions()}</select></label>` +
+    `<div class="sf-set"><label>🚪 How Auto closes <select data-closeby data-dwellpick="Rest on a choice to pick how Auto closes. The rug alarm and the stop-loss stay on">${closeByOptions()}</select></label>${trailSetHtml()}<label>🔢 Trades at once <select id="sf-maxopen">${maxOpenOptions()}</select></label>` +
     `<label>💵 Buy per trade <input id="sf-size" type="number" min="0" step="0.01" value="${esc(tradeSize())}" /> ${(isSim() && simChain() === "solana") || isSol() ? "SOL" : "ETH"}</label></div>` +
     `<details open class="sf-group sf-lines"><summary>👁 Chart lines and volume (show / hide)</summary><div class="sf-linelist">${lineListHtml()}</div></details>` +
     STRAT_FOLDER.map(
@@ -8809,8 +8810,8 @@ const CLOSE_BY = {
 // The two numbers of 📉 Trailing stop, as menus beside "How Auto closes".
 const trailSetHtml = () =>
   `<span class="trail-set" data-trailset${state.closeBy === "trail" ? "" : " hidden"}>` +
-  `<label title="The trailing stop starts once the trade is up this much">from <select data-trailarm>${trailc.ARM_CHOICES.map((v) => `<option value="${v}"${v === state.trailClose.armPct ? " selected" : ""}>+${v}%</option>`).join("")}</select></label>` +
-  `<label title="How far under the best price the trailing stop follows">trail <select data-trailpct>${trailc.TRAIL_CHOICES.map((v) => `<option value="${v}"${v === state.trailClose.trailPct ? " selected" : ""}>${v}%</option>`).join("")}</select></label>` +
+  `<label>from <select data-trailarm data-dwellpick="Rest on a choice: the trailing stop starts once the trade is up this much">${trailc.ARM_CHOICES.map((v) => `<option value="${v}"${v === state.trailClose.armPct ? " selected" : ""}>+${v}%</option>`).join("")}</select></label>` +
+  `<label>trail <select data-trailpct data-dwellpick="Rest on a choice: how far under the best price the trailing stop follows">${trailc.TRAIL_CHOICES.map((v) => `<option value="${v}"${v === state.trailClose.trailPct ? " selected" : ""}>${v}%</option>`).join("")}</select></label>` +
   `</span>`;
 const closeByOptions = () =>
   Object.entries(CLOSE_BY)
@@ -8841,6 +8842,7 @@ function paintCloseBy() {
     el.value = String(state.trailClose.armPct);
   for (const el of document.querySelectorAll("[data-trailpct]"))
     el.value = String(state.trailClose.trailPct);
+  refreshPicks();
 }
 function bindCloseBy() {
   $("close-by").innerHTML = closeByOptions();
@@ -22135,6 +22137,7 @@ function paintPhantom() {
 function bindPhantom() {
   if (!$("ph-btn")) return;
   initDwell(document);
+  initDwellPicks(document);
   $("ph-connect").addEventListener("click", async () => {
     try {
       const addr = await phantom.connect(listSolWallets());
