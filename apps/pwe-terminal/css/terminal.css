@@ -8131,3 +8131,91 @@ button.hold-lead {
     grid-row: auto;
   }
 }
+
+/* 👻 Phantom practice wallet: a hover menu in the top bar (no click needed) */
+.ph-wrap {
+  position: relative;
+}
+.ph-btn.on {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.ph-menu {
+  display: none;
+  position: absolute;
+  right: 0;
+  top: 100%;
+  z-index: 40;
+  width: 320px;
+  /* the padding bridges the gap from the button, so the menu stays open */
+  padding: 8px 10px 10px;
+  margin-top: 0;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  flex-direction: column;
+  gap: 8px;
+}
+.ph-wrap:hover .ph-menu,
+.ph-wrap:focus-within .ph-menu {
+  display: flex;
+}
+.ph-menu [hidden] {
+  display: none !important;
+}
+.ph-status {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 13px;
+  line-height: 1.35;
+}
+.ph-paste-row {
+  display: flex;
+  gap: 6px;
+}
+.ph-paste-row input {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+}
+
+/* 🖱 rest-to-click circle (dwell.js) */
+.dwell-ring {
+  position: fixed;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 10000;
+  background: conic-gradient(var(--gold) 0deg, transparent 0deg);
+  -webkit-mask: radial-gradient(circle, transparent 5px, #000 6px);
+  mask: radial-gradient(circle, transparent 5px, #000 6px);
+  animation: dwell-fill var(--dwell-ms, 1500ms) linear forwards;
+}
+.dwell-ring.hit {
+  animation: none;
+  background: var(--gold);
+  -webkit-mask: none;
+  mask: none;
+  opacity: 0.85;
+  transform: scale(0.7);
+}
+@property --dwell-deg {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes dwell-fill {
+  from {
+    --dwell-deg: 0deg;
+  }
+  to {
+    --dwell-deg: 360deg;
+  }
+}
+.dwell-ring:not(.hit) {
+  background: conic-gradient(var(--gold) var(--dwell-deg), rgba(245, 192, 74, 0.2) 0deg);
+}

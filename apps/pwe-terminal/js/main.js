@@ -235,6 +235,9 @@ import {
   quoteSol,
   setJupKey,
 } from "./solswap.js";
+import * as phantom from "./phantompractice.js";
+import { PHANTOM } from "./phantompractice.js";
+import { initDwell } from "./dwell.js";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -725,6 +728,15 @@ const BOOKS = {
   },
   // 🔥 Opened by the button when the open book can't buy; $50 a trade.
   quick: { label: "🔥 Quick practice · $1,000", usd: 1000, split: 20 },
+  // 👻 Eugenius (2026-12-31): a practice wallet tied to his real Phantom
+  // wallet: it starts at the SOL really there and follows his deposits, live
+  // Jupiter quotes and Solana's real fees price every fill, and nothing is
+  // signed or sent (phantompractice.js). Solana only; opened from the 👻 menu.
+  [PHANTOM.book]: {
+    label: "👻 Phantom practice · your real SOL balance",
+    usd: null,
+    phantom: true,
+  },
   // 🌱 Only for people who came in through the four questions (start.html).
   ...(starter.book ? { starter: starter.book } : {}),
   // 🧪 Ten simulation wallets that trade by themselves, side by side.
@@ -823,6 +835,10 @@ const bookKeyFor = (base) => (state.book ? `${base}.${state.book}` : base);
 const ROUGH_USD = { "pwe.paper": 3000, "pwe.paper.solana": 150 };
 function bookStart(base, fallback) {
   if (!state.book) return fallback;
+  // 👻 Starts at the real Phantom balance, set when it is first read; no
+  // made-up amount, so 0 until then (and on Base, which it doesn't cover).
+  if (BOOKS[state.book]?.phantom)
+    return store.get(`pwe.bookStart.${bookKeyFor(base)}`, "0");
   const saved = store.get(`pwe.bookStart.${bookKeyFor(base)}`, null);
   if (saved !== null) return saved;
   const usd = BOOKS[state.book]?.usd;
@@ -880,6 +896,15 @@ const knowsStart = (name) =>
     null,
   ) !== null;
 async function setBook(name, { quiet = false } = {}) {
+  if (BOOKS[name]?.phantom && !phantomReady()) {
+    if ($("book-pick")) $("book-pick").value = state.book;
+    return toast(
+      isSol()
+        ? "👻 Connect Phantom first: hover the 👻 Phantom practice button at the top and rest on Connect Phantom"
+        : "👻 Phantom practice is for Solana. Pick Solana as the chain first",
+      "error",
+    );
+  }
   // 🧪 A simulation wallet needs no live prices, so it opens at once.
   if (!simWallets.isWallet(name)) await prepareBook(name);
   // Its coins are counted from today's price, so without one it stays shut.
@@ -18969,14 +18994,26 @@ async function highAdd(s, px) {
         : await baseEthUsd();
     const q = s.sim
       ? sim.fill({ side: "buy", pool: s.pool, amountIn })
-      : sim.estimateQuote({
-          side: "buy",
-          priceUsd: px,
-          liquidity: s.liqNow ?? s.liq,
-          nativeUsd,
-          amountIn,
-          real: true,
-        });
+      : s.chain === "solana" && phantomBook(s.book)
+        ? await phantomKeep(async () =>
+            phantom.fill(
+              await phantomQuote({
+                side: "buy",
+                token: s.token,
+                amount18: amountIn,
+                priceUsd: px,
+                slippageBps: state.slippageBps,
+              }),
+            ),
+          )
+        : sim.estimateQuote({
+            side: "buy",
+            priceUsd: px,
+            liquidity: s.liqNow ?? s.liq,
+            nativeUsd,
+            amountIn,
+            real: true,
+          });
     const h = paper.holdings().find((x) => x.address === s.token);
     if (!h || h.amount === 0n) return;
     // The estimate counts in 18 decimals; the position may not.
@@ -19010,6 +19047,7 @@ async function highAdd(s, px) {
       "error",
     );
   } finally {
+    phantomRestore();
     saveStops();
     syncBook();
     refreshTokenBalance();
@@ -19650,6 +19688,8 @@ async function fireStop(s, trailing, px, take = null) {
       let q;
       let decimals = 18;
       if (s.sim) q = sim.fill({ side: "sell", pool: s.pool, amountIn });
+      else if (s.chain === "solana" && phantomBook(s.book))
+        q = await phantomKeep(() => phantomSell(s, amountIn, px));
       else if (s.chain === "solana")
         q = sim.estimateQuote({
           side: "sell",
@@ -19713,6 +19753,7 @@ async function fireStop(s, trailing, px, take = null) {
     sellRetry.set(s.token, Date.now() + 5_000);
     toast(`Stop on ${s.symbol} could not sell yet: ${err.message}`, "error");
   } finally {
+    phantomRestore();
     syncBook();
     refreshTokenBalance();
     loadPortfolio();
@@ -21343,6 +21384,14 @@ async function getQuote() {
       `<dt>Quote</dt><dd class="muted">Finding best route…</dd>`;
     let q;
     if (p.sim) q = sim.quote({ side: state.side, pool: p.pool, amountIn });
+    else if (phantomOpen())
+      q = await phantomQuote({
+        side: state.side,
+        token: p.token.address,
+        amount18: amountIn,
+        priceUsd: await freshPrice(p),
+        slippageBps: guardBps(amountIn),
+      });
     else if (isSol() && state.paper)
       q = sim.estimateQuote({
         side: state.side,
@@ -21423,6 +21472,7 @@ async function getQuote() {
       <dt>Network fee</dt><dd>${q.feeLamports ? `${+(q.feeLamports / 1e9).toFixed(6)} SOL priority + tip` : fmtUsd(q.gasUsd)}</dd>
       ${mr ? `<dt>🛡 MEV guard</dt><dd class="${mr.active ? "down" : ""}">${esc(mevText(mr))}</dd>` : ""}
       ${q.estimated ? `<dt>Route</dt><dd class="muted">practice estimate from pool price and liquidity (no DEX route yet)</dd>` : ""}
+      ${q.phantom ? `<dt>👻 Phantom practice</dt><dd class="muted">${esc(phantom.costLine(q))}</dd>` : ""}
       ${TRADING.feeBps && isAddress(TRADING.feeReceiver) ? `<dt>Platform fee</dt><dd>${(TRADING.feeBps / 100).toFixed(2)}%</dd>` : ""}`;
   } catch (err) {
     if (mine === quoteSeq)
@@ -21774,6 +21824,317 @@ function rulesCheckTick() {
 }
 window.pweRules = () => (state.selected ? rulesCheck(state.selected) : null);
 
+// ---------- 👻 Phantom practice wallet (phantompractice.js) ----------
+// Eugenius (2026-12-31): practice on the SOL really in his Phantom wallet,
+// "realistic ... not fake", with no SOL going out. Phantom shares its address
+// only: nothing here signs, builds or sends a transaction, and the wallet the
+// trade panel connects for Live is left alone.
+const PHANTOM_KEY = `pwe.paper.solana.${PHANTOM.book}`;
+const phantomBook = (key) => key === PHANTOM_KEY;
+const phantomOpen = () =>
+  isSol() && state.paper && !!BOOKS[state.book]?.phantom;
+const phantomReady = () => isSol() && !!phantom.address();
+// A live Jupiter quote for the open book, with Solana's fees on top.
+async function phantomQuote({ side, token, amount18, priceUsd, slippageBps }) {
+  const [decimals, sUsd] = await Promise.all([
+    api.tokenDecimals(token),
+    solUsd(),
+  ]);
+  const held = paper.tokenBalance(token);
+  const units = Number(amount18) / 1e18;
+  const tradeSol =
+    side === "buy" ? units : (units * (priceUsd || 0)) / (sUsd || Infinity);
+  return phantom.quote({
+    side,
+    token,
+    amount18,
+    decimals,
+    slippageBps,
+    // The priority fee and tip Live would send (🛡 MEV guard setting, never
+    // above 1% of the trade).
+    fees: mev.solFees({ ...solFeeArgs(), tradeSol }),
+    solUsd: sUsd,
+    priceUsd,
+    newAccount: side === "buy" && held === 0n,
+    closing: side === "sell" && BigInt(amount18) >= held,
+  });
+}
+// The practice books share one open book in paper.js. A Phantom fill waits
+// 1-2 s for Jupiter, so it puts its own book back before the trade is
+// written, and phantomRestore() then gives back whatever book was open.
+let phantomBack = null;
+async function phantomKeep(fn) {
+  const mine = [paper.bookKey(), paper.startAmount()];
+  const back = () => {
+    if (paper.bookKey() === mine[0]) return;
+    phantomBack = [paper.bookKey(), paper.startAmount()];
+    paper.useBook(...mine);
+  };
+  try {
+    const r = await fn();
+    back();
+    return r;
+  } catch (err) {
+    back();
+    // A failed transaction still pays Solana's network fee.
+    if (err.feeWei) paper.adjust(-err.feeWei, "👻 failed transaction fee");
+    throw err;
+  }
+}
+function phantomRestore() {
+  const b = phantomBack;
+  phantomBack = null;
+  if (b) paper.useBook(...b);
+}
+// A stop, target or Auto sell on the Phantom book. Jupiter can lose the
+// route of a coin whose pool is gone: after 3 misses in a row the sale is
+// estimated from the pool's price and size, less the network fee, so the
+// position can't hang open for ever.
+const phantomMiss = new Map(); // token -> quotes missed in a row
+async function phantomSell(s, amountIn, px) {
+  try {
+    const q = await phantom.fill(
+      await phantomQuote({
+        side: "sell",
+        token: s.token,
+        amount18: amountIn,
+        priceUsd: px,
+        slippageBps: state.slippageBps,
+      }),
+    );
+    phantomMiss.delete(s.token);
+    return q;
+  } catch (err) {
+    if (err.slipped) throw err;
+    const n = (phantomMiss.get(s.token) || 0) + 1;
+    phantomMiss.set(s.token, n);
+    if (n < 3) throw err;
+    phantomMiss.delete(s.token);
+    const sUsd = await solUsd();
+    const q = sim.estimateQuote({
+      side: "sell",
+      priceUsd: px,
+      liquidity: s.liqNow ?? s.liq,
+      nativeUsd: sUsd,
+      amountIn,
+      real: true,
+    });
+    const fee = phantom.toWei(
+      phantom.networkLamports(
+        mev.solFees({
+          ...solFeeArgs(),
+          tradeSol: (q.amountOutUsd || 0) / (sUsd || Infinity),
+        }),
+      ),
+    );
+    const out = q.amountOut > fee ? q.amountOut - fee : 0n;
+    notify(
+      `👻 ${s.symbol}: Jupiter had no sell route 3 times (${err.message}). This practice sale is estimated from the pool's price and size, less the network fee`,
+      "review",
+    );
+    return {
+      ...q,
+      amountOut: out,
+      amountOutUsd: (Number(out) / 1e18) * sUsd,
+      estimated: true,
+    };
+  }
+}
+
+// The real balance, read every minute: the first reading starts the book,
+// later ones add deposits and take off withdrawals. Practice trades never
+// change the real balance, so any change there is money in or out.
+let phantomBusy = false;
+let phantomReal = null; // last real balance read, lamports
+let phantomErr = "";
+async function phantomSync({ quiet = false } = {}) {
+  if (phantomBusy || !phantom.address()) return paintPhantom();
+  phantomBusy = true;
+  try {
+    const now = await phantom.realBalance();
+    phantomReal = now;
+    phantomErr = "";
+    const startKey = `pwe.bookStart.${PHANTOM_KEY}`;
+    // ♻ Reset all clears the start: read as a fresh start then.
+    const seen = store.get(startKey, null) === null ? null : phantom.seen();
+    const move = phantom.plan(seen, now);
+    const sol = phantom.solOf(move.lamports);
+    const nowSol = phantom.solOf(now).toFixed(9);
+    const isOpen = paper.bookKey() === PHANTOM_KEY;
+    const onBook = (fn) =>
+      isOpen ? fn() : paper.inBook(PHANTOM_KEY, nowSol, fn);
+    if (move.kind === "start") onBook(() => paper.reset(nowSol));
+    else if (move.kind === "deposit")
+      onBook(() =>
+        paper.adjust(phantom.toWei(move.lamports), "👻 deposit in Phantom"),
+      );
+    else if (move.kind === "withdraw")
+      onBook(() =>
+        paper.adjust(
+          -phantom.toWei(move.lamports),
+          "👻 withdrawal from Phantom",
+        ),
+      );
+    // "Reset practice funds" on this book goes back to the real balance now.
+    store.set(startKey, nowSol);
+    phantom.remember(now, move);
+    if (move.kind !== "same") {
+      if (isOpen) {
+        paper.useBook("");
+        syncBook();
+      }
+      if (move.kind === "start")
+        notify(
+          `👻 Phantom practice wallet ready: ${+(+nowSol).toFixed(6)} SOL, the balance really in your Phantom wallet. Practice trades use live Jupiter quotes and Solana's fees; nothing is signed or sent`,
+          "review",
+        );
+      else
+        notify(
+          `👻 ${move.kind === "deposit" ? "Deposit" : "Withdrawal"} seen in Phantom: ${move.kind === "deposit" ? "+" : "−"}${+sol.toFixed(6)} SOL ${move.kind === "deposit" ? "added to" : "taken from"} your Phantom practice wallet`,
+          "review",
+        );
+      if (paper.bookKey() === PHANTOM_KEY) {
+        refreshTokenBalance();
+        loadPortfolio();
+      }
+    }
+  } catch (err) {
+    phantomErr = err.message || "Couldn't read the Phantom balance";
+    if (!quiet) toast(`👻 ${phantomErr}`, "error");
+  } finally {
+    phantomBusy = false;
+    paintPhantom();
+  }
+}
+async function openPhantomBook() {
+  if (!isSol())
+    return toast(
+      "👻 Phantom practice is for Solana. Pick Solana as the chain first",
+      "error",
+    );
+  if (!phantom.address())
+    return toast("👻 Connect Phantom first (address only)", "error");
+  if (phantom.seen() === null) await phantomSync();
+  if (!state.paper) setPractice(true);
+  await setBook(PHANTOM.book, { quiet: true });
+  toast(
+    `👻 Phantom practice wallet open: ${formatUnits(paper.ethBalance(), 18, 6)} practice SOL from your real balance. Live quotes and real fees; nothing is signed or sent`,
+    "ok",
+  );
+  paintPhantom();
+}
+function paintPhantom() {
+  const box = $("ph-status");
+  if (!box) return;
+  const addr = phantom.address();
+  const open = paper.bookKey() === PHANTOM_KEY && state.paper;
+  $("ph-btn").classList.toggle("on", open);
+  $("ph-btn").textContent = open ? "👻 Phantom practice ON" : "👻 Phantom practice";
+  $("ph-connect").hidden = !!addr;
+  $("ph-paste-row").hidden = !!addr;
+  $("ph-open").hidden = !addr || open;
+  $("ph-sync").hidden = !addr;
+  $("ph-restart").hidden = !addr;
+  $("ph-forget").hidden = !addr;
+  if (!isSol()) {
+    box.textContent =
+      "Solana only. Pick Solana as the chain to use your Phantom practice wallet.";
+    return;
+  }
+  if (!addr) {
+    box.textContent =
+      "Connect Phantom to practice on your real SOL balance. Phantom only shares its address: nothing is signed or sent, and no SOL leaves your wallet.";
+    return;
+  }
+  const st = phantom.state();
+  const real =
+    phantomReal !== null
+      ? `${+phantom.solOf(phantomReal).toFixed(6)} SOL`
+      : "not read yet";
+  const practice = (() => {
+    let b = null;
+    try {
+      b =
+        paper.bookKey() === PHANTOM_KEY
+          ? paper.ethBalance()
+          : BigInt(
+              JSON.parse(localStorage.getItem(PHANTOM_KEY) || "null")?.eth ??
+                "0",
+            );
+    } catch {
+      b = null;
+    }
+    return b === null ? "–" : `${formatUnits(b, 18, 6)} SOL`;
+  })();
+  box.innerHTML =
+    `<span>Phantom ${esc(shortAddr(addr))}</span>` +
+    `<span>Real balance: <b>${esc(real)}</b>${st.seenAt ? ` <small class="muted">read ${esc(clock(st.seenAt))}</small>` : ""}</span>` +
+    `<span>Practice balance: <b>${esc(practice)}</b></span>` +
+    `<span class="muted small">${open ? "Practice trades now use this wallet." : "Not open: pick Trade on Phantom practice."} Live quotes from Jupiter, Solana network and priority fees, new-account rent, 1-2 s fills. Nothing is signed or sent.</span>` +
+    (phantomErr
+      ? `<span class="down small">${esc(phantomErr)}</span>`
+      : "");
+}
+function bindPhantom() {
+  if (!$("ph-btn")) return;
+  initDwell(document);
+  $("ph-connect").addEventListener("click", async () => {
+    try {
+      const addr = await phantom.connect(listSolWallets());
+      toast(
+        `👻 Phantom ${shortAddr(addr)} connected for practice (address only, no signing)`,
+        "ok",
+      );
+      await phantomSync();
+      await openPhantomBook();
+    } catch (err) {
+      toast(
+        `👻 ${err?.code === 4001 ? "Phantom connection was turned down" : err.message || "Could not connect Phantom"}`,
+        "error",
+      );
+    }
+  });
+  $("ph-paste-go").addEventListener("click", async () => {
+    try {
+      phantom.setAddress($("ph-paste").value);
+      $("ph-paste").value = "";
+      await phantomSync();
+      await openPhantomBook();
+    } catch (err) {
+      toast(`👻 ${err.message}`, "error");
+    }
+  });
+  $("ph-open").addEventListener("click", () => openPhantomBook());
+  $("ph-sync").addEventListener("click", () => phantomSync());
+  $("ph-restart").addEventListener("click", async () => {
+    phantom.restart();
+    store.set(`pwe.bookStart.${PHANTOM_KEY}`, null);
+    for (const [id, st] of Object.entries(state.stops))
+      if (phantomBook(st.book)) delete state.stops[id];
+    saveStops();
+    await phantomSync();
+    toast(
+      "👻 Phantom practice started over from your real balance, with no trades",
+      "ok",
+    );
+  });
+  $("ph-forget").addEventListener("click", async () => {
+    if (paper.bookKey() === PHANTOM_KEY) await setBook("", { quiet: true });
+    phantom.forget();
+    phantomReal = null;
+    toast(
+      "👻 Phantom address forgotten here. The practice trades are kept",
+      "info",
+    );
+    paintPhantom();
+  });
+  every(PHANTOM.syncMs, () => {
+    if (phantomReady()) phantomSync({ quiet: true });
+  });
+  if (phantomReady()) phantomSync({ quiet: true });
+  paintPhantom();
+}
+
 // Fills a practice trade at the live quote. Nothing is signed or sent.
 let missedFill = ""; // pool of a buy the (simulated) chain refused
 async function practiceTrade() {
@@ -21804,7 +22165,9 @@ async function practiceTrade() {
                 }
               : null,
         })
-      : q;
+      : q.phantom
+        ? await phantomKeep(() => phantom.fill(q))
+        : q;
     const res = paper.applyTrade({
       side: state.side,
       token: p.token.address,
@@ -21880,6 +22243,7 @@ async function practiceTrade() {
     loadPortfolio();
   } catch (err) {
     if (p.sim && state.side === "buy") missedFill = p.pool;
+    if (err.feeWei) loadPortfolio(); // 👻 the failed transaction's fee
     $("trade-status").textContent = err.message;
     toast(err.message, "error");
     tradeBanner(
@@ -21887,6 +22251,7 @@ async function practiceTrade() {
       `❌ ${state.side === "buy" ? "BUY" : "SELL"} NOT ACCEPTED: <b>${esc(p.token.symbol)}</b><div>${esc(err.message)}</div>`,
     );
   } finally {
+    phantomRestore();
     state.busy = false;
     updateTradeButton();
   }
@@ -23337,6 +23702,7 @@ async function start() {
   bindSignals();
   bindLaunch();
   bindStops();
+  bindPhantom();
   // The top bar can take two rows: panels that hang under it follow.
   const bar = document.querySelector(".topbar");
   new ResizeObserver(() =>
