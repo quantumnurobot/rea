@@ -8219,3 +8219,73 @@ button.hold-lead {
 .dwell-ring:not(.hit) {
   background: conic-gradient(var(--gold) var(--dwell-deg), rgba(245, 192, 74, 0.2) 0deg);
 }
+
+/* 🖱 rest-to-click menus in place of a <select> (dwellpick.js) */
+select.dp-native {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.dp-wrap {
+  position: relative;
+  display: inline-block;
+}
+.dp-btn {
+  font: inherit;
+  font-size: 12px;
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  color: inherit;
+  cursor: default;
+}
+.dp-menu {
+  display: none;
+  position: fixed;
+  z-index: 60;
+  min-width: 200px;
+  max-width: 260px;
+  /* the padding bridges the gap from the button, so the menu stays open */
+  padding: 6px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  flex-direction: column;
+  gap: 4px;
+}
+.dp-wrap:hover .dp-menu,
+.dp-wrap:focus-within .dp-menu {
+  display: flex;
+}
+.dp-what {
+  margin: 0 2px 2px;
+  font-size: 11px;
+  line-height: 1.3;
+  opacity: 0.75;
+}
+.dp-item {
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+}
+.dp-item.on {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.trail-set {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.trail-set[hidden] {
+  display: none;
+}
