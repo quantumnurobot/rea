@@ -8307,3 +8307,10 @@ select.dp-native {
 .trail-set[hidden] {
   display: none;
 }
+
+/* 🖥 Chart window: the chart only, nothing to leave full page with */
+body.chartwin #chart-full-exit,
+body.chartwin #chart-window,
+body.chartwin #chart-full {
+  display: none !important;
+}

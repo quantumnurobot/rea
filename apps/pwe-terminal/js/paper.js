@@ -13,6 +13,10 @@ export function useBook(key, start = START_ETH) {
   book = null;
 }
 export const startAmount = () => START;
+// Read the book again next time (another window of the terminal changed it).
+export function forget() {
+  if (!inside) book = null;
+}
 
 // Runs fn on another book and puts the open one back as it was.
 let inside = false;

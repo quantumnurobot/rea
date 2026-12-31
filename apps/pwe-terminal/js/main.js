@@ -1,3 +1,5 @@
+// 🖥 First: in the chart window nothing may be saved (chartwin.js).
+import { CHART_WIN, CHANNEL, coinMessage, windowFeatures } from "./chartwin.js";
 import {
   CHAIN,
   CHAINS,
@@ -6747,6 +6749,7 @@ async function selectPool(p, { auto = false } = {}) {
     lastRows = [];
   }
   state.selected = p;
+  chartPost(p);
   scan.since = Date.now();
   scan.freed = scan.held = scan.decided = "";
   if (!auto) focusPick(p.pool);
@@ -14305,6 +14308,7 @@ window.pweRadar = radarTab.status;
 // practice trade out.
 let setAutoFromLive = () => {};
 function initLive() {
+  if (CHART_WIN) return; // 🖥 Live mode belongs to the main window only
   liveDesk.init({
     store,
     esc,
@@ -15804,6 +15808,59 @@ function renderErp() {
       : `${r.n} entries replayed on ${rows.length} ${p.sim ? "simulated" : "real"} ${state.tf} candles · green = winners, yellow = all, red = losers · ${state.erp.flip ? "read as shorts" : "read as longs (⚡ SHORT flashes as shorts)"} · past moves, not a forecast.`;
   emit("erp", { pool: p, ...r, paths: undefined });
 }
+// 🖥 Chart window for a second screen (Eugenius, 2026-12-31). The main window
+// tells it which coin is on screen; it draws that coin full page with the
+// same plan lines, entry, targets and stop, and never trades (chartwin.js).
+const chartChan =
+  typeof BroadcastChannel === "function" ? new BroadcastChannel(CHANNEL) : null;
+function chartPost(p) {
+  if (CHART_WIN || !chartChan) return;
+  const m = coinMessage(p, CHAIN.key);
+  if (m) chartChan.postMessage(m);
+}
+let chartWin = null;
+function openChartWindow() {
+  const url = `${location.pathname}?chartwin=1${isSim() ? "&sim=1" : ""}&chain=${CHAIN.key}`;
+  if (chartWin && !chartWin.closed) {
+    chartWin.focus();
+    return chartPost(state.selected);
+  }
+  chartWin = window.open(url, "pwe-chart", windowFeatures());
+  if (!chartWin)
+    return toast(
+      "🖥 Chrome stopped the chart window from opening. Click the blocked pop-up sign at the right end of the address bar, pick Always allow, then rest on 🖥 Chart window again",
+      "info",
+    );
+  toast(
+    `🖥 Chart window open: drag it to your second screen. It follows the coin you pick here${isSim() ? ". On simulated data it shows its own made-up coins" : ""}`,
+    "soft",
+  );
+}
+function bindChartWindow() {
+  $("chart-window")?.addEventListener("click", openChartWindow);
+  if (!chartChan) return;
+  chartChan.addEventListener("message", (e) => {
+    const m = e.data || {};
+    if (!CHART_WIN) {
+      if (m.type === "hello" && state.selected) chartPost(state.selected);
+      return;
+    }
+    if (m.type !== "coin" || m.chain !== CHAIN.key || !m.pool?.pool) return;
+    if (state.selected?.pool !== m.pool.pool)
+      selectPool(m.pool).catch((err) => console.warn("chart window:", err));
+  });
+  if (!CHART_WIN) return;
+  document.body.classList.add("chartwin");
+  document.title = "PWE Chart";
+  setFullpage("chart-area", true);
+  // The main window's trades show here as they happen.
+  window.addEventListener("storage", (e) => {
+    if (!e.key) return;
+    if (e.key === "pwe.stops") state.stops = store.get("pwe.stops", {});
+    if (e.key.startsWith("pwe.paper")) paper.forget();
+  });
+  chartChan.postMessage({ type: "hello" });
+}
 // ⛶ Full page: the chart area or the ERP panel fills the window; Esc exits.
 function setFullpage(id, on) {
   for (const el of document.querySelectorAll(".fullpage"))
@@ -15859,10 +15916,12 @@ function bindFullpage() {
       b.style.top = `${c.top - a.top + c.height / 2 - b.offsetHeight / 2}px`;
     }
   });
+  bindChartWindow();
   $("top-chart-full").addEventListener("click", () =>
     setFullpage("chart-area", !$("chart-area").classList.contains("fullpage")),
   );
   document.addEventListener("keydown", (e) => {
+    if (CHART_WIN) return; // 🖥 no trade keys, and it stays full page
     if (e.key === "Escape" && document.querySelector(".fullpage"))
       setFullpage("", false);
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || "");
@@ -18877,6 +18936,7 @@ function staysOn(s, px) {
 
 let checkingStops = false;
 async function checkStops({ simOnly = false } = {}) {
+  if (CHART_WIN) return; // 🖥 the main window closes the trades
   const list = Object.values(state.stops).filter(
     (s) => s.sim || (!simOnly && (s.chain || "base") === CHAIN.key),
   );
@@ -20200,6 +20260,7 @@ let shadeOkWhy = "";
 // wave 0 and 📣 CALL +3) make one buy, not two.
 const autoBuying = new Set();
 async function practiceBuyNow(sizeEth, why = "Practice buy on signal", opts) {
+  if (CHART_WIN) return; // 🖥 the main window does the trading
   const pool = state.selected?.pool;
   const auto = String(why).startsWith("Auto");
   if (auto && frozen()) return;
@@ -23835,6 +23896,8 @@ function every(ms, fn) {
 }
 
 async function start() {
+  // 🖥 The chart window shows the chart only: no Auto there, ever.
+  if (CHART_WIN) state.sig.auto = false;
   // 📋 The offer setting trades real prices, also after a reload.
   const offerOn = !!store.get(OFFER_KEY, null) && state.scanMode === "offer";
   if (simLink(location, offerOn)) {
