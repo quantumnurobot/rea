@@ -1879,6 +1879,24 @@ body.resizing canvas {
 .auto-btn.on b {
   color: #22c55e;
 }
+/* 🤖 Why Auto isn't buying, beside the Auto button */
+.auto-why {
+  max-width: 26em;
+  font-size: 12px;
+  line-height: 1.25;
+  white-space: normal;
+  color: var(--muted);
+  align-self: center;
+}
+.auto-why:empty {
+  display: none;
+}
+.auto-why[data-tone="stuck"] {
+  color: #f59e0b;
+}
+.auto-why[data-tone="wait"] {
+  color: #22c55e;
+}
 
 /* ❄️ Freeze: Auto and the lists hold still so the screen can be read */
 .freeze-btn {
