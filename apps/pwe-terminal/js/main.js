@@ -11801,12 +11801,31 @@ const splitCoins = () => {
     p && !!p.sim === isSim() && (!p.sim || sim.isSimPool(p.pool));
   const seen = new Set();
   const once = (p) => live(p) && !seen.has(p.pool) && seen.add(p.pool);
+  // 🏆 The charts show the top coins of the Top picks ranking, best first
+  // (Eugenius, 2026-12-31: "these four charts will be the top four"). A coin
+  // he picks from a chart's menu stays there. Until the ranking has run, the
+  // coin on the main chart and the open trades come first, as before.
+  const ranked = (lastTop?.list || []).map((r) => r.p).filter(live);
+  if (ranked.length)
+    return {
+      top: true,
+      must: ranked.filter(once),
+      rest: [state.selected, ...held, ...autoOrder(pools), ...pools].filter(
+        once,
+      ),
+    };
   return {
     must: [state.selected, ...held].filter(once),
     // In the order Auto would look at them, then the ones it leaves out.
     rest: [...autoOrder(pools), ...pools].filter(once),
   };
 };
+// 📊 What each split chart draws: the main chart's own switches.
+const splitShow = () => ({
+  volume: lineShown("volume"),
+  ema: (state.emaLines || state.scalpi) && lineShown("ema"),
+  vwap: !!state.scalpi,
+});
 const splitCtx = {
   store,
   isSim,
@@ -11814,6 +11833,17 @@ const splitCtx = {
   source: () => (isSim() ? "sim" : CHAIN.key),
   known: (p) => !!p.sim === isSim() && (!p.sim || sim.isSimPool(p.pool)),
   tf: () => state.tf,
+  show: splitShow,
+  showKey: () => JSON.stringify(splitShow()),
+  sigOpts: () => sigOpts(),
+  primeCfg: () => primeCfg,
+  // Its place in the 🏆 Top picks ranking and its 🧭 Pakwone code.
+  pick: (p) => {
+    const i = (lastTop?.list || []).findIndex((r) => r.p.pool === p.pool);
+    if (i < 0) return null;
+    const r = lastTop.list[i];
+    return { rank: i + 1, score: Number(r.score) || 0, code: r.code || "" };
+  },
   theme: () => CHART_THEME[state.chartBg] || CHART_THEME.dark,
   light: () => state.chartLight,
   colors: (rows) =>
