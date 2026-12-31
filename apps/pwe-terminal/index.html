@@ -38,6 +38,14 @@
         />
       </form>
       <div class="top-actions">
+        <button
+          id="dt-btn"
+          class="btn dt-btn"
+          type="button"
+          title="🕒 datatime: 4 hours of real meme coin trades (Max/SOL with its rug pull, MM/SOL) and PEPE/USD, in 1s, 2s, 3s, 5s or 1m candles, with rug pull warnings, to test a strategy on. Rest the mouse here about 1.5 s to open it."
+        >
+          🕒 datatime
+        </button>
         <label
           class="slippage"
           title="Maximum price movement you accept on a swap"
@@ -3819,6 +3827,63 @@
         or sells, and Auto doesn't listen to it.</small
       >
     </aside>
+    <div
+      id="dt-modal"
+      class="modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="dt-heading"
+      hidden
+    >
+      <div class="modal-card dt-card">
+        <div class="dt-top">
+          <h3 id="dt-heading">🕒 datatime</h3>
+          <a
+            id="dt-csv"
+            class="btn small-btn"
+            href="data/datatime/MAX_SOL_2026-12-30_4h_trades.csv"
+            download
+            title="Download this dataset (CSV)"
+            >⬇ CSV</a
+          >
+          <button id="dt-close" class="btn small-btn" type="button" title="Close">
+            ✕
+          </button>
+        </div>
+        <div id="dt-datasets" class="dt-row" role="group" aria-label="Dataset"></div>
+        <div class="dt-row">
+          <span class="small muted">Candles</span>
+          <span id="dt-tfs" class="dt-row" role="group" aria-label="Candle size"></span>
+        </div>
+        <p id="dt-info" class="small muted"></p>
+        <div id="dt-chart" class="dt-chart"></div>
+        <div class="dt-row" role="group" aria-label="Move the chart">
+          <button type="button" class="btn small-btn" data-dt-view="left">⏪ Earlier</button>
+          <button type="button" class="btn small-btn" data-dt-view="right">Later ⏩</button>
+          <button type="button" class="btn small-btn" data-dt-view="in">➕ Closer</button>
+          <button type="button" class="btn small-btn" data-dt-view="out">➖ Wider</button>
+          <button type="button" class="btn small-btn" data-dt-view="all">⛶ All</button>
+          <button type="button" class="btn small-btn" data-dt-view="warn">⚠ Next warning</button>
+        </div>
+        <div id="dt-warn-now" class="small dt-warn-now" aria-live="polite"></div>
+        <div class="dt-row">
+          <span id="dt-strategies" class="dt-row" role="group" aria-label="Strategy to test"></span>
+          <button id="dt-rugexit" type="button" class="btn small-btn" aria-pressed="true">
+            🛑 Sell on rug warning <b>ON</b>
+          </button>
+        </div>
+        <div id="dt-result" class="dt-result small" aria-live="polite"></div>
+        <div id="dt-rug" class="dt-rug small"></div>
+        <p class="small muted">
+          Real recorded trades, replayed with practice money, long only. A rug
+          pull warning is a reading of past trades, not proof of a rug. Rest
+          the mouse on any button for about 1.5 s to press it. Not a forecast
+          and not advice: no wallet and no order.
+        </p>
+      </div>
+    </div>
+
     <script type="module" src="js/main.js"></script>
+    <script type="module" src="js/datatime.js"></script>
   </body>
 </html>
