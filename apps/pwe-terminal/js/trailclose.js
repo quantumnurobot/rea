@@ -22,7 +22,8 @@ export const trailCfg = (saved = {}) => ({
 // The stop's price, or 0 while the trade hasn't been up armPct yet.
 export function trailLevel({ entry, peak }, cfg = TRAIL_CLOSE) {
   if (!(entry > 0 && peak > 0)) return 0;
-  if (peak < entry * (1 + cfg.armPct / 100)) return 0;
+  // Compared as a gain, so +10% on 100 -> 110 counts (110.00000000000001).
+  if (peak / entry - 1 < cfg.armPct / 100 - 1e-12) return 0;
   return peak * (1 - cfg.trailPct / 100);
 }
 

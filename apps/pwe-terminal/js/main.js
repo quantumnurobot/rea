@@ -164,6 +164,7 @@ import { lockFloor, lockLevel, LOOSE_LOCK_STEPS } from "./trail.js";
 import * as rail from "./guardrail.js";
 import * as gain from "./holdgain.js";
 import * as trailc from "./trailclose.js";
+import { beginWait, offerWait, whyLine } from "./whynot.js";
 import {
   formatUnits,
   isAddress,
@@ -1889,6 +1890,14 @@ function otherOpenText() {
   return n ? ` (+${n} on ${ch === "base" ? "Base" : "Solana"})` : "";
 }
 
+// Values set further down this file may not exist yet on the first paint.
+function readLate(read, fallback) {
+  try {
+    return read();
+  } catch {
+    return fallback;
+  }
+}
 // ⛔ Why Auto isn't buying, in one plain line with one button (Eugenius,
 // 2026-12-28: "STILL NO FIRING"). Old settings could keep it silent for hours
 // while everything read "Active". stuck: it can't buy until this changes.
@@ -1900,6 +1909,9 @@ function autoBlock(now = Date.now()) {
     return stuck(
       `${BOOKS[state.book].label.split(" · ")[0]} is open, and it trades by itself. Auto needs another practice book`,
     );
+  // 📋 Real prices mode switched Begin off and buys its own way (2026-12-31).
+  if (state.scanMode === "offer")
+    return { text: offerWait(readLate(() => offerRun.last, "")) };
   if (state.begin && state.scanMode !== "agents")
     return stuck(
       "Begin is on, but Auto scan is set to another way of finding coins",
@@ -1946,7 +1958,13 @@ function autoBlock(now = Date.now()) {
     );
   if (!isSim() && state.begin)
     return {
-      text: `waiting for a real launch under ${scoutMaxMin()} minutes old that passes the checks. That can take a long time`,
+      text: beginWait({
+        maxMin: scoutMaxMin(),
+        sol: isSol(),
+        feedOn: readLate(() => pumpOn, true),
+        feedState: readLate(() => pumpState, ""),
+        lastSkip: lastAutoWhy() || readLate(() => agentStats.lastReason, ""),
+      }),
     };
   // Seen on his screen (2026-12-28): Auto on for a day, 0 trades. The rules
   // read a trend, and a coin a few seconds old has none yet.
@@ -10042,6 +10060,7 @@ const lastPxMemo = new Map(); // token -> last USD price seen
 // live trades of the coin on screen and of open Solana practice positions.
 let pumpLive = null;
 let pumpOn = store.get("pwe.pumpLive", true);
+let pumpState = ""; // "live", "retrying", … as the feed last said
 const pumpNew = []; // newest first
 const pumpDevs = new Map(); // mint -> dev wallet (the creator, from the launch)
 let pumpRenderAt = 0;
@@ -10125,6 +10144,7 @@ async function pumpTick() {
       },
       onTrade: pumpTradeIn,
       onState: (s) => {
+        pumpState = s;
         $("pp-state").textContent =
           s === "live" ? "● live" : s === "retrying" ? "reconnecting…" : s;
         $("pp-state").className = `small ${s === "live" ? "live" : "muted"}`;
@@ -10906,6 +10926,21 @@ function standbyWhy() {
   return b.stuck ? `Not buying: ${b.text}` : `Auto is ${b.text}`;
 }
 window.pweStandby = standbyWhy;
+// 🤖 The same reason in one line beside the Auto button, every second
+// (Eugenius, 2026-12-31). No tooltip: resting on it shows nothing.
+function paintAutoWhy() {
+  const el = $("auto-why");
+  if (!el) return;
+  let w;
+  try {
+    w = whyLine(autoBlock(), !!state.sig.auto);
+  } catch {
+    return;
+  }
+  if (el.textContent !== w.text) el.textContent = w.text;
+  if (el.dataset.tone !== w.tone) el.dataset.tone = w.tone;
+}
+setInterval(paintAutoWhy, 1000);
 function cpTradeName(area) {
   const open = paper
     .holdings()
