@@ -3,7 +3,14 @@
 // charts at once over the page. ⛶ makes one of them large, ▦ goes back.
 // It only shows charts. The terminal underneath keeps running, and nothing
 // here buys, sells or changes the coin Auto is on.
-import { esc, fmtPrice } from "./format.js?v=289f7384";
+// 📊 Each chart carries the main chart's indicators too (Eugenius, 2026-12-31:
+// "add that to the four charts instead of just single"): volume, EMA 34/89,
+// VWAP, the 🔱 Prime Swing band and the 🐦 / ⚡ signal marks, following the
+// main chart's own switches, plus one line of what the strategy reads on it.
+import { esc, fmtPrice } from "./format.js?v=32ddcc49";
+import { emaSeries, scalpi } from "./scalpi.js?v=32ddcc49";
+import { detect } from "./signals.js?v=32ddcc49";
+import { primeRead } from "./primeswing.js?v=32ddcc49";
 
 export const MAX = 4;
 export const SECONDS = {
@@ -143,6 +150,7 @@ function build() {
         <button type="button" class="btn small-btn sv-terminal" title="Open this coin on the terminal's main chart, with the order box and trade cards. Auto then stays on it like on any coin you pick.">Open in terminal</button>
         <button type="button" class="btn small-btn sv-pop"></button>
       </header>
+      <p class="sv-read"></p>
       <div class="sv-chart" title="Double-click to make this chart large"></div>
       <p class="sv-note" role="status"></p>
     </article>`,
@@ -213,6 +221,115 @@ function makeChart(s) {
     },
   });
   s.line = null;
+  const over = (color, lineWidth, lineStyle = 0) =>
+    s.chart.addLineSeries({
+      color,
+      lineWidth,
+      lineStyle,
+      priceLineVisible: false,
+      lastValueVisible: false,
+      crosshairMarkerVisible: false,
+      autoscaleInfoProvider: () => null,
+      priceFormat: s.candles.options().priceFormat,
+    });
+  s.ind = {
+    vol: s.chart.addHistogramSeries({
+      priceScaleId: "vol",
+      priceFormat: { type: "volume" },
+      priceLineVisible: false,
+      lastValueVisible: false,
+    }),
+    vwap: over("#f5c04a", 1),
+    e34: over("#2dd4bf", 1),
+    e89: over("#a78bfa", 1),
+    up: over("#60a5fa", 1, 2),
+    dn: over("#60a5fa", 1, 2),
+  };
+  s.chart
+    .priceScale("vol")
+    .applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
+}
+
+// 📊 The indicators of one chart and what they read on its newest candle.
+// Pure: rows are { time, open, high, low, close, volume }, oldest first.
+export function readings(rows, { show = {}, sigOpts = {}, primeCfg } = {}) {
+  const n = rows.length;
+  const at = (arr) => rows.map((r, i) => ({ time: r.time, value: arr[i] }));
+  const out = { vol: [], vwap: [], e34: [], e89: [], up: [], dn: [], marks: [] };
+  const read = [];
+  if (!n) return { ...out, read };
+  if (show.volume !== false)
+    out.vol = rows.map((r) => ({
+      time: r.time,
+      value: Number(r.volume) || 0,
+      color: r.close >= r.open ? "rgba(45,212,191,.35)" : "rgba(242,84,91,.35)",
+    }));
+  const S = scalpi(rows);
+  const closes = rows.map((r) => r.close);
+  if (show.ema !== false && n >= 2) {
+    const e34 = S?.e34 || emaSeries(closes, 34);
+    const e89 = S?.e89 || emaSeries(closes, 89);
+    // Green while price is over a rising line, red otherwise, as on the main chart.
+    const paint = (arr, up, down) =>
+      rows.map((r, i) => ({
+        time: r.time,
+        value: arr[i],
+        color: i > 0 && r.close > arr[i] && arr[i] >= arr[i - 1] ? up : down,
+      }));
+    out.e34 = paint(e34, "#22e39a", "#ff5470");
+    out.e89 = paint(e89, "#16a34a", "#b91c1c");
+    read.push(`〰 EMA ${e34[n - 1] >= e89[n - 1] ? "34>89" : "34<89"}`);
+  }
+  if (S && show.vwap) {
+    out.vwap = at(S.vwap);
+    read.push(
+      `⚡ ${S.now.side === "wait" ? "wait" : S.now.side} ${Math.max(S.now.long, S.now.short)}/4`,
+    );
+    for (const g of S.signals.slice(-6))
+      out.marks.push({
+        time: g.time,
+        position: g.side === "buy" ? "belowBar" : "aboveBar",
+        shape: g.side === "buy" ? "arrowUp" : "arrowDown",
+        color: g.side === "buy" ? "#16c784" : "#f2545b",
+        text: "⚡",
+      });
+  }
+  if (n >= 40) {
+    const P = primeRead(rows, primeCfg);
+    const last = P[n - 1];
+    if (last?.up) {
+      const band = P.map((q, i) => [rows[i].time, q]).filter(([, q]) => q.up);
+      out.up = band.map(([time, q]) => ({ time, value: q.up }));
+      out.dn = band.map(([time, q]) => ({ time, value: q.dn }));
+      read.push(
+        `🔱 ${last.out > 0 ? "over the band" : last.out < 0 ? "under the band" : "inside the band"}`,
+      );
+    }
+  } else read.push(`🔱 band ${n}/40 candles`);
+  const setups = detect(rows, sigOpts);
+  for (const u of setups.slice(-6))
+    if (u.signal)
+      out.marks.push({
+        time: u.signal.time,
+        position: "belowBar",
+        shape: "circle",
+        color: "#2dd4bf",
+        text: "🐦",
+      });
+  const u = setups.at(-1);
+  read.push(
+    !u
+      ? "🐦 no push yet"
+      : u.status === "building"
+        ? "🐦 push building"
+        : u.status === "waiting"
+          ? "🐦 waiting for the pullback"
+          : u.status === "signal"
+            ? "🐦 dart in the zone"
+            : "🐦 setup cancelled",
+  );
+  out.marks.sort((a, b) => a.time - b.time);
+  return { ...out, read };
 }
 
 // A new coin or timeframe starts empty, so no candle of the last one stays.
@@ -225,11 +342,15 @@ function clear(s) {
   s.sec = SECONDS[s.tf];
   s.fit = true;
   s.seq = (s.seq || 0) + 1;
+  s.indKey = "";
 }
 
 const NAME = (p) => p.token.symbol || "?";
 function paintCoins() {
-  const { must, rest } = x.coins();
+  const got = x.coins();
+  // 🏆 Ranked coins: only the top ones a chart can show have to be there.
+  const must = got.top ? got.must.slice(0, n) : got.must;
+  const rest = got.top ? [...got.must.slice(n), ...got.rest] : got.rest;
   const all = [...must, ...rest];
   // The live lists change every few seconds. A coin on a chart stays there
   // until its place is needed, also when it drops off its list.
@@ -270,6 +391,28 @@ function paintCoins() {
   });
 }
 
+// The indicators are worked out again only when the candles change.
+function paintInd(s, rows) {
+  const key = `${rows.length}|${rows.at(-1)?.time}|${rows.at(-1)?.close}|${x.showKey?.() || ""}`;
+  if (s.indKey === key) return;
+  s.indKey = key;
+  const R = readings(joined(rows), {
+    show: x.show?.() || {},
+    sigOpts: x.sigOpts?.() || {},
+    primeCfg: x.primeCfg?.(),
+  });
+  for (const k of ["vol", "vwap", "e34", "e89", "up", "dn"])
+    s.ind[k].setData(R[k]);
+  s.candles.setMarkers(R.marks);
+  const pick = s.p && x.pick?.(s.p);
+  const head = pick
+    ? [`🏆 #${pick.rank} · ${pick.score.toFixed(1)}`, pick.code ? `🧭 ${pick.code}` : ""]
+    : [];
+  s.el.querySelector(".sv-read").textContent = s.p
+    ? [...head, ...R.read].filter(Boolean).join(" · ")
+    : "";
+}
+
 function draw(s) {
   if (!s.chart) makeChart(s);
   const { p, rows } = s;
@@ -286,6 +429,7 @@ function draw(s) {
       ...(colors ? colors[i] : {}),
     })),
   );
+  paintInd(s, rows);
   s.chart.timeScale().applyOptions({ secondsVisible: s.sec < 60 });
   if (s.fit && rows.length) {
     s.fit = false;
@@ -457,7 +601,7 @@ export function show(on) {
   } else
     for (const s of places) {
       s.chart?.remove();
-      s.chart = s.candles = s.line = null;
+      s.chart = s.candles = s.line = s.ind = null;
       s.seq++;
     }
 }

@@ -11,8 +11,8 @@
 // It loses less than before. It has not been shown to make money after costs.
 // Pure functions on one-minute candles, unit tested.
 
-import { atr } from "./signals.js?v=289f7384";
-import { COST_PCT, finishPlan } from "./planorder.js?v=289f7384";
+import { atr } from "./signals.js?v=32ddcc49";
+import { COST_PCT, finishPlan } from "./planorder.js?v=32ddcc49";
 
 export const LIMITS = {
   minRows: 25, // one-minute candles before the check can say anything
