@@ -2335,6 +2335,51 @@
               dev buys</label
             >
           </div>
+          <div class="stop-row small loss-guard">
+            <label
+              >🧯 Auto skips pools under
+              <select
+                id="lg-pool"
+                class="small"
+                data-dwellpick="Rest on a choice: Auto leaves real coins alone whose pool is smaller, or unknown. 🏁 Begin keeps its own $3,000 rule"
+              >
+                <option value="0">off</option>
+                <option value="5000">$5K</option>
+                <option value="10000">$10K</option>
+                <option value="20000">$20K</option>
+                <option value="50000">$50K</option>
+              </select></label
+            >
+            <label
+              >🟢 Green Only holds
+              <select
+                id="lg-grace"
+                class="small"
+                data-dwellpick="Rest on a choice: how long a Green Only trade holds before a red candle may sell. The stop-loss and rug alarm still close at once"
+              >
+                <option value="0">0 s</option>
+                <option value="15">15 s</option>
+                <option value="30">30 s</option>
+                <option value="60">60 s</option>
+                <option value="120">2 min</option>
+              </select></label
+            >
+            <label
+              >💸 Skip if a round trip loses over
+              <select
+                id="lg-trip"
+                class="small"
+                data-dwellpick="Rest on a choice: before a buy, live quotes check what buying and selling straight away would lose. Over this, Auto skips the coin"
+              >
+                <option value="0">off</option>
+                <option value="3">3%</option>
+                <option value="4">4%</option>
+                <option value="6">6%</option>
+                <option value="8">8%</option>
+                <option value="10">10%</option>
+              </select></label
+            >
+          </div>
           <div id="balance-line" class="muted small"></div>
           <dl id="quote" class="quote"></dl>
           <details id="mev-box" class="small jup-box">
