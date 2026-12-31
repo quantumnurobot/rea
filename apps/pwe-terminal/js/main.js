@@ -3471,7 +3471,7 @@ function bindTfFloat() {
       `<button type="button" data-classic class="${state.classicFire ? "active" : ""}" aria-pressed="${state.classicFire}" title="🔁 Classic firing: the earlier, looser Auto gates. Pakwone doesn't block (non-GR buys at half size, snipes skip it), no bearish-pattern skip. Stops and the color rule stay. Practice only">🔁 Classic</button>` +
       `<button type="button" data-buymedium class="${state.buyMedium ? "active" : ""}" aria-pressed="${state.buyMedium}" title="🟢 Buy by shade: Auto buys only after a closed green candle of the buy shade or deeper. 📋 Terminal offer setting uses it on one-minute candles. EMA waves and Green Only buy on their own candles. Practice only">🟢 Buy by shade</button>` +
       `<button type="button" data-redanytime class="${state.redAnytime ? "active" : ""}" aria-pressed="${state.redAnytime}" title="🔴 Red sells any time: a closed red candle of the sell shade sells everything from the moment of the buy. Off: only after target 1. On recorded real coins selling any time won fewer trades (29 instead of 46 in 100) with about the same average result. Needs 💎 Hold the gain. Practice only">🔴 Red sells any time</button>` +
-      `<button type="button" data-longhold class="${state.longHold ? "active" : ""}" aria-pressed="${state.longHold}" title="⏳ Longer hold: when a snipe's own time limit is over it stays open, up to 30 minutes, while the coin is credible: price not under the buy, buyers not outnumbered, no warning from the five checks. Practice only">⏳ Longer hold</button>` +
+      `<button type="button" data-longhold class="${state.longHold ? "active" : ""}" aria-pressed="${state.longHold}" title="⏳ Longer hold: when a snipe's own time limit is over it stays open, up to 30 minutes, while the coin is credible: price not under the buy, buyers not outnumbered, no warning from the five checks. 🏁 Begin's snipes always close at their time limit. Practice only">⏳ Longer hold</button>` +
       `<button type="button" data-whitered class="${state.whiteRed ? "active" : ""}" aria-pressed="${state.whiteRed}" title="⚪→🔴 Exit hold: on the coin on screen, SELL signals, wave exits, targets and the trailing stop wait until a candle turns white and then red and the hummingbird has been red for 5 seconds. The hard stop-loss still fires. Practice only">⚪→🔴 Exit</button>` +
       `<button type="button" data-rail class="${state.rail ? "active" : ""}" aria-pressed="${state.rail}" title="▥ Side panel: the chart cards (P&L, levels and strength, cross rates, strategy, Auto) stack in a panel on the right, like TradingView, so they don't cover the chart. Click to float them on the chart again">▥ Panel</button>` +
       `<button type="button" data-podcast class="${state.podcast ? "active" : ""}" aria-pressed="${state.podcast}" title="🎙 PWE Podcast: two hosts talk you through what's happening, once every 30 seconds (trades, the coin on screen, strength, hype, Auto's scan). Close talk is the exit rules, not a forecast. Uses your browser's voices; follows Mute">🎙 Podcast</button>` +
@@ -18694,9 +18694,12 @@ async function holdTick(s, px) {
 }
 
 // ⏳ Does a snipe stay open past its own time limit? Looked at once a minute.
+// 🏁 Begin's snipes never do (2026-12-31): replayed on recorded real coins, the
+// 30-minute hold kept trades open until their liquidity was pulled, and Begin
+// lost 2.40 SOL with it against 1.40 SOL without it (tools/begin-replay.py).
 const coinFlow = new Map(); // token -> { at, flow, warning }, by rugWatchTick
 function staysOn(s, px) {
-  if (!state.longHold || !holdsGain(s)) return false;
+  if (!state.longHold || state.begin || !holdsGain(s)) return false;
   const age = Date.now() / 1000 - s.agents.openedAt;
   if (!(s.agents.cfg.maxHoldSec > 0) || age < s.agents.cfg.maxHoldSec)
     return false;
