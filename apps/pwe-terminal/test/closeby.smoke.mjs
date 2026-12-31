@@ -93,7 +93,7 @@ try {
     await page.goto(url);
     await run(5);
     assert.equal(await page.locator("#close-by").inputValue(), "wave");
-    assert.equal(await page.locator("#close-by option").count(), 3);
+    assert.equal(await page.locator("#close-by option").count(), 4);
     await pick(mode);
     assert.equal(await kept("pwe.closeBy"), mode);
     assert.equal(await kept("pwe.sellTargets"), mode !== "rug");
