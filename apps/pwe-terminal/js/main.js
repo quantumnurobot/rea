@@ -163,6 +163,7 @@ import { initSignals } from "./signalspanel.js";
 import { lockFloor, lockLevel, LOOSE_LOCK_STEPS } from "./trail.js";
 import * as rail from "./guardrail.js";
 import * as gain from "./holdgain.js";
+import * as trailc from "./trailclose.js";
 import {
   formatUnits,
   isAddress,
@@ -465,8 +466,10 @@ const state = {
   strictBuy: store.get("pwe.strictBuy", true),
   begin: store.get("pwe.begin", false), // 🏁 Begin strategy preset
   emaWave: store.get("pwe.emaWave", false), // 🌊 EMA waves preset
-  // How Auto closes: "wave" | "targets" | "rug", see CLOSE_BY.
+  // How Auto closes: "wave" | "targets" | "rug" | "trail", see CLOSE_BY.
   closeBy: store.get("pwe.closeBy", "wave"),
+  // 📉 Trailing stop's two numbers (js/trailclose.js).
+  trailClose: trailc.trailCfg(store.get("pwe.trailClose", null)),
   // ✅ Confirmed needs all of Renko green, PWE CALL +3 and a trigger (true),
   // or 2 of those 3 (false, default since 2026-12-20 "not much firing").
   // GR/GG and the safety check are always required.
@@ -8349,7 +8352,7 @@ function stratFolderHtml() {
   };
   return (
     `<p class="muted small pad">Every strategy you're developing, in one folder. Buttons here are the same as on the chart. Practice wallets only, not advice.</p>` +
-    `<div class="sf-set"><label title="${esc(CLOSE_BY[state.closeBy].what)}">🚪 How Auto closes <select data-closeby>${closeByOptions()}</select></label><label>🔢 Trades at once <select id="sf-maxopen">${maxOpenOptions()}</select></label>` +
+    `<div class="sf-set"><label title="${esc(CLOSE_BY[state.closeBy].what)}">🚪 How Auto closes <select data-closeby>${closeByOptions()}</select></label>${trailSetHtml()}<label>🔢 Trades at once <select id="sf-maxopen">${maxOpenOptions()}</select></label>` +
     `<label>💵 Buy per trade <input id="sf-size" type="number" min="0" step="0.01" value="${esc(tradeSize())}" /> ${(isSim() && simChain() === "solana") || isSol() ? "SOL" : "ETH"}</label></div>` +
     `<details open class="sf-group sf-lines"><summary>👁 Chart lines and volume (show / hide)</summary><div class="sf-linelist">${lineListHtml()}</div></details>` +
     STRAT_FOLDER.map(
@@ -8769,7 +8772,21 @@ const CLOSE_BY = {
     name: "🚨 Rug only",
     what: "Auto holds until a rug alarm. EMA waves then buys at wave 0 only",
   },
+  // 📉 (Eugenius, 2026-12-31: "we need to add a trailing stop to that").
+  trail: {
+    name: "📉 Trailing stop",
+    get what() {
+      const c = state.trailClose;
+      return `Once a trade is up +${c.armPct}%, the stop follows its best price, ${c.trailPct}% under it, and sells the rest when the price falls back to it. Targets 1, 2 and 3 still sell their parts on the way up. EMA waves then buys at wave 0 only`;
+    },
+  },
 };
+// The two numbers of 📉 Trailing stop, as menus beside "How Auto closes".
+const trailSetHtml = () =>
+  `<span class="trail-set" data-trailset${state.closeBy === "trail" ? "" : " hidden"}>` +
+  `<label title="The trailing stop starts once the trade is up this much">from <select data-trailarm>${trailc.ARM_CHOICES.map((v) => `<option value="${v}"${v === state.trailClose.armPct ? " selected" : ""}>+${v}%</option>`).join("")}</select></label>` +
+  `<label title="How far under the best price the trailing stop follows">trail <select data-trailpct>${trailc.TRAIL_CHOICES.map((v) => `<option value="${v}"${v === state.trailClose.trailPct ? " selected" : ""}>${v}%</option>`).join("")}</select></label>` +
+  `</span>`;
 const closeByOptions = () =>
   Object.entries(CLOSE_BY)
     .map(
@@ -8793,10 +8810,28 @@ function paintCloseBy() {
     el.value = v;
     el.title = `${CLOSE_BY[v].what}. The rug alarm and the stop-loss stay on`;
   }
+  for (const el of document.querySelectorAll("[data-trailset]"))
+    el.hidden = v !== "trail";
+  for (const el of document.querySelectorAll("[data-trailarm]"))
+    el.value = String(state.trailClose.armPct);
+  for (const el of document.querySelectorAll("[data-trailpct]"))
+    el.value = String(state.trailClose.trailPct);
 }
 function bindCloseBy() {
   $("close-by").innerHTML = closeByOptions();
+  $("close-by").closest("label")?.insertAdjacentHTML("afterend", trailSetHtml());
   document.addEventListener("change", (e) => {
+    const arm = e.target.matches?.("[data-trailarm]");
+    if (arm || e.target.matches?.("[data-trailpct]")) {
+      state.trailClose = trailc.trailCfg({
+        ...state.trailClose,
+        [arm ? "armPct" : "trailPct"]: Number(e.target.value),
+      });
+      store.set("pwe.trailClose", state.trailClose);
+      paintCloseBy();
+      toast(`${CLOSE_BY.trail.name}: ${CLOSE_BY.trail.what}`, "soft");
+      return;
+    }
     if (!e.target.matches?.("[data-closeby]")) return;
     setCloseBy(e.target.value);
     toast(
@@ -18746,6 +18781,22 @@ async function checkStops({ simOnly = false } = {}) {
       const px = prices[s.token];
       if (!(px > 0)) continue;
       if (px > s.peak) s.peak = px;
+      // 📉 "How Auto closes" on Trailing stop: once the trade is up, the stop
+      // follows its best price and sells the rest when the price falls back.
+      if (state.closeBy === "trail") {
+        const why = trailc.trailExit(
+          { entry: s.entry, peak: s.peak, px },
+          state.trailClose,
+        );
+        if (why) {
+          if ((await fireStop(s, false, px, { share: 1n, label: why })) !== false) {
+            delete state.stops[stopId(s.book, s.token)];
+            saveStops();
+            if (s.agents) agentsLog("exit", `📉 ${s.symbol}: ${why}`);
+          }
+          continue;
+        }
+      }
       const held = await holdTick(s, px);
       if (held === "sold" || (held && !s.agents)) continue;
       if (
@@ -19453,6 +19504,9 @@ const BIRD_EXIT_MIN_PCT = 3; // wave 1 has to have climbed 3%+ first
 function exitHeld(s, trailing, take) {
   if (take?.manual) return false;
   const label = take?.label || "";
+  // 📉 The close method he picked: no other layer holds it back.
+  if (state.closeBy === "trail" && label.startsWith(trailc.TRAIL_LABEL))
+    return false;
   if (label.startsWith("💎")) return false;
   // 💎 After TP1 only the hold's own rules, the stop loss, a snipe's time
   // limit and a rug alarm close the trade.
