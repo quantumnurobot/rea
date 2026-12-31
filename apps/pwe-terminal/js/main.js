@@ -115,6 +115,8 @@ import {
   isOfferBuy,
   offerCoins,
   offerSignal,
+  simLink,
+  coinLink,
   worthReading,
 } from "./offer.js";
 import * as forexDesk from "./forexdesk.js";
@@ -2368,6 +2370,7 @@ async function offerStep() {
       now: Date.now(),
       capPct: state.stopCfg.stopPct,
       costPct: planCost(p),
+      prime: primeCfg,
     });
     // 🟢 📈 🧲 His entry rules, on the candles this setting reads.
     const hold =
@@ -6668,7 +6671,9 @@ async function selectPool(p, { auto = false } = {}) {
   history.replaceState(
     null,
     "",
-    p.sim ? `?sim=1#pool=${p.pool}` : `#chain=${CHAIN.key}&pool=${p.pool}`,
+    p.sim
+      ? `?sim=1#pool=${p.pool}`
+      : location.pathname + coinLink(location.search, CHAIN.key, p.pool),
   );
   document.title = `${p.token.symbol} · PWE Terminal`;
   renderHead();
@@ -23252,9 +23257,14 @@ function every(ms, fn) {
 }
 
 async function start() {
-  if (/[?&#]sim(=1)?\b/.test(location.search + location.hash)) {
+  // 📋 The offer setting trades real prices, also after a reload.
+  const offerOn = !!store.get(OFFER_KEY, null) && state.scanMode === "offer";
+  if (simLink(location, offerOn)) {
     state.source = "sim";
     store.set("pwe.source", "sim");
+  } else if (offerOn && isSim()) {
+    state.source = "gecko";
+    store.set("pwe.source", "gecko");
   }
   discoverWallets();
   discoverSol();

@@ -165,10 +165,15 @@ async function check(name) {
   if (dir) await page.screenshot({ path: `${dir}/offer-${name}.png` });
 
   // It stays after a reload, and a second click still knows the settings before it.
+  // So does an old simulator address.
+  if (name === "quick")
+    await page.evaluate(() => history.replaceState(null, "", "/?sim=1"));
   await page.reload({ waitUntil: "commit" });
   await page.waitForFunction(() => window.pweOffer?.().on);
   await page.waitForTimeout(3000);
   assert.equal((await read(page)).scan, "offer");
+  assert.equal((await read(page)).source, "gecko");
+  await running(page);
   await click(page);
   await page.waitForFunction(() => !window.pweOffer().on);
   await page.waitForTimeout(6000); // opening a book waits for prices
