@@ -38,6 +38,14 @@
         />
       </form>
       <div class="top-actions">
+        <button
+          id="dt-btn"
+          class="btn dt-btn"
+          type="button"
+          title="🕒 datatime: saved candle data to test a strategy on (PEPE/USD 1m, Dec 31). Rest the mouse here about 1.5 s to open it."
+        >
+          🕒 datatime
+        </button>
         <label
           class="slippage"
           title="Maximum price movement you accept on a swap"
@@ -3819,6 +3827,42 @@
         or sells, and Auto doesn't listen to it.</small
       >
     </aside>
+    <div
+      id="dt-modal"
+      class="modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="dt-heading"
+      hidden
+    >
+      <div class="modal-card dt-card">
+        <div class="dt-top">
+          <h3 id="dt-heading">🕒 datatime</h3>
+          <a
+            id="dt-csv"
+            class="btn small-btn"
+            href="data/datatime/PEPE_USD_1m_2026-12-31.csv"
+            download
+            title="Download the candles (CSV)"
+            >⬇ CSV</a
+          >
+          <button id="dt-close" class="btn small-btn" type="button" title="Close">
+            ✕
+          </button>
+        </div>
+        <p id="dt-info" class="small muted"></p>
+        <div id="dt-chart" class="dt-chart"></div>
+        <div id="dt-strategies" class="dt-strategies" role="group" aria-label="Strategy to test"></div>
+        <div id="dt-result" class="dt-result small" aria-live="polite"></div>
+        <p class="small muted">
+          A replay of past candles with practice money, long only. Rest the
+          mouse on a strategy for about 1.5 s to run it. Not a forecast and not
+          advice: no wallet and no order.
+        </p>
+      </div>
+    </div>
+
     <script type="module" src="js/main.js"></script>
+    <script type="module" src="js/datatime.js"></script>
   </body>
 </html>

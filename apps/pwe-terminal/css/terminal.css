@@ -8117,3 +8117,71 @@ button.hold-lead {
     grid-row: auto;
   }
 }
+
+/* 🕒 datatime: saved candle data to test a strategy on */
+.dt-btn {
+  border-color: var(--gold-deep);
+  color: var(--gold);
+  font-weight: 600;
+}
+.dt-card {
+  width: min(860px, 94vw);
+  max-height: 92vh;
+  overflow: auto;
+}
+.dt-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dt-top h3 {
+  flex: 1;
+}
+.dt-top a.btn {
+  color: inherit;
+  text-decoration: none;
+}
+.dt-chart {
+  height: 320px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.dt-strategies {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.dt-strategies .btn[aria-pressed="true"] {
+  border-color: var(--teal);
+  color: var(--teal);
+}
+.dt-trades {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  list-style: disc;
+}
+/* Rest-the-mouse ring: fills while you wait, then the button is pressed */
+.dt-ring {
+  position: fixed;
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 50;
+  background: conic-gradient(var(--gold) var(--dt-p, 0%), transparent 0);
+  -webkit-mask: radial-gradient(circle, transparent 6px, #000 7px);
+  mask: radial-gradient(circle, transparent 6px, #000 7px);
+  animation: dt-fill var(--dt-ms, 1500ms) linear forwards;
+}
+@property --dt-p {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+@keyframes dt-fill {
+  to {
+    --dt-p: 100%;
+  }
+}
