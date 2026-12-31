@@ -91,6 +91,26 @@ Auto still trades the practice wallet. With **🔴 Live** on, each of its Solana
 
 In the launch simulator the same button is a **rehearsal** with a made-up wallet and the same rules. Rules: `js/livecap.js`, runner: `js/liveengine.js`, page: `js/livedesk.js`.
 
+### 👻 Phantom practice wallet (Solana, practice only)
+
+A practice wallet tied to your real Phantom wallet. Hover **👻 Phantom
+practice** in the top bar (resting the mouse 1.5 s on a button in it clicks
+it) and connect Phantom, or paste its address. Phantom shares its public
+address only: nothing is signed, no transaction is built or sent, and no SOL
+leaves the wallet. Live mode and the trade panel's wallet are not touched.
+
+- The practice balance starts at the SOL really in the wallet and follows it:
+  it is read every minute, and a deposit or withdrawal there is added to or
+  taken from the practice balance. Practice trades never change the real one.
+- Every fill (by hand, Auto, stops and targets) is priced by a live Jupiter
+  quote asked without a wallet, so pool fees (pump.fun's included), Jupiter's
+  fee and price impact are in it. On top come Solana's base fee, the priority
+  fee and tip from the 🛡 MEV guard setting, a new token account's rent (back
+  when the coin is sold out), and a fill 1-2 s after the click at the price
+  then. Past the slippage the trade fails and still pays the network fee.
+- Jupiter losing a sell route 3 times in a row (pool gone) estimates that sale
+  from the pool's price and size, so the trade can't stay open for ever.
+
 ### 🎯 PWE AI Agents snipe (Auto scan mode, Base, practice only)
 
 The PWE AI Agents playbook (`apps/pwe-ai-agents/STRATEGY.md`) in the browser. Pick it in the Auto scan bar's mode menu and a panel opens above the strategy:

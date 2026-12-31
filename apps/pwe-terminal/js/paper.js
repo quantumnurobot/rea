@@ -522,3 +522,19 @@ export function coverShort(id, px, why = "") {
   save();
   return { ...s, pnlUsd, pnlPct, exitPx: px };
 }
+
+// Adds to (or takes from) the open book's SOL/ETH without a trade: deposits
+// and withdrawals seen in the 👻 Phantom wallet, and the network fee of a
+// failed practice transaction. Never below zero. Not in the trade history.
+export function adjust(weiDelta, note = "") {
+  const b = load();
+  let v = BigInt(b.eth) + BigInt(weiDelta);
+  if (v < 0n) v = 0n;
+  b.eth = v.toString();
+  b.moves = [
+    { wei: BigInt(weiDelta).toString(), note, at: new Date().toISOString() },
+    ...(b.moves || []),
+  ].slice(0, 100);
+  save();
+  return v;
+}

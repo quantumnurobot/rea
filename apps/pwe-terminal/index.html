@@ -178,6 +178,48 @@
         >
           🗣️
         </button>
+        <div class="ph-wrap">
+          <button
+            id="ph-btn"
+            class="btn ph-btn"
+            type="button"
+            aria-haspopup="true"
+            title="👻 Phantom practice wallet: practice on the SOL really in your Phantom wallet. Rest the mouse here to open the menu"
+          >
+            👻 Phantom practice
+          </button>
+          <div class="ph-menu" role="menu" aria-label="Phantom practice wallet">
+            <div id="ph-status" class="ph-status"></div>
+            <button id="ph-connect" class="btn wide btn-gold" type="button" data-dwell>
+              🔗 Connect Phantom (address only)
+            </button>
+            <div id="ph-paste-row" class="ph-paste-row">
+              <input
+                id="ph-paste"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="or paste your Phantom address"
+                aria-label="Phantom wallet address"
+              />
+              <button id="ph-paste-go" class="btn" type="button" data-dwell>
+                Use it
+              </button>
+            </div>
+            <button id="ph-open" class="btn wide btn-gold" type="button" data-dwell hidden>
+              👻 Trade on Phantom practice
+            </button>
+            <button id="ph-sync" class="btn wide" type="button" data-dwell hidden>
+              🔄 Read my Phantom balance now
+            </button>
+            <button id="ph-restart" class="btn wide" type="button" data-dwell hidden>
+              ♻ Start over from my real balance
+            </button>
+            <button id="ph-forget" class="link small" type="button" data-dwell hidden>
+              Forget this Phantom address
+            </button>
+          </div>
+        </div>
         <button id="connect" class="btn btn-gold" type="button">
           Connect wallet
         </button>
