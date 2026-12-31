@@ -4,12 +4,12 @@
 //   rehearsal the launch simulator: the same rules, nothing real
 // Off after every reload. One window at a time.
 
-import * as cap from "./livecap.js?v=0385df45";
-import * as mev from "./mev.js?v=0385df45";
-import * as sim from "./sim.js?v=0385df45";
-import { createLive } from "./liveengine.js?v=0385df45";
-import { executeSol, holdingsSol, quoteSol } from "./solswap.js?v=0385df45";
-import { connectSol, listSolWallets, solWallet } from "./solwallet.js?v=0385df45";
+import * as cap from "./livecap.js?v=289f7384";
+import * as mev from "./mev.js?v=289f7384";
+import * as sim from "./sim.js?v=289f7384";
+import { createLive } from "./liveengine.js?v=289f7384";
+import { executeSol, holdingsSol, quoteSol } from "./solswap.js?v=289f7384";
+import { connectSol, listSolWallets, solWallet } from "./solwallet.js?v=289f7384";
 
 const $ = (id) => document.getElementById(id);
 const LAMPORTS = 1e9;
