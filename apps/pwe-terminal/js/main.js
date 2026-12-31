@@ -2056,7 +2056,7 @@ async function quickPractice() {
   $("source").value = sourcePick();
   // 🌊 needs none of this: its buys skip the chart-reading gates already.
   if (!waves) {
-    setBegin(true, { startAuto: false });
+    setBegin(true, { startAuto: false, real: false });
     for (const [k, , , v, label] of QUICK_FLAGS)
       if (before.flags[k] !== v && (before.begin || k === "gatesOff"))
         changed.add(label);
@@ -2302,7 +2302,11 @@ async function offerOff({ quiet = false, source = "" } = {}) {
   state.sig.maxOpen = u.maxOpen;
   store.set("pwe.signals", state.sig);
   setScanModeTo(u.scanMode);
-  const src = source || u.source;
+  // 📡 Real data stays (Eugenius, 2026-12-31: Begin on real pump.fun launches,
+  // "that's what I prefer"). Leaving Real prices no longer puts back made-up
+  // coins from before; picking Simulated in the Data menu still does.
+  const keptReal = !source && (u.source === "sim" || u.source === "pwe");
+  const src = keptReal ? state.source : source || u.source;
   if (src === "sim" || src === "pwe") {
     if (!u.quick || source) setSource(src);
     else {
@@ -2314,11 +2318,13 @@ async function offerOff({ quiet = false, source = "" } = {}) {
   if (u.book in BOOKS && state.book !== u.book)
     await setBook(u.book, { quiet: true });
   paintMaxOpen();
-  if (u.begin) setBegin(true, { startAuto: false });
+  if (u.begin) setBegin(true, { startAuto: false, real: false });
   if (u.emaWave) setEmaWave(true, { startAuto: false });
   // Begin sets its own switches; what he had on top of them comes back too.
   setOfferFlags(u.flagsOn);
-  if (!isSim() && u.practice !== state.paper) setPractice(u.practice);
+  if (keptReal) {
+    if (!state.paper) setPractice(true); // real prices, practice money only
+  } else if (!isSim() && u.practice !== state.paper) setPractice(u.practice);
   focusPick(u.pick || "");
   if (u.frozen && !frozen()) $("freeze-btn").click();
   if (u.auto && !state.sig.auto) $("auto-btn").click();
@@ -2326,7 +2332,7 @@ async function offerOff({ quiet = false, source = "" } = {}) {
   paintQuick();
   if (!quiet)
     toast(
-      `↩ ${OFFER.name} is off and your settings from before are back. Its practice trades are kept`,
+      `↩ ${OFFER.name} is off and your settings from before are back. Its practice trades are kept${keptReal ? ". Data stays on real coins; pick Simulated in Data for made-up ones" : ""}`,
       "ok",
     );
   if (!isSim() && u.chain !== CHAIN.key) {
@@ -7918,7 +7924,7 @@ const STRAT_FOLDER = [
         on: () => state.begin,
         name: "🏁 Begin strategy",
         since: "Dec 21",
-        what: "🎯 AI Agents mode with the Launch Scout paper-sniping fresh launches (under 2 minutes old, $3,000+ in the pool). While it is on, no other strategy or trigger buys. Each trade closes on the agents playbook (take profit, drawdown from the top, stop-loss, max hold time) or a rug alarm. Keeps the guard, rug gate, rug-watch, 📦 bundle check and 👨‍💻 dev-sell exit. Runs in the simulator, on Solana and on Base. Click again to put your settings back.",
+        what: "🎯 AI Agents mode with the Launch Scout paper-sniping fresh launches (under 2 minutes old, $3,000+ in the pool). While it is on, no other strategy or trigger buys. Each trade closes on the agents playbook (take profit, drawdown from the top, stop-loss, max hold time) or a rug alarm. Keeps the guard, rug gate, rug-watch, 📦 bundle check and 👨‍💻 dev-sell exit. On real data it snipes real launches from the Live pump.fun feed (Solana) and new pools, with practice money only and nothing signed; new launches can show up about a minute late when the live feed has no trades. Pick Simulated in Data to run it on made-up coins. Click again to put your settings back.",
       },
     ],
   },
@@ -8742,8 +8748,31 @@ function setScanModeTo(mode) {
   scan.next = 0;
   renderAgents();
 }
-function setBegin(on, { startAuto = true } = {}) {
+function setBegin(on, { startAuto = true, real = true } = {}) {
   if (on === state.begin) return;
+  // 📡 Begin on real launches by default: turned on over made-up coins, Data
+  // moves to real coins with practice money (Eugenius, 2026-12-31). 🔥 Start
+  // practice buying keeps its simulator; Simulated in Data still works after.
+  if (on && real && isSim()) {
+    setSource("gecko");
+    sourceChanged();
+    if (!state.paper) setPractice(true);
+    toast(
+      "📡 Data is on real coins now, so 🏁 Begin snipes real launches with practice money. Pick Simulated in Data for made-up coins",
+      "info",
+    );
+  }
+  // 📋 Real prices mode switches Begin off, so turning Begin on ends it first
+  // and stays on real coins: Begin then snipes real launches (2026-12-31).
+  if (on && offerSaved()) {
+    offerOff({ quiet: true })
+      .then(() => {
+        if (!state.begin) setBegin(true, { startAuto });
+        else if (startAuto && !state.sig.auto) $("auto-btn")?.click();
+      })
+      .catch((err) => toast(err.message, "error"));
+    return;
+  }
   if (on) setEmaWave(false, { back: false });
   if (on) {
     store.set("pwe.begin.prev", {
@@ -8784,16 +8813,17 @@ function setBegin(on, { startAuto = true } = {}) {
     "soft",
   );
 }
-// Begin on the simulated PWE coins is the paper trading for now, so both are
-// switched on once in every browser that used the terminal before. Auto stays as it was left, and the 🌱 starter set-up keeps
+// Begin is the paper trading for now, so it is switched on once in every
+// browser that used the terminal before, on the data that was open. Auto stays as it was left, and the 🌱 starter set-up keeps
 // the strategy its own four questions picked. Switched off later, it stays off.
 // First visits keep the normal opening (live data, no preset).
 function beginOnce() {
   if (store.get("pwe.beginOnly.v1", false)) return;
   store.set("pwe.beginOnly.v1", true);
   if (starter.book || !RETURNING) return;
-  setBegin(true, { startAuto: false });
-  setSource("pwe");
+  setBegin(true, { startAuto: false, real: false });
+  // It no longer switches Data to the simulated PWE coins: on real data Begin
+  // snipes real launches with practice money (Eugenius, 2026-12-31).
 }
 // 🌊 EMA waves (Eugenius, 2026-12-28; the rules are in js/emawave.js): with
 // Auto on, buy when a candle closes above the EMA, sell all of it at the end of
@@ -8912,7 +8942,7 @@ function setEmaWave(on, { startAuto = true, back = true } = {}) {
     if (prev) {
       if (state.tfLock === EW_TF && prev.tfLock) pickTf(prev.tfLock);
       setScanModeTo(prev.scanMode || "strategy");
-      if (back && prev.begin) setBegin(true, { startAuto: false });
+      if (back && prev.begin) setBegin(true, { startAuto: false, real: false });
     }
   }
   toast(
