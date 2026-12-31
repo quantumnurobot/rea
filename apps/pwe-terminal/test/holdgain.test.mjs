@@ -233,3 +233,20 @@ test("the entry rules on closed one-minute candles, each with its switch", () =>
   assert.equal(minuteEntry(down, { shade: 0, emas: false, poc: false }), "");
   assert.notEqual(minuteEntry([], {}), "");
 });
+
+test("the EMA close check can read EMA 10 and 20", async () => {
+  const { aboveEmas, emaLensOf, emaWaitText } =
+    await import("../js/holdgain.js");
+  // A slow climb, a dip under the long line, then a close back over the short ones.
+  const rows = [];
+  for (let i = 0; i < 60; i++) rows.push({ close: 100 - i * 0.5 });
+  for (let i = 0; i < 6; i++) rows.push({ close: 70 + i * 2 });
+  rows.push({ close: 82 }); // forming
+  assert.equal(aboveEmas(rows, emaLensOf("10/20")), true);
+  assert.equal(aboveEmas(rows, emaLensOf("20/50")), false);
+  assert.deepEqual(emaLensOf("nope"), [10, 20]);
+  assert.equal(
+    emaWaitText([10, 20]),
+    "waiting for a close above EMA 10 and EMA 20",
+  );
+});

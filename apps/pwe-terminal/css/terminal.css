@@ -8314,3 +8314,23 @@ body.chartwin #chart-window,
 body.chartwin #chart-full {
   display: none !important;
 }
+
+/* 📊 Skipped since start, beside the Auto line */
+.skip-tally {
+  max-width: 34em;
+  font-size: 12px;
+  line-height: 1.25;
+  color: var(--muted);
+  align-self: center;
+}
+.skip-tally[hidden] {
+  display: none;
+}
+.skip-tally .st-top {
+  color: #f59e0b;
+  font-weight: 700;
+}
+.skip-tally .btn {
+  padding: 0 6px;
+  margin-left: 4px;
+}
