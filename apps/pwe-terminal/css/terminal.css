@@ -8142,19 +8142,27 @@ button.hold-lead {
   text-decoration: none;
 }
 .dt-chart {
-  height: 320px;
+  height: 360px;
   border: 1px solid var(--line);
   border-radius: 8px;
   overflow: hidden;
 }
-.dt-strategies {
+.dt-row {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
 }
-.dt-strategies .btn[aria-pressed="true"] {
+.dt-card .btn[aria-pressed="true"] {
   border-color: var(--teal);
   color: var(--teal);
+}
+.dt-warn-now:empty {
+  display: none;
+}
+.dt-warn-now,
+.dt-rug {
+  color: var(--gold);
 }
 .dt-trades {
   margin: 6px 0 0;
