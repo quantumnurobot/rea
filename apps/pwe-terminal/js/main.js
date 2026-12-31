@@ -166,6 +166,7 @@ import { lockFloor, lockLevel, LOOSE_LOCK_STEPS } from "./trail.js";
 import * as rail from "./guardrail.js";
 import * as gain from "./holdgain.js";
 import * as trailc from "./trailclose.js";
+import * as lossg from "./lossguard.js";
 import { beginWait, offerWait, whyLine } from "./whynot.js";
 import {
   formatUnits,
@@ -571,6 +572,8 @@ const state = {
   tfLock: savedLock(store.get("pwe.tfLock", "1s")),
   side: "buy",
   slippageBps: store.get("pwe.slippageBps", TRADING.defaultSlippageBps),
+  // 🧯 Loss guards for Auto's buys on real coins (lossguard.js)
+  lossGuard: lossg.guardCfg(store.get("pwe.lossGuard", {})),
   watch: store.get("pwe.watch", []), // [{ pool, token, symbol }]
   held: store.get("pwe.held", []), // token addresses traded here
   quote: null,
@@ -16429,6 +16432,9 @@ async function greenTick() {
       const closed = TRADE_TFS[tf] ? ewClosed(all, tf) : all.slice(0, -1);
       const red = firstRed(closed, since);
       if (!red || checkingStops) continue;
+      // 🧯 Its first seconds: a red candle doesn't sell yet (the stop-loss
+      // and rug alarm still do, in checkStops).
+      if (lossg.inGrace(s.at, Date.now(), state.lossGuard)) continue;
       checkingStops = true;
       try {
         const px = Number(all.at(-1).close);
@@ -19970,7 +19976,28 @@ async function fireStop(s, trailing, px, take = null) {
   return sold;
 }
 
+function bindLossGuard() {
+  for (const [id, key] of [
+    ["lg-pool", "minPoolUsd"],
+    ["lg-grace", "graceS"],
+    ["lg-trip", "maxRoundTripPct"],
+  ]) {
+    const el = $(id);
+    if (!el) continue;
+    el.value = String(state.lossGuard[key]);
+    el.addEventListener("change", () => {
+      state.lossGuard = lossg.guardCfg({
+        ...state.lossGuard,
+        [key]: Number(el.value),
+      });
+      store.set("pwe.lossGuard", state.lossGuard);
+      el.value = String(state.lossGuard[key]);
+      refreshPicks();
+    });
+  }
+}
 function bindStops() {
+  bindLossGuard();
   const show = (refreshStopUi = () => {
     $("stop-on").checked = state.stopCfg.on;
     $("stop-pct").value = state.stopCfg.stopPct;
@@ -20915,6 +20942,13 @@ async function practiceBuyOnce(
   }
   if (!state.paper) setPractice(true);
   if (why.startsWith("Auto")) sizeEth = String(affordable(Number(sizeEth)));
+  // 🧯 Loss guards: tiny pools and costly round trips are left alone.
+  if (why.startsWith("Auto")) {
+    const p = state.selected;
+    const no = await lossGuardNo(p, sizeEth);
+    if (state.selected?.pool !== p?.pool) return;
+    if (no) return void autoWhy.push({ t: Date.now(), why: no });
+  }
   setSide("buy");
   $("amount").value = String(sizeEth);
   state.sellRaw = null;
@@ -22578,6 +22612,37 @@ const dayStopText = () =>
   `today's loss limit of ${fmtUsdFull(dayNow()?.limit ?? 0)} is reached. 🔬 Checks can lift it`;
 
 // The size Auto may buy of this coin: { size, why }. No size: no buy.
+// 🧯 Why Auto should leave this coin alone (Eugenius, 2026-12-31: "Build
+// them"), or "". Real coins only; 🏁 Begin keeps its own pool rule ($3,000+).
+async function lossGuardNo(p, sizeEth) {
+  if (!p || isSim() || p.sim || p.pweSim || state.begin) return "";
+  const cfg = state.lossGuard;
+  const sym = p.token?.symbol || "the coin";
+  const small = lossg.poolTooSmall(Number(p.liquidity), sym, cfg);
+  if (small) return small;
+  // Live Jupiter quotes both ways, without a wallet: nothing is signed.
+  if (!isSol() || !(cfg.maxRoundTripPct > 0)) return "";
+  const lamports = BigInt(Math.round(Number(sizeEth) * 1e9));
+  if (!(lamports > 0n)) return "";
+  try {
+    const slippageBps = state.slippageBps;
+    const token = p.token.address;
+    const inQ = await quoteSol({ side: "buy", token, amountIn: lamports, slippageBps });
+    const outQ = await quoteSol({
+      side: "sell",
+      token,
+      amountIn: inQ.amountOut,
+      slippageBps,
+    });
+    return lossg.tripTooCostly(
+      lossg.roundTripPct(lamports, outQ.amountOut),
+      sym,
+      cfg,
+    );
+  } catch {
+    return `🧯 ${sym}: no price both ways right now, so the round trip can't be checked`;
+  }
+}
 async function safeSize(p, sizeEth) {
   if (!state.safety.on || p.sim) return { size: sizeEth };
   const px = await nativeUsdNow().catch(() => null);
