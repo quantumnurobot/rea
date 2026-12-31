@@ -276,6 +276,16 @@ const CHAIN_BEFORE = store.get("pwe.chain", "solana");
 }
 
 const AUTO_TFS = ["30s", "2m"];
+// 🛑 Stop-loss 40% under the entry (Eugenius, 2026-12-31: "the stops are too
+// tight ... adjust it to 40%"). A book still on the old 15% default moves to
+// 40% once; a Stop % he typed himself stays.
+const STOP_PCT = 40;
+(() => {
+  if (store.get("pwe.stop40", false)) return;
+  const c = store.get("pwe.stopcfg", null);
+  if (c && c.stopPct === 15) store.set("pwe.stopcfg", { ...c, stopPct: STOP_PCT });
+  store.set("pwe.stop40", true);
+})();
 const state = {
   // Chart background: dark, white or grey (🌙 → ☀️ → 🌫). chartLight = not dark.
   chartBg: store.get(
@@ -531,7 +541,7 @@ const state = {
   mtf: store.get("pwe.mtf", "multi"), // "multi": confirm on 5m-1h; "single": this chart
   stopCfg: {
     on: true,
-    stopPct: 15,
+    stopPct: STOP_PCT,
     trailPct: 10,
     lock: true, // 🔒 profit lock: the stop tightens as the trade climbs
     devGate: true, // 👨‍💻 new coins: Auto buys only while the dev is buying
@@ -13283,9 +13293,19 @@ function planCost(p) {
   return costOf(Math.min(usd, most), depth, { real: true });
 }
 
+// 🛑 The plan's stop line at Stop % under its entry, where the trade will
+// really sell (stopLevels). Strategies with their own stop rules keep theirs.
+function atMyStop(plan) {
+  if (!plan || !(plan.entry > 0) || OWN_STOP.includes(state.strategy))
+    return plan;
+  return { ...plan, stop: plan.entry * (1 - state.stopCfg.stopPct / 100) };
+}
 // Entry and targets come from the strategy; the profit check and the stop
 // loss are done after them, in that order (planorder.js).
 function orderPlan(plan, rows) {
+  return atMyStop(orderPlanAt(plan, rows));
+}
+function orderPlanAt(plan, rows) {
   // 🟢 No targets to check: it sells on the first red candle.
   if (state.strategy === "greenonly")
     return {
@@ -13363,7 +13383,7 @@ async function smartBlock(p) {
   const span = minutes.length ? minutes.at(-1).time - minutes[0].time : 0;
   if (minutes.length < smart.LIMITS.minRows || span < 3600)
     minutes = closed(await minuteRows(p));
-  const c = smart.entryCheck(minutes);
+  const c = smart.entryCheck(minutes, smart.limitsFor(state.stopCfg.stopPct));
   return c.ok ? "" : c.why;
 }
 
@@ -13390,12 +13410,14 @@ function guideNow() {
 }
 function guideFrom(p, rows, px) {
   const own = smartFor(px, rows);
-  if (own) return { ...own, guide: true };
-  return guidePlan(rows, {
-    price: px,
-    capPct: state.stopCfg.stopPct,
-    costPct: planCost(p),
-  });
+  if (own) return atMyStop({ ...own, guide: true });
+  return atMyStop(
+    guidePlan(rows, {
+      price: px,
+      capPct: state.stopCfg.stopPct,
+      costPct: planCost(p),
+    }),
+  );
 }
 function drawGuide() {
   if (!state.stratOverlay || planDropped(state.selected?.token?.address))
@@ -18368,7 +18390,10 @@ function stopLevels(s) {
     ? Math.max(state.stopCfg.trailPct, LOOSE_TRAIL_PCT)
     : state.stopCfg.trailPct;
   let hard = s.entry * (1 - stopPct / 100);
-  if (s.planStop > 0) hard = Math.max(hard, s.planStop); // whichever is closer
+  // The stop sits at Stop % under the entry (40% by default). A closer plan
+  // stop is kept only where the strategy has its own stop rules (🔱 Prime
+  // Swing Pro, 📋 Real prices buys); a coin's swing no longer pulls it to 6%.
+  if (s.planStop > 0 && (s.prime || s.offer)) hard = Math.max(hard, s.planStop);
   // Break even after TP1; 🔱 Prime Swing Pro only after its third target.
   if (s.tpHit >= (s.prime ? 3 : 1))
     hard = Math.max(hard, s.entry * (s.evenUp || 1));

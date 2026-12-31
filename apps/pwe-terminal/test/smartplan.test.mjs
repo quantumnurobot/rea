@@ -98,3 +98,27 @@ test("the sell parts add up to the shares, and to the whole position", () => {
   assert.deepEqual(sold, SHARES);
   assert.equal(left, 0n);
 });
+
+test("a 40% stop lets wilder coins in, and says which stop it judged", async () => {
+  const { limitsFor, LIMITS, entryCheck } = await import("../js/smartplan.js");
+  assert.equal(limitsFor(40).maxSwing, 0.2);
+  assert.equal(limitsFor(0), LIMITS);
+  // Calm then a steady 10% swing per candle: too wild for the old 8%, fine for 40%.
+  const rows = [];
+  for (let i = 0; i < 40; i++) {
+    const c = 1 + (i % 2 ? 0.05 : -0.05) * 0.5;
+    rows.push({
+      time: i * 60,
+      open: c,
+      high: c * 1.035,
+      low: c * 0.965,
+      close: c,
+    });
+  }
+  const old = entryCheck(rows);
+  const wide = entryCheck(rows, limitsFor(40));
+  assert.equal(old.why, "swings too wild for a stop loss");
+  assert.ok(wide.ok || !wide.why.includes("too wild"));
+  const tight = entryCheck(rows, limitsFor(5));
+  assert.equal(tight.why, "swings too wild for a 5% stop loss");
+});
