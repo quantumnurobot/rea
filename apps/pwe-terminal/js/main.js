@@ -77,6 +77,7 @@ import "./proscan.js";
 import "./tradecard.js";
 import * as agents from "./agents.js";
 import * as rug from "./rugguard.js";
+import { liquidityDrop } from "./solbackup.js";
 import * as erp from "./erp.js";
 import { Chart3D } from "./chart3d.js";
 import {
@@ -5653,10 +5654,37 @@ function bindAgents() {
 // ---------- 🛡 rug gate and 🚨 rug-watch ----------
 const rugCache = new Map(); // token -> { at, res }
 let rugLast = null; // last gate result, for the panels
+// 🛟 Solana: pool liquidity seen per coin, to catch it being pulled before a
+// buy (in the Begin replay 3 of 17 real coins lost their liquidity).
+const liqSeen = new Map(); // token -> [{ t, usd }]
+function noteLiq(token, usd) {
+  if (!Number.isFinite(usd) || usd < 0) return;
+  const now = Date.now();
+  const list = (liqSeen.get(token) || []).filter((x) => now - x.t <= 600_000);
+  if (!list.length || now - list[list.length - 1].t >= 5_000)
+    list.push({ t: now, usd });
+  liqSeen.set(token, list.slice(-60));
+  if (liqSeen.size > 500) liqSeen.delete(liqSeen.keys().next().value);
+}
+// A cached verdict still blocks when the liquidity was pulled since.
+function liqGuard(token, res) {
+  if (!res?.pass || CHAIN.key !== "solana") return res;
+  const drop = liquidityDrop(liqSeen.get(token), Date.now());
+  if (drop == null || drop < state.rug.liqDropPct) return res;
+  return {
+    ...res,
+    pass: false,
+    fails: [
+      `liquidity dropped ${drop.toFixed(0)}% in the last few minutes: it may be getting pulled`,
+      ...res.fails,
+    ],
+  };
+}
 async function rugGate(p) {
   const token = p.token.address;
+  if (!p.sim && CHAIN.key === "solana") noteLiq(token, p.liquidity);
   const hit = rugCache.get(token);
-  if (hit && Date.now() - hit.at < 120_000) return hit.res;
+  if (hit && Date.now() - hit.at < 120_000) return liqGuard(token, hit.res);
   let res;
   if (p.sim) {
     // Simulated coins have no contract to read: rug-watch still guards them.
@@ -5672,9 +5700,12 @@ async function rugGate(p) {
     };
   } else {
     const chain = CHAIN.key === "solana" ? "solana" : "base";
-    const { facts, ms, sources } = await rug.fetchRugFacts(token, chain, {
-      jupiter: API.jupiter,
-    });
+    const { facts, ms, sources, liquidity } = await rug.fetchRugFacts(
+      token,
+      chain,
+      { jupiter: API.jupiter },
+    );
+    if (chain === "solana" && liquidity != null) noteLiq(token, liquidity);
     res = {
       ...rug.rugVerdict(facts, state.rug),
       ms,
@@ -5687,6 +5718,7 @@ async function rugGate(p) {
   }
   res.symbol = p.token.symbol;
   rugCache.set(token, { at: Date.now(), res });
+  res = liqGuard(token, res);
   rugLast = res;
   emit("rug", { pool: p, ...res });
   return res;
@@ -5900,6 +5932,7 @@ function bindRug() {
   for (const [id, k] of [
     ["rug-on", "on"],
     ["rug-strict", "strict"],
+    ["rug-vouch", "vouch"],
   ]) {
     $(id).checked = state.rug[k];
     $(id).addEventListener("change", () => {
