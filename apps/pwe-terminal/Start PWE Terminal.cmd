@@ -1,34 +1,28 @@
 @echo off
 rem Starts PWE Terminal on this PC only (http://localhost:5173) and opens it.
-rem Double-click this file. Close this window to stop the terminal.
-rem It uses Node.js or Python if one is installed, otherwise Windows PowerShell,
-rem which every Windows PC has. Nothing is installed and nothing is sent anywhere.
-cd /d "%~dp0"
-set PORT=5173
-title PWE Terminal on this PC - close this window to stop it
-echo.
-echo   PWE Terminal is starting at http://localhost:%PORT%/
-echo   Keep this window open while you use it. Close it to stop.
-echo.
-start "" /b powershell -NoProfile -ExecutionPolicy Bypass -Command "Start-Sleep -Seconds 2; try { Start-Process chrome 'http://localhost:%PORT%/' -ErrorAction Stop } catch { Start-Process 'http://localhost:%PORT%/' }"
-where node >nul 2>nul
-if %errorlevel%==0 (
-  node serve.mjs %PORT%
-  goto done
+rem Double-click this file. Each time, it first gets the newest version of the
+rem terminal from GitHub, keeps it in one folder on this PC
+rem (%LOCALAPPDATA%\PWE Terminal\app), closes any older copy that is still
+rem running, then starts it. If GitHub can't be reached it starts the last copy.
+rem Nothing is installed. Close the window to stop the terminal.
+rem This file can be copied anywhere, for example to the Desktop.
+setlocal
+title PWE Terminal - close this window to stop it
+set "PWE_UP=%LOCALAPPDATA%\PWE Terminal\app\tools\update-and-start.ps1"
+if not exist "%PWE_UP%" set "PWE_UP=%~dp0tools\update-and-start.ps1"
+set "PWE_RUN=%TEMP%\pwe-update-and-start.ps1"
+if exist "%PWE_UP%" (
+  copy /y "%PWE_UP%" "%PWE_RUN%" >nul
+) else (
+  echo   Getting the PWE Terminal start script from GitHub...
+  powershell -NoProfile -ExecutionPolicy Bypass -Command "$ProgressPreference='SilentlyContinue'; [Net.ServicePointManager]::SecurityProtocol=[Net.ServicePointManager]::SecurityProtocol -bor 3072; Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/quantumnurobot/rea/claude/project-thread-8hxqkz/apps/pwe-terminal/tools/update-and-start.ps1' -OutFile $env:PWE_RUN"
 )
-where py >nul 2>nul
-if %errorlevel%==0 (
-  py -m http.server %PORT% --bind 127.0.0.1
-  goto done
+if not exist "%PWE_RUN%" (
+  echo   Couldn't get the start script. Check the internet connection and try again.
+  pause
+  exit /b 1
 )
-where python >nul 2>nul
-if %errorlevel%==0 (
-  python -m http.server %PORT% --bind 127.0.0.1
-  goto done
-)
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0tools\local-server.ps1" -Port %PORT%
-:done
-echo.
-echo   PWE Terminal stopped. If it stopped right away, port %PORT% may be in use:
-echo   close the other window running it and double-click this file again.
-pause
+rem Run from the temp folder so the terminal's folder can be replaced while
+rem this runs. Everything after this point is on one line on purpose, so this
+rem file can be replaced too.
+cd /d "%TEMP%" & powershell -NoProfile -ExecutionPolicy Bypass -File "%PWE_RUN%" -Port 5173 -SourceDir "%~dp0." & exit /b
