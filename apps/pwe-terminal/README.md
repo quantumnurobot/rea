@@ -266,13 +266,21 @@ Published on GitHub Pages at https://quantumnurobot.github.io/rea/ from the `gh-
 
 ## Run it on your own PC
 
-Your own copy, with every change on the terminal branch, before anything goes on the public site:
+Your own copy, with every change on the terminal branch, before anything goes on the public site. On Windows it keeps itself up to date:
 
-1. On GitHub, open the `claude/project-thread-8hxqkz` branch, then **Code** and **Download ZIP**.
-2. Unzip it, and open the `apps/pwe-terminal` folder inside.
-3. Double-click **Start PWE Terminal.cmd** on Windows, or **Start PWE Terminal.command** on a Mac (the first time, right-click it and choose Open).
+1. One time only: on GitHub, open the `claude/project-thread-8hxqkz` branch, then **Code** and **Download ZIP**. Unzip it and open the `apps/pwe-terminal` folder inside.
+2. Double-click **Start PWE Terminal.cmd**. You can copy this one file anywhere, for example to the Desktop, and double-click it from there from now on.
 
-A small window opens and the terminal opens in Chrome at http://localhost:5173. Keep the window open while you trade; close it to stop. Nothing needs installing: it uses Node.js or Python if the PC has one, otherwise Windows PowerShell. Only this PC can open it. Phantom works there too, because wallet extensions run on `localhost`. Practice books are kept per address, so the ones from the public site don't show up here.
+Each double-click then:
+
+- checks GitHub for the newest version of the terminal branch and, when there is one, downloads it (about 65 MB) and unpacks only the terminal into one fixed folder, `%LOCALAPPDATA%\PWE Terminal\app`; when you already have the newest, it downloads nothing;
+- closes any older PWE Terminal still running on port 5173 (its server and its old start window; other programs are left alone);
+- starts the terminal and opens it in Chrome at http://localhost:5173, the same address every time, so practice books and settings saved in the browser stay;
+- shows the version it is running (the first 7 letters of the GitHub commit, when it was saved and its title) in the window and its title bar.
+
+If GitHub can't be reached it starts the last copy it got and says so. Keep the window open while you trade; close it to stop. Nothing needs installing: it uses Node.js or Python if the PC has one, otherwise Windows PowerShell. Only this PC can open it. Phantom works there too, because wallet extensions run on `localhost`. Practice books are kept per address, so the ones from the public site don't show up here. The updater is `tools/update-and-start.ps1`.
+
+On a Mac, double-click **Start PWE Terminal.command** in the unzipped folder instead (the first time, right-click it and choose Open). It runs that folder as it is and doesn't update itself.
 
 ## Run it from a terminal
 
