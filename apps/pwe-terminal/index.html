@@ -342,7 +342,8 @@
         class="btn live-kill"
         type="button"
         data-livekill
-        title="Stops all real buying and Auto at once (Shift+K). Open trades keep asking to be sold."
+        data-dwell
+        title="Stops all real buying and Auto at once (Shift+K), and pauses the bot wallet for buys. Open trades keep asking to be sold."
       >
         ⛔ KILL
       </button>
@@ -367,10 +368,51 @@
       </div>
       <p>
         When Auto makes a practice buy, live mode asks your own wallet for the
-        same trade with real SOL, much smaller. You approve every buy and every
-        sell. <b>If you don't approve a sell, the coin is not sold</b>, even
-        when the rug alarm rings, so only use it while you watch.
+        same trade with real SOL, much smaller. With Phantom you approve every
+        buy and every sell, and <b>if you don't approve a sell, the coin is not
+        sold</b>. With the 🤖 bot wallet below, buys, sells and closes fire by
+        themselves inside your limits.
       </p>
+      <div id="bot-box" class="bot-box">
+        <b>🤖 Bot wallet: fires by itself, no pop-ups</b>
+        <p class="small">
+          A separate small wallet made in this browser. Its key can't be read
+          or copied out by anyone, only asked to sign. Before every trade it
+          checks by itself: your max per trade, today's spending limit, no
+          send over 0.01 SOL except to your main wallet, and the kill switch.
+        </p>
+        <p class="small" id="bot-state"></p>
+        <div class="live-actions">
+          <button id="bot-make" class="btn small-btn" type="button" data-dwell>
+            Make the bot wallet
+          </button>
+          <button id="bot-connect" class="btn small-btn" type="button" data-dwell hidden>
+            Use the bot wallet
+          </button>
+          <button id="bot-copy" class="btn small-btn" type="button" data-dwell hidden>
+            Copy its address
+          </button>
+          <button id="bot-unpause" class="btn small-btn" type="button" data-dwell hidden>
+            Unpause
+          </button>
+        </div>
+        <label class="bot-main small"
+          >Your main wallet (Phantom), where its SOL goes back
+          <input id="bot-main" type="text" spellcheck="false" autocomplete="off" placeholder="Paste your Phantom address" /></label>
+        <div class="live-actions">
+          <button id="bot-main-save" class="btn small-btn" type="button" data-dwell>
+            Save main wallet
+          </button>
+          <button id="bot-back" class="btn small-btn" type="button" data-dwell hidden>
+            Send all SOL back to main wallet
+          </button>
+        </div>
+        <p class="muted small">
+          Fund it by sending a small amount from Phantom to its address. It
+          lives only in this browser at this address: clearing the site's data
+          loses it, so sell its coins and send the SOL back before you do.
+        </p>
+      </div>
       <p>
         <b>Wallet:</b> <span id="live-wallets"></span><br />
         <span class="muted small"
@@ -393,7 +435,10 @@
           <input id="live-stopPct" type="number" step="1" /></label
         ><label
           >Most SOL the wallet may hold
-          <input id="live-walletMax" type="number" step="0.1"
+          <input id="live-walletMax" type="number" step="0.1" /></label
+        ><label
+          >Daily spending limit (SOL)
+          <input id="live-dailySpend" type="number" step="0.01"
         /></label>
       </div>
       <p class="muted small">
@@ -405,17 +450,21 @@
       <p><b>🔬 Practice so far:</b> <span id="live-proof"></span></p>
       <ul id="live-no-list" class="live-no"></ul>
       <label class="live-ack"
-        ><input id="live-ack" type="checkbox" /> This is a separate small
+        ><input id="live-ack" type="checkbox" data-dwell /> This is a separate small
         wallet, and I can afford to lose everything in it.</label
       >
+      <label id="bot-fire-row" class="live-ack" hidden
+        >🤖 Type <b>FIRE</b> to let the bot wallet trade by itself:
+        <input id="live-fire" type="text" size="6" autocomplete="off" spellcheck="false"
+      /></label>
       <div class="live-actions">
-        <button id="live-on" class="btn live-kill" type="button" disabled>
+        <button id="live-on" class="btn live-kill" type="button" data-dwell disabled>
           Switch live ON
         </button>
-        <button id="live-off" class="btn" type="button" hidden>
+        <button id="live-off" class="btn" type="button" data-dwell hidden>
           Switch live off
         </button>
-        <button class="btn live-kill" type="button" data-livekill>
+        <button class="btn live-kill" type="button" data-livekill data-dwell>
           ⛔ KILL (Shift+K)
         </button>
       </div>

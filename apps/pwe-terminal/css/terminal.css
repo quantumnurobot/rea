@@ -6733,6 +6733,28 @@ button.hold-lead {
   padding-left: 0;
   list-style: none;
 }
+/* 🤖 PWE Bot wallet box */
+.bot-box {
+  margin: 10px 0;
+  padding: 10px 12px;
+  border: 1px solid #14b8a6;
+  border-radius: 10px;
+}
+.bot-box[hidden] {
+  display: none;
+}
+.bot-box p {
+  margin: 6px 0;
+}
+.bot-main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 8px 0;
+}
+.bot-main input {
+  font-family: monospace;
+}
 
 /* 📡 Signals panel and the 𝕏 posts flag */
 .xf {

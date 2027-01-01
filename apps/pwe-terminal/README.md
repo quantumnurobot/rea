@@ -91,6 +91,19 @@ Auto still trades the practice wallet. With **🔴 Live** on, each of its Solana
 
 In the launch simulator the same button is a **rehearsal** with a made-up wallet and the same rules. Rules: `js/livecap.js`, runner: `js/liveengine.js`, page: `js/livedesk.js`.
 
+#### 🤖 Bot wallet: Live mode that fires by itself
+
+In the 🔴 Live panel, **Make the bot wallet** creates a separate small Solana wallet inside this browser (`js/botwallet.js`). Its key is made with the browser's Web Crypto as non-extractable: no page, script or person can read or copy it, only ask it to sign. It shows up next to Phantom as **PWE Bot wallet** and signs Live mode's buys, sells and closes with no pop-up.
+
+- **Off by default.** Nothing is made until you press the button, and Live still starts off after every reload. Switching it on with the bot wallet needs the usual tick plus **FIRE** typed each time.
+- **Your steps:** make it, copy its address, send it a small amount from Phantom by hand (no more than the "Most SOL the wallet may hold" limit, 1 SOL by default), and save your main Phantom address in the box.
+- **Limits, checked by the page:** max per trade (0.05 SOL default, 0.25 at most), the new **daily spending limit** (0.25 SOL default, 2 at most: all SOL put into buys today, won or lost), the daily loss limit, trades at once and the live stop.
+- **Limits, checked again by the bot wallet itself before every signature:** it must pay the fee; no plain send over 0.01 SOL except to your main wallet; no handing over of the wallet or a coin account; the Solana network's simulation of the trade says how much SOL would leave, and that must fit the per-trade and daily spending limits; at most 60 signatures a day. If the trade can't be checked, it isn't signed.
+- **⛔ KILL** (Shift+K) also pauses the bot wallet: it refuses buys from then on, even if the page misbehaves, while sells and **Send all SOL back** still go. **Unpause** is by hand, with live off.
+- **Send all SOL back** moves every SOL in the bot wallet to your main wallet. Sell its coins first with Live's **Sell** buttons.
+- **It lives only here.** The wallet belongs to this browser profile at this address: `localhost` and the website are two different places, and clearing the site's data loses it. Keep only a small amount in it.
+- 🏁 Begin still can't run with Live mode: Live needs the MEV guard, which Begin skips.
+
 ### 👻 Phantom practice wallet (Solana, practice only)
 
 A practice wallet tied to your real Phantom wallet. Hover **👻 Phantom
