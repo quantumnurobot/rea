@@ -223,6 +223,7 @@ import * as fcModel from "./forecast-model.js";
 import { SPEEDS, demoWallet, poolFor, waveStrategy } from "./sellplan.js";
 import { initSellDemo } from "./selldemo.js";
 import { initPracticeLab } from "./practicelab.js";
+import { initLaunchDesk } from "./launchdesk.js";
 import * as podcast from "./podcast.js";
 import * as starter from "./starter.js";
 import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js";
@@ -17503,6 +17504,16 @@ function bindPractices() {
   if (/[?&#]practices\b/.test(location.search + location.hash)) lab.open();
 }
 
+// ⚡ The launch racer. ?launch-racer opens it.
+function bindLaunchRace() {
+  const desk = initLaunchDesk($("launch-race"), {
+    store,
+    button: $("launch-race-btn"),
+    frozen,
+  });
+  if (/[?&#]launch-racer\b/.test(location.search + location.hash)) desk.open();
+}
+
 function bindStrategy() {
   $("renko-trend").addEventListener("click", () => {
     state.renkoTrend = !state.renkoTrend;
@@ -24282,6 +24293,7 @@ async function start() {
   ).observe(bar);
   bindStrategy();
   bindPractices();
+  bindLaunchRace();
   bindSophonics();
   bindMtf();
   bindProfile();

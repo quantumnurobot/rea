@@ -116,6 +116,14 @@
           <b id="fxd-top-count" title="Open forex practice trades" hidden>0</b>
         </button>
         <button
+          id="launch-race-btn"
+          class="btn practices-btn"
+          type="button"
+          title="⚡ Launch racer: reads new Solana coins a few seconds after they start and paper trades them at once, the same coins with 1% and with 20% slippage (the largest) side by side. Practice money only"
+        >
+          ⚡ Launch racer
+        </button>
+        <button
           id="practices-btn"
           class="btn practices-btn"
           type="button"
@@ -3492,6 +3500,73 @@
           what real people will like. <b>Simulator coins:</b> most of them rise
           right after launch, which flatters fast buys. None of this predicts
           profit.
+        </p>
+      </div>
+    </div>
+
+    <div
+      id="launch-race"
+      class="modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="lr-heading"
+      hidden
+    >
+      <div class="modal-card wd-card lr-wrap">
+        <div class="wd-top">
+          <h3 id="lr-heading">⚡ Launch racer</h3>
+          <b class="wd-sim">PAPER MONEY</b>
+          <button
+            id="lr-close"
+            class="btn small-btn"
+            type="button"
+            title="Close"
+          >
+            ✕
+          </button>
+        </div>
+        <p class="small muted">
+          Real new Solana coins at real prices, made-up money. Two $1,000
+          accounts buy the same coins at the same moment. Only the slippage
+          differs.
+        </p>
+        <div class="wd-row pl-controls">
+          <button id="lr-go" type="button" class="btn btn-gold">▶ Start</button>
+          <span class="pl-group" role="group" aria-label="Money per trade">
+            <button type="button" class="btn small-btn" data-lrusd="10">
+              $10 a trade
+            </button>
+            <button type="button" class="btn small-btn" data-lrusd="30">
+              $30 a trade
+            </button>
+            <button type="button" class="btn small-btn" data-lrusd="100">
+              $100 a trade
+            </button>
+          </span>
+          <button id="lr-reset" type="button" class="btn small-btn">
+            Start over
+          </button>
+        </div>
+        <small id="lr-state" class="muted"></small>
+        <div id="lr-cards" class="lr-cards"></div>
+        <div class="lr-lists">
+          <div>
+            <h4>Newest coins</h4>
+            <ul id="lr-coins"></ul>
+          </div>
+          <div>
+            <h4>Trades</h4>
+            <ul id="lr-log"></ul>
+          </div>
+        </div>
+        <p class="small muted">
+          <b>What is counted:</b> the price a few seconds after the click,
+          pump.fun's 1.25% fee each way, $0.25 in network fees each way, your
+          own trade's weight in the pool, and now and then a sandwich bot. A buy
+          is at most 5% of the coin's pool. It sells at +150%, −40%, 25% off the
+          top after +100%, or after 10 minutes. It keeps running with this
+          window closed, but not with the browser tab closed. None of this
+          predicts profit.
         </p>
       </div>
     </div>
