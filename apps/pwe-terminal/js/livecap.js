@@ -20,6 +20,7 @@ export const LIVE = {
   settleMs: 90_000, // a sent trade has landed or expired by then
   retryMs: 15_000,
   maxAsks: 3, // sells ask by themselves this often, then wait for the button
+  maxAsksAuto: 8, // 🤖 the bot wallet signs by itself, so exits keep trying
   dustSol: 0.005, // part-sells smaller than this wait for the next one
 };
 
@@ -30,6 +31,9 @@ export const LIMITS = {
   walletMax: { def: 1, min: 0.1, max: 2 },
   maxOpen: { def: 2, min: 1, max: 3 },
   stopPct: { def: 25, min: 5, max: 50 },
+  // 🤖 All the SOL live buys may put in on one day, won or lost. The bot
+  // wallet checks it again itself before it signs.
+  dailySpend: { def: 0.25, min: 0.02, max: 2 },
 };
 
 export function readLimits(saved) {
@@ -54,6 +58,7 @@ export function dayOf(ms) {
 export const blankBook = (now) => ({
   day: dayOf(now),
   lost: 0, // SOL lost today; winning trades never lower it
+  spent: 0, // SOL put into live buys today
   net: 0, // today's result, for show
   stopped: "", // why live buying is over for today
   open: {}, // token -> live trade
@@ -66,7 +71,13 @@ export function readBook(saved, now) {
   if (!saved?.day) return blankBook(now);
   const b = { ...blankBook(now), ...saved };
   if (dayOf(now) > saved.day)
-    Object.assign(b, { day: dayOf(now), lost: 0, net: 0, stopped: "" });
+    Object.assign(b, {
+      day: dayOf(now),
+      lost: 0,
+      net: 0,
+      spent: 0,
+      stopped: "",
+    });
   else b.day = saved.day;
   return b;
 }
@@ -119,6 +130,12 @@ export function liveSize({ book, lim, ratio = 1, liquidity, solUsd, balance }) {
     [lim.perTrade * r, r < 1 ? "Auto's smaller size" : "your max per trade"],
     [depth, "the pool's depth"],
     [roomToday(book, lim) - 2 * LIVE.feeRoom, "today's loss limit"],
+    [
+      (lim.dailySpend ?? LIMITS.dailySpend.def) -
+        (book.spent || 0) -
+        2 * LIVE.feeRoom,
+      "today's spending limit",
+    ],
     [balance - LIVE.keepSol - LIVE.feeRoom, "the wallet's balance"],
   ];
   const [size, by] = parts.reduce((a, b) => (b[0] < a[0] ? b : a));
@@ -137,6 +154,13 @@ export function notReady(c, lim) {
   if (!c.rugGate) no.push("Turn the 🛡 rug gate on");
   if (c.begin) no.push("Turn 🏁 Begin off: it skips the MEV guard");
   if (c.stopped) no.push(`Stopped for today: ${c.stopped}`);
+  // 🤖 Firing by itself: only from the bot wallet, with his main wallet set
+  // for the money to go back to, and never while the kill switch holds it.
+  if (c.bot) {
+    if (!c.botMain) no.push("Set your main wallet address for the bot wallet");
+    if (c.botPaused)
+      no.push("The bot wallet is paused by the kill switch: unpause it first");
+  }
   if (c.connected && c.balance != null) {
     if (c.balance > lim.walletMax)
       no.push(

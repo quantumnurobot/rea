@@ -6,7 +6,7 @@
     <title>PWE Terminal</title>
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' wss://pumpportal.fun https://api.geckoterminal.com https://api.dexscreener.com https://aggregator-api.kyberswap.com https://api.jup.ag https://lite-api.jup.ag https://api-v3.raydium.io https://base.blockscout.com https://api.rugcheck.xyz https://api.honeypot.is https://api.gopluslabs.io https://mainnet.base.org https://api.kraken.com https://api.hyperliquid.xyz https://api.coinbase.com https://api.frankfurter.dev https://*.workers.dev"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self' wss://pumpportal.fun https://api.geckoterminal.com https://api.dexscreener.com https://aggregator-api.kyberswap.com https://api.jup.ag https://lite-api.jup.ag https://api-v3.raydium.io https://base.blockscout.com https://api.rugcheck.xyz https://api.mainnet-beta.solana.com https://api.honeypot.is https://api.gopluslabs.io https://mainnet.base.org https://api.kraken.com https://api.hyperliquid.xyz https://api.coinbase.com https://api.frankfurter.dev https://*.workers.dev"
     />
     <link rel="icon" href="assets/favicon-bird.png" type="image/png" />
     <link rel="stylesheet" href="css/terminal.css" />
@@ -132,6 +132,15 @@
         >
           🤖 Auto <b>OFF</b>
         </button>
+        <span id="auto-why" class="auto-why" aria-live="polite"></span>
+        <span id="skip-tally" class="skip-tally" hidden
+          ><span class="st-text"></span>
+          <button type="button" class="btn small-btn" data-skipmore data-dwell>
+            ▸ all</button
+          ><button type="button" class="btn small-btn" data-skipreset data-dwell>
+            ↺ reset
+          </button></span
+        >
         <button
           id="freeze-btn"
           class="btn freeze-btn"
@@ -178,6 +187,48 @@
         >
           🗣️
         </button>
+        <div class="ph-wrap">
+          <button
+            id="ph-btn"
+            class="btn ph-btn"
+            type="button"
+            aria-haspopup="true"
+            title="👻 Phantom practice wallet: practice on the SOL really in your Phantom wallet. Rest the mouse here to open the menu"
+          >
+            👻 Phantom practice
+          </button>
+          <div class="ph-menu" role="menu" aria-label="Phantom practice wallet">
+            <div id="ph-status" class="ph-status"></div>
+            <button id="ph-connect" class="btn wide btn-gold" type="button" data-dwell>
+              🔗 Connect Phantom (address only)
+            </button>
+            <div id="ph-paste-row" class="ph-paste-row">
+              <input
+                id="ph-paste"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="or paste your Phantom address"
+                aria-label="Phantom wallet address"
+              />
+              <button id="ph-paste-go" class="btn" type="button" data-dwell>
+                Use it
+              </button>
+            </div>
+            <button id="ph-open" class="btn wide btn-gold" type="button" data-dwell hidden>
+              👻 Trade on Phantom practice
+            </button>
+            <button id="ph-sync" class="btn wide" type="button" data-dwell hidden>
+              🔄 Read my Phantom balance now
+            </button>
+            <button id="ph-restart" class="btn wide" type="button" data-dwell hidden>
+              ♻ Start over from my real balance
+            </button>
+            <button id="ph-forget" class="link small" type="button" data-dwell hidden>
+              Forget this Phantom address
+            </button>
+          </div>
+        </div>
         <button id="connect" class="btn btn-gold" type="button">
           Connect wallet
         </button>
@@ -291,7 +342,8 @@
         class="btn live-kill"
         type="button"
         data-livekill
-        title="Stops all real buying and Auto at once (Shift+K). Open trades keep asking to be sold."
+        data-dwell
+        title="Stops all real buying and Auto at once (Shift+K), and pauses the bot wallet for buys. Open trades keep asking to be sold."
       >
         ⛔ KILL
       </button>
@@ -316,10 +368,51 @@
       </div>
       <p>
         When Auto makes a practice buy, live mode asks your own wallet for the
-        same trade with real SOL, much smaller. You approve every buy and every
-        sell. <b>If you don't approve a sell, the coin is not sold</b>, even
-        when the rug alarm rings, so only use it while you watch.
+        same trade with real SOL, much smaller. With Phantom you approve every
+        buy and every sell, and <b>if you don't approve a sell, the coin is not
+        sold</b>. With the 🤖 bot wallet below, buys, sells and closes fire by
+        themselves inside your limits.
       </p>
+      <div id="bot-box" class="bot-box">
+        <b>🤖 Bot wallet: fires by itself, no pop-ups</b>
+        <p class="small">
+          A separate small wallet made in this browser. Its key can't be read
+          or copied out by anyone, only asked to sign. Before every trade it
+          checks by itself: your max per trade, today's spending limit, no
+          send over 0.01 SOL except to your main wallet, and the kill switch.
+        </p>
+        <p class="small" id="bot-state"></p>
+        <div class="live-actions">
+          <button id="bot-make" class="btn small-btn" type="button" data-dwell>
+            Make the bot wallet
+          </button>
+          <button id="bot-connect" class="btn small-btn" type="button" data-dwell hidden>
+            Use the bot wallet
+          </button>
+          <button id="bot-copy" class="btn small-btn" type="button" data-dwell hidden>
+            Copy its address
+          </button>
+          <button id="bot-unpause" class="btn small-btn" type="button" data-dwell hidden>
+            Unpause
+          </button>
+        </div>
+        <label class="bot-main small"
+          >Your main wallet (Phantom), where its SOL goes back
+          <input id="bot-main" type="text" spellcheck="false" autocomplete="off" placeholder="Paste your Phantom address" /></label>
+        <div class="live-actions">
+          <button id="bot-main-save" class="btn small-btn" type="button" data-dwell>
+            Save main wallet
+          </button>
+          <button id="bot-back" class="btn small-btn" type="button" data-dwell hidden>
+            Send all SOL back to main wallet
+          </button>
+        </div>
+        <p class="muted small">
+          Fund it by sending a small amount from Phantom to its address. It
+          lives only in this browser at this address: clearing the site's data
+          loses it, so sell its coins and send the SOL back before you do.
+        </p>
+      </div>
       <p>
         <b>Wallet:</b> <span id="live-wallets"></span><br />
         <span class="muted small"
@@ -342,7 +435,10 @@
           <input id="live-stopPct" type="number" step="1" /></label
         ><label
           >Most SOL the wallet may hold
-          <input id="live-walletMax" type="number" step="0.1"
+          <input id="live-walletMax" type="number" step="0.1" /></label
+        ><label
+          >Daily spending limit (SOL)
+          <input id="live-dailySpend" type="number" step="0.01"
         /></label>
       </div>
       <p class="muted small">
@@ -354,17 +450,21 @@
       <p><b>🔬 Practice so far:</b> <span id="live-proof"></span></p>
       <ul id="live-no-list" class="live-no"></ul>
       <label class="live-ack"
-        ><input id="live-ack" type="checkbox" /> This is a separate small
+        ><input id="live-ack" type="checkbox" data-dwell /> This is a separate small
         wallet, and I can afford to lose everything in it.</label
       >
+      <label id="bot-fire-row" class="live-ack" hidden
+        >🤖 Type <b>FIRE</b> to let the bot wallet trade by itself:
+        <input id="live-fire" type="text" size="6" autocomplete="off" spellcheck="false"
+      /></label>
       <div class="live-actions">
-        <button id="live-on" class="btn live-kill" type="button" disabled>
+        <button id="live-on" class="btn live-kill" type="button" data-dwell disabled>
           Switch live ON
         </button>
-        <button id="live-off" class="btn" type="button" hidden>
+        <button id="live-off" class="btn" type="button" data-dwell hidden>
           Switch live off
         </button>
-        <button class="btn live-kill" type="button" data-livekill>
+        <button class="btn live-kill" type="button" data-livekill data-dwell>
           ⛔ KILL (Shift+K)
         </button>
       </div>
@@ -379,7 +479,7 @@
       <b>🔎 Auto scan</b>
       <label class="close-by"
         >🚪 How Auto closes
-        <select id="close-by" class="small" data-closeby></select
+        <select id="close-by" class="small" data-closeby data-dwellpick="Rest on a choice to pick how Auto closes. The rug alarm and the stop-loss stay on"></select
       ></label>
       <span id="scan-text"></span>
       <select id="scan-mode" class="small" aria-label="Where Auto finds coins">
@@ -701,6 +801,15 @@
             ⛶ Full chart
           </button>
           <button
+            id="chart-window"
+            class="btn icon small-btn"
+            type="button"
+            data-dwell
+            aria-label="Open the chart in its own window for a second screen"
+          >
+            🖥 Chart window
+          </button>
+          <button
             class="btn icon small-btn"
             type="button"
             data-split
@@ -892,6 +1001,10 @@
                 <label class="check"
                   ><input id="rug-strict" type="checkbox" /> Strict: also block
                   when LP burn/lock can't be checked</label
+                >
+                <label class="check"
+                  ><input id="rug-vouch" type="checkbox" /> Solana: skip coins
+                  no safety check can vouch for (main or backup)</label
                 >
                 <label
                   >Top-10 holders max %<input
@@ -2278,6 +2391,51 @@
               title="Coins under 24 h old: Auto buys right after the dev wallet's own buy shows up (last 90 s, no dev sell), before the strategy confirms. Rug gate and slots stay. Practice only."
               ><input id="dev-entry" type="checkbox" /> 💉 Buy right after the
               dev buys</label
+            >
+          </div>
+          <div class="stop-row small loss-guard">
+            <label
+              >🧯 Auto skips pools under
+              <select
+                id="lg-pool"
+                class="small"
+                data-dwellpick="Rest on a choice: Auto leaves real coins alone whose pool is smaller, or unknown. 🏁 Begin keeps its own $3,000 rule"
+              >
+                <option value="0">off</option>
+                <option value="5000">$5K</option>
+                <option value="10000">$10K</option>
+                <option value="20000">$20K</option>
+                <option value="50000">$50K</option>
+              </select></label
+            >
+            <label
+              >🟢 Green Only holds
+              <select
+                id="lg-grace"
+                class="small"
+                data-dwellpick="Rest on a choice: how long a Green Only trade holds before a red candle may sell. The stop-loss and rug alarm still close at once"
+              >
+                <option value="0">0 s</option>
+                <option value="15">15 s</option>
+                <option value="30">30 s</option>
+                <option value="60">60 s</option>
+                <option value="120">2 min</option>
+              </select></label
+            >
+            <label
+              >💸 Skip if a round trip loses over
+              <select
+                id="lg-trip"
+                class="small"
+                data-dwellpick="Rest on a choice: before a buy, live quotes check what buying and selling straight away would lose. Over this, Auto skips the coin"
+              >
+                <option value="0">off</option>
+                <option value="3">3%</option>
+                <option value="4">4%</option>
+                <option value="6">6%</option>
+                <option value="8">8%</option>
+                <option value="10">10%</option>
+              </select></label
             >
           </div>
           <div id="balance-line" class="muted small"></div>

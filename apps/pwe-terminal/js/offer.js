@@ -10,6 +10,7 @@
 import { hummingbird } from "./strategy.js";
 import { detect } from "./signals.js";
 import * as strat from "./strategies.js";
+import { PRIME, primeSwingStrategy } from "./primeswing.js";
 import { entryCheck, smartPlan } from "./smartplan.js";
 
 export const OFFER = {
@@ -20,6 +21,10 @@ export const OFFER = {
   minLiq: 10_000, // dollars in the pool
   minVolH1: 5_000, // dollars traded in the last hour, as in the replay
   maxH1: 16, // % in an hour: the entry check calls more than this chasing
+  // Closed candles a setup stays good for. Auto reads one coin every five
+  // seconds, so with 40 coins it comes back to each after three minutes or
+  // more, and a setup that counted for one candle was gone by then.
+  fresh: 3,
 };
 // Starts the reason of its own buys; nothing else buys while it is on.
 export const OFFER_WHY = `Auto practice buy on 📋 ${OFFER.name}`;
@@ -42,6 +47,21 @@ export const OFFER_FLAGS = [
   ["gatesOff", "pwe.gatesOff", "gatesoff", true],
   ["focus", "pwe.focus", "focus", false], // up to maxOpen coins, not one
 ];
+
+// Does the address ask for made-up coins (?sim=1)? Not when it names a real
+// coin (#chain=…): opening one used to leave ?sim=1 in front, and not while this
+// setting runs. A reload then went back to made-up coins with the setting still
+// on, and Auto bought nothing at all.
+export const simLink = ({ search = "", hash = "" }, offerOn = false) =>
+  !offerOn &&
+  !/[#&]chain=(base|solana)\b/.test(hash) &&
+  /[?&#]sim(=1)?\b/.test(search + hash);
+// The address of a real coin: everything after ? stays, except sim.
+export function coinLink(search, chain, pool) {
+  const q = new URLSearchParams(search);
+  q.delete("sim");
+  return `${q.size ? `?${q}` : ""}#chain=${chain}&pool=${pool}`;
+}
 
 // Jupiter's lists that carry the time a coin graduated; read in turns.
 export const LISTS = ["toptrending/5m", "toptraded/5m", "toptrending/1h"];
@@ -102,7 +122,8 @@ export const worthReading = (p) =>
   !(p.volume?.h1 != null && Number(p.volume.h1) < OFFER.minVolH1);
 
 // The strategy setups on the last closed candle, as [key, reading].
-export function setups(rows) {
+// prime: the numbers of 🔱 Prime Swing Pro (primeConfig()), or null without it.
+export function setups(rows, { prime = null } = {}) {
   const last = detect(rows).at(-1)?.signal?.time;
   return [
     ["elliott", strat.elliottWave({ rows })],
@@ -113,15 +134,25 @@ export function setups(rows) {
       "hummingbird",
       hummingbird({ rows, setups: detect(rows) }),
     ],
+    // It takes the last candle as still forming; these are all closed.
+    prime && [
+      "primeswing",
+      primeSwingStrategy({ rows: [...rows, rows.at(-1)], cfg: prime }),
+    ],
   ].filter((x) => x && x[1].buy && x[1].plan);
 }
 
-// The buy rule: a setup on the coin's closed one-minute candles, the entry
-// check says it isn't chasing, and targets that pay for the costs. The same
-// rule as "after" in tools/smartplan-test.mjs, so its results are known: 40 to
-// 42% of the trades won, and it lost about 3.5% a trade after costs.
+// The buy rule: a setup on the coin's last three closed one-minute candles, the
+// entry check on the newest one says it isn't chasing, and targets that pay for
+// the costs. 🔱 Prime Swing Pro counts since 2026-12-31 ("i want it to fire"):
+// the screen named it as active while this rule never read it.
+// tools/offer-test.mjs replays it: with the EMA and POC rules on, 192 buys
+// instead of 119 on the same recordings, and still a loss of 2.4 to 5.7% a trade.
 // minutes: closed one-minute candles, oldest first -> { buy, why, plan }
-export function offerSignal(minutes, { now, capPct, costPct }) {
+export function offerSignal(
+  minutes,
+  { now, capPct, costPct, prime = PRIME, fresh = OFFER.fresh },
+) {
   const no = (why) => ({ buy: false, why, plan: null });
   const last = minutes.at(-1);
   if (!last) return no("no candles yet");
@@ -133,7 +164,10 @@ export function offerSignal(minutes, { now, capPct, costPct }) {
   const check = entryCheck(minutes);
   if (!check.known || !check.ok) return no(check.why);
   const seen = minutes.slice(-120);
-  const found = setups(seen);
+  let found = [];
+  for (let k = 0; k < fresh && !found.length && k < seen.length; k++)
+    // Prime Swing Pro keeps its own count ("Signal stays valid").
+    found = k ? setups(seen.slice(0, -k)) : setups(seen, { prime });
   if (!found.length) return no("calm, no buy setup yet");
   const plan = smartPlan({
     entry: last.close,

@@ -8,8 +8,12 @@ import {
   migratedIn,
   offerCoins,
   offerSignal,
+  coinLink,
+  simLink,
+  setups,
   worthReading,
 } from "../js/offer.js";
+import { PRIME } from "../js/primeswing.js";
 
 const NOW = Date.parse("2026-12-29T18:00:00Z");
 const ago = (h) => new Date(NOW - h * 3_600_000).toISOString();
@@ -118,4 +122,45 @@ test("a calm coin breaking out is bought with targets above and a stop below", (
   assert.ok(s.buy, s.why);
   const { entry, tp1, tp2, tp3, stop } = s.plan;
   assert.ok(stop < entry && entry < tp1 && tp1 < tp2 && tp2 < tp3);
+});
+
+// Quiet, then a slow climb whose last candle breaks 🔱 Prime Swing Pro's band.
+const climb = () => [
+  ...Array.from({ length: 70 }, (_, i) => 1 + 0.012 * (i % 2)),
+  1.02,
+  1.045,
+];
+
+test("🔱 Prime Swing Pro counts as a setup, with his own numbers", () => {
+  const rows = minutes(climb());
+  const has = (prime) =>
+    setups(rows, { prime }).some(([key]) => key === "primeswing");
+  assert.ok(has(PRIME));
+  assert.ok(!has(null));
+  assert.ok(!has({ ...PRIME, minBandPct: 30 })); // a band this wide isn't broken
+});
+
+test("a setup still counts two candles later, not three", () => {
+  const later = (n) => {
+    const c = climb();
+    return minutes([...c, ...Array.from({ length: n }, () => c.at(-1))]);
+  };
+  const s = (n, more = {}) => offerSignal(later(n), { ...opts, ...more });
+  assert.ok(s(0).buy, s(0).why);
+  assert.ok(s(2).buy, s(2).why);
+  assert.match(s(3).why, /no buy setup yet/);
+});
+
+test("a leftover ?sim=1 doesn't take a real coin back to made-up ones", () => {
+  const at = (search, hash = "") => ({ search, hash });
+  assert.ok(simLink(at("?sim=1")));
+  assert.ok(simLink(at("?sim=1", "#pool=0x1")));
+  assert.ok(!simLink(at("", "#chain=solana&pool=CJ3")));
+  assert.ok(!simLink(at("?sim=1", "#chain=solana&pool=CJ3")));
+  assert.ok(!simLink(at("?sim=1"), true)); // the offer setting is running
+  assert.equal(coinLink("?sim=1", "solana", "CJ3"), "#chain=solana&pool=CJ3");
+  assert.equal(
+    coinLink("?book=denise&sim=1&view=chart", "base", "0x1"),
+    "?book=denise&view=chart#chain=base&pool=0x1",
+  );
 });
