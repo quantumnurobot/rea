@@ -2329,6 +2329,7 @@ async function offerOff({ quiet = false, source = "" } = {}) {
   state.sig.maxOpen = u.maxOpen;
   store.set("pwe.signals", state.sig);
   setScanModeTo(u.scanMode);
+  scanDefault();
   // 📡 Real data stays (Eugenius, 2026-12-31: Begin on real pump.fun launches,
   // "that's what I prefer"). Leaving Real prices no longer puts back made-up
   // coins from before; picking Simulated in the Data menu still does.
@@ -3279,9 +3280,12 @@ function bindScan() {
   showFeeds();
   sel.addEventListener("change", showFeeds);
   sel.value = state.scanMode;
-  sel.addEventListener("change", () => {
+  sel.addEventListener("change", (e) => {
     state.scanMode = sel.value;
     store.set("pwe.scanMode", state.scanMode);
+    // 🔎 Remembered only when he picks it himself, not when Begin or quick
+    // practice set it, so scanDefault() never overrides his own choice.
+    if (e.isTrusted) store.set("pwe.scanMode.byHand", state.scanMode);
     scan.next = 0;
     // 🎯 Asking for another way to hunt lets Auto leave the coin on screen.
     scan.freed = state.selected?.pool || "";
@@ -3297,6 +3301,7 @@ function bindScan() {
         "info",
       );
   });
+  scanDefault();
   $("scan-skip").addEventListener("click", () => {
     scan.pausedUntil = 0;
     scan.next = 0;
@@ -8787,6 +8792,15 @@ function paintFlag(attr, on) {
     b.setAttribute("aria-pressed", String(on));
   }
 }
+// 🔎 Strategy scan by itself (Eugenius, 2027-01-01: "I don't want to go through
+// the same situation"): with 🏁 Begin off and quick practice off, a scan left
+// on 🎯 AI Agents snipe, which only buys brand-new launches, goes back to
+// Strategy scan. Not when he picked AI Agents himself.
+function scanDefault() {
+  if (state.begin || sim.isQuick() || state.scanMode !== "agents") return;
+  if (store.get("pwe.scanMode.byHand", "") === "agents") return;
+  setScanModeTo("strategy");
+}
 function setScanModeTo(mode) {
   state.scanMode = mode;
   store.set("pwe.scanMode", mode);
@@ -8854,6 +8868,7 @@ function setBegin(on, { startAuto = true, real = true } = {}) {
     }
   }
   state.begin = on;
+  if (!on) scanDefault();
   store.set("pwe.begin", on);
   paintFlag("begin", on);
   toast(
