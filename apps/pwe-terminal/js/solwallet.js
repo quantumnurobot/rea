@@ -3,6 +3,7 @@
 // this page never sees a private key.
 
 import { SOLANA } from "./config.js";
+import { initBot } from "./botwallet.js";
 
 const found = new Map(); // name -> wallet
 const listeners = new Set();
@@ -35,6 +36,8 @@ export function discover() {
   window.dispatchEvent(
     new CustomEvent("wallet-standard:app-ready", { detail: api }),
   );
+  // 🤖 The PWE Bot wallet joins the list once it has been made here.
+  initBot(register).catch(() => {});
 }
 
 export const solWallet = {
