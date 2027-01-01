@@ -2,7 +2,8 @@
 // others register themselves this way). The wallet holds the keys and signs;
 // this page never sees a private key.
 
-import { SOLANA } from "./config.js?v=32ddcc49";
+import { SOLANA } from "./config.js?v=c4da8d2b";
+import { initBot } from "./botwallet.js?v=c4da8d2b";
 
 const found = new Map(); // name -> wallet
 const listeners = new Set();
@@ -35,6 +36,8 @@ export function discover() {
   window.dispatchEvent(
     new CustomEvent("wallet-standard:app-ready", { detail: api }),
   );
+  // 🤖 The PWE Bot wallet joins the list once it has been made here.
+  initBot(register).catch(() => {});
 }
 
 export const solWallet = {

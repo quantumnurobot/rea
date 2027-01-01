@@ -11,8 +11,8 @@
 // It loses less than before. It has not been shown to make money after costs.
 // Pure functions on one-minute candles, unit tested.
 
-import { atr } from "./signals.js?v=32ddcc49";
-import { COST_PCT, finishPlan } from "./planorder.js?v=32ddcc49";
+import { atr } from "./signals.js?v=c4da8d2b";
+import { COST_PCT, finishPlan } from "./planorder.js?v=c4da8d2b";
 
 export const LIMITS = {
   minRows: 25, // one-minute candles before the check can say anything
@@ -25,6 +25,12 @@ export const LIMITS = {
 // In normal swings (1.5 average one-minute candles) from the entry.
 export const TARGETS = [1.5, 2.5, 4];
 export const STOP = 2;
+// 🛑 "Too wild" judged against his stop (Eugenius, 2026-12-31: 40%): a coin
+// is left alone only when two normal swings would reach that stop.
+export function limitsFor(stopPct) {
+  if (!(stopPct > 0)) return LIMITS;
+  return { ...LIMITS, maxSwing: stopPct / 100 / STOP, stopPct };
+}
 export const SELL_PARTS = [2n, 2n, 1n]; // planorder.js SHARES, as 1/n of what is left
 const SWING_RANGE = [0.03, 0.12]; // targets are never set closer or wider
 
@@ -82,7 +88,12 @@ export function entryCheck(minutes, cfg = LIMITS) {
   if (ema(close, 9) / ema(close, 21) - 1 >= cfg.emaGap)
     return no("price has run away from its average");
   if (swing < cfg.minSwing) return no("too quiet for a target to pay");
-  if (swing >= cfg.maxSwing) return no("swings too wild for a stop loss");
+  if (swing >= cfg.maxSwing)
+    return no(
+      cfg.stopPct
+        ? `swings too wild for a ${cfg.stopPct}% stop loss`
+        : "swings too wild for a stop loss",
+    );
   return { ok: true, known: true, why: "calm, not chasing" };
 }
 

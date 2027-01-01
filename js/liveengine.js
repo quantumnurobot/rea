@@ -3,10 +3,11 @@
 // has no page and no wallet of its own: `x` brings the clock, the saved book,
 // the prices and the desk that asks the wallet, so it can be tested whole.
 //
-// x = { now, load, save, limits, ctx, twin, marks, desk, say, onStop, onChange }
+// x = { now, load, save, limits, ctx, twin, marks, desk, say, onStop, onChange,
+//       auto }   auto() = 🤖 the wallet signs by itself (the PWE Bot wallet)
 // desk = { balance(), held(), quoteBuy(), quoteBack(), buy(), sell() }
 
-import * as cap from "./livecap.js?v=32ddcc49";
+import * as cap from "./livecap.js?v=c4da8d2b";
 
 export function createLive(x) {
   let on = false;
@@ -27,6 +28,7 @@ export function createLive(x) {
     return out;
   };
   const say = (text, kind = "review") => x.say(text, kind);
+  const auto = () => !!x.auto?.();
 
   function off(why = "") {
     if (!on) return;
@@ -179,7 +181,9 @@ export function createLive(x) {
         };
       });
       say(
-        `🔴 LIVE: approve ${asking} in your wallet (size set by ${size.by})`,
+        auto()
+          ? `🤖 LIVE AUTO-FIRE: ${asking} from the bot wallet (size set by ${size.by})`
+          : `🔴 LIVE: approve ${asking} in your wallet (size set by ${size.by})`,
         "signal",
       );
       try {
@@ -195,6 +199,8 @@ export function createLive(x) {
         change((b) => {
           const t = b.open[token];
           t.costSol = f.spentSol + q.feeSol;
+          b.spent = (b.spent || 0) + t.costSol;
+          t.counted = true;
           if (f.amountOut > 0n) {
             t.amount = String(f.amountOut);
             t.state = "open";
@@ -235,6 +241,10 @@ export function createLive(x) {
         const k = b.open[t.token];
         k.amount = String(held);
         k.state = "open";
+        if (!k.counted) {
+          b.spent = (b.spent || 0) + k.costSol;
+          k.counted = true;
+        }
       });
       return say(`🔴 LIVE: the ${t.symbol} buy went through`, "buy");
     }
@@ -294,7 +304,12 @@ export function createLive(x) {
           ? have
           : (have * BigInt(Math.round(share * 1e6))) / 1_000_000n;
       if (raw <= 0n) return false;
-      say(`🔴 LIVE: approve ${asking} in your wallet. ${why}`, "loss");
+      say(
+        auto()
+          ? `🤖 LIVE AUTO-FIRE: ${asking} from the bot wallet. ${why}`
+          : `🔴 LIVE: approve ${asking} in your wallet. ${why}`,
+        "loss",
+      );
       const f = await x.desk.sell(t, raw, {
         asks: t.asks,
         rugged: why.startsWith("🚨"),
@@ -411,7 +426,11 @@ export function createLive(x) {
       const due = Object.values(book().open)
         .filter((t) => t.wallet === x.ctx().address)
         .filter((t) => t.state === "open" && !t.selling)
-        .filter((t) => (t.asks || 0) < cap.LIVE.maxAsks)
+        .filter(
+          (t) =>
+            (t.asks || 0) <
+            (auto() ? cap.LIVE.maxAsksAuto : cap.LIVE.maxAsks),
+        )
         .filter((t) => x.now() >= (t.nextAsk || 0))
         .sort((a, b) => rank(b) - rank(a));
       for (const t of due) {
@@ -453,6 +472,7 @@ export function createLive(x) {
       book: book(),
       limits: x.limits(),
       room: cap.roomToday(book(), x.limits()),
+      auto: auto(),
     }),
   };
 }

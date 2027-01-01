@@ -18,10 +18,10 @@
 // candles sold too early (tools/holdgain-test.mjs).
 // Pure functions, unit tested.
 
-import { targetLock } from "./guardrail.js?v=32ddcc49";
-import { emaSeries } from "./scalpi.js?v=32ddcc49";
-import { volumeProfile } from "./sophonics.js?v=32ddcc49";
-import { candleUp, momentumSeries, shadeLevel } from "./shades.js?v=32ddcc49";
+import { targetLock } from "./guardrail.js?v=c4da8d2b";
+import { emaSeries } from "./scalpi.js?v=c4da8d2b";
+import { volumeProfile } from "./sophonics.js?v=c4da8d2b";
+import { candleUp, momentumSeries, shadeLevel } from "./shades.js?v=c4da8d2b";
 
 // Share of the best gain that may be given back after TP1, TP2, TP3 and TP4.
 export const GIVE = [0.4, 0.3, 0.2, 0.12];
@@ -95,10 +95,17 @@ export function entryNow(rows = [], shade = 2) {
 // start at its first one. rows: candles, the last one still forming.
 export const EMA_LENS = [20, 50];
 export const EMA_ROWS = 12;
-export function aboveEmas(rows = []) {
+// 📈 Which two lines (Eugenius, 2026-12-31: "add another ema that would be 10
+// and 20 ema ... closing of course"): a close over EMA 10 and 20, or 20 and 50.
+export const EMA_PAIRS = { "10/20": [10, 20], "20/50": [20, 50] };
+export const EMA_PAIR = "10/20";
+export const emaLensOf = (pair) => EMA_PAIRS[pair] || EMA_PAIRS[EMA_PAIR];
+export const emaWaitText = (lens = EMA_LENS) =>
+  `waiting for a close above EMA ${lens[0]} and EMA ${lens[1]}`;
+export function aboveEmas(rows = [], lens = EMA_LENS) {
   const closes = rows.slice(0, -1).map((r) => r.close);
   if (closes.length < EMA_ROWS) return false;
-  return EMA_LENS.every((n) => closes.at(-1) > emaSeries(closes, n).at(-1));
+  return lens.every((n) => closes.at(-1) > emaSeries(closes, n).at(-1));
 }
 
 // 🧲 Above the point of control (Eugenius, 2026-12-29: "start a buying position
@@ -119,13 +126,12 @@ export function abovePoc(rows = []) {
 // setting. on: { shade (0 = off), emas, poc }. "" when it may buy.
 export function minuteEntry(
   closed = [],
-  { shade = 1, emas = true, poc = true },
+  { shade = 1, emas = true, poc = true, lens = EMA_LENS },
 ) {
   const rows = [...closed, closed.at(-1)]; // nothing is forming here
   if (shade && !greenAt(closed, shade))
     return `waiting for a green candle of ${shade}/7 or deeper`;
-  if (emas && !aboveEmas(rows))
-    return "waiting for a close above EMA 20 and EMA 50";
+  if (emas && !aboveEmas(rows, lens)) return emaWaitText(lens);
   if (poc && !abovePoc(rows)) return "waiting for a close above the POC";
   return "";
 }

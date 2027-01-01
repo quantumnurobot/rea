@@ -6,9 +6,15 @@
 //          owner, owner can change balances, taxes, top-10 holders, creator
 //          share, LP holders (burned/locked); honeypot.is buy/sell simulation.
 //   Solana Jupiter audit: mint and freeze authority, top-10 holders, dev
-//          share, dev's earlier launches; Raydium LP burned %.
+//          share, dev's earlier launches; Raydium LP burned %. Gaps are
+//          filled by the 🛟 backup check (solbackup.js): the mint account on
+//          the Solana chain, RugCheck and DEX Screener.
 // Anything a source can't answer is "unknown": shown, and blocking only when
-// the strict switch is on.
+// the strict switch is on. On Solana, a coin that neither the main nor the
+// backup check can vouch for (mint authority, freeze authority and top
+// holders all known) is skipped while `vouch` is on (the default).
+
+import * as backup from "./solbackup.js?v=c4da8d2b";
 
 export const RUG_DEFAULTS = {
   maxTop10Pct: 35,
@@ -17,6 +23,7 @@ export const RUG_DEFAULTS = {
   maxTaxPct: 10,
   maxDevLaunches: 10, // Solana: the dev launched this many coins before
   strict: false, // also block when LP safety is unknown
+  vouch: true, // Solana: skip a coin no safety check can vouch for
   // rug-watch
   liqDropPct: 40, // pool liquidity down this much from entry: exit
   fastDropPct: 30, // price down this much inside a minute: exit
@@ -106,6 +113,7 @@ export function factsFromJupiter(t, raydiumBurnPct = null) {
     devLaunches: num(a.devMints),
     lpSafe: raydiumBurnPct,
     holders: num(t.holderCount),
+    chain: "solana",
   };
 }
 
@@ -121,6 +129,7 @@ export function rugVerdict(f, cfg = RUG_DEFAULTS) {
       unknown,
       ok,
     };
+  if (f.rugged) fails.push("RugCheck marks it rugged: liquidity was pulled");
   if (f.honeypot) fails.push("honeypot: sells fail");
   if (f.cannotSell) fails.push("can't sell (or buy) freely");
   for (const o of f.owner || []) fails.push(o);
@@ -160,8 +169,9 @@ export function rugVerdict(f, cfg = RUG_DEFAULTS) {
   check(
     f.dev,
     (v) => v > cfg.maxDevPct,
-    (v) => `dev holds ${v.toFixed(1)}%`,
-    (v) => `dev holds ${v.toFixed(1)}% (cap ${cfg.maxDevPct}%)`,
+    (v) => `dev holds ${f.devAtMost ? "under " : ""}${v.toFixed(1)}%`,
+    (v) =>
+      `dev holds ${f.devAtMost ? "up to " : ""}${v.toFixed(1)}% (cap ${cfg.maxDevPct}%)`,
     "dev share unknown",
   );
   const tax = Math.max(f.buyTax ?? -1, f.sellTax ?? -1);
@@ -171,7 +181,27 @@ export function rugVerdict(f, cfg = RUG_DEFAULTS) {
   if (f.devLaunches != null && f.devLaunches > cfg.maxDevLaunches)
     fails.push(`dev launched ${f.devLaunches} coins before (serial launcher)`);
   if (cfg.strict && f.lpSafe == null) fails.push("strict: LP safety unknown");
-  return { pass: !fails.length, fails, unknown, ok };
+  for (const n of f.notes || []) unknown.push(n);
+  if (f.chain === "solana") {
+    const missing = backup.missingVouch(f);
+    if (missing.length) {
+      if (cfg.vouch !== false)
+        fails.push(
+          `no safety check could vouch for it (${missing.join(", ")} unknown, main and backup)`,
+        );
+      else
+        unknown.push(
+          `not vouched for (${missing.join(", ")} unknown): bought anyway, "skip unvouched" is off`,
+        );
+    }
+  }
+  return {
+    pass: !fails.length,
+    fails,
+    unknown,
+    ok,
+    backup: f.filled?.length ? f.filled : null,
+  };
 }
 
 // Rug-watch: should an open position be dumped right now?
@@ -208,11 +238,13 @@ export const GOPLUS_BASE =
 export const HONEYPOT_IS = "https://api.honeypot.is/v2/IsHoneypot";
 export const RAYDIUM_MINT = "https://api-v3.raydium.io/pools/info/mint";
 
-// Fetches the facts for one token. Returns { facts, ms, sources }.
+// Fetches the facts for one token. Returns { facts, ms, sources, liquidity }.
+// On Solana the 🛟 backup check runs when the main one leaves a gap;
+// `liquidity` is DEX Screener's reading then (null otherwise).
 export async function fetchRugFacts(
   token,
   chain,
-  { fetchFn = fetch, jupiter } = {},
+  { fetchFn = fetch, jupiter, rpc } = {},
 ) {
   const t0 = Date.now();
   const sources = {};
@@ -224,6 +256,7 @@ export async function fetchRugFacts(
       .then((j) => ((sources[name] = "ok"), j))
       .catch((e) => ((sources[name] = e.message), null));
   let facts = null;
+  let liquidity = null;
   if (chain === "solana") {
     const [jup, ray] = await Promise.all([
       get(
@@ -238,6 +271,12 @@ export async function fetchRugFacts(
     const item = (Array.isArray(jup) ? jup : []).find((x) => x?.id === token);
     const burn = num(ray?.data?.data?.[0]?.burnPercent);
     facts = factsFromJupiter(item, burn);
+    if (backup.needsBackup(facts)) {
+      const b = await backup.fetchBackup(token, { fetchFn, rpc });
+      Object.assign(sources, b.sources);
+      facts = backup.mergeBackup(facts, b);
+      liquidity = b.liquidity;
+    }
   } else {
     const [gp, hp] = await Promise.all([
       get("GoPlus", `${GOPLUS_BASE}?contract_addresses=${token}`),
@@ -253,5 +292,5 @@ export async function fetchRugFacts(
         facts.sellTax = Math.max(facts.sellTax ?? 0, num(r.sellTax));
     }
   }
-  return { facts, ms: Date.now() - t0, sources };
+  return { facts, ms: Date.now() - t0, sources, liquidity };
 }

@@ -15,25 +15,25 @@ import {
   EMA_LENS,
   ingredients,
   replay,
-} from "./buyloop.js?v=32ddcc49";
-import { fmtPrice, fmtUsdFull } from "./format.js?v=32ddcc49";
-import { LENGTHS_MIN, LoopTimer, clock } from "./looptimer.js?v=32ddcc49";
+} from "./buyloop.js?v=c4da8d2b";
+import { fmtPrice, fmtUsdFull } from "./format.js?v=c4da8d2b";
+import { LENGTHS_MIN, LoopTimer, clock } from "./looptimer.js?v=c4da8d2b";
 import {
   CENTER_MARGINS,
   centerOnPrice,
   fitSpan,
   viewWithRoom,
-} from "./pricecenter.js?v=32ddcc49";
+} from "./pricecenter.js?v=c4da8d2b";
 import {
   GREEN,
   RED,
   momentumSeries,
   shadeColors,
   shadeLevel,
-} from "./shades.js?v=32ddcc49";
-import { emaSeries } from "./scalpi.js?v=32ddcc49";
-import { sounds } from "./sound.js?v=32ddcc49";
-import { countWaves } from "./wavecount.js?v=32ddcc49";
+} from "./shades.js?v=c4da8d2b";
+import { emaSeries } from "./scalpi.js?v=c4da8d2b";
+import { sounds } from "./sound.js?v=c4da8d2b";
+import { countWaves } from "./wavecount.js?v=c4da8d2b";
 
 const KEY = "pwe.buyLoop"; // the $300 account; the others add their name
 const ACCOUNT = "pwe.buyLoop.account"; // the account on screen
