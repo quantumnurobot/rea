@@ -1879,6 +1879,24 @@ body.resizing canvas {
 .auto-btn.on b {
   color: #22c55e;
 }
+/* 🎯 Strategy only switch, beside the Auto button */
+.strat-only-btn {
+  font-weight: 700;
+}
+.strat-only-btn b {
+  margin-left: 2px;
+  color: var(--muted);
+}
+.strat-only-btn.on {
+  border-color: #f59e0b;
+  box-shadow: 0 0 10px #f59e0b66;
+}
+.strat-only-btn.on b {
+  color: #f59e0b;
+}
+.strat-only-btn:disabled {
+  opacity: 0.5;
+}
 /* 🤖 Why Auto isn't buying, beside the Auto button */
 .auto-why {
   max-width: 26em;
