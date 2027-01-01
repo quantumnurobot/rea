@@ -6,8 +6,8 @@
 // stays. Simulated and real prices are never mixed. Past practice, not a
 // forecast. Pure functions, unit tested.
 
-import { SNIPE_WHY } from "./agents.js?v=10b6c9e6";
-import { evidence, returnsOf, EXTRA_COST_PCT, NEED } from "./proof.js?v=10b6c9e6";
+import { SNIPE_WHY } from "./agents.js?v=a617e5d9";
+import { evidence, returnsOf, EXTRA_COST_PCT, NEED } from "./proof.js?v=a617e5d9";
 
 export const MIN_TRADES = NEED.start; // fewer could be one lucky coin
 export const BEGIN = "agents"; // the tag 🏁 Begin's snipes carry
