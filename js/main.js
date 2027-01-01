@@ -1,5 +1,5 @@
 // 🖥 First: in the chart window nothing may be saved (chartwin.js).
-import { CHART_WIN, CHANNEL, coinMessage, windowFeatures } from "./chartwin.js?v=c4da8d2b";
+import { CHART_WIN, CHANNEL, coinMessage, windowFeatures } from "./chartwin.js?v=10b6c9e6";
 import {
   CHAIN,
   CHAINS,
@@ -14,38 +14,39 @@ import {
   REFRESH_MS,
   RISK,
   TRADING,
-} from "./config.js?v=c4da8d2b";
-import * as api from "./api.js?v=c4da8d2b";
-import * as dexscreener from "./dexscreener.js?v=c4da8d2b";
+} from "./config.js?v=10b6c9e6";
+import * as api from "./api.js?v=10b6c9e6";
+import * as dexscreener from "./dexscreener.js?v=10b6c9e6";
 import {
   CENTER_MARGINS,
   centerOnPrice,
   fitSpan,
   newestTrade,
   viewWithRoom,
-} from "./pricecenter.js?v=c4da8d2b";
-import { SHARES, costOf, finishPlan, guidePlan, noiseOf } from "./planorder.js?v=c4da8d2b";
-import * as smart from "./smartplan.js?v=c4da8d2b";
-import { movePlan, stillOn } from "./moveplan.js?v=c4da8d2b";
+} from "./pricecenter.js?v=10b6c9e6";
+import { SHARES, costOf, finishPlan, guidePlan, noiseOf } from "./planorder.js?v=10b6c9e6";
+import * as smart from "./smartplan.js?v=10b6c9e6";
+import { movePlan, stillOn } from "./moveplan.js?v=10b6c9e6";
 import {
   MAX_COINS,
   PriceWatch,
   WATCH_MS,
   jupiterPrices,
-} from "./pricewatch.js?v=c4da8d2b";
-import { fomoFeed, fomoLine, stopFomo } from "./fomofeed.js?v=c4da8d2b";
-import * as paper from "./paper.js?v=c4da8d2b";
-import * as signals from "./signals.js?v=c4da8d2b";
-import { QuantumView } from "./quantum.js?v=c4da8d2b";
-import * as launch from "./launch.js?v=c4da8d2b";
-import * as sim from "./sim.js?v=c4da8d2b";
-import * as simWallets from "./simwallets.js?v=c4da8d2b";
-import * as devCopy from "./devcopydesk.js?v=c4da8d2b";
-import * as ct from "./charttypes.js?v=c4da8d2b";
-import * as strategy from "./strategy.js?v=c4da8d2b";
-import * as sophonics from "./sophonics.js?v=c4da8d2b";
-import { flipTest } from "./sophoflip.js?v=c4da8d2b";
-import { Bird, birdMomentum } from "./bird.js?v=c4da8d2b";
+} from "./pricewatch.js?v=10b6c9e6";
+import { fomoFeed, fomoLine, stopFomo } from "./fomofeed.js?v=10b6c9e6";
+import * as paper from "./paper.js?v=10b6c9e6";
+import * as signals from "./signals.js?v=10b6c9e6";
+import { QuantumView } from "./quantum.js?v=10b6c9e6";
+import * as launch from "./launch.js?v=10b6c9e6";
+import * as sim from "./sim.js?v=10b6c9e6";
+import { knownSince, pressureBars } from "./pressure.js?v=10b6c9e6";
+import * as simWallets from "./simwallets.js?v=10b6c9e6";
+import * as devCopy from "./devcopydesk.js?v=10b6c9e6";
+import * as ct from "./charttypes.js?v=10b6c9e6";
+import * as strategy from "./strategy.js?v=10b6c9e6";
+import * as sophonics from "./sophonics.js?v=10b6c9e6";
+import { flipTest } from "./sophoflip.js?v=10b6c9e6";
+import { Bird, birdMomentum } from "./bird.js?v=10b6c9e6";
 import {
   shadeColors,
   momentumSeries,
@@ -58,57 +59,57 @@ import {
   SHADE_SELL_MIN,
   GREEN,
   RED,
-} from "./shades.js?v=c4da8d2b";
-import * as upnext from "./upnext.js?v=c4da8d2b";
-import { isSlowTf, savedLock, tfTag } from "./chartlock.js?v=c4da8d2b";
-import * as draw from "./draw.js?v=c4da8d2b";
-import * as pat from "./patterns.js?v=c4da8d2b";
-import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=c4da8d2b";
-import * as hotkeys from "./hotkeys.js?v=c4da8d2b";
+} from "./shades.js?v=10b6c9e6";
+import * as upnext from "./upnext.js?v=10b6c9e6";
+import { isSlowTf, savedLock, tfTag } from "./chartlock.js?v=10b6c9e6";
+import * as draw from "./draw.js?v=10b6c9e6";
+import * as pat from "./patterns.js?v=10b6c9e6";
+import { QuantumGauge, progress as qProgress } from "./qgauge.js?v=10b6c9e6";
+import * as hotkeys from "./hotkeys.js?v=10b6c9e6";
 import {
   isFreezeKey,
   frozenFor,
   frozenText,
   holdState,
   readHidden,
-} from "./freeze.js?v=c4da8d2b";
-import { isNotesKey, notesLabel, RESTORE, showsWhileHidden } from "./notes.js?v=c4da8d2b";
-import { initSplits } from "./splits.js?v=c4da8d2b";
-import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=c4da8d2b";
-import "./proscan.js?v=c4da8d2b";
-import "./tradecard.js?v=c4da8d2b";
-import * as agents from "./agents.js?v=c4da8d2b";
-import * as rug from "./rugguard.js?v=c4da8d2b";
-import { liquidityDrop } from "./solbackup.js?v=c4da8d2b";
-import * as erp from "./erp.js?v=c4da8d2b";
-import { Chart3D } from "./chart3d.js?v=c4da8d2b";
+} from "./freeze.js?v=10b6c9e6";
+import { isNotesKey, notesLabel, RESTORE, showsWhileHidden } from "./notes.js?v=10b6c9e6";
+import { initSplits } from "./splits.js?v=10b6c9e6";
+import { SCAN_SOURCES, registerScanSource } from "./scansources.js?v=10b6c9e6";
+import "./proscan.js?v=10b6c9e6";
+import "./tradecard.js?v=10b6c9e6";
+import * as agents from "./agents.js?v=10b6c9e6";
+import * as rug from "./rugguard.js?v=10b6c9e6";
+import { liquidityDrop } from "./solbackup.js?v=10b6c9e6";
+import * as erp from "./erp.js?v=10b6c9e6";
+import { Chart3D } from "./chart3d.js?v=10b6c9e6";
 import {
   buildReport,
   reportHtml,
   analyzeHours,
   analysisText,
   entryType,
-} from "./report.js?v=c4da8d2b";
-import * as pak from "./pakwone.js?v=c4da8d2b";
-import { choose, ownerOf, readMarket } from "./autostrat.js?v=c4da8d2b";
-import * as smallport from "./smallport.js?v=c4da8d2b";
-import * as highcap from "./highcap.js?v=c4da8d2b";
-import * as prime from "./primeswing.js?v=c4da8d2b";
-import { firstRed, greenOnlyStrategy } from "./greenonly.js?v=c4da8d2b";
-import * as mev from "./mev.js?v=c4da8d2b";
-import * as top from "./toppicks.js?v=c4da8d2b";
-import * as sky from "./skydive.js?v=c4da8d2b";
-import * as vcmd from "./voicecmd.js?v=c4da8d2b";
-import * as mood from "./mood.js?v=c4da8d2b";
-import * as research from "./research.js?v=c4da8d2b";
-import * as hold from "./holders.js?v=c4da8d2b";
-import { chartTrades, coinPic, TagLayer } from "./tradetags.js?v=c4da8d2b";
-import { LOOK_MIN_MS, crashed, focusText, stayOn } from "./focus.js?v=c4da8d2b";
-import * as devTrader from "./devtrader.js?v=c4da8d2b";
-import * as walletTab from "./wallettab.js?v=c4da8d2b";
-import * as radarTab from "./radartab.js?v=c4da8d2b";
-import * as emaw from "./emawave.js?v=c4da8d2b";
-import * as liveDesk from "./livedesk.js?v=c4da8d2b";
+} from "./report.js?v=10b6c9e6";
+import * as pak from "./pakwone.js?v=10b6c9e6";
+import { choose, ownerOf, readMarket } from "./autostrat.js?v=10b6c9e6";
+import * as smallport from "./smallport.js?v=10b6c9e6";
+import * as highcap from "./highcap.js?v=10b6c9e6";
+import * as prime from "./primeswing.js?v=10b6c9e6";
+import { firstRed, greenOnlyStrategy } from "./greenonly.js?v=10b6c9e6";
+import * as mev from "./mev.js?v=10b6c9e6";
+import * as top from "./toppicks.js?v=10b6c9e6";
+import * as sky from "./skydive.js?v=10b6c9e6";
+import * as vcmd from "./voicecmd.js?v=10b6c9e6";
+import * as mood from "./mood.js?v=10b6c9e6";
+import * as research from "./research.js?v=10b6c9e6";
+import * as hold from "./holders.js?v=10b6c9e6";
+import { chartTrades, coinPic, TagLayer } from "./tradetags.js?v=10b6c9e6";
+import { LOOK_MIN_MS, crashed, focusText, stayOn } from "./focus.js?v=10b6c9e6";
+import * as devTrader from "./devtrader.js?v=10b6c9e6";
+import * as walletTab from "./wallettab.js?v=10b6c9e6";
+import * as radarTab from "./radartab.js?v=10b6c9e6";
+import * as emaw from "./emawave.js?v=10b6c9e6";
+import * as liveDesk from "./livedesk.js?v=10b6c9e6";
 import {
   LISTS,
   Migrated,
@@ -121,16 +122,16 @@ import {
   simLink,
   coinLink,
   worthReading,
-} from "./offer.js?v=c4da8d2b";
-import * as forexDesk from "./forexdesk.js?v=c4da8d2b";
-import * as buyLoop from "./buyloopdesk.js?v=c4da8d2b";
-import * as splitView from "./splitview.js?v=c4da8d2b";
-import { pickCoins } from "./wallets.js?v=c4da8d2b";
-import { COPY } from "./copylead.js?v=c4da8d2b";
-import { allPros } from "./propicks.js?v=c4da8d2b";
-import { fomoPros, loadFomo } from "./fomo.js?v=c4da8d2b";
-import * as strategies from "./strategies.js?v=c4da8d2b";
-import { sounds, isMuted, setMuted, onMuteChange } from "./sound.js?v=c4da8d2b";
+} from "./offer.js?v=10b6c9e6";
+import * as forexDesk from "./forexdesk.js?v=10b6c9e6";
+import * as buyLoop from "./buyloopdesk.js?v=10b6c9e6";
+import * as splitView from "./splitview.js?v=10b6c9e6";
+import { pickCoins } from "./wallets.js?v=10b6c9e6";
+import { COPY } from "./copylead.js?v=10b6c9e6";
+import { allPros } from "./propicks.js?v=10b6c9e6";
+import { fomoPros, loadFomo } from "./fomo.js?v=10b6c9e6";
+import * as strategies from "./strategies.js?v=10b6c9e6";
+import { sounds, isMuted, setMuted, onMuteChange } from "./sound.js?v=10b6c9e6";
 import {
   say,
   callOut,
@@ -146,36 +147,36 @@ import {
   voiceScore,
   setVoiceName,
   sample as sampleVoice,
-} from "./voice.js?v=c4da8d2b";
-import * as fx from "./sessions.js?v=c4da8d2b";
-import * as sbox from "./sessionbox.js?v=c4da8d2b";
-import * as devw from "./devwatch.js?v=c4da8d2b";
-import * as fibm from "./fib.js?v=c4da8d2b";
-import * as scalpm from "./scalpi.js?v=c4da8d2b";
-import * as pp from "./pumpportal.js?v=c4da8d2b";
-import * as hype from "./hype.js?v=c4da8d2b";
-import * as xp from "./xpulse.js?v=c4da8d2b";
-import { crowdCheck } from "./crowdcheck.js?v=c4da8d2b";
-import * as fake from "./fakecheck.js?v=c4da8d2b";
-import { addDrop, scorePlan } from "./planscore.js?v=c4da8d2b";
-import * as legit from "./legit.js?v=c4da8d2b";
-import * as j7 from "./j7.js?v=c4da8d2b";
-import { initAiCam } from "./aicampanel.js?v=c4da8d2b";
-import { initSignals } from "./signalspanel.js?v=c4da8d2b";
-import { lockFloor, lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=c4da8d2b";
-import * as rail from "./guardrail.js?v=c4da8d2b";
-import * as gain from "./holdgain.js?v=c4da8d2b";
-import * as trailc from "./trailclose.js?v=c4da8d2b";
-import * as lossg from "./lossguard.js?v=c4da8d2b";
-import * as skipt from "./skiptally.js?v=c4da8d2b";
-import { beginWait, offerWait, whyLine } from "./whynot.js?v=c4da8d2b";
+} from "./voice.js?v=10b6c9e6";
+import * as fx from "./sessions.js?v=10b6c9e6";
+import * as sbox from "./sessionbox.js?v=10b6c9e6";
+import * as devw from "./devwatch.js?v=10b6c9e6";
+import * as fibm from "./fib.js?v=10b6c9e6";
+import * as scalpm from "./scalpi.js?v=10b6c9e6";
+import * as pp from "./pumpportal.js?v=10b6c9e6";
+import * as hype from "./hype.js?v=10b6c9e6";
+import * as xp from "./xpulse.js?v=10b6c9e6";
+import { crowdCheck } from "./crowdcheck.js?v=10b6c9e6";
+import * as fake from "./fakecheck.js?v=10b6c9e6";
+import { addDrop, scorePlan } from "./planscore.js?v=10b6c9e6";
+import * as legit from "./legit.js?v=10b6c9e6";
+import * as j7 from "./j7.js?v=10b6c9e6";
+import { initAiCam } from "./aicampanel.js?v=10b6c9e6";
+import { initSignals } from "./signalspanel.js?v=10b6c9e6";
+import { lockFloor, lockLevel, LOOSE_LOCK_STEPS } from "./trail.js?v=10b6c9e6";
+import * as rail from "./guardrail.js?v=10b6c9e6";
+import * as gain from "./holdgain.js?v=10b6c9e6";
+import * as trailc from "./trailclose.js?v=10b6c9e6";
+import * as lossg from "./lossguard.js?v=10b6c9e6";
+import * as skipt from "./skiptally.js?v=10b6c9e6";
+import { beginWait, offerWait, whyLine } from "./whynot.js?v=10b6c9e6";
 import {
   formatUnits,
   isAddress,
   minOut,
   parseUnits,
   percentOf,
-} from "./abi.js?v=c4da8d2b";
+} from "./abi.js?v=10b6c9e6";
 import {
   esc,
   fmtAge,
@@ -188,7 +189,7 @@ import {
   pctClass,
   safeImageUrl,
   shortAddr,
-} from "./format.js?v=c4da8d2b";
+} from "./format.js?v=10b6c9e6";
 import {
   connect,
   disconnect,
@@ -200,10 +201,10 @@ import {
   tokenDecimals,
   wallet,
   rpc,
-} from "./wallet.js?v=c4da8d2b";
-import { executeSwap, quote } from "./swap.js?v=c4da8d2b";
-import * as lv from "./levels.js?v=c4da8d2b";
-import { axiomUrl } from "./axiom.js?v=c4da8d2b";
+} from "./wallet.js?v=10b6c9e6";
+import { executeSwap, quote } from "./swap.js?v=10b6c9e6";
+import * as lv from "./levels.js?v=10b6c9e6";
+import { axiomUrl } from "./axiom.js?v=10b6c9e6";
 import {
   AREAS,
   CURVE_DEX,
@@ -212,20 +213,20 @@ import {
   coinFromText,
   fillDepth,
   inArea,
-} from "./areas.js?v=c4da8d2b";
-import * as safety from "./safety.js?v=c4da8d2b";
-import * as proof from "./proof.js?v=c4da8d2b";
-import * as win from "./winner.js?v=c4da8d2b";
-import * as early from "./early.js?v=c4da8d2b";
-import * as fc from "./forecast.js?v=c4da8d2b";
-import * as fcModel from "./forecast-model.js?v=c4da8d2b";
-import { SPEEDS, demoWallet, poolFor, waveStrategy } from "./sellplan.js?v=c4da8d2b";
-import { initSellDemo } from "./selldemo.js?v=c4da8d2b";
-import { initPracticeLab } from "./practicelab.js?v=c4da8d2b";
-import * as podcast from "./podcast.js?v=c4da8d2b";
-import * as starter from "./starter.js?v=c4da8d2b";
-import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=c4da8d2b";
-import { spoken } from "./voice.js?v=c4da8d2b";
+} from "./areas.js?v=10b6c9e6";
+import * as safety from "./safety.js?v=10b6c9e6";
+import * as proof from "./proof.js?v=10b6c9e6";
+import * as win from "./winner.js?v=10b6c9e6";
+import * as early from "./early.js?v=10b6c9e6";
+import * as fc from "./forecast.js?v=10b6c9e6";
+import * as fcModel from "./forecast-model.js?v=10b6c9e6";
+import { SPEEDS, demoWallet, poolFor, waveStrategy } from "./sellplan.js?v=10b6c9e6";
+import { initSellDemo } from "./selldemo.js?v=10b6c9e6";
+import { initPracticeLab } from "./practicelab.js?v=10b6c9e6";
+import * as podcast from "./podcast.js?v=10b6c9e6";
+import * as starter from "./starter.js?v=10b6c9e6";
+import { Music, moodFor, VOLUMES as MUSIC_VOLS } from "./music.js?v=10b6c9e6";
+import { spoken } from "./voice.js?v=10b6c9e6";
 import {
   connectSol,
   disconnectSol,
@@ -233,18 +234,18 @@ import {
   listSolWallets,
   onSolChange,
   solWallet,
-} from "./solwallet.js?v=c4da8d2b";
+} from "./solwallet.js?v=10b6c9e6";
 import {
   executeSol,
   getJupKey,
   holdingsSol,
   quoteSol,
   setJupKey,
-} from "./solswap.js?v=c4da8d2b";
-import * as phantom from "./phantompractice.js?v=c4da8d2b";
-import { PHANTOM } from "./phantompractice.js?v=c4da8d2b";
-import { initDwell } from "./dwell.js?v=c4da8d2b";
-import { initDwellPicks, refreshPicks } from "./dwellpick.js?v=c4da8d2b";
+} from "./solswap.js?v=10b6c9e6";
+import * as phantom from "./phantompractice.js?v=10b6c9e6";
+import { PHANTOM } from "./phantompractice.js?v=10b6c9e6";
+import { initDwell } from "./dwell.js?v=10b6c9e6";
+import { initDwellPicks, refreshPicks } from "./dwellpick.js?v=10b6c9e6";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -341,6 +342,9 @@ const state = {
   researchAtEntry: store.get("pwe.research.entries", {}),
   feed: store.get("pwe.early", true) ? "early" : "new",
   tradeBuf: new Map(), // trade id -> trade, for 5-second candles
+  tradesSince: null, // from when on (ms) tradeBuf holds every trade
+  // ⚖️ Bars under the candles: "pressure" or "volume" (Eugenius, 2026-12-28)
+  lowBars: store.get("pwe.lowBars", "pressure"),
   sig: {
     ...signals.DEFAULTS,
     on: false,
@@ -3471,7 +3475,10 @@ function bindUpnext() {
   window.addEventListener("resize", placeUpnext);
   // Full page, view switches and dragged splits change the chart size.
   if (window.ResizeObserver) {
-    const ro = new ResizeObserver(() => renderUpnext());
+    const ro = new ResizeObserver(() => {
+      renderUpnext();
+      placeLowTag();
+    });
     ro.observe($("chart"));
     ro.observe($("chart-area"));
   }
@@ -3589,7 +3596,7 @@ function bindTfFloat() {
       `<a class="tf-link" href="split.html${isSim() ? "?sim=1" : ""}" title="⧉ Split screen: Pakwone and Denise B auto-trading side by side (opens in this tab; each half trades only its own book)">⧉ 2 accounts</a>` +
       `<button type="button" data-ggok class="${state.ggOk ? "active" : ""}" aria-pressed="${state.ggOk}" title="🟢 GG too: a green coin side (GR or GG) counts as long for Auto. RG and RR never buy. Off = GR only">🟢 GR+GG</button>` +
       `<button type="button" data-autowatch title="⭐ Auto watch">⭐ Watch</button>` +
-      `<button type="button" data-linespop title="👁 Choose which lines and labels show on the chart, and hide the volume bars">👁 Lines</button>` +
+      `<button type="button" data-linespop title="👁 Choose which lines and labels show on the chart, and hide the buy/sell pressure bars">👁 Lines</button>` +
       `<button type="button" data-rugonly class="${state.rugOnly ? "active" : ""}" aria-pressed="${state.rugOnly}" title="🚨 Rug-only exits: Auto never sells on its own except on a rug alarm. Wave-1 top asks you with a SELL button; 💰 SELL NOW always works. Hard stop, trailing stop and the bird exit are held while this is on; targets too, unless 🌺 Sell at targets is on. Practice only">🚨 Rug-only</button>` +
       `<button type="button" data-strictbuy class="${state.strictBuy ? "active" : ""}" aria-pressed="${state.strictBuy}" title="✅ Confirmed buys: Auto buys only on GR/GG with the safety check passed, plus 2 of 3 (or all 3) of: Renko trend green, PWE CALL LONG +3 or higher, an entry trigger. Right-click to switch 2 of 3 ⇄ all 3. Practice only">${strictLabel()}</button>` +
       `<button type="button" data-birdtalk class="${state.birdTalk ? "active" : ""}" aria-pressed="${state.birdTalk}" title="💬 The hummingbird says what Auto is doing and why (out loud too when Settings → Announcements is on Everything). Rules, not a forecast">💬 Bird</button>` +
@@ -6774,6 +6781,8 @@ async function selectPool(p, { auto = false } = {}) {
   lastCall = null;
   syncBook();
   state.tradeBuf = new Map();
+  state.tradesSince = null;
+  lowRows = [];
   state.sigSeen = new Set();
   state.gate = null;
   lastLaunch = null;
@@ -8434,7 +8443,7 @@ function stratFolderHtml() {
     `<p class="muted small pad">Every strategy you're developing, in one folder. Buttons here are the same as on the chart. Practice wallets only, not advice.</p>` +
     `<div class="sf-set"><label>🚪 How Auto closes <select data-closeby data-dwellpick="Rest on a choice to pick how Auto closes. The rug alarm and the stop-loss stay on">${closeByOptions()}</select></label>${trailSetHtml()}<label>🔢 Trades at once <select id="sf-maxopen">${maxOpenOptions()}</select></label>` +
     `<label>💵 Buy per trade <input id="sf-size" type="number" min="0" step="0.01" value="${esc(tradeSize())}" /> ${(isSim() && simChain() === "solana") || isSol() ? "SOL" : "ETH"}</label></div>` +
-    `<details open class="sf-group sf-lines"><summary>👁 Chart lines and volume (show / hide)</summary><div class="sf-linelist">${lineListHtml()}</div></details>` +
+    `<details open class="sf-group sf-lines"><summary>👁 Chart lines and bottom bars (show / hide)</summary><div class="sf-linelist">${lineListHtml()}</div></details>` +
     STRAT_FOLDER.map(
       (g, i) =>
         `<details open class="sf-group"><summary>${esc(g.group)}</summary><ul>${g.items.map((it, j) => row(it, i, j)).join("")}</ul></details>`,
@@ -9858,7 +9867,19 @@ function ensureChart() {
     priceScaleId: "vol",
     priceFormat: { type: "volume" },
     visible: lineShown("volume"),
+    priceLineVisible: false,
+    // Pressure keeps zero in the middle, so green is always the upper half.
+    autoscaleInfoProvider: (orig) => {
+      const o = orig();
+      if (!o?.priceRange || lowShown !== "pressure") return o;
+      const top = Math.max(
+        Math.abs(o.priceRange.minValue),
+        Math.abs(o.priceRange.maxValue),
+      );
+      return { ...o, priceRange: { minValue: -top, maxValue: top } };
+    },
   });
+  bindLowBars();
   chart
     .priceScale("vol")
     .applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
@@ -11981,13 +12002,9 @@ async function loadChart({ quiet = false } = {}) {
           : {}),
       })),
     );
-    volumes.setData(
-      (state.ctype === "renko" ? [] : shown).map((r) => ({
-        time: r.time,
-        value: r.volume,
-        color: r.close >= r.open ? "#2dd4bf55" : "#f2545b55",
-      })),
-    );
+    lowRows = state.ctype === "renko" ? [] : shown;
+    lowSecs = fellBack ? 60 : sim.TIMEFRAME_SECONDS[tf];
+    drawLowBars();
     chart.timeScale().applyOptions({ secondsVisible: isTradeTf() });
     $("chart-status").textContent = fellBack
       ? `1m ${state.ctype === "ha" ? "Heikin Ashi" : state.ctype === "renko" ? `Renko · brick ${fmtPrice(brick)}` : "candles"} for now: only ${state.tradeBuf.size} live trades so far, the ${state.tf} chart takes over once enough arrive`
@@ -12014,6 +12031,112 @@ async function loadChart({ quiet = false } = {}) {
     retryBlank();
   }
 }
+// ---------- ⚖️ Buy/sell pressure (or volume) under the candles ----------
+let lowRows = []; // the candles the bars belong to (none for Renko)
+let lowSecs = 0; // their length
+let lowShown = ""; // what is drawn: "pressure", "volume" or ""
+let lowBars = []; // the pressure bars on screen
+let lowAt = null; // the candle under the mouse
+let lowZero = null;
+const LOW_UP = "#2dd4bf";
+const LOW_DOWN = "#f2545b";
+function drawLowBars() {
+  if (!volumes) return;
+  lowBars =
+    state.lowBars === "pressure"
+      ? pressureBars(
+          state.tradeBuf.values(),
+          lowRows,
+          lowSecs,
+          state.tradesSince,
+        )
+      : [];
+  // No candle with a known split (a slow chart of a busy coin): volume, and
+  // the label says so.
+  lowShown = lowBars.length ? "pressure" : lowRows.length ? "volume" : "";
+  if (lowShown === "pressure") {
+    lowZero ||= volumes.createPriceLine({
+      price: 0,
+      color: "#6f8a86",
+      lineWidth: 1,
+      lineStyle: 2,
+      axisLabelVisible: false,
+    });
+    volumes.setData(
+      lowBars.map((b) => ({
+        time: b.time,
+        value: b.net,
+        color: b.net >= 0 ? `${LOW_UP}aa` : `${LOW_DOWN}aa`,
+      })),
+    );
+  } else {
+    if (lowZero) volumes.removePriceLine(lowZero);
+    lowZero = null;
+    volumes.setData(
+      lowRows.map((r) => ({
+        time: r.time,
+        value: r.volume,
+        color: r.close >= r.open ? `${LOW_UP}55` : `${LOW_DOWN}55`,
+      })),
+    );
+  }
+  // The price scale's own number for the last bar would read as a price.
+  volumes.applyOptions({ lastValueVisible: lowShown === "volume" });
+  paintLowTag();
+  placeLowTag();
+}
+function paintLowTag() {
+  const el = $("low-tag");
+  el.hidden = !lowShown || !lineShown("volume");
+  if (el.hidden) return;
+  const on = (list) => list.find((b) => b.time === lowAt) || list.at(-1);
+  if (lowShown === "pressure") {
+    const b = on(lowBars);
+    const all = b.buy + b.sell;
+    el.innerHTML = `<b>⚖️<i> Buy/sell pressure</i></b> <span class="up">bought ${fmtUsd(b.buy)}</span> <span class="down">sold ${fmtUsd(b.sell)}</span>${all > 0 ? ` <span>${Math.round((b.buy / all) * 100)}% buying</span>` : ""}`;
+    el.title =
+      "⚖️ Each bar is the dollars bought minus the dollars sold in that candle, from the coin's own trades: green over the line = more buying, red under it = more selling. Older candles without a bar have no buy/sell split to read. Information only. Click for volume bars";
+  } else {
+    const why = state.lowBars === "pressure";
+    el.innerHTML = `<b>▮<i> Volume</i></b> <span>${fmtUsd(on(lowRows).volume)}</span>${why ? " <span class='why'>no buy/sell split for these candles yet</span>" : ""}`;
+    el.title = why
+      ? "▮ Volume: buy/sell pressure shows once every trade of a candle has been read. A slower timeframe reaches back further than the trades feed. Click to keep volume"
+      : "▮ Volume: dollars traded in each candle. Click for buy/sell pressure";
+  }
+}
+// At the top left of the bars, or the nearest place no card covers.
+function placeLowTag() {
+  const el = $("low-tag");
+  const c = $("chart").getBoundingClientRect();
+  if (el.hidden || !chart || !c.height) return;
+  const a = $("chart-area").getBoundingClientRect();
+  const pane = c.height - chart.timeScale().height();
+  const width = chart.timeScale().width() - 12;
+  el.style.maxWidth = `${width}px`;
+  // On a phone's small chart only the figure stays.
+  el.classList.toggle("small", width < 420 || pane < 280);
+  const cands = [];
+  for (let up = 0; up < pane * 0.4; up += 28)
+    for (let x = 0; x <= Math.max(0, width - el.offsetWidth); x += 20)
+      cands.push({
+        left: c.left - a.left + 6 + x,
+        top: c.top - a.top + pane * 0.8 - 22 - up,
+      });
+  placeFree(el, cands);
+}
+function bindLowBars() {
+  chart.subscribeCrosshairMove((param) => {
+    const at = typeof param?.time === "number" ? param.time : null;
+    if (at === lowAt) return;
+    lowAt = at;
+    paintLowTag();
+  });
+  $("low-tag").addEventListener("click", () => {
+    state.lowBars = state.lowBars === "pressure" ? "volume" : "pressure";
+    store.set("pwe.lowBars", state.lowBars);
+    drawLowBars();
+  });
+}
 // A blank chart asks again after 5 s instead of waiting for the 30 s refresh.
 function retryBlank() {
   clearTimeout(blankTimer);
@@ -12023,6 +12146,7 @@ function retryBlank() {
 // New live trades: a seconds chart is built from them, and under a slow chart
 // Auto's 1s candles are.
 function tradesIn() {
+  if (!isTradeTf()) drawLowBars();
   if (isTradeTf()) return void loadChart({ quiet: true });
   const p = state.selected;
   if (!isSlowTf(state.tf) || !p) return;
@@ -12178,6 +12302,12 @@ async function loadTrades() {
       keep: whileOpen(p),
     });
     if (state.selected?.pool !== p.pool) return;
+    state.tradesSince = knownSince(
+      state.tradesSince,
+      all,
+      (id) => state.tradeBuf.has(id),
+      p.sim ? sim.TRADES_MAX : api.TRADES_MAX,
+    );
     for (const t of all) state.tradeBuf.set(t.id, t);
     if (!p.sim) earlyLearn(p, all);
     if (state.tradeBuf.size > 3000) {
@@ -12185,6 +12315,10 @@ async function loadTrades() {
         .sort((a, b) => Date.parse(b.time) - Date.parse(a.time))
         .slice(0, 2000);
       state.tradeBuf = new Map(keep.map((t) => [t.id, t]));
+      state.tradesSince = Math.max(
+        state.tradesSince,
+        Date.parse(keep.at(-1).time) + 1,
+      );
     }
     tradesIn();
     feedQuantum();
@@ -13103,7 +13237,7 @@ const LINE_KINDS = [
   ["scalpi", "⚡ Scalpi opening-range lines", false],
   ["ema", "〰 EMA 34 / 89", true],
   ["ema1020", "〰 EMA 10 / 20", true],
-  ["volume", "▮ Volume bars (bottom)", true],
+  ["volume", "⚖️ Buy/sell pressure or volume (bottom)", true],
 ];
 const LINE_HIDDEN = { lineVisible: false, axisLabelVisible: false, title: "" };
 const chartLines = new Map(); // line → { cat, o }
@@ -13127,8 +13261,11 @@ function lineCat(t) {
 function setLineCat(cat, on) {
   lineCats = { ...lineCats, [cat]: on };
   store.set("pwe.lineCats.v1", lineCats);
-  if (cat === "volume") volumes?.applyOptions({ visible: on });
-  else if (cat === "ema1020") {
+  if (cat === "volume") {
+    volumes?.applyOptions({ visible: on });
+    paintLowTag();
+    placeLowTag();
+  } else if (cat === "ema1020") {
     for (const sr of [scalpiSeries?.e10, scalpiSeries?.e20])
       try {
         sr?.applyOptions({ visible: on });

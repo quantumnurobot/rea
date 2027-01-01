@@ -6994,6 +6994,40 @@ button.hold-lead {
   z-index: 6040;
   border-color: var(--gold);
 }
+/* ⚖️ What the bars under the candles are; a click swaps them */
+.low-tag {
+  position: absolute;
+  z-index: 4;
+  overflow: hidden;
+  padding: 2px 7px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #0b1414cc;
+  color: #cfe3e0;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.low-tag .up {
+  color: #2dd4bf;
+}
+.low-tag .down {
+  color: #f2545b;
+}
+.low-tag i {
+  font-style: normal;
+}
+.low-tag.small :is(i, .up, .down, .why) {
+  display: none;
+}
+.chart-area.view-quantum .low-tag,
+.chart-area.view-erp .low-tag,
+.chart-area.view-3d .low-tag {
+  display: none;
+}
 /* 👥 Trade tags: every buyer and seller, on the 2D and the 3D chart */
 .trade-tags {
   position: absolute;

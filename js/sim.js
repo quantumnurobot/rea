@@ -8,8 +8,8 @@
 // that fails and breaks the floor), rugs (liquidity pulled in seconds) and
 // duds (no push). Quality of the published profile varies, and some rugs
 // look polished, so the scorecard is not a guarantee.
-import { sandwichRisk } from "./mev.js?v=c4da8d2b";
-import { impactOf } from "./safety.js?v=c4da8d2b";
+import { sandwichRisk } from "./mev.js?v=10b6c9e6";
+import { impactOf } from "./safety.js?v=10b6c9e6";
 
 const KEY = "pwe.sim";
 // 🎯 Realistic mode (default on): a launch mix closer to real memecoin
@@ -919,6 +919,7 @@ export function devBuys(pool) {
   return c ? build(c).devBuys.filter((b) => b.at <= idxNow(c)) : [];
 }
 
+export const TRADES_MAX = 60; // trades() gives the newest ones only
 export async function trades(pool) {
   const c = loadSession().byPool.get(pool);
   if (!c) return [];
@@ -951,7 +952,7 @@ export async function trades(pool) {
       });
       continue;
     }
-    if (!d.kind[i] || out.length >= 60) continue;
+    if (!d.kind[i] || out.length >= TRADES_MAX) continue;
     const priceUsd = d.price[i];
     // The dev trades in bursts like a person: some 40-second stretches the dev
     // is active (about 1 in 3), and then only some trades are theirs, with a
