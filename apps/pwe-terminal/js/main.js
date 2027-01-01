@@ -39,6 +39,7 @@ import * as signals from "./signals.js";
 import { QuantumView } from "./quantum.js";
 import * as launch from "./launch.js";
 import * as sim from "./sim.js";
+import { knownSince, pressureBars } from "./pressure.js";
 import * as simWallets from "./simwallets.js";
 import * as devCopy from "./devcopydesk.js";
 import * as ct from "./charttypes.js";
@@ -341,6 +342,9 @@ const state = {
   researchAtEntry: store.get("pwe.research.entries", {}),
   feed: store.get("pwe.early", true) ? "early" : "new",
   tradeBuf: new Map(), // trade id -> trade, for 5-second candles
+  tradesSince: null, // from when on (ms) tradeBuf holds every trade
+  // ⚖️ Bars under the candles: "pressure" or "volume" (Eugenius, 2026-12-28)
+  lowBars: store.get("pwe.lowBars", "pressure"),
   sig: {
     ...signals.DEFAULTS,
     on: false,
@@ -3480,7 +3484,10 @@ function bindUpnext() {
   window.addEventListener("resize", placeUpnext);
   // Full page, view switches and dragged splits change the chart size.
   if (window.ResizeObserver) {
-    const ro = new ResizeObserver(() => renderUpnext());
+    const ro = new ResizeObserver(() => {
+      renderUpnext();
+      placeLowTag();
+    });
     ro.observe($("chart"));
     ro.observe($("chart-area"));
   }
@@ -3598,7 +3605,7 @@ function bindTfFloat() {
       `<a class="tf-link" href="split.html${isSim() ? "?sim=1" : ""}" title="⧉ Split screen: Pakwone and Denise B auto-trading side by side (opens in this tab; each half trades only its own book)">⧉ 2 accounts</a>` +
       `<button type="button" data-ggok class="${state.ggOk ? "active" : ""}" aria-pressed="${state.ggOk}" title="🟢 GG too: a green coin side (GR or GG) counts as long for Auto. RG and RR never buy. Off = GR only">🟢 GR+GG</button>` +
       `<button type="button" data-autowatch title="⭐ Auto watch">⭐ Watch</button>` +
-      `<button type="button" data-linespop title="👁 Choose which lines and labels show on the chart, and hide the volume bars">👁 Lines</button>` +
+      `<button type="button" data-linespop title="👁 Choose which lines and labels show on the chart, and hide the buy/sell pressure bars">👁 Lines</button>` +
       `<button type="button" data-rugonly class="${state.rugOnly ? "active" : ""}" aria-pressed="${state.rugOnly}" title="🚨 Rug-only exits: Auto never sells on its own except on a rug alarm. Wave-1 top asks you with a SELL button; 💰 SELL NOW always works. Hard stop, trailing stop and the bird exit are held while this is on; targets too, unless 🌺 Sell at targets is on. Practice only">🚨 Rug-only</button>` +
       `<button type="button" data-strictbuy class="${state.strictBuy ? "active" : ""}" aria-pressed="${state.strictBuy}" title="✅ Confirmed buys: Auto buys only on GR/GG with the safety check passed, plus 2 of 3 (or all 3) of: Renko trend green, PWE CALL LONG +3 or higher, an entry trigger. Right-click to switch 2 of 3 ⇄ all 3. Practice only">${strictLabel()}</button>` +
       `<button type="button" data-birdtalk class="${state.birdTalk ? "active" : ""}" aria-pressed="${state.birdTalk}" title="💬 The hummingbird says what Auto is doing and why (out loud too when Settings → Announcements is on Everything). Rules, not a forecast">💬 Bird</button>` +
@@ -6786,6 +6793,8 @@ async function selectPool(p, { auto = false } = {}) {
   lastCall = null;
   syncBook();
   state.tradeBuf = new Map();
+  state.tradesSince = null;
+  lowRows = [];
   state.sigSeen = new Set();
   state.gate = null;
   lastLaunch = null;
@@ -8446,7 +8455,7 @@ function stratFolderHtml() {
     `<p class="muted small pad">Every strategy you're developing, in one folder. Buttons here are the same as on the chart. Practice wallets only, not advice.</p>` +
     `<div class="sf-set"><label>🚪 How Auto closes <select data-closeby data-dwellpick="Rest on a choice to pick how Auto closes. The rug alarm and the stop-loss stay on">${closeByOptions()}</select></label>${trailSetHtml()}<label>🔢 Trades at once <select id="sf-maxopen">${maxOpenOptions()}</select></label>` +
     `<label>💵 Buy per trade <input id="sf-size" type="number" min="0" step="0.01" value="${esc(tradeSize())}" /> ${(isSim() && simChain() === "solana") || isSol() ? "SOL" : "ETH"}</label></div>` +
-    `<details open class="sf-group sf-lines"><summary>👁 Chart lines and volume (show / hide)</summary><div class="sf-linelist">${lineListHtml()}</div></details>` +
+    `<details open class="sf-group sf-lines"><summary>👁 Chart lines and bottom bars (show / hide)</summary><div class="sf-linelist">${lineListHtml()}</div></details>` +
     STRAT_FOLDER.map(
       (g, i) =>
         `<details open class="sf-group"><summary>${esc(g.group)}</summary><ul>${g.items.map((it, j) => row(it, i, j)).join("")}</ul></details>`,
@@ -9880,7 +9889,19 @@ function ensureChart() {
     priceScaleId: "vol",
     priceFormat: { type: "volume" },
     visible: lineShown("volume"),
+    priceLineVisible: false,
+    // Pressure keeps zero in the middle, so green is always the upper half.
+    autoscaleInfoProvider: (orig) => {
+      const o = orig();
+      if (!o?.priceRange || lowShown !== "pressure") return o;
+      const top = Math.max(
+        Math.abs(o.priceRange.minValue),
+        Math.abs(o.priceRange.maxValue),
+      );
+      return { ...o, priceRange: { minValue: -top, maxValue: top } };
+    },
   });
+  bindLowBars();
   chart
     .priceScale("vol")
     .applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
@@ -12003,13 +12024,9 @@ async function loadChart({ quiet = false } = {}) {
           : {}),
       })),
     );
-    volumes.setData(
-      (state.ctype === "renko" ? [] : shown).map((r) => ({
-        time: r.time,
-        value: r.volume,
-        color: r.close >= r.open ? "#2dd4bf55" : "#f2545b55",
-      })),
-    );
+    lowRows = state.ctype === "renko" ? [] : shown;
+    lowSecs = fellBack ? 60 : sim.TIMEFRAME_SECONDS[tf];
+    drawLowBars();
     chart.timeScale().applyOptions({ secondsVisible: isTradeTf() });
     $("chart-status").textContent = fellBack
       ? `1m ${state.ctype === "ha" ? "Heikin Ashi" : state.ctype === "renko" ? `Renko · brick ${fmtPrice(brick)}` : "candles"} for now: only ${state.tradeBuf.size} live trades so far, the ${state.tf} chart takes over once enough arrive`
@@ -12036,6 +12053,112 @@ async function loadChart({ quiet = false } = {}) {
     retryBlank();
   }
 }
+// ---------- ⚖️ Buy/sell pressure (or volume) under the candles ----------
+let lowRows = []; // the candles the bars belong to (none for Renko)
+let lowSecs = 0; // their length
+let lowShown = ""; // what is drawn: "pressure", "volume" or ""
+let lowBars = []; // the pressure bars on screen
+let lowAt = null; // the candle under the mouse
+let lowZero = null;
+const LOW_UP = "#2dd4bf";
+const LOW_DOWN = "#f2545b";
+function drawLowBars() {
+  if (!volumes) return;
+  lowBars =
+    state.lowBars === "pressure"
+      ? pressureBars(
+          state.tradeBuf.values(),
+          lowRows,
+          lowSecs,
+          state.tradesSince,
+        )
+      : [];
+  // No candle with a known split (a slow chart of a busy coin): volume, and
+  // the label says so.
+  lowShown = lowBars.length ? "pressure" : lowRows.length ? "volume" : "";
+  if (lowShown === "pressure") {
+    lowZero ||= volumes.createPriceLine({
+      price: 0,
+      color: "#6f8a86",
+      lineWidth: 1,
+      lineStyle: 2,
+      axisLabelVisible: false,
+    });
+    volumes.setData(
+      lowBars.map((b) => ({
+        time: b.time,
+        value: b.net,
+        color: b.net >= 0 ? `${LOW_UP}aa` : `${LOW_DOWN}aa`,
+      })),
+    );
+  } else {
+    if (lowZero) volumes.removePriceLine(lowZero);
+    lowZero = null;
+    volumes.setData(
+      lowRows.map((r) => ({
+        time: r.time,
+        value: r.volume,
+        color: r.close >= r.open ? `${LOW_UP}55` : `${LOW_DOWN}55`,
+      })),
+    );
+  }
+  // The price scale's own number for the last bar would read as a price.
+  volumes.applyOptions({ lastValueVisible: lowShown === "volume" });
+  paintLowTag();
+  placeLowTag();
+}
+function paintLowTag() {
+  const el = $("low-tag");
+  el.hidden = !lowShown || !lineShown("volume");
+  if (el.hidden) return;
+  const on = (list) => list.find((b) => b.time === lowAt) || list.at(-1);
+  if (lowShown === "pressure") {
+    const b = on(lowBars);
+    const all = b.buy + b.sell;
+    el.innerHTML = `<b>⚖️<i> Buy/sell pressure</i></b> <span class="up">bought ${fmtUsd(b.buy)}</span> <span class="down">sold ${fmtUsd(b.sell)}</span>${all > 0 ? ` <span>${Math.round((b.buy / all) * 100)}% buying</span>` : ""}`;
+    el.title =
+      "⚖️ Each bar is the dollars bought minus the dollars sold in that candle, from the coin's own trades: green over the line = more buying, red under it = more selling. Older candles without a bar have no buy/sell split to read. Information only. Click for volume bars";
+  } else {
+    const why = state.lowBars === "pressure";
+    el.innerHTML = `<b>▮<i> Volume</i></b> <span>${fmtUsd(on(lowRows).volume)}</span>${why ? " <span class='why'>no buy/sell split for these candles yet</span>" : ""}`;
+    el.title = why
+      ? "▮ Volume: buy/sell pressure shows once every trade of a candle has been read. A slower timeframe reaches back further than the trades feed. Click to keep volume"
+      : "▮ Volume: dollars traded in each candle. Click for buy/sell pressure";
+  }
+}
+// At the top left of the bars, or the nearest place no card covers.
+function placeLowTag() {
+  const el = $("low-tag");
+  const c = $("chart").getBoundingClientRect();
+  if (el.hidden || !chart || !c.height) return;
+  const a = $("chart-area").getBoundingClientRect();
+  const pane = c.height - chart.timeScale().height();
+  const width = chart.timeScale().width() - 12;
+  el.style.maxWidth = `${width}px`;
+  // On a phone's small chart only the figure stays.
+  el.classList.toggle("small", width < 420 || pane < 280);
+  const cands = [];
+  for (let up = 0; up < pane * 0.4; up += 28)
+    for (let x = 0; x <= Math.max(0, width - el.offsetWidth); x += 20)
+      cands.push({
+        left: c.left - a.left + 6 + x,
+        top: c.top - a.top + pane * 0.8 - 22 - up,
+      });
+  placeFree(el, cands);
+}
+function bindLowBars() {
+  chart.subscribeCrosshairMove((param) => {
+    const at = typeof param?.time === "number" ? param.time : null;
+    if (at === lowAt) return;
+    lowAt = at;
+    paintLowTag();
+  });
+  $("low-tag").addEventListener("click", () => {
+    state.lowBars = state.lowBars === "pressure" ? "volume" : "pressure";
+    store.set("pwe.lowBars", state.lowBars);
+    drawLowBars();
+  });
+}
 // A blank chart asks again after 5 s instead of waiting for the 30 s refresh.
 function retryBlank() {
   clearTimeout(blankTimer);
@@ -12045,6 +12168,7 @@ function retryBlank() {
 // New live trades: a seconds chart is built from them, and under a slow chart
 // Auto's 1s candles are.
 function tradesIn() {
+  if (!isTradeTf()) drawLowBars();
   if (isTradeTf()) return void loadChart({ quiet: true });
   const p = state.selected;
   if (!isSlowTf(state.tf) || !p) return;
@@ -12200,6 +12324,12 @@ async function loadTrades() {
       keep: whileOpen(p),
     });
     if (state.selected?.pool !== p.pool) return;
+    state.tradesSince = knownSince(
+      state.tradesSince,
+      all,
+      (id) => state.tradeBuf.has(id),
+      p.sim ? sim.TRADES_MAX : api.TRADES_MAX,
+    );
     for (const t of all) state.tradeBuf.set(t.id, t);
     if (!p.sim) earlyLearn(p, all);
     if (state.tradeBuf.size > 3000) {
@@ -12207,6 +12337,10 @@ async function loadTrades() {
         .sort((a, b) => Date.parse(b.time) - Date.parse(a.time))
         .slice(0, 2000);
       state.tradeBuf = new Map(keep.map((t) => [t.id, t]));
+      state.tradesSince = Math.max(
+        state.tradesSince,
+        Date.parse(keep.at(-1).time) + 1,
+      );
     }
     tradesIn();
     feedQuantum();
@@ -13125,7 +13259,7 @@ const LINE_KINDS = [
   ["scalpi", "⚡ Scalpi opening-range lines", false],
   ["ema", "〰 EMA 34 / 89", true],
   ["ema1020", "〰 EMA 10 / 20", true],
-  ["volume", "▮ Volume bars (bottom)", true],
+  ["volume", "⚖️ Buy/sell pressure or volume (bottom)", true],
 ];
 const LINE_HIDDEN = { lineVisible: false, axisLabelVisible: false, title: "" };
 const chartLines = new Map(); // line → { cat, o }
@@ -13149,8 +13283,11 @@ function lineCat(t) {
 function setLineCat(cat, on) {
   lineCats = { ...lineCats, [cat]: on };
   store.set("pwe.lineCats.v1", lineCats);
-  if (cat === "volume") volumes?.applyOptions({ visible: on });
-  else if (cat === "ema1020") {
+  if (cat === "volume") {
+    volumes?.applyOptions({ visible: on });
+    paintLowTag();
+    placeLowTag();
+  } else if (cat === "ema1020") {
     for (const sr of [scalpiSeries?.e10, scalpiSeries?.e20])
       try {
         sr?.applyOptions({ visible: on });

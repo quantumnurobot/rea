@@ -919,6 +919,7 @@ export function devBuys(pool) {
   return c ? build(c).devBuys.filter((b) => b.at <= idxNow(c)) : [];
 }
 
+export const TRADES_MAX = 60; // trades() gives the newest ones only
 export async function trades(pool) {
   const c = loadSession().byPool.get(pool);
   if (!c) return [];
@@ -951,7 +952,7 @@ export async function trades(pool) {
       });
       continue;
     }
-    if (!d.kind[i] || out.length >= 60) continue;
+    if (!d.kind[i] || out.length >= TRADES_MAX) continue;
     const priceUsd = d.price[i];
     // The dev trades in bursts like a person: some 40-second stretches the dev
     // is active (about 1 in 3), and then only some trades are theirs, with a
