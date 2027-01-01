@@ -6790,7 +6790,7 @@ async function selectPool(p, { auto = false } = {}) {
   $("launch-gate").hidden = true;
   $("launch-buy").hidden = true;
   $("launch-state").textContent = "Checking the launch…";
-  quantum?.reset(p.token.symbol);
+  quantum?.reset(p.token.symbol, p.pool);
   history.replaceState(
     null,
     "",
