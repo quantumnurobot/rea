@@ -75,6 +75,10 @@ and no build step.
 - Every swap has a minimum-received limit from the slippage setting and a 20-minute deadline.
 - Token names and images from public APIs are escaped before display, and a Content Security Policy limits the page to the three services it uses.
 
+### 🎯 Strategy only (practice)
+
+**🎯 Strategy only**, next to 🤖 Auto in the top bar (rest-to-click works on it), makes practice Auto buy on the picked strategy's own signal. It skips 🧱 Renko, 📈 Above EMA, 🧲 Above POC, 🟢 Buy by shade, 💸 Beat the fees, the 🧠 crowd checks (Auto obeys), 🔴 sell mode, 🎯 Smart entry, 🧠 self-tune, and everything 🔓 Gates off releases (📐 Fib zone, Mid green, patterns, GR-only, ✅ Confirmed, research, dev-buying, the scorecard review). Stops, targets, the trailing stop, the rug gate, the MEV guard and bundle checks stay. Off by default, remembered, and ignored (greyed out) while 🔴 Live is on, so live buys keep every gate.
+
 ### 🔴 Live mode (Solana, off by default)
 
 Auto still trades the practice wallet. With **🔴 Live** on, each of its Solana buys is also offered to your own wallet (Phantom, Solflare, Backpack or another Wallet Standard wallet), much smaller, and the live trade then follows the practice trade out. You approve **every** buy and sell in the wallet; the page never sees a key.
