@@ -1492,7 +1492,7 @@
           </svg>
           <div>
             <h1>PakWonE <span>3D</span></h1>
-            <small>2D → 3D studio · JEV engine</small>
+            <small>2D → 3D studio · PWE engine</small>
           </div>
         </div>
         <span class="pill" id="modePill">Demo · simulated</span>
@@ -1509,8 +1509,8 @@
           >
             <span>Layers 1–10</span>
           </button>
-          <button type="button" class="jevpill" id="jevPill" title="JEV status">
-            JEV · starting
+          <button type="button" class="jevpill" id="jevPill" title="PWE status">
+            PWE · starting
           </button>
           <button
             type="button"
@@ -1667,7 +1667,7 @@
             <option value="headset">Phone VR headset</option>
           </select>
           <button type="button" class="ghost" id="jevSetup">
-            Let JEV set up
+            Let PWE set up
           </button>
           <span class="note" id="jevDispNote" role="status"></span>
         </div>
@@ -1679,13 +1679,13 @@
         </div>
         <details class="dvpass" id="dvBox">
           <summary>
-            DaVinci depth pass · JEV fast 3D
+            DaVinci depth pass · PWE fast 3D
             <span class="dvtag" id="dvTag">off</span>
           </summary>
           <div class="inner">
             <p class="dvp">
               Load the depth-map video you rendered in DaVinci Resolve Studio
-              for the clip that's playing. JEV then uses Resolve's neural depth
+              for the clip that's playing. PWE then uses Resolve's neural depth
               instead of estimating depth in the browser: less work per frame,
               and cleaner, more accurate edges. Edge stabilising still runs on
               top.
@@ -2214,7 +2214,7 @@
             screen</label
           >
           <label class="check"
-            ><input type="checkbox" id="ilJev" checked /> JEV auto-tune (filter,
+            ><input type="checkbox" id="ilJev" checked /> PWE auto-tune (filter,
             ghost cancel, brightness, edge depth)</label
           >
           <div class="ilgrid">
@@ -2790,7 +2790,7 @@
               >
               <select id="outline" class="sel">
                 <option value="auto">
-                  JEV auto (picks per clip and scene)
+                  PWE auto (picks per clip and scene)
                 </option>
                 <option value="off">Off</option>
                 <option value="shadow">Soft depth shadow</option>
@@ -2812,7 +2812,7 @@
               />
             </div>
             <label class="check"
-              ><input type="checkbox" id="jevFollow" checked /> JEV re-tunes at
+              ><input type="checkbox" id="jevFollow" checked /> PWE re-tunes at
               every scene change (turns off if you move a slider here)</label
             >
             <div class="row">
@@ -2893,8 +2893,8 @@
         <summary>Connect live PWE</summary>
         <div class="inner">
           <p class="note">
-            Without a live server, JEV decides from built-in rules applied to
-            each video's measurements. Enter your PWE / JEV endpoint to have the
+            Without a live server, PWE decides from built-in rules applied to
+            each video's measurements. Enter your PWE endpoint to have the
             live engine make those decisions. The request it receives is shown
             under "Measurements sent to PWE".
           </p>
@@ -2944,7 +2944,7 @@
     </div>
 
     <script>
-      // Live PWE / JEV endpoint (optional). Without it, JEV runs on built-in rules.
+      // Live PWE endpoint (optional). Without it, PWE runs on built-in rules.
       (() => {
         const $ = (id) => document.getElementById(id);
         let endpoint = "";
@@ -3041,7 +3041,7 @@
           wig: 140,
         };
         const IL = Object.assign({}, IL_DEF); // interlace settings
-        let JEV_DISPLAY = ""; // the 3D display the user told JEV about
+        let JEV_DISPLAY = ""; // the 3D display the user told PWE about
 
         // ---------- Image processing ----------
         function boxBlur(src, w, h, r, ch) {
@@ -3131,7 +3131,7 @@
         }
 
         // Step 2a — raw depth estimate (lower in frame, in-focus detail, saturation, centre = nearer)
-        // Depth grid width. More points = finer 3D outlines. JEV picks it per source and steps down on slow devices.
+        // Depth grid width. More points = finer 3D outlines. PWE picks it per source and steps down on slow devices.
         let DW = 256;
         // Depth detail: how finely each frame is measured (1 = standard grid, 1.5 = high, 2 = max). Capable devices start on High;
         // the speed guard in buildDepth still steps the grid down if a device can't keep video smooth.
@@ -3882,11 +3882,11 @@
             [0.25, 0.5, 0.75, 0.9][ci] * (a.auto_enhance.noul >= 0.5 ? 1 : 0.7)
           ).toFixed(2);
           S.detail = a.detail ? a.detail.choice : "native";
-          // JEV: sharpen clean footage fully, hold back on blocky compressed footage so artifacts aren't amplified
+          // PWE: sharpen clean footage fully, hold back on blocky compressed footage so artifacts aren't amplified
           const blk = (S.metrics && S.metrics.compression_blockiness) || 1,
             k = clamp((blk - 1.1) / 0.5, 0, 1);
           S.sharp = +(S.sharp * (1 - 0.55 * k)).toFixed(2);
-          // JEV outline choice (used when Depth outlines is on "JEV auto"): clear separated subjects get a line,
+          // PWE outline choice (used when Depth outlines is on "PWE auto"): clear separated subjects get a line,
           // busy scenes with many depth jumps get a soft shadow only, flat or blocky scenes get nothing
           const m = S.metrics || {},
             spread = m.estimated_depth_spread || 0,
@@ -3945,7 +3945,7 @@
             `<p class="note">PWE is reviewing ${S.name}…</p>`;
           S.sceneN = 1;
           S.jevFollow = true;
-          if ($("jevFollow")) $("jevFollow").checked = true; // every new clip starts JEV-tuned
+          if ($("jevFollow")) $("jevFollow").checked = true; // every new clip starts PWE-tuned
           try {
             S.jev = await askStudioJev(S.metrics);
             applyJev(S.jev);
@@ -4797,7 +4797,7 @@
               z =
                 z > 0 ? zPos * Math.tanh(z / zPos) : zNeg * Math.tanh(z / zNeg);
               if (easeEdges) {
-                // JEV: soften parallax only at sharp depth edges, where lines and ghosts show first
+                // PWE: soften parallax only at sharp depth edges, where lines and ghosts show first
                 const g = Math.max(
                   k > 0 ? Math.abs(D[i] - D[i - 1]) : 0,
                   k < dw - 1 ? Math.abs(D[i] - D[i + 1]) : 0,
@@ -5389,7 +5389,7 @@
           ctx.fillText(t, x, y);
         }
 
-        // DaVinci Resolve depth pass (JEV fast path): a black-and-white depth video, white = near, played in step with the clip
+        // DaVinci Resolve depth pass (PWE fast path): a black-and-white depth video, white = near, played in step with the clip
         function dvReady() {
           return !!(
             DV.v &&
@@ -5479,7 +5479,7 @@
               dvSync();
               dvSet(
                 true,
-                "JEV is using " +
+                "PWE is using " +
                   f.name +
                   " (DaVinci depth)." +
                   (off
@@ -6868,13 +6868,13 @@
             base: "gaming-hd",
             name: "the Play-to-Earn highlight",
             preset: { view: "motion" },
-            note: "Play-to-Earn HD highlight: the 60-second cinematic opening (robots, racing, Golden Goose Trading) at near-original quality, with voice-over and music (tap the speaker). Starts in Motion 3D; JEV re-tunes every scene.",
+            note: "Play-to-Earn HD highlight: the 60-second cinematic opening (robots, racing, Golden Goose Trading) at near-original quality, with voice-over and music (tap the speaker). Starts in Motion 3D; PWE re-tunes every scene.",
           },
           gameFull: {
             base: "gaming-full",
             name: "the Play-to-Earn video",
             preset: { view: "motion" },
-            note: "How to make money playing video games: the full 3 minutes 57 seconds. The cinematic first half converts best; the app screen recordings in the second half are flat, so JEV keeps their depth gentle.",
+            note: "How to make money playing video games: the full 3 minutes 57 seconds. The cinematic first half converts best; the app screen recordings in the second half are flat, so PWE keeps their depth gentle.",
           },
           towers: {
             base: "towers-down",
@@ -7705,7 +7705,7 @@
             ) {
               IL.jev = false;
               $("jevDispNote").textContent =
-                "JEV auto-tune is off because you adjusted it by hand. Tick it again any time.";
+                "PWE auto-tune is off because you adjusted it by hand. Tick it again any time.";
             }
             ilShow();
             ilSave();
@@ -7716,7 +7716,7 @@
           ilSave();
         });
 
-        // ---------- JEV display match: picks the output path for the user's 3D display and tunes it ----------
+        // ---------- PWE display match: picks the output path for the user's 3D display and tunes it ----------
         const DISPLAY_PLAN = {
           flat: {
             view: "motion",
@@ -7763,7 +7763,7 @@
           const plan = DISPLAY_PLAN[JEV_DISPLAY];
           if (!plan) {
             $("jevDispNote").textContent =
-              "Choose your 3D display first, then tap Let JEV set up.";
+              "Choose your 3D display first, then tap Let PWE set up.";
             return;
           }
           if (plan.full) {
@@ -7793,7 +7793,7 @@
               plan.view === "il" && IL.status && IL.status.length
                 ? " Still to fix: " + IL.status.join("; ") + "."
                 : "";
-            $("jevDispNote").textContent = "JEV: " + plan.note + left;
+            $("jevDispNote").textContent = "PWE: " + plan.note + left;
           }, 60);
         }
         try {
@@ -7806,12 +7806,12 @@
             localStorage.setItem("pwe-jev-display", JEV_DISPLAY);
           } catch (err) {}
           $("jevDispNote").textContent = JEV_DISPLAY
-            ? "Tap Let JEV set up to switch to the best output for this display."
+            ? "Tap Let PWE set up to switch to the best output for this display."
             : "";
         });
         $("jevSetup").addEventListener("click", jevSetupDisplay);
 
-        // JEV content tuning for interlaced output: fine detail → more filter, hard contrast → more ghost cancel,
+        // PWE content tuning for interlaced output: fine detail → more filter, hard contrast → more ghost cancel,
         // dark scenes → more brightness. Eases toward its targets so nothing jumps on video.
         let jevTuneLast = 0;
         function jevTuneInterlace(now) {
@@ -8609,7 +8609,7 @@
           holoSave();
         });
 
-        // ---------- JEV support: status, scene-by-scene re-tuning, manual override ----------
+        // ---------- PWE support: status, scene-by-scene re-tuning, manual override ----------
         S.jevFollow = true;
         function jevStatus(text) {
           const p = $("jevPill");
@@ -8619,10 +8619,10 @@
           p.textContent =
             text ||
             (!S.jevFollow
-              ? "JEV · manual · tap to resume"
+              ? "PWE · manual · tap to resume"
               : S.kind === "video"
-                ? `JEV ${live ? "live" : "on"} · scene ${S.sceneN || 1} tuned`
-                : `JEV ${live ? "live" : "on"} · tuned`);
+                ? `PWE ${live ? "live" : "on"} · scene ${S.sceneN || 1} tuned`
+                : `PWE ${live ? "live" : "on"} · tuned`);
         }
         let sceneTimer = 0,
           lastScene = 0,
@@ -8659,7 +8659,7 @@
             draw2d();
             jevStatus();
           } catch (e) {
-            jevStatus("JEV · couldn't reach live engine");
+            jevStatus("PWE · couldn't reach live engine");
           } finally {
             sceneBusy = false;
           }
@@ -8682,7 +8682,7 @@
           if (!S.jevFollow) setJevFollow(true);
           else openTools();
         });
-        // Moving a JEV-controlled slider yourself puts JEV in manual mode so it never undoes your change
+        // Moving a PWE-controlled slider yourself puts PWE in manual mode so it never undoes your change
         [
           "depthAmt",
           "maxPct",
@@ -8695,7 +8695,7 @@
             if (e.isTrusted && S.jevFollow) {
               setJevFollow(false, true);
               toast(
-                "JEV paused for your manual settings. Tap the JEV badge to resume.",
+                "PWE paused for your manual settings. Tap the PWE badge to resume.",
               );
             }
           }),
