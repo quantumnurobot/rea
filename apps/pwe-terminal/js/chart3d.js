@@ -53,6 +53,7 @@ export function planLevels(plan, { buyOnly = false } = {}) {
   const near = (a, b) => Math.abs(a - b) <= Math.abs(b) * 1e-6;
   const mid = (plan.high + plan.low) / 2;
   const out = [
+    { key: "tp4", label: "TP4 ext", price: plan.tp4, color: "#a3e635" },
     { key: "tp3", label: "TP3", price: plan.tp3, color: "#ec4899" },
     { key: "tp2", label: "TP2", price: plan.tp2, color: "#f472b6" },
     { key: "high", label: "Ceiling", price: plan.high, color: "#f2545b" },
@@ -514,7 +515,9 @@ export class Chart3D {
       rows.length,
       rows.at(-1)?.time,
       rows.at(-1)?.close,
-      p ? [p.entry, p.stop, p.tp1, p.tp2, p.tp3, p.high, p.low].join() : "",
+      p
+        ? [p.entry, p.stop, p.tp1, p.tp2, p.tp3, p.tp4, p.high, p.low].join()
+        : "",
       (data.markers || []).length,
       data.strategy,
       data.buyOnly,

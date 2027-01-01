@@ -17,6 +17,7 @@
 // terminal's own hype, narrative and scorecard rules.
 import { hypeScore, narrativeLevel } from "./hype.js";
 import { scoreNarrative } from "./launch.js";
+import { candleUp, momentumSeries, shadeLevel } from "./shades.js";
 
 const MAX_S = 3600; // the longest round
 // About 5 SOL on 2026-12-28: Eugenius, "use $300 for now and adjust the fees".
@@ -68,22 +69,127 @@ export const RULES = {
   restS: 8, // seconds before the same coin may be bought again
 };
 
-// 🟢🔴 Green and red (Eugenius, 2026-12-28: "buy at green and sell at red", and
-// "do not follow the numbers of the elliott wave but show only"). Buys as
-// soon as a candle turns up, while it is still white and forming ("as soon as
-// you see the white candle", same day). Sells all of it when one closes red,
-// with the stop loss underneath. The candles are the ones on the chart, `barS`
-// seconds each; red is read on a candle's last second.
-// Off (0), the rules above decide.
+// 🟢⚪ Green and white (Eugenius, 2026-12-29: "buy at green and sell at white on
+// the practices screens", and white is the "white candle"). Reads the shades on
+// the chart, on candles of `barS` seconds, while the candle is still forming:
+// a move is drawn white, then green, white again as it runs out, then red. Buys
+// once the candle is green, sells all of it once it is white, or red when the
+// price drops too fast to show a white one. The stop loss is underneath. Off
+// (0), the rules above decide.
+//
+// This replaces buying at the white candle and selling at the red one (Dec 28).
+// Still from then: "do not follow the numbers of the elliott wave but show only".
+//
+// The color at every second, worked out once per coin and candle size.
 function candleOf(c, i, barS) {
-  const sec = i - LEAD_S;
-  const start = Math.floor(sec / barS) * barS;
-  const from = Math.max(1, start + LEAD_S);
-  return {
-    ends: sec - start === barS - 1,
-    green: c.price[i] > c.price[from - 1],
-  };
+  c.shades ||= {};
+  return (c.shades[barS] ||= shadesOf(c.price, barS))[i];
 }
+function shadesOf(price, barS) {
+  const rows = []; // the newest candles: the shade reads back 10 and 1 more
+  let time = null;
+  return Array.from(price, (px, i) => {
+    const at = Math.floor((i - LEAD_S) / barS);
+    const last = rows.at(-1);
+    if (at === time) {
+      last.high = Math.max(last.high, px);
+      last.low = Math.min(last.low, px);
+      last.close = px;
+    } else {
+      const open = last ? last.close : px;
+      const high = Math.max(open, px);
+      rows.push({ open, high, low: Math.min(open, px), close: px });
+      if (rows.length > 16) rows.shift();
+      time = at;
+    }
+    const k = rows.length - 1;
+    const up = candleUp(rows, k);
+    if (!shadeLevel(up, momentumSeries(rows)[k])) return "white";
+    return up ? "green" : "red";
+  });
+}
+
+// 📈 The EMA cross (Eugenius, 2026-12-29: "when the candle crosses 34 and 89 ema
+// buy it and stay in trade until it crosses down thru 34 and 89 ema", "for
+// practice chart"). Then, same day: "add stop loss ... widen the trailing stop if
+// it retraces and hold the trade until pull back is finished and re enter the
+// trade when it goes up from retracement of fibonnachi rules down to 50%".
+//
+//   buy    on the candle that crosses up through both lines, as it happens
+//   hold   through a pullback, down to 50% of the climb before it
+//   sell   under both lines, at the stop loss, or under that 50%
+//   again  when a pullback of 38.2% to 50% turns up while the price is over
+//          both lines; also the first buy of a coin that crossed them earlier
+export const EMA_LENS = [34, 89]; // the main chart's two lines
+function emaOf(c, i, barS) {
+  c.emas ||= {};
+  return (c.emas[barS] ||= emaStates(c.price, barS))[i];
+}
+// The price against the two lines at every second:
+//   "cross"  over both, on the candle that came up through them
+//   "above"  over both since an earlier candle
+//   "between" and "below"
+export function emaStates(price, barS) {
+  const k = EMA_LENS.map((n) => 2 / (n + 1));
+  let ema = null; // at the last closed candle
+  let side = 0; // the last side of both lines it was on
+  let bar = Math.floor(-LEAD_S / barS);
+  let crossed = null; // the candle of the last cross up
+  return Array.from(price, (px, i) => {
+    const at = Math.floor((i - LEAD_S) / barS);
+    if (at !== bar) {
+      const last = price[i - 1];
+      ema = ema ? ema.map((e, j) => e + (last - e) * k[j]) : k.map(() => last);
+      bar = at;
+    }
+    if (!ema) return "between"; // the first candle is the start of both lines
+    const now = ema.map((e, j) => e + (px - e) * k[j]);
+    if (px < Math.min(...now)) {
+      side = -1;
+      return "below";
+    }
+    if (px <= Math.max(...now)) return "between";
+    if (side === -1) crossed = at;
+    side = 1;
+    return crossed === at ? "cross" : "above";
+  });
+}
+// The climbs and pullbacks of a price, at every second:
+//   stop   half way down the current climb, where the trailing stop is; 0 until
+//          a climb of FIB.climbPct, and it only moves up
+//   broke  the pullback has just gone under that
+//   again  the pullback was 38.2% to 50% deep and has turned up
+// A new high after a pullback starts the next climb at the pullback's low.
+export const FIB = { from: 0.382, to: 0.5, climbPct: 8, turnPct: 3 };
+export function climbs(price) {
+  let low = price[0];
+  let top = low;
+  let dip = low; // the lowest since the top
+  let stop = 0;
+  const real = () => top >= low * (1 + FIB.climbPct / 100);
+  const depth = () => (top - dip) / (top - low);
+  return Array.from(price, (px) => {
+    if (px < low) low = top = dip = px;
+    if (px > top) {
+      if (real() && depth() >= FIB.from) low = dip;
+      top = dip = px;
+    }
+    dip = Math.min(dip, px);
+    if (real()) stop = Math.max(stop, top - (top - low) * FIB.to);
+    if (px < stop) {
+      low = top = dip = px;
+      stop = 0;
+      return { stop, broke: true, again: false };
+    }
+    const turned = px >= dip * (1 + FIB.turnPct / 100);
+    return {
+      stop,
+      broke: false,
+      again: real() && depth() >= FIB.from && turned,
+    };
+  });
+}
+const climbOf = (c, i) => (c.climbs ||= climbs(c.price))[i];
 
 function mulberry32(a) {
   return () => {
@@ -200,8 +306,16 @@ export function readCoin(c, t) {
   };
 }
 
+// Short: a second line would push the chart below it down.
+const EMA_SAYS = {
+  cross: "crossing up now",
+  again: "up from a pullback",
+  above: "over both: wait",
+  between: "between them",
+  below: "under both",
+};
 // The ingredients: { key, icon, name, value, ok }. Same bars for every coin.
-export function ingredients(c, t, colors = 0) {
+export function ingredients(c, t, colors = 0, rule = "white") {
   const x = readCoin(c, t);
   const info = {
     description: `[Made up for practice] ${c.name}: ${c.theme.toLowerCase()} memes, a daily art contest and a community call every evening. Fair launch, no team wallet, liquidity locked. A practice coin with an invented story, made for fun, with no promise of any return.`,
@@ -236,7 +350,9 @@ export function ingredients(c, t, colors = 0) {
   });
   const share = x.m1.buys / (x.m1.buys + x.m1.sells);
   const turn = turnOf(c, x.i);
-  const green = colors && candleOf(c, x.i, colors).green;
+  const candle = colors && rule === "white" && candleOf(c, x.i, colors);
+  let ema = colors && rule === "ema" && emaOf(c, x.i, colors);
+  if (ema === "above" && climbOf(c, x.i).again) ema = "again";
   return {
     ...x,
     turn,
@@ -319,21 +435,29 @@ export function ingredients(c, t, colors = 0) {
         value: `${card.total}/100`,
         ok: card.total >= 60,
       },
-      colors
+      ema
         ? {
-            key: "candle",
-            icon: "🕯",
-            name: "Candle",
-            value: green ? "green" : "red: no buy",
-            ok: green,
-          }
-        : {
-            key: "momentum",
+            key: "ema",
             icon: "📈",
-            name: "Momentum",
-            value: turn.text,
-            ok: turn.ok,
-          },
+            name: "EMA 34 + 89",
+            value: EMA_SAYS[ema],
+            ok: ema === "cross" || ema === "again",
+          }
+        : candle
+          ? {
+              key: "candle",
+              icon: "🕯",
+              name: "Candle",
+              value: candle === "green" ? "green" : `${candle}: no buy`,
+              ok: candle === "green",
+            }
+          : {
+              key: "momentum",
+              icon: "📈",
+              name: "Momentum",
+              value: turn.text,
+              ok: turn.ok,
+            },
     ],
   };
 }
@@ -369,7 +493,9 @@ export class Round {
     this.t = 0;
     this.offers = []; // [second, symbols]: what was offered from when
     this.offer(offered);
-    this.colorLog = []; // [second, candle seconds]: 🟢🔴 since when, 0 = off
+    this.colorLog = []; // [second, candle seconds, rule]: which
+    // rule reads the chart's candles since when. 0 = off; no rule (saved before
+    // the EMA cross) is 🟢⚪.
     this.setColors(0);
     const make = (ahead) => (c, k) =>
       (c[0] === LEAD) === !!ahead ? makeCoin(c, k, seed, ahead) : null;
@@ -382,6 +508,7 @@ export class Round {
     this.closed = []; // oldest first
     this.buys = []; // oldest first, open and closed
     this.rest = new Map();
+    this.turned = new Set(); // sold, and still green or crossing since
   }
   // Enough free money to buy this coin? One buy's worth is kept back for the
   // main coin until its first buy, so a round is never without it.
@@ -402,10 +529,11 @@ export class Round {
     if (this.offers.at(-1)?.[0] === this.t) this.offers.pop();
     this.offers.push([this.t, this.offered]);
   }
-  setColors(barS) {
+  setColors(barS, rule = "white") {
     this.colors = barS;
+    this.rule = rule; // "white" 🟢⚪ or "ema" 📈
     if (this.colorLog.at(-1)?.[0] === this.t) this.colorLog.pop();
-    this.colorLog.push([this.t, barS]);
+    this.colorLog.push([this.t, barS, rule]);
   }
   // One second: exits first, then buys. Returns what happened.
   step() {
@@ -416,7 +544,9 @@ export class Round {
       const i = t + LEAD_S;
       const px = c.price[i];
       const held = this.open.get(c.symbol);
-      const bar = this.colors ? candleOf(c, i, this.colors) : null;
+      const ema =
+        this.colors && this.rule === "ema" ? emaOf(c, i, this.colors) : null;
+      const bar = this.colors && !ema ? candleOf(c, i, this.colors) : null;
       if (held) {
         held.peak = Math.max(held.peak, px);
         const why =
@@ -424,27 +554,39 @@ export class Round {
             ? "round over"
             : px <= held.entry * (1 - RULES.stopPct / 100)
               ? "stop loss"
-              : bar
-                ? bar.ends && !bar.green
-                  ? "red candle"
-                  : ""
-                : px <= held.peak * (1 - RULES.trailPct / 100)
+              : ema
+                ? climbOf(c, i).broke
                   ? "trailing stop"
-                  : "";
+                  : ema === "below"
+                    ? "EMA cross down"
+                    : ""
+                : bar
+                  ? bar === "green"
+                    ? ""
+                    : `${bar} candle`
+                  : px <= held.peak * (1 - RULES.trailPct / 100)
+                    ? "trailing stop"
+                    : "";
         if (why) out.push({ type: "sell", trade: this.sell(c, held, px, why) });
         continue;
       }
+      if (bar ? bar !== "green" : ema !== "cross") this.turned.delete(c.symbol);
       // No new buys in the last seconds: there is no time left to sell them.
       if (
         !this.offered.includes(c.symbol) ||
         t > this.lengthS - 15 ||
-        (!bar && t < (this.rest.get(c.symbol) || 0))
+        (!bar && !ema && t < (this.rest.get(c.symbol) || 0))
       )
         continue;
       // Cheap check first; the full list is only worked out on a turn.
-      const go = bar ? bar.green : turnOf(c, i).ok;
+      const go = ema
+        ? (ema === "cross" && !this.turned.has(c.symbol)) ||
+          (ema === "above" && climbOf(c, i).again)
+        : bar
+          ? bar === "green" && !this.turned.has(c.symbol)
+          : turnOf(c, i).ok;
       if (!go || !this.canPay(c.symbol)) continue;
-      const x = ingredients(c, t, this.colors);
+      const x = ingredients(c, t, this.colors, this.rule, this.had(c.symbol));
       if (x.list.every((q) => q.ok))
         out.push({ type: "buy", trade: this.buy(c, x) });
     }
@@ -457,6 +599,7 @@ export class Round {
       n: this.buys.length + 1,
       symbol: c.symbol,
       at: this.t,
+      again: this.had(c.symbol),
       entry,
       peak: x.price,
       usd: this.trade,
@@ -480,11 +623,26 @@ export class Round {
     this.fees += trade.qty * px * FEE + NETWORK_USD;
     this.open.delete(c.symbol);
     this.rest.set(c.symbol, this.t + RULES.restS);
+    this.turned.add(c.symbol);
     this.closed.push(trade);
     return trade;
   }
   worth(trade, px) {
     return Math.max(0, trade.qty * px * (1 - FEE) - NETWORK_USD);
+  }
+  had(symbol) {
+    return this.buys.some((b) => b.symbol === symbol);
+  }
+  // 📈 Where a held coin would be sold now: the stop loss, or the trailing stop
+  // once that is higher. { price, name }
+  stopOf(symbol) {
+    const { entry } = this.open.get(symbol);
+    const c = this.coins.find((x) => x.symbol === symbol);
+    const loss = entry * (1 - RULES.stopPct / 100);
+    const { stop } = climbOf(c, this.t + LEAD_S);
+    return stop > loss
+      ? { price: stop, name: "TRAILING STOP" }
+      : { price: loss, name: "STOP LOSS" };
   }
   priceOf(symbol) {
     const c = this.coins.find((x) => x.symbol === symbol);
@@ -546,7 +704,10 @@ export function replay(
   let k = 1;
   let j = 0;
   for (;;) {
-    while (colorLog[j] && colorLog[j][0] <= r.t) r.setColors(colorLog[j++][1]);
+    while (colorLog[j] && colorLog[j][0] <= r.t) {
+      const [, barS, rule] = colorLog[j++];
+      r.setColors(barS, rule);
+    }
     while (offers[k] && offers[k][0] <= r.t) r.offer(offers[k++][1]);
     if (r.t >= t || r.done) return r;
     r.step();

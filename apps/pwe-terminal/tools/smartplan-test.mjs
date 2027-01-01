@@ -12,10 +12,15 @@ import fs from "node:fs";
 import path from "node:path";
 import { choose, readMarket } from "../js/autostrat.js";
 import { SHARES, guidePlan } from "../js/planorder.js";
-import { hummingbird } from "../js/strategy.js";
-import { detect } from "../js/signals.js";
-import * as strat from "../js/strategies.js";
+import { setups } from "../js/offer.js";
+import { aboveEmas, abovePoc, greenAt } from "../js/holdgain.js";
 import { entryCheck, smartPlan } from "../js/smartplan.js";
+import {
+  extendedTarget,
+  looserTrail,
+  risingWell,
+  targetLock,
+} from "../js/guardrail.js";
 
 const [dir, firstFile, cost = 3] = process.argv.slice(2);
 const COST = Number(cost) / 100;
@@ -50,24 +55,11 @@ function read(file) {
   return rows;
 }
 
-// The strategy setups Auto could buy on this candle, as [key, plan].
-function setups(rows) {
-  const last = detect(rows).at(-1)?.signal?.time;
-  return [
-    ["elliott", strat.elliottWave({ rows })],
-    ["elliott", strat.elliottWave({ rows, mode: "w1" })],
-    ["breakout", strat.atrBreakout({ rows })],
-    ["pattern", strat.patternStrategy({ rows })],
-    last >= rows.at(-1).time - 120 && [
-      "hummingbird",
-      hummingbird({ rows, setups: detect(rows) }),
-    ],
-  ].filter((x) => x && x[1].buy && x[1].plan);
-}
-
 // tps, stop: prices. sell: take profit at the targets.
-function trade(rows, i, { tps, stop, sell, low0 }) {
+// guard: js/guardrail.js, { tp4, loose } to try its two parts alone.
+function trade(rows, i, { tps, stop, sell, low0, guard = {} }) {
   const entry = rows[i + 1].open;
+  const tp4 = guard.tp4 ? extendedTarget(entry, tps) : null;
   const from = rows[i + 1].time;
   let left = 1;
   let got = 0;
@@ -87,32 +79,68 @@ function trade(rows, i, { tps, stop, sell, low0 }) {
     if (r.time - from > HOLD) break;
     end = r.time;
     px = r.close;
-    const level = Math.max(hard, waveEnd());
+    const strong =
+      (guard.tp4 || guard.loose) &&
+      risingWell(rows.slice(Math.max(0, k - 30), k));
+    let wave = waveEnd();
+    if (guard.loose && strong)
+      wave = looserTrail({ level: wave, peak, floor: hard });
+    const level = Math.max(hard, wave);
     if (r.low <= level) {
       const f = Math.min(k === i + 1 ? entry : r.open, level);
       out(f - 0.25 * (f - r.low));
       break;
     }
     while (sell && hit < 3 && r.high >= tps[hit]) {
-      got += (SHARES[hit] * Math.max(r.open, tps[hit])) / entry;
-      left -= SHARES[hit++];
+      const part = hit === 2 && tp4 && strong ? left / 2 : SHARES[hit];
+      got += (part * Math.max(r.open, tps[hit])) / entry;
+      left -= part;
+      hit++;
       hard = Math.max(hard, entry * (1 + COST));
+      if (guard.tp4 || guard.loose)
+        hard = Math.max(
+          hard,
+          targetLock({ entry, tps, hit, evenUp: 1 + COST }),
+        );
     }
+    if (tp4 && hit >= 3 && left > 1e-9 && r.high >= tp4)
+      out(Math.max(r.open, tp4));
     peak = Math.max(peak, r.high);
-    if (left > 1e-9 && r.close <= waveEnd()) out(r.close);
+    let closing = waveEnd();
+    if (guard.loose && risingWell(rows.slice(Math.max(0, k - 29), k + 1)))
+      closing = looserTrail({ level: closing, peak, floor: hard });
+    if (left > 1e-9 && r.close <= closing) out(r.close);
   }
   if (left > 1e-9) out(px);
   // How far price got before the plan's own stop, whatever the exits did.
+  const goals = [...tps, extendedTarget(entry, tps) ?? Infinity];
   let reach = 0;
   for (let k = i + 1; k < rows.length && rows[k].time - from <= HOLD; k++) {
     if (rows[k].low <= stop) break;
-    while (reach < 3 && rows[k].high >= tps[reach]) reach++;
+    while (reach < 4 && rows[k].high >= goals[reach]) reach++;
   }
   return { net: got - 1 - COST, reach, end };
 }
 
 const before = [];
 const after = [];
+const GUARDS = {
+  tp4: { tp4: true },
+  loose: { loose: true },
+  both: { tp4: true, loose: true },
+};
+const guarded = Object.fromEntries(Object.keys(GUARDS).map((k) => [k, []]));
+// The same buys, only where the entry rules say yes too.
+const ENTRY = {
+  "green candle": (c) => greenAt(c, 1),
+  "above EMA 20/50": (c) => aboveEmas([...c, c.at(-1)]),
+  "above the POC": (c) => abovePoc([...c, c.at(-1)]),
+  "all three": (c) =>
+    Object.values(ENTRY)
+      .slice(0, 3)
+      .every((f) => f(c)),
+};
+const entered = Object.fromEntries(Object.keys(ENTRY).map((k) => [k, []]));
 let coins = 0;
 for (const f of fs.readdirSync(dir)) {
   const pool = path.basename(f, ".json");
@@ -121,6 +149,7 @@ for (const f of fs.readdirSync(dir)) {
   if (rows.length < 40) continue;
   coins++;
   const free = [0, 0];
+  const next = {};
   for (let i = 25; i < rows.length - 1; i++) {
     const now = rows[i].time;
     if (now < first[pool] || rows[i + 1].time - now > 180) continue;
@@ -160,11 +189,29 @@ for (const f of fs.readdirSync(dir)) {
     });
     const check = entryCheck(seen);
     if (check.ok && check.known && plan?.check.ok)
-      put(after, 1, {
+      for (const [k, ok] of Object.entries(ENTRY)) {
+        if (now < (next[k] || 0) || !ok(seen)) continue;
+        const { tp1, tp2, tp3, stop } = plan;
+        const t = trade(rows, i, {
+          tps: [tp1, tp2, tp3],
+          stop,
+          sell: true,
+          low0,
+        });
+        next[k] = t.end + 60;
+        entered[k].push({ ...t, pool });
+      }
+    if (check.ok && check.known && plan?.check.ok && now >= free[1]) {
+      const own = {
         tps: [plan.tp1, plan.tp2, plan.tp3],
         stop: plan.stop,
         sell: true,
-      });
+      };
+      // The guard rail holds the very same buys, so only the exits differ.
+      for (const [k, guard] of Object.entries(GUARDS))
+        guarded[k].push({ ...trade(rows, i, { ...own, low0, guard }), pool });
+      put(after, 1, own);
+    }
   }
 }
 
@@ -175,13 +222,28 @@ function say(name, list) {
   const by = new Map();
   for (const t of list) by.set(t.pool, (by.get(t.pool) || 0) + t.net - avg);
   const se = Math.sqrt([...by.values()].reduce((a, v) => a + v * v, 0)) / n;
-  const reach = [1, 2, 3].map((k) =>
+  const reach = [1, 2, 3, 4].map((k) =>
     pc(list.filter((t) => t.reach >= k).length / n),
   );
   console.log(
-    `${name}: ${n} trades on ${by.size} coins · won ${pc(list.filter((t) => t.net > 0).length / n)} · average ${pc(avg)} (± ${pc(1.96 * se)}) · targets 1/2/3 reached before the stop ${reach.join(" / ")}`,
+    `${name}: ${n} trades on ${by.size} coins · won ${pc(list.filter((t) => t.net > 0).length / n)} · average ${pc(avg)} (± ${pc(1.96 * se)}) · targets 1/2/3/4 reached before the stop ${reach.join(" / ")}`,
   );
 }
 console.log(`${coins} coins, costs ${cost}% a trade`);
 say("before", before);
 say("after ", after);
+for (const [k, list] of Object.entries(entered)) say(`after, ${k}`, list);
+for (const [k, list] of Object.entries(guarded)) {
+  say(`guard rail (${k})`, list);
+  const diff = list.map((t, i) => t.net - after[i].net);
+  const by = new Map();
+  list.forEach((t, i) => by.set(t.pool, (by.get(t.pool) || 0) + diff[i]));
+  const mean = diff.reduce((a, d) => a + d, 0) / diff.length;
+  const per = [...by].map(
+    ([pool, d]) => d - mean * list.filter((t) => t.pool === pool).length,
+  );
+  const se = Math.sqrt(per.reduce((a, v) => a + v * v, 0)) / diff.length;
+  console.log(
+    `  same buys, difference ${(mean * 100).toFixed(2)}% a trade (± ${(196 * se).toFixed(2)}%) · changed ${diff.filter((d) => Math.abs(d) > 1e-9).length}`,
+  );
+}

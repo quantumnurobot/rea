@@ -41,8 +41,8 @@ try {
   await page.evaluate(() => document.querySelector("#scan-skip").click());
   await moves(mine);
 
-  // A coin Auto went to by itself gets at least a 5 s look (js/focus.js
-  // LOOK_MIN_MS), or longer when it can be bought.
+  // A coin Auto went to by itself gets at least a 30 s look (js/focus.js
+  // LOOK_MIN_MS), or up to a minute while it can be bought.
   const found = await coin();
   for (let i = 0; i < 4; i++) {
     await page.waitForTimeout(1000);

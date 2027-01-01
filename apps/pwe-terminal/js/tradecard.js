@@ -224,12 +224,30 @@ export function rugLines(rug, alarm) {
   const secs = Number.isFinite(rug.ms)
     ? ` in ${(rug.ms / 1000).toFixed(1)} s`
     : "";
+  // sources: a list of names, or { name: "ok" | error } from the gate.
+  const src = Array.isArray(rug.sources)
+    ? rug.sources
+    : Object.entries(rug.sources || {})
+        .filter(([, v]) => v === "ok")
+        .map(([k]) => k);
   out.push({
     level: rug.pass ? "ok" : "bad",
     text: `${rug.pass ? "✅ Rug gate passed" : "⛔ Rug gate blocked"}${secs}${
-      rug.sources?.length ? ` (${rug.sources.join(", ")})` : ""
+      src.length ? ` (${src.join(", ")})` : ""
     }`,
   });
+  // 🛟 What the backup Solana check answered that the main one couldn't.
+  if (rug.backup?.length) {
+    const by = new Map();
+    for (const b of rug.backup)
+      by.set(b.from, [...(by.get(b.from) || []), b.what]);
+    out.push({
+      level: "muted",
+      text: `🛟 Backup check filled in: ${[...by]
+        .map(([from, what]) => `${what.join(", ")} (${from})`)
+        .join("; ")}`,
+    });
+  }
   for (const f of rug.fails || []) out.push({ level: "bad", text: `⛔ ${f}` });
   for (const u of rug.unknown || [])
     out.push({ level: "warn", text: `❔ ${u}` });
@@ -404,15 +422,27 @@ function render() {
         ),
       }
     : null;
-  const rugHtml = rugLines(rugByPool.get(p.pool) || null, S.rugAlarm)
+  const rugNow = rugByPool.get(p.pool) || null;
+  const rugHtml = rugLines(rugNow, S.rugAlarm)
     .map((l) => `<li class="${l.level}">${esc(l.text)}</li>`)
     .join("");
-  const flags = sf
+  let flags = sf
     ? [
         ...safetyFlags(sf.jup || sf.gecko ? merged : null, p),
         ...raydiumFlags(sf.raydium),
       ]
     : null;
+  // The main data is missing but the 🛟 backup check answered: say so
+  // instead of a bare "unavailable".
+  if (flags && !(sf.jup || sf.gecko) && rugNow?.backup?.length)
+    flags = flags.map((f) =>
+      f.text === "Safety data unavailable for this coin"
+        ? {
+            level: "warn",
+            text: "Main safety data unavailable for this coin: the backup check above answered instead",
+          }
+        : f,
+    );
   el("tc-safety").innerHTML =
     rugHtml +
     (!flags

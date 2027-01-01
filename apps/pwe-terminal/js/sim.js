@@ -9,6 +9,7 @@
 // duds (no push). Quality of the published profile varies, and some rugs
 // look polished, so the scorecard is not a guarantee.
 import { sandwichRisk } from "./mev.js";
+import { impactOf } from "./safety.js";
 
 const KEY = "pwe.sim";
 // 🎯 Realistic mode (default on): a launch mix closer to real memecoin
@@ -1148,12 +1149,20 @@ export function estimateQuote({
   liquidity,
   nativeUsd,
   amountIn,
+  real = false,
 }) {
   if (!(priceUsd > 0) || !(nativeUsd > 0))
     throw new Error("No price for this coin right now");
   const amt = Number(amountIn) / 1e18;
   const usdIn = side === "buy" ? amt * nativeUsd : amt * priceUsd;
-  const impactPct = Math.min(90, (usdIn / Math.max(liquidity || 0, 1)) * 100);
+  // Real coins: the liquidity listed counts both sides of the pool, and a trade
+  // only meets one of them. Until 2026-12-29 practice fills charged about half
+  // of the real price move. The simulator's made-up pools keep their own rule.
+  const depth = Math.max(liquidity || 0, 1);
+  const impactPct = Math.min(
+    90,
+    real ? impactOf(usdIn, depth) : (usdIn / depth) * 100,
+  );
   const usdOut = usdIn * (1 - 0.003) * (1 - impactPct / 100);
   const out = side === "buy" ? usdOut / priceUsd : usdOut / nativeUsd;
   return {

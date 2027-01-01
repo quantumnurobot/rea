@@ -80,7 +80,7 @@ export const PROFILES = {
       retraceMax: 70.6,
       size: "0.02",
       sizeSol: "0.4",
-      maxOpen: 5,
+      maxOpen: 10,
     },
     stops: { on: true, stopPct: 20, trailPct: 12 },
     mtf: "single",

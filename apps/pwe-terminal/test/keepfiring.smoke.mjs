@@ -29,6 +29,15 @@ async function open(ageS, extra = {}) {
       const set = (k, v) => localStorage.setItem(k, JSON.stringify(v));
       set("pwe.seeded", 1);
       set("pwe.hype.read", false);
+      // The buy gates have their own tests (holdgain, crowdcheck).
+      for (const k of [
+        "buyMedium",
+        "emaGate",
+        "pocGate",
+        "feeGuard",
+        "crowdGate",
+      ])
+        set(`pwe.${k}`, false);
       set("pwe.bookPak.v1", true);
       set("pwe.beginOnly.v1", true);
       set("pwe.emaWave.v1", true);

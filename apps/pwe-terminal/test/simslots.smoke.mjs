@@ -76,6 +76,12 @@ async function open(flags = {}) {
       "pwe.resetAll.v1": true,
       "pwe.resetAll.v2": true,
       "pwe.hype.read": false,
+      // The buy gates have their own tests (holdgain, crowdcheck).
+      "pwe.buyMedium": false,
+      "pwe.emaGate": false,
+      "pwe.pocGate": false,
+      "pwe.feeGuard": false,
+      "pwe.crowdGate": false,
       "pwe.popout": false,
       ...flags,
     },

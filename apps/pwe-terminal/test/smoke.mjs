@@ -818,11 +818,11 @@ async function main() {
       .textContent.includes("launches under 24h"),
   );
   assert.ok((await page.locator("#feed-list .row").count()) > 0);
-  // Mute toggle is remembered.
+  // Sound is off by default and the switch is remembered.
   await page.click("#mute");
   assert.equal(
-    await page.evaluate(() => localStorage.getItem("pwe.muted")),
-    "1",
+    await page.evaluate(() => localStorage.getItem("pwe.sound")),
+    "on",
   );
   await page.click("#mute");
 
@@ -953,6 +953,10 @@ async function main() {
   assert.ok(await page.locator("#sig-auto").isChecked());
   await page.click("#auto-btn");
   assert.match(await page.locator("#auto-btn").innerText(), /OFF/);
+  // Auto-pick ticks once a second and may have changed the strategy in between;
+  // the steps checked below are the Hummingbird's.
+  if ((await page.locator("#strategy").inputValue()) !== "hummingbird")
+    await page.selectOption("#strategy", "hummingbird");
   // Forex sessions strip and the voice toggle.
   assert.match(
     await page.locator("#fx-utc").innerText(),

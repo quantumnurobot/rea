@@ -3,6 +3,9 @@
 //   real      Jupiter orders, each approved by him in his own wallet
 //   rehearsal the launch simulator: the same rules, nothing real
 // Off after every reload. One window at a time.
+// 🤖 With the PWE Bot wallet connected (botwallet.js) nobody approves: the bot
+// wallet signs by itself inside its own limits, and switching on needs FIRE
+// typed each time. ⛔ KILL also pauses the bot wallet for buys.
 
 import * as cap from "./livecap.js";
 import * as mev from "./mev.js";
@@ -10,10 +13,12 @@ import * as sim from "./sim.js";
 import { createLive } from "./liveengine.js";
 import { executeSol, holdingsSol, quoteSol } from "./solswap.js";
 import { connectSol, listSolWallets, solWallet } from "./solwallet.js";
+import * as botw from "./botwallet.js";
 
 const $ = (id) => document.getElementById(id);
 const LAMPORTS = 1e9;
 const toSol = (v) => Number(v || 0) / LAMPORTS;
+const usingBot = () => !rehearsal && botw.isBot(solWallet.wallet);
 let x = null; // ctx from main.js
 let live = null;
 let rehearsal = false; // this page shows the simulator
@@ -203,7 +208,9 @@ export function init(ctx) {
       connected: rehearsal || solWallet.connected,
       address: rehearsal ? "rehearsal" : solWallet.address,
       onChain: rehearsal || x.ctx().onChain,
+      ...botCtx(),
     }),
+    auto: usingBot,
     bookKey: x.bookKey,
     twin: x.twin,
     marks: x.marks,
@@ -231,6 +238,7 @@ export function init(ctx) {
   );
   for (const b of document.querySelectorAll("[data-livekill]"))
     b.addEventListener("click", kill);
+  initBotBox();
   $("live-yes").addEventListener("click", () => approve?.(true));
   $("live-no").addEventListener("click", () => approve?.(false));
   for (const k of Object.keys(cap.LIMITS))
@@ -273,13 +281,21 @@ async function switchOn() {
   try {
     if (!(await lock()))
       return show(["Live mode is already in use in another window"]);
+    const bot = usingBot();
+    // 🤖 Never by accident: FIRE is typed each time it is switched on.
+    if (bot && $("live-fire").value.trim().toUpperCase() !== "FIRE")
+      return show(["Type FIRE in the box to let the bot wallet fire by itself"]);
     const no = await live.arm();
     if (no.length) return show(no);
     $("live-ack").checked = false;
+    $("live-fire").value = "";
+    const lim = limits();
     x.notify(
       rehearsal
         ? "🔴 Live REHEARSAL is on: same rules, nothing real"
-        : `🔴 LIVE is ON: Auto's buys now also ask your wallet for real SOL, up to ${limits().perTrade} SOL each`,
+        : bot
+          ? `🤖 LIVE AUTO-FIRE is ON: Auto's buys, sells and closes now fire from the bot wallet with no pop-up, up to ${lim.perTrade} SOL a trade and ${lim.dailySpend} SOL a day`
+          : `🔴 LIVE is ON: Auto's buys now also ask your wallet for real SOL, up to ${lim.perTrade} SOL each`,
       "signal",
     );
   } finally {
@@ -294,7 +310,107 @@ const show = (list) => {
 export function kill() {
   if (!live) return;
   approve?.(false, "Live was killed");
+  // 🤖 The bot wallet itself refuses buys from now on, even if this page
+  // misbehaves; sells and "Send all back" still go. Unpause is by hand.
+  if (botw.bot.key) botw.pause(true);
   live.kill();
+}
+
+// ---------- 🤖 the bot wallet box ----------
+function botCtx() {
+  if (!usingBot()) return { bot: false };
+  const s = botw.settings();
+  return { bot: true, botMain: s.main, botPaused: s.paused };
+}
+
+function initBotBox() {
+  botw.onBotChange(paint);
+  const act = async (fn) => {
+    try {
+      await fn();
+    } catch (err) {
+      x.toast(err.message || "The bot wallet could not do that", "error");
+    }
+    paint();
+  };
+  $("bot-make").addEventListener("click", () =>
+    act(async () => {
+      const a = await botw.makeBot();
+      x.toast(`🤖 Bot wallet made: ${a.slice(0, 4)}…${a.slice(-4)}`, "success");
+    }),
+  );
+  $("bot-connect").addEventListener("click", () =>
+    act(async () => {
+      const w = listSolWallets().find((w) => botw.isBot(w));
+      if (!w) throw new Error("Make the bot wallet first");
+      await connectSol(w);
+    }),
+  );
+  $("bot-copy").addEventListener("click", () =>
+    act(async () => {
+      await navigator.clipboard.writeText(botw.bot.address);
+      x.toast("Bot wallet address copied", "success");
+    }),
+  );
+  $("bot-main-save").addEventListener("click", () =>
+    act(async () => {
+      if (live.view().on) throw new Error("Switch live off to change this");
+      botw.setMain($("bot-main").value);
+      x.toast("Main wallet saved", "success");
+    }),
+  );
+  $("bot-unpause").addEventListener("click", () =>
+    act(async () => {
+      if (live.view().on) throw new Error("Switch live off first");
+      botw.pause(false);
+      x.toast("Bot wallet unpaused", "success");
+    }),
+  );
+  $("bot-back").addEventListener("click", () =>
+    act(async () => {
+      if (live.view().on) throw new Error("Switch live off first");
+      const r = await botw.sendAllBack();
+      x.toast(`Sent ${r.sol} SOL back to your main wallet`, "success");
+      botBal = { at: 0, sol: null };
+    }),
+  );
+}
+
+let botBal = { at: 0, sol: null };
+function paintBot() {
+  const { esc } = x;
+  const box = $("bot-box");
+  box.hidden = rehearsal;
+  if (rehearsal) return;
+  const has = !!botw.bot.key;
+  const s = botw.settings();
+  const on = usingBot();
+  if (has && Date.now() - botBal.at > 30_000) {
+    botBal.at = Date.now();
+    botw
+      .balanceSol()
+      .then((v) => {
+        botBal.sol = v;
+        paint();
+      })
+      .catch(() => {});
+  }
+  const short = (a) => `${a.slice(0, 4)}…${a.slice(-4)}`;
+  $("bot-state").innerHTML = !botw.canMake()
+    ? "This browser can't make a bot wallet."
+    : !has
+      ? "No bot wallet in this browser yet."
+      : `<b>${esc(short(botw.bot.address))}</b>${botBal.sol == null ? "" : ` · ${esc(cap.sol(botBal.sol))}`}${on ? " · <b>connected, fires by itself</b>" : ""}${s.paused ? ' · <b class="down">paused by the kill switch</b>' : ""} · today ${s.signs} signed, ${esc(cap.sol(s.spent))} spent`;
+  $("bot-make").hidden = has || !botw.canMake();
+  $("bot-connect").hidden = !has || on;
+  $("bot-copy").hidden = !has;
+  $("bot-back").hidden = !has;
+  $("bot-back").disabled = !s.main;
+  $("bot-unpause").hidden = !s.paused;
+  $("bot-fire-row").hidden = !on;
+  const m = $("bot-main");
+  if (document.activeElement !== m) m.value = s.main;
+  m.disabled = live.view().on;
 }
 export const isOn = () => !!live?.view().on;
 export const isRehearsal = () => rehearsal;
@@ -324,16 +440,20 @@ function paint() {
   $("live-state").textContent = v.on
     ? rehearsal
       ? "🔴 LIVE REHEARSAL · nothing real"
-      : "🔴 LIVE · real SOL"
+      : v.auto
+        ? "🤖 LIVE AUTO-FIRE · real SOL, no pop-ups"
+        : "🔴 LIVE · real SOL"
     : `${name} is off · ${open.length} trade${open.length === 1 ? "" : "s"} still open`;
   $("live-text").textContent =
-    `Max ${lim.perTrade} SOL a trade · lost today ${cap.sol(v.book.lost)} of ${lim.dailyLoss} · at risk ${cap.sol(cap.atRisk(v.book))}`;
+    `Max ${lim.perTrade} SOL a trade · spent today ${cap.sol(v.book.spent || 0)} of ${lim.dailySpend} · lost today ${cap.sol(v.book.lost)} of ${lim.dailyLoss} · at risk ${cap.sol(cap.atRisk(v.book))}`;
   const away = open.some(
     (t) => t.wallet !== (rehearsal ? "rehearsal" : solWallet.address),
   );
   $("live-ask").hidden = !v.asking && !away;
   $("live-ask").textContent = v.asking
-    ? `👉 Approve ${v.asking}${rehearsal ? "" : " in your wallet"}`
+    ? v.auto
+      ? `🤖 Firing ${v.asking} from the bot wallet`
+      : `👉 Approve ${v.asking}${rehearsal ? "" : " in your wallet"}`
     : "⚠ Connect the wallet that holds these trades: nothing can sell them now";
   $("live-yes").hidden = $("live-no").hidden = !approve;
   $("live-kill").hidden = !v.on;
@@ -358,6 +478,7 @@ function paint() {
     .join("");
 
   if ($("live-panel").hidden) return;
+  paintBot();
   $("live-title").textContent = rehearsal
     ? "🔴 Live mode rehearsal (simulator)"
     : "🔴 Live mode (real SOL)";
@@ -388,6 +509,7 @@ function paint() {
       onChain: rehearsal || c.onChain,
       connected: rehearsal || solWallet.connected,
       stopped: v.book.stopped,
+      ...botCtx(),
     },
     lim,
   );

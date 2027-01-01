@@ -43,6 +43,15 @@ async function check({ focus, seed }) {
       ])
         set(k, true);
       set("pwe.hype.read", false);
+      // The buy gates have their own tests (holdgain, crowdcheck).
+      for (const k of [
+        "buyMedium",
+        "emaGate",
+        "pocGate",
+        "feeGuard",
+        "crowdGate",
+      ])
+        set(`pwe.${k}`, false);
       set("pwe.scanMode", "agents");
       set("pwe.strategy", "atr");
       set("pwe.tfLock", "2s");
@@ -84,7 +93,6 @@ async function check({ focus, seed }) {
       return out;
     });
 
-
   await page.goto(url);
   await run(3);
   const on = page.locator("[data-emawave]").first();
@@ -109,10 +117,16 @@ async function check({ focus, seed }) {
     if (n && !first) first = (i + 1) * 5;
     if (n && !shot && process.argv[2]) {
       shot = true;
-      await page.evaluate(() => document.querySelector("#top-chart-full").click());
+      await page.evaluate(() =>
+        document.querySelector("#top-chart-full").click(),
+      );
       await run(4);
-      await page.screenshot({ path: `${process.argv[2]}-${focus ? "one" : "all"}.png` });
-      await page.evaluate(() => document.querySelector("#top-chart-full").click());
+      await page.screenshot({
+        path: `${process.argv[2]}-${focus ? "one" : "all"}.png`,
+      });
+      await page.evaluate(() =>
+        document.querySelector("#top-chart-full").click(),
+      );
     }
   }
   const whys = [...b.open.map((x) => x.why), ...b.closed.map((x) => x.why)];
@@ -122,21 +136,24 @@ async function check({ focus, seed }) {
   // Bought above both EMAs, never after a fall back under them.
   assert.ok(entries.size);
   for (const x of entries.values())
-    assert.ok(Math.max(...x.emas) < x.px, `bought under an EMA: ${JSON.stringify(x)}`);
+    assert.ok(
+      Math.max(...x.emas) < x.px,
+      `bought under an EMA: ${JSON.stringify(x)}`,
+    );
   for (const w of whys)
-    assert.match(w, /^Auto practice buy on 🌊 EMA wave (0: 2s candle closed above the EMA 34 and 89|2 end)/);
+    assert.match(
+      w,
+      /^Auto practice buy on 🌊 EMA wave (0: 2s candle closed above the EMA 34 and 89|2 end)/,
+    );
 
-  // ❄️ Frozen: no new buys, and the strip says so.
+  // ❄️ Frozen: no new buys, and the scan bar says so.
   await page.evaluate(() => document.querySelector("#freeze-btn").click());
   await run(5);
   const was = await book();
   const count = (x) => x.open.length + x.closed.length;
   await run(60);
   assert.ok(count(await book()) <= count(was), "no buys while frozen");
-  assert.match(
-    await page.locator("#auto-block-text").textContent(),
-    /Freeze is on/,
-  );
+  assert.match(await page.locator("#scan-text").textContent(), /FROZEN/);
   assert.deepEqual(errors, []);
   await ctx.close();
   return line;
