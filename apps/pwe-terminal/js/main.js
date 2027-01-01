@@ -436,6 +436,10 @@ const state = {
   // block fix it"): the buy checks become advice; Auto still buys. The PWE
   // coin rule, slots, rugged coins and the rug gate (safety check) stay.
   gatesOff: store.get("pwe.gatesOff", true),
+  // 🎯 Strategy only (Eugenius, 2027-01-01): practice Auto fires on the
+  // picked strategy's own signal, with the add-on gates skipped. Never while
+  // 🔴 Live is on.
+  stratOnly: store.get("pwe.stratOnly", false),
   rulesCheck: store.get("pwe.rulesCheck", true), // 🧭 pre-buy rules check
   axiom: store.get("pwe.axiom", true), // 🔺 Axiom links (Solana, link only)
   flowBuy: store.get("pwe.flowBuy", true), // ⚡ buy on live order flow
@@ -2329,6 +2333,7 @@ async function offerOff({ quiet = false, source = "" } = {}) {
   state.sig.maxOpen = u.maxOpen;
   store.set("pwe.signals", state.sig);
   setScanModeTo(u.scanMode);
+  scanDefault();
   // 📡 Real data stays (Eugenius, 2026-12-31: Begin on real pump.fun launches,
   // "that's what I prefer"). Leaving Real prices no longer puts back made-up
   // coins from before; picking Simulated in the Data menu still does.
@@ -3279,9 +3284,12 @@ function bindScan() {
   showFeeds();
   sel.addEventListener("change", showFeeds);
   sel.value = state.scanMode;
-  sel.addEventListener("change", () => {
+  sel.addEventListener("change", (e) => {
     state.scanMode = sel.value;
     store.set("pwe.scanMode", state.scanMode);
+    // 🔎 Remembered only when he picks it himself, not when Begin or quick
+    // practice set it, so scanDefault() never overrides his own choice.
+    if (e.isTrusted) store.set("pwe.scanMode.byHand", state.scanMode);
     scan.next = 0;
     // 🎯 Asking for another way to hunt lets Auto leave the coin on screen.
     scan.freed = state.selected?.pool || "";
@@ -3297,6 +3305,7 @@ function bindScan() {
         "info",
       );
   });
+  scanDefault();
   $("scan-skip").addEventListener("click", () => {
     scan.pausedUntil = 0;
     scan.next = 0;
@@ -5478,7 +5487,10 @@ async function asideSnipe(p) {
   };
   const crowd = crowdStop(p); // 🧠 the five checks
   if (crowd) return wait(`🧠 ${symbol}: ${crowd}, waiting`);
-  if (state.buyMedium || state.feeGuard || state.emaGate || state.pocGate) {
+  if (
+    !stratOnly() &&
+    (state.buyMedium || state.feeGuard || state.emaGate || state.pocGate)
+  ) {
     const rows = await sim.ohlcv(p.pool, "1s");
     if (state.buyMedium && !gain.entryNow(rows, state.buyShade))
       return wait(
@@ -6792,7 +6804,7 @@ async function selectPool(p, { auto = false } = {}) {
   $("launch-gate").hidden = true;
   $("launch-buy").hidden = true;
   $("launch-state").textContent = "Checking the launch…";
-  quantum?.reset(p.token.symbol);
+  quantum?.reset(p.token.symbol, p.pool);
   history.replaceState(
     null,
     "",
@@ -8789,6 +8801,15 @@ function paintFlag(attr, on) {
     b.setAttribute("aria-pressed", String(on));
   }
 }
+// 🔎 Strategy scan by itself (Eugenius, 2027-01-01: "I don't want to go through
+// the same situation"): with 🏁 Begin off and quick practice off, a scan left
+// on 🎯 AI Agents snipe, which only buys brand-new launches, goes back to
+// Strategy scan. Not when he picked AI Agents himself.
+function scanDefault() {
+  if (state.begin || sim.isQuick() || state.scanMode !== "agents") return;
+  if (store.get("pwe.scanMode.byHand", "") === "agents") return;
+  setScanModeTo("strategy");
+}
 function setScanModeTo(mode) {
   state.scanMode = mode;
   store.set("pwe.scanMode", mode);
@@ -8856,6 +8877,7 @@ function setBegin(on, { startAuto = true, real = true } = {}) {
     }
   }
   state.begin = on;
+  if (!on) scanDefault();
   store.set("pwe.begin", on);
   paintFlag("begin", on);
   toast(
@@ -10521,7 +10543,7 @@ function crowdFor(p) {
 // 📋 The offer setting buys calm dips, and "a crowd piling in" is the chase it
 // avoids, so there only a warning holds a buy back.
 const crowdStop = (p) => {
-  if (!state.crowdGate) return "";
+  if (!state.crowdGate || stratOnly()) return "";
   const c = crowdFor(p);
   if (state.scanMode === "offer") return c.stop;
   return c.ok ? "" : c.why;
@@ -20614,6 +20636,12 @@ function tooQuiet(p, rows) {
     ? ""
     : `💸 ${p.token.symbol} moved ${(did * 100).toFixed(1)}% in 5 minutes, the fees need ${(need * 100).toFixed(0)}%`;
 }
+// 🎯 Strategy only: on only for practice, never while 🔴 Live is on (live
+// buys follow practice buys, so they keep every gate).
+const stratOnly = () => !!state.stratOnly && !liveDesk.isOn();
+// 🔓 Gates that "Gates off" releases are also released by Strategy only.
+const gatesFree = () => state.gatesOff || stratOnly();
+
 async function practiceBuyOnce(
   sizeEth,
   why = "Practice buy on signal",
@@ -20666,7 +20694,7 @@ async function practiceBuyOnce(
       );
       return;
     }
-    if (!plan && !white && !own) {
+    if (!plan && !white && !own && !stratOnly()) {
       const sel = state.selected;
       const lf = lastFlashes[lastFlashes.length - 1];
       const c = lastCallPts?.pool === sel.pool ? lastCallPts : null;
@@ -20691,7 +20719,7 @@ async function practiceBuyOnce(
     // seconds candles waits for a green one of the buy shade, with 🔓
     // gates off as well. 🌊 EMA waves and 🟢 Green Only buy on their own
     // candles, 📋 the offer setting checks its one-minute ones in offerStep().
-    if (state.buyMedium && !plan && !white && !own) {
+    if (!stratOnly() && state.buyMedium && !plan && !white && !own) {
       if (!gain.entryNow(lastRows, state.buyShade)) {
         autoWhy.push({
           t: Date.now(),
@@ -20702,7 +20730,7 @@ async function practiceBuyOnce(
         return;
       }
     }
-    if (state.emaGate && !plan && !white && !own) {
+    if (!stratOnly() && state.emaGate && !plan && !white && !own) {
       const lens = gain.emaLensOf(state.emaPair);
       if (!gain.aboveEmas(lastRows, lens)) {
         autoWhy.push({
@@ -20714,7 +20742,7 @@ async function practiceBuyOnce(
         return;
       }
     }
-    if (state.pocGate && !plan && !white && !own) {
+    if (!stratOnly() && state.pocGate && !plan && !white && !own) {
       if (!gain.abovePoc(lastRows)) {
         autoWhy.push({
           t: Date.now(),
@@ -20725,7 +20753,7 @@ async function practiceBuyOnce(
         return;
       }
     }
-    if (state.feeGuard && !plan && !white && !own) {
+    if (!stratOnly() && state.feeGuard && !plan && !white && !own) {
       const no = tooQuiet(state.selected, lastRows);
       if (no) {
         autoWhy.push({ t: Date.now(), why: no });
@@ -20734,7 +20762,7 @@ async function practiceBuyOnce(
         return;
       }
     }
-    if (state.selfTune && !plan) {
+    if (state.selfTune && !plan && !stratOnly()) {
       const t = entryType(why);
       const bad = tuneBad().get(t);
       if (bad) {
@@ -20759,7 +20787,7 @@ async function practiceBuyOnce(
             `🟩 ${state.selected.token.symbol}: ${g.why}, waiting for mid green getting darker`,
           );
         }
-        if (!state.gatesOff) return;
+        if (!gatesFree()) return;
       }
       shadeOkWhy = g.why;
     }
@@ -20771,7 +20799,7 @@ async function practiceBuyOnce(
       const lenient = state.strictBuy && !state.strictAll;
       if (!rk.up && !lenient) {
         autoWhy.push({ t: Date.now(), why: `🧱 Renko ${rk.why}` });
-        if (!state.gatesOff) return;
+        if (!gatesFree()) return;
       }
     }
     // 📈 Chart patterns: a bearish pattern on screen whose past hit rate on
@@ -20792,16 +20820,16 @@ async function practiceBuyOnce(
           t: Date.now(),
           why: `📈 bearish ${pat.PATTERNS[bad.key]?.name || bad.key} (${Math.round(h.rate * 100)}% of ${h.n} past cases)`,
         });
-        if (!state.gatesOff) return;
+        if (!gatesFree()) return;
       }
     }
     const adv = mood.moodAdvice(lastMood?.score ?? null, state.moodMode);
     if (adv.pause) {
       notify(
-        `🧊 Cold meme market (mood ${lastMood.score}): ${state.gatesOff ? "advice only, buying anyway" : "Auto skipped"} ${state.selected.token.symbol}`,
+        `🧊 Cold meme market (mood ${lastMood.score}): ${gatesFree() ? "advice only, buying anyway" : "Auto skipped"} ${state.selected.token.symbol}`,
         "review",
       );
-      if (!state.gatesOff) return;
+      if (!gatesFree()) return;
     }
     if (adv.factor < 1)
       sizeEth = String(+(Number(sizeEth) * adv.factor).toPrecision(3));
@@ -20862,7 +20890,7 @@ async function practiceBuyOnce(
             ? "📐 price outside the Fib entry zone"
             : "📐 no Fib swing yet",
         });
-        if (!state.gatesOff) return;
+        if (!gatesFree()) return;
       }
     }
     // 🎨 The 7-shade color confirms the buy: last closed candle green 3/7+.
@@ -20880,7 +20908,7 @@ async function practiceBuyOnce(
           t: Date.now(),
           why: `🎨 candle ${sr.dir} ${sr.level + 1}/7, buy needs green 3/7+`,
         });
-        if (!state.gatesOff) return;
+        if (!gatesFree()) return;
       }
     }
     // ⚡ Buy only after a BUY signal: never while the last flash is SELL.
@@ -20893,7 +20921,7 @@ async function practiceBuyOnce(
       const lf = lastFlashes[lastFlashes.length - 1];
       if (lf && lf.side !== "buy") {
         autoWhy.push({ t: Date.now(), why: "⚡ last signal is SELL" });
-        if (!state.gatesOff) return;
+        if (!gatesFree()) return;
       }
     }
     if (state.pakAlways && !plan) {
@@ -20912,7 +20940,7 @@ async function practiceBuyOnce(
             "block",
             `🧭 Pakwone skipped ${state.selected.token.symbol}: GR only, code ${code || "not readable yet"}`,
           );
-        if (!state.gatesOff) return;
+        if (!gatesFree()) return;
       }
     }
     if (state.strictBuy && !plan && state.scanMode !== "agents") {
@@ -20929,7 +20957,7 @@ async function practiceBuyOnce(
           t: Date.now(),
           why: `✅ ${got}/3 checks (Renko ${renkoOk ? "green" : "red"}, PWE CALL ${c ? `${c.call.toUpperCase()} ${c.points >= 0 ? "+" : ""}${c.points}` : "not read yet"}${trigOk ? ", trigger" : ""}), confirmed buy needs ${need}/3`,
         });
-        if (!state.gatesOff) return;
+        if (!gatesFree()) return;
       }
       confirmRead = { renkoOk, callOk, trigOk, points: c?.points };
     }
@@ -20950,7 +20978,7 @@ async function practiceBuyOnce(
           "block",
           `🧭 Pakwone skipped ${state.selected.token.symbol}: ${pg.why}`,
         );
-      if (!state.gatesOff) return;
+      if (!gatesFree()) return;
     }
     if (!pg.pass && !state.classicFire && !early) {
       const k = `pak:${state.selected.pool}`;
@@ -20962,7 +20990,7 @@ async function practiceBuyOnce(
             `🧭 Pakwone strict: Auto skipped ${state.selected.token.symbol} (${pg.why})`,
             "review",
           );
-        if (!state.gatesOff) return;
+        if (!gatesFree()) return;
       }
       sizeEth = String(+(Number(sizeEth) * 0.5).toPrecision(3));
       if (say)
@@ -21058,7 +21086,13 @@ async function practiceBuyOnce(
       }
     }
     // 🎯 Entry check: counts with 🔓 gates released too, like the MEV guard.
-    if (state.scanMode !== "agents" && !state.begin && !early && !ownPlan) {
+    if (
+      state.scanMode !== "agents" &&
+      !state.begin &&
+      !early &&
+      !ownPlan &&
+      !stratOnly()
+    ) {
       const p = state.selected;
       const late = await smartBlock(p);
       if (state.selected?.pool !== p.pool) return;
@@ -21073,13 +21107,13 @@ async function practiceBuyOnce(
       if (state.selected?.pool !== p.pool) return;
       if (r?.verdict === "gibberish") {
         notify(
-          `🔎 ${state.gatesOff ? "Advice (gate released, buying anyway)" : "Auto skipped"} ${p.token.symbol}: research ${r.total}/100 looks like gibberish (${r.parts
+          `🔎 ${gatesFree() ? "Advice (gate released, buying anyway)" : "Auto skipped"} ${p.token.symbol}: research ${r.total}/100 looks like gibberish (${r.parts
             .flatMap((x) => x.notes)
             .slice(0, 2)
             .join("; ")})`,
           "review",
         );
-        if (!state.gatesOff) return;
+        if (!gatesFree()) return;
       }
     }
     // 👨‍💻 New coins: buy only while the dev wallet is buying.
@@ -21097,12 +21131,12 @@ async function practiceBuyOnce(
           if (Date.now() - (pakNoted.get(k) || 0) > 120_000) {
             pakNoted.set(k, Date.now());
             notify(
-              `👨‍💻 ${state.gatesOff ? "Advice (gate released, buying anyway)" : "Auto waited on"} ${p.token.symbol}: ${devw.DEV_TEXT[d.state]} (new coin: buys only while the dev buys)`,
+              `👨‍💻 ${gatesFree() ? "Advice (gate released, buying anyway)" : "Auto waited on"} ${p.token.symbol}: ${devw.DEV_TEXT[d.state]} (new coin: buys only while the dev buys)`,
               "review",
             );
           }
           autoWhy.push({ t: Date.now(), why: devw.DEV_TEXT[d.state] });
-          if (!state.gatesOff) return;
+          if (!gatesFree()) return;
         }
       }
     }
@@ -21128,7 +21162,7 @@ async function practiceBuyOnce(
     });
     stratMarks.set(state.selected.pool, ml.slice(-20));
   }
-  if (!skipReview && !early && !state.gatesOff && needsReview()) {
+  if (!skipReview && !early && !gatesFree() && needsReview()) {
     notify(
       `⏸ ${state.selected.token.symbol} scored ${state.gate.total}/100: wait, let's review it together before buying`,
       "review",
@@ -21361,6 +21395,36 @@ function bindSignals() {
   );
   $("auto-btn").addEventListener("click", () => setAuto(!state.sig.auto));
   showAuto();
+  // 🎯 Strategy only: one switch for practice instead of many gate buttons.
+  const paintStratOnly = () => {
+    const b = $("strat-only");
+    if (!b) return;
+    const live = liveDesk.isOn();
+    const on = state.stratOnly && !live;
+    b.disabled = live;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", String(!!state.stratOnly));
+    b.querySelector("b").textContent = live
+      ? "off while Live is on"
+      : on
+        ? "ON · practice"
+        : "OFF";
+  };
+  $("strat-only")?.addEventListener("click", () => {
+    if (liveDesk.isOn())
+      return toast("🎯 Strategy only works in practice: switch 🔴 Live off first", "soft");
+    state.stratOnly = !state.stratOnly;
+    store.set("pwe.stratOnly", state.stratOnly);
+    paintStratOnly();
+    toast(
+      state.stratOnly
+        ? "🎯 Strategy only ON (practice): Auto buys on the strategy's own signal. Skipped: 🧱 Renko, 📈 Above EMA, 🧲 Above POC, 🟢 Buy by shade, 💸 Beat the fees, 🧠 the crowd checks, 🔴 sell mode, 🎯 Smart entry, 🧠 self-tune and the gates 🔓 Gates off releases. Kept: stops, targets, trailing stop, rug gate, MEV guard, bundle and liquidity checks"
+        : "🎯 Strategy only OFF: every gate you have on counts again",
+      "soft",
+    );
+  });
+  paintStratOnly();
+  every(2_000, paintStratOnly);
   $("sig-defaults").addEventListener("click", () => {
     Object.assign(state.sig, signals.DEFAULTS);
     show();
