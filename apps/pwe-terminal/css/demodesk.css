@@ -1,0 +1,195 @@
+/* 🌐 PWE Demo Auto Trading desk (demodesk.html) */
+:root {
+  --bg: #071010;
+  --panel: #0b1414;
+  --line: #1d3331;
+  --text: #e6f2f0;
+  --muted: #9db5b1;
+  --teal: #2dd4bf;
+  --gold: #f5c04a;
+  color-scheme: dark;
+}
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+[hidden] {
+  display: none !important;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.5 Inter, system-ui, sans-serif;
+}
+a {
+  color: var(--teal);
+}
+.dd-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.dd-home {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--text);
+  text-decoration: none;
+  font-size: 18px;
+}
+.dd-badge {
+  background: var(--gold);
+  color: #0b1414;
+  border-radius: 8px;
+  padding: 3px 10px;
+}
+.dd-badge.real {
+  background: var(--teal);
+}
+.dd-left {
+  color: var(--muted);
+}
+.dd-markets,
+.dd-data,
+main,
+.dd-meme,
+.dd-foot {
+  padding: 10px 16px;
+}
+.dd-markets,
+.dd-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.dd-data {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.dd-label {
+  color: var(--muted);
+}
+.dd-btn {
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  text-decoration: none;
+  display: inline-block;
+}
+.dd-btn[aria-pressed="true"] {
+  border-color: var(--teal);
+  background: rgba(45, 212, 191, 0.14);
+}
+.dd-btn.big {
+  font-size: 18px;
+  padding: 12px 20px;
+}
+.dd-chart {
+  height: 380px;
+  margin: 12px 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.dd-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.dd-price {
+  color: var(--muted);
+  margin-left: 8px;
+}
+.dd-note {
+  color: var(--muted);
+  font-size: 14px;
+}
+.dd-cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 16px;
+}
+.dd-cols h2 {
+  font-size: 17px;
+}
+.dd-trade {
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  margin-bottom: 6px;
+  font-size: 14px;
+}
+.dd-trade.up {
+  border-color: #0f766e;
+}
+.dd-trade.down {
+  border-color: #7f1d1d;
+}
+.dd-end {
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  display: grid;
+  place-items: center;
+  background: rgba(4, 10, 10, 0.92);
+  text-align: center;
+  padding: 20px;
+}
+.dd-end > div {
+  max-width: 460px;
+  padding: 28px;
+  border: 1px solid #0f766e;
+  border-radius: 14px;
+  background: var(--panel);
+}
+.dd-foot {
+  color: var(--muted);
+  font-size: 13px;
+  border-top: 1px solid var(--line);
+  margin-top: 20px;
+}
+/* 🖱 rest-to-click circle */
+.dwell-ring {
+  position: fixed;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 10000;
+  background: conic-gradient(var(--gold) var(--dwell-deg), rgba(245, 192, 74, 0.2) 0deg);
+  -webkit-mask: radial-gradient(circle, transparent 5px, #000 6px);
+  mask: radial-gradient(circle, transparent 5px, #000 6px);
+  animation: dwell-fill var(--dwell-ms, 1500ms) linear forwards;
+}
+.dwell-ring.hit {
+  animation: none;
+  background: var(--gold);
+  -webkit-mask: none;
+  mask: none;
+  opacity: 0.85;
+  transform: scale(0.7);
+}
+@property --dwell-deg {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes dwell-fill {
+  from {
+    --dwell-deg: 0deg;
+  }
+  to {
+    --dwell-deg: 360deg;
+  }
+}
