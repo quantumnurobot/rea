@@ -7,11 +7,11 @@
 // first red candle, trade less. None of those replays made money after costs.
 // Pure rules, unit tested; main.js switches them on and back.
 
-import { hummingbird } from "./strategy.js?v=4d98d802";
-import { detect } from "./signals.js?v=4d98d802";
-import * as strat from "./strategies.js?v=4d98d802";
-import { PRIME, primeSwingStrategy } from "./primeswing.js?v=4d98d802";
-import { entryCheck, smartPlan } from "./smartplan.js?v=4d98d802";
+import { hummingbird } from "./strategy.js?v=c6790072";
+import { detect } from "./signals.js?v=c6790072";
+import * as strat from "./strategies.js?v=c6790072";
+import { PRIME, primeSwingStrategy } from "./primeswing.js?v=c6790072";
+import { entryCheck, smartPlan } from "./smartplan.js?v=c6790072";
 
 export const OFFER = {
   name: "Terminal offer setting",

@@ -2,7 +2,8 @@
 // both. Kept in this browser (localStorage pwe.crm). Rest-to-click on every
 // button (dwell.js). Remove takes two rests so it never happens by accident.
 
-import { initDwell } from "./dwell.js?v=4d98d802";
+import { initDwell } from "./dwell.js?v=c6790072";
+import { cleanRef } from "./ref.js?v=c6790072";
 import {
   PRODUCTS,
   QUESTIONS,
@@ -16,7 +17,7 @@ import {
   record,
   save,
   toCsv,
-} from "./signupcore.js?v=4d98d802";
+} from "./signupcore.js?v=c6790072";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => {
@@ -37,6 +38,7 @@ const dwellBtn = (text, onclick, extra = {}) => {
 
 let list = load();
 let show = "all";
+let byRef = ""; // 🤝 one referrer's people only, "" = everyone
 let sure = ""; // id waiting for a second rest on Remove
 
 const FILTERS = [
@@ -46,8 +48,9 @@ const FILTERS = [
   ["both", "Both"],
 ];
 const fits = (r) =>
-  show === "all" ||
-  (show === "both" ? r.products.length === 2 : r.products.includes(show));
+  (!byRef || (byRef === "-" ? !r.ref : r.ref === byRef)) &&
+  (show === "all" ||
+    (show === "both" ? r.products.length === 2 : r.products.includes(show)));
 
 function paintFilters() {
   $("filters").replaceChildren(
@@ -61,6 +64,27 @@ function paintFilters() {
         { className: "option" },
       );
       b.setAttribute("aria-pressed", String(show === id));
+      return b;
+    }),
+  );
+  // 🤝 Referrers with their counts, when anyone came in by a referral link.
+  const counts = new Map();
+  for (const r of list) if (r.ref) counts.set(r.ref, (counts.get(r.ref) || 0) + 1);
+  const none = list.filter((r) => !r.ref).length;
+  const refs = [["", `🤝 All referrers`], ...[...counts].sort((a, b) => b[1] - a[1]).map(([c, n]) => [c, `${c} · ${n}`])];
+  if (counts.size) refs.push(["-", `No referrer · ${none}`]);
+  $("ref-filters").hidden = !counts.size;
+  $("ref-filters").replaceChildren(
+    ...refs.map(([code, label]) => {
+      const b = dwellBtn(
+        label,
+        () => {
+          byRef = code;
+          paint();
+        },
+        { className: "option" },
+      );
+      b.setAttribute("aria-pressed", String(byRef === code));
       return b;
     }),
   );
@@ -96,6 +120,7 @@ function card(r) {
     }),
     el("div", { className: "meta", textContent: facts.join(" · ") }),
     r.note ? el("div", { className: "meta", textContent: `“${r.note}”` }) : "",
+    r.ref ? el("div", { className: "tags", textContent: `🤝 Referred by ${r.ref}` }) : "",
     el("div", { className: "meta", textContent: when(r.at) }),
     moves,
   );
@@ -206,6 +231,27 @@ addEventListener("storage", (e) => {
     list = load();
     paint();
   }
+});
+
+// 🤝 Referral links for the public site, from a name or a short code.
+const SITE = "https://quantumnurobot.github.io/rea/";
+$("ref-code").addEventListener("input", () => {
+  const code = cleanRef($("ref-code").value);
+  $("ref-copy").hidden = !code;
+  $("ref-links").textContent = code
+    ? `Sign-up: ${SITE}join.html?ref=${code}\nFree trial: ${SITE}trial.html?ref=${code}\nDemo: ${SITE}demo.html?ref=${code}`
+    : "";
+});
+$("ref-copy").addEventListener("click", async () => {
+  const code = cleanRef($("ref-code").value);
+  const b = $("ref-copy");
+  try {
+    await navigator.clipboard.writeText(`${SITE}join.html?ref=${code}`);
+    b.textContent = "Copied";
+  } catch {
+    b.textContent = "Select the link above and copy it";
+  }
+  setTimeout(() => (b.textContent = "Copy the sign-up link"), 2500);
 });
 
 paint();

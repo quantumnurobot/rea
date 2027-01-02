@@ -4,9 +4,9 @@
 // see"). Pure: no page, no network, no wallet. launchdesk.js feeds it prices,
 // tools/launch-replay.mjs feeds it recorded ones.
 
-import { AGENT_DEFAULTS, decideExit } from "./agents.js?v=4d98d802";
-import { sandwichRisk } from "./mev.js?v=4d98d802";
-import { API } from "./config.js?v=4d98d802";
+import { AGENT_DEFAULTS, decideExit } from "./agents.js?v=c6790072";
+import { sandwichRisk } from "./mev.js?v=c6790072";
+import { API } from "./config.js?v=c6790072";
 
 export const RECENT_URL = `${API.jupiterPrice}/tokens/v2/recent`;
 

@@ -2,7 +2,8 @@
 // questions, then an email to Pak Won E with a CRM code in it. Rest-to-click
 // works on every choice and button (dwell.js). Nothing is sent from here.
 
-import { initDwell } from "./dwell.js?v=4d98d802";
+import { initDwell } from "./dwell.js?v=c6790072";
+import { keepRef } from "./ref.js?v=c6790072";
 import {
   CONTACT_EMAIL,
   MINE_KEY,
@@ -12,7 +13,7 @@ import {
   mailto,
   missing,
   record,
-} from "./signupcore.js?v=4d98d802";
+} from "./signupcore.js?v=c6790072";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => {
@@ -20,7 +21,7 @@ const el = (tag, props = {}, ...kids) => {
   n.append(...kids);
   return n;
 };
-const picked = { products: [], consent: false };
+const picked = { products: [], consent: false, ref: keepRef() };
 const press = (b, on) => b.setAttribute("aria-pressed", String(on));
 
 // ?want=forex or ?want=meme or ?want=both picks for them (for shared links).

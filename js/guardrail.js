@@ -13,7 +13,7 @@
 // It decides how a trade is held. It can't tell how far a coin goes.
 // Pure functions, unit tested.
 
-import { birdMomentum } from "./bird.js?v=4d98d802";
+import { birdMomentum } from "./bird.js?v=c6790072";
 
 export const EXTEND = 1.625; // TP4 is this many times as far as TP3 (4 -> 6.5 swings)
 export const LOOSER = 1.6; // 23.6% of the wave becomes about 38.2%

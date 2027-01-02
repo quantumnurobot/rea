@@ -3,8 +3,9 @@
 // The desk starts the timer itself. A trial page only counts a trial: a
 // 4-hour demo running here is replaced when the trial starts.
 
-import { initDwell } from "./dwell.js?v=4d98d802";
-import { canExtend, clock, isTrial, left, read } from "./democore.js?v=4d98d802";
+import { initDwell } from "./dwell.js?v=c6790072";
+import { keepRef } from "./ref.js?v=c6790072";
+import { canExtend, clock, isTrial, left, read } from "./democore.js?v=c6790072";
 
 const rec = read();
 const state = document.getElementById("demo-state");
@@ -22,4 +23,5 @@ if (rec && (!trialPage || isTrial(rec))) {
     go.href = "join.html";
   }
 }
+keepRef();
 initDwell(document);

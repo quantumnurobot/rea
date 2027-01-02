@@ -4,12 +4,13 @@
 // mode. Shares the 4-hour / 1-day timer with the terminal (democore.js).
 // Rest-to-click on every button (dwell.js).
 
-import { initDwell } from "./dwell.js?v=4d98d802";
-import { begin, beginTrial, canExtend, clock, extend, isTrial, left, read, trialDays } from "./democore.js?v=4d98d802";
-import * as sim from "./demosim.js?v=4d98d802";
-import { PROVIDERS, krakenCandles, nameOf, pick, picks } from "./demodata.js?v=4d98d802";
-import { candles as fxCandles } from "./forexfeed.js?v=4d98d802";
-import { pairOf } from "./forex.js?v=4d98d802";
+import { initDwell } from "./dwell.js?v=c6790072";
+import { keepRef } from "./ref.js?v=c6790072";
+import { begin, beginTrial, canExtend, clock, extend, isTrial, left, read, trialDays } from "./democore.js?v=c6790072";
+import * as sim from "./demosim.js?v=c6790072";
+import { PROVIDERS, krakenCandles, nameOf, pick, picks } from "./demodata.js?v=c6790072";
+import { candles as fxCandles } from "./forexfeed.js?v=c6790072";
+import { pairOf } from "./forex.js?v=c6790072";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => {
@@ -321,4 +322,5 @@ paintTimer();
 paintAll();
 setInterval(tick, 1000);
 setInterval(paintTimer, 15_000);
+keepRef();
 initDwell(document);

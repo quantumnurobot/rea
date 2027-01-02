@@ -7,7 +7,7 @@
 //       auto }   auto() = 🤖 the wallet signs by itself (the PWE Bot wallet)
 // desk = { balance(), held(), quoteBuy(), quoteBack(), buy(), sell() }
 
-import * as cap from "./livecap.js?v=4d98d802";
+import * as cap from "./livecap.js?v=c6790072";
 
 export function createLive(x) {
   let on = false;

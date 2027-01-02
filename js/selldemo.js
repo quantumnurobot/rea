@@ -18,10 +18,10 @@ import {
   speedWave,
   waveScore,
   waveStrategy,
-} from "./sellplan.js?v=4d98d802";
-import { PWE_POOL_SOL, PWE_SIM_COINS, NATIVE } from "./sim.js?v=4d98d802";
-import { esc, fmtAmount, fmtPrice, fmtUsd } from "./format.js?v=4d98d802";
-import { shortWallet } from "./holders.js?v=4d98d802";
+} from "./sellplan.js?v=c6790072";
+import { PWE_POOL_SOL, PWE_SIM_COINS, NATIVE } from "./sim.js?v=c6790072";
+import { esc, fmtAmount, fmtPrice, fmtUsd } from "./format.js?v=c6790072";
+import { shortWallet } from "./holders.js?v=c6790072";
 
 export const POOL_USD = PWE_POOL_SOL * NATIVE.solana.usd * 2;
 const SCORE_COINS = 200;
