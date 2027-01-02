@@ -8,15 +8,17 @@ rem Nothing is installed. Close the window to stop the terminal.
 rem This file can be copied anywhere, for example to the Desktop.
 setlocal
 title PWE Terminal - close this window to stop it
+echo.
+echo   PWE Terminal is starting. Keep this window open.
+set "PWE_RUN=%TEMP%\pwe-update-and-start.ps1"
+set "PWE_RAW=https://raw.githubusercontent.com/quantumnurobot/rea/claude/project-thread-8hxqkz/apps/pwe-terminal/tools/update-and-start.ps1"
+if exist "%PWE_RUN%" del /q "%PWE_RUN%"
+rem Get the newest start script first, so its fixes work right away.
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$ProgressPreference='SilentlyContinue'; [Net.ServicePointManager]::SecurityProtocol=[Net.ServicePointManager]::SecurityProtocol -bor 3072; $t=$env:PWE_RUN+'.part'; try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 20 -Uri $env:PWE_RAW -OutFile $t -ErrorAction Stop; Move-Item -LiteralPath $t -Destination $env:PWE_RUN -Force } catch { Remove-Item -LiteralPath $t -Force -ErrorAction SilentlyContinue }" >nul 2>nul
+rem Otherwise use the copy this PC already has, or the one next to this file.
 set "PWE_UP=%LOCALAPPDATA%\PWE Terminal\app\tools\update-and-start.ps1"
 if not exist "%PWE_UP%" set "PWE_UP=%~dp0tools\update-and-start.ps1"
-set "PWE_RUN=%TEMP%\pwe-update-and-start.ps1"
-if exist "%PWE_UP%" (
-  copy /y "%PWE_UP%" "%PWE_RUN%" >nul
-) else (
-  echo   Getting the PWE Terminal start script from GitHub...
-  powershell -NoProfile -ExecutionPolicy Bypass -Command "$ProgressPreference='SilentlyContinue'; [Net.ServicePointManager]::SecurityProtocol=[Net.ServicePointManager]::SecurityProtocol -bor 3072; Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/quantumnurobot/rea/claude/project-thread-8hxqkz/apps/pwe-terminal/tools/update-and-start.ps1' -OutFile $env:PWE_RUN"
-)
+if not exist "%PWE_RUN%" if exist "%PWE_UP%" copy /y "%PWE_UP%" "%PWE_RUN%" >nul
 if not exist "%PWE_RUN%" (
   echo   Couldn't get the start script. Check the internet connection and try again.
   pause

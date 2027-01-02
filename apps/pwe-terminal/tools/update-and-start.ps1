@@ -107,6 +107,51 @@ function Get-Latest {
   return [pscustomobject]@{ sha = "$($c.sha)"; date = "$($c.commit.committer.date)"; message = $msg }
 }
 
+# Downloads with a running MB count, so the window shows it is working. Gives
+# up when nothing arrives for $StallSeconds or it takes over $MaxSeconds, and
+# the caller then starts the last copy.
+$ApproxMB = 68
+$MaxSeconds = 300
+$StallSeconds = 45
+function Get-WithProgress([string]$url, [string]$dest) {
+  $req = [Net.HttpWebRequest]::Create($url)
+  $req.UserAgent = "PWE-Terminal-Updater"
+  $req.Timeout = 30000
+  $req.ReadWriteTimeout = $StallSeconds * 1000
+  $req.AllowAutoRedirect = $true
+  $resp = $null; $in = $null; $out = $null
+  try {
+    $resp = $req.GetResponse()
+    $in = $resp.GetResponseStream()
+    $out = [IO.File]::Create($dest)
+    $buf = New-Object byte[] 262144
+    $total = 0
+    $sw = [Diagnostics.Stopwatch]::StartNew()
+    $shown = -1
+    while (($n = $in.Read($buf, 0, $buf.Length)) -gt 0) {
+      $out.Write($buf, 0, $n)
+      $total += $n
+      $sec = [int][Math]::Floor($sw.Elapsed.TotalSeconds)
+      if ($sec -ne $shown) {
+        $shown = $sec
+        Write-Host -NoNewline ("`r  Downloaded {0} MB of about {1} MB ({2} s)...   " -f [int]($total / 1MB), $ApproxMB, $sec)
+      }
+      if ($sw.Elapsed.TotalSeconds -gt $MaxSeconds) {
+        throw "the download was taking longer than $([int]($MaxSeconds / 60)) minutes"
+      }
+    }
+    Write-Host ("`r  Downloaded {0} MB in {1} s.                              " -f [int]($total / 1MB), [int]$sw.Elapsed.TotalSeconds)
+  } catch {
+    Write-Host ""
+    if ($_.Exception.Message -match "timed out") { throw "the download stopped for $StallSeconds seconds" }
+    throw
+  } finally {
+    if ($out) { $out.Dispose() }
+    if ($in) { $in.Dispose() }
+    if ($resp) { $resp.Close() }
+  }
+}
+
 function Install-Version($latest) {
   New-Item -ItemType Directory -Force -Path $Base | Out-Null
   $zip = Join-Path $Base "download.zip"
@@ -115,8 +160,8 @@ function Install-Version($latest) {
   foreach ($d in @($new, $old)) { if (Test-Path -LiteralPath $d) { Remove-Item -LiteralPath $d -Recurse -Force } }
   if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip -Force }
 
-  Say "Downloading the newest version (about 65 MB)..."
-  Invoke-WebRequest -Uri "https://github.com/$Owner/$Repo/archive/$($latest.sha).zip" -OutFile $zip -UseBasicParsing -TimeoutSec 600 -Headers @{ "User-Agent" = "PWE-Terminal-Updater" }
+  Say "Downloading the newest version (about $ApproxMB MB)..."
+  Get-WithProgress "https://github.com/$Owner/$Repo/archive/$($latest.sha).zip" $zip
 
   Say "Unpacking..."
   Add-Type -AssemblyName System.IO.Compression
@@ -170,7 +215,6 @@ Write-Host ""
 Say "PWE Terminal" "Cyan"
 Say "Checking GitHub for the newest version..."
 
-$portFree = Stop-OldTerminal
 $note = ""
 $have = Read-Version
 try {
@@ -199,6 +243,9 @@ try {
   }
 }
 if ($note) { Say $note "Yellow" }
+
+# Close any older copy only now, so it keeps running while the download runs.
+$portFree = Stop-OldTerminal
 
 $running = Read-Version
 $desc = Describe $running

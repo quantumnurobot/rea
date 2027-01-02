@@ -293,7 +293,7 @@ Your own copy, with every change on the terminal branch, before anything goes on
 
 Each double-click then:
 
-- checks GitHub for the newest version of the terminal branch and, when there is one, downloads it (about 65 MB) and unpacks only the terminal into one fixed folder, `%LOCALAPPDATA%\PWE Terminal\app`; when you already have the newest, it downloads nothing;
+- checks GitHub for the newest version of the terminal branch and, when there is one, downloads it (about 68 MB, counting up in MB in the window) and unpacks only the terminal into one fixed folder, `%LOCALAPPDATA%\PWE Terminal\app`; when you already have the newest, it downloads nothing. If the download stops for 45 seconds or takes over 5 minutes, it starts the last copy instead;
 - closes any older PWE Terminal still running on port 5173 (its server and its old start window; other programs are left alone);
 - starts the terminal and opens it in Chrome at http://localhost:5173, the same address every time, so practice books and settings saved in the browser stay;
 - shows the version it is running (the first 7 letters of the GitHub commit, when it was saved and its title) in the window and its title bar.
