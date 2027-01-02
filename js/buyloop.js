@@ -15,9 +15,9 @@
 // reload resumes).
 // The readings are not painted green: the made-up numbers go through the
 // terminal's own hype, narrative and scorecard rules.
-import { hypeScore, narrativeLevel } from "./hype.js?v=c2509e49";
-import { scoreNarrative } from "./launch.js?v=c2509e49";
-import { candleUp, momentumSeries, shadeLevel } from "./shades.js?v=c2509e49";
+import { hypeScore, narrativeLevel } from "./hype.js?v=4d98d802";
+import { scoreNarrative } from "./launch.js?v=4d98d802";
+import { candleUp, momentumSeries, shadeLevel } from "./shades.js?v=4d98d802";
 
 const MAX_S = 3600; // the longest round
 // About 5 SOL on 2026-12-28: Eugenius, "use $300 for now and adjust the fees".

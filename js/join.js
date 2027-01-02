@@ -2,7 +2,7 @@
 // questions, then an email to Pak Won E with a CRM code in it. Rest-to-click
 // works on every choice and button (dwell.js). Nothing is sent from here.
 
-import { initDwell } from "./dwell.js?v=c2509e49";
+import { initDwell } from "./dwell.js?v=4d98d802";
 import {
   CONTACT_EMAIL,
   MINE_KEY,
@@ -12,7 +12,7 @@ import {
   mailto,
   missing,
   record,
-} from "./signupcore.js?v=c2509e49";
+} from "./signupcore.js?v=4d98d802";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => {

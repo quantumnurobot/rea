@@ -1,8 +1,8 @@
 // 👨‍💻 The developer wallets' panel (js/devcopy.js has the rules).
 // x = { store, esc, notify, toast, signedUsd, isSim, autoOn, openPnl, isPweCoin }
 
-import * as paper from "./paper.js?v=c2509e49";
-import * as dc from "./devcopy.js?v=c2509e49";
+import * as paper from "./paper.js?v=4d98d802";
+import * as dc from "./devcopy.js?v=4d98d802";
 
 let x;
 let wallets = [];
