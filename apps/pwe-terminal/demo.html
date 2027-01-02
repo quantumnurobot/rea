@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PWE Demo Auto Trading</title>
+    <meta
+      name="description"
+      content="Try PWE Terminal's auto trading with practice money for 4 hours, and extend once to a full day."
+    />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'"
+    />
+    <link rel="icon" href="assets/favicon-bird.png" type="image/png" />
+    <link rel="stylesheet" href="css/start.css" />
+    <link rel="stylesheet" href="css/join.css" />
+  </head>
+  <body>
+    <header class="top">
+      <a class="home" href="app.html" data-dwell>
+        <img src="assets/hummingbird.png" alt="" width="44" height="34" />
+        <span>PWE <b>Demo</b></span>
+      </a>
+      <a href="how.html" data-dwell>How it works</a>
+    </header>
+    <main>
+      <h1>PWE Demo Auto Trading</h1>
+      <p class="lead">
+        Try PWE Terminal by Pak Won E: it finds memecoins, then buys and sells
+        them by itself with practice money.
+      </p>
+      <ol>
+        <li>Your demo lasts 4 hours from when you start it.</li>
+        <li>You can extend it once, to 1 full day, before the 4 hours run out.</li>
+        <li>Practice money only. Live trading is locked in the demo.</li>
+        <li>Turn on 🤖 Auto in the terminal to watch it trade.</li>
+      </ol>
+      <p id="demo-state" class="fine" aria-live="polite"></p>
+      <a class="go" id="demo-start" href="./?demo=1" data-dwell>Start my 4-hour demo</a>
+      <div class="risk">
+        <h2>Before you start</h2>
+        <p>
+          PWE is trading software, not financial advice. Auto trading isn't
+          proven to make money, and most memecoins go to zero. We will never ask
+          for your wallet key or recovery phrase.
+        </p>
+      </div>
+    </main>
+    <footer>
+      Best on a computer. The demo timer is kept in this browser. Pak Won E,
+      Napa, California.
+    </footer>
+    <script type="module" src="js/demopage.js"></script>
+  </body>
+</html>
