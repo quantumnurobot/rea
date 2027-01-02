@@ -19,7 +19,7 @@
 //    click at the price then, and the slippage check: a fill past the
 //    slippage fails like a real transaction and still pays the network fee.
 
-import { quoteSol, holdingsSol } from "./solswap.js?v=fe97d538";
+import { quoteSol, holdingsSol } from "./solswap.js?v=e363210a";
 
 export const PHANTOM = Object.freeze({
   book: "phantom", // the practice book's name in main.js BOOKS

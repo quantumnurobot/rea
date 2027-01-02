@@ -2,9 +2,9 @@
 // keeps running underneath. You pick long or short; nothing here signals,
 // trades by itself or touches a wallet. Maths in forex.js, prices in
 // forexfeed.js.
-import * as fx from "./forex.js?v=fe97d538";
-import * as feed from "./forexfeed.js?v=fe97d538";
-import { marketOpen, status } from "./sessions.js?v=fe97d538";
+import * as fx from "./forex.js?v=e363210a";
+import * as feed from "./forexfeed.js?v=e363210a";
+import { marketOpen, status } from "./sessions.js?v=e363210a";
 
 const KEY = "pwe.forex.account";
 const VIEW = "pwe.forex.view";
@@ -416,6 +416,9 @@ export function init(ctx) {
     .join("");
   $("fxd-exits").textContent = fx.EXITS;
   $("fxd-btn").addEventListener("click", () => show(!isOpen));
+  // ?forex or #forex opens the forex desk (the bundle sign-up links here).
+  if (/[?&#]forex\b/.test(location.search + location.hash))
+    setTimeout(() => show(true), 0);
   $("fxd").addEventListener("click", (e) => {
     const b = e.target.closest("button");
     if (!b) return;

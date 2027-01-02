@@ -14,7 +14,7 @@
 // backup check can vouch for (mint authority, freeze authority and top
 // holders all known) is skipped while `vouch` is on (the default).
 
-import * as backup from "./solbackup.js?v=fe97d538";
+import * as backup from "./solbackup.js?v=e363210a";
 
 export const RUG_DEFAULTS = {
   maxTop10Pct: 35,

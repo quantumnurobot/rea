@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PWE CRM: forex and memecoin sign-ups</title>
+    <meta name="robots" content="noindex" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'"
+    />
+    <link rel="icon" href="assets/favicon-bird.png" type="image/png" />
+    <link rel="stylesheet" href="css/start.css?v=e363210a" />
+    <link rel="stylesheet" href="css/join.css?v=e363210a" />
+  </head>
+  <body class="crm">
+    <header class="top">
+      <a class="home" href="./" data-dwell>
+        <img src="assets/hummingbird.png" alt="" width="44" height="34" />
+        <span>PWE <b>CRM</b></span>
+      </a>
+      <a href="join.html" data-dwell>Sign-up page</a>
+    </header>
+    <main>
+      <h1>PWE CRM</h1>
+      <p class="lead">
+        Everyone who signs up for the bundle: forex auto trading, memecoin auto
+        trading or both. Move each person along as you talk to them.
+      </p>
+      <div class="crm-bar" id="filters"></div>
+      <p class="crm-count" id="count"></p>
+      <div class="stages" id="stages"></div>
+
+      <details class="crm-add" id="paste-box">
+        <summary data-dwell>📥 Add sign-ups from email</summary>
+        <p class="fine">
+          Paste one or more PWE sign-up emails here, or just their CRM code
+          lines. Each person is added once.
+        </p>
+        <label for="paste">Sign-up emails</label>
+        <textarea id="paste" rows="6"></textarea>
+        <button type="button" class="plain" id="paste-add" data-dwell>
+          Add them
+        </button>
+        <p class="fine" id="paste-said" aria-live="polite"></p>
+      </details>
+
+      <details class="crm-add">
+        <summary data-dwell>➕ Add a person by hand</summary>
+        <div class="options compact" id="add-products"></div>
+        <label for="a-name">Name</label>
+        <input id="a-name" maxlength="80" />
+        <label for="a-email">Email</label>
+        <input id="a-email" type="email" maxlength="120" />
+        <label for="a-phone">Phone</label>
+        <input id="a-phone" type="tel" maxlength="40" />
+        <label for="a-note">Note</label>
+        <input id="a-note" maxlength="500" />
+        <button type="button" class="plain" id="add" data-dwell>
+          Add to New
+        </button>
+        <p class="fine" id="add-said" aria-live="polite"></p>
+      </details>
+
+      <details class="crm-add">
+        <summary data-dwell>⬇ Save a copy</summary>
+        <p class="fine">
+          This list lives only in this browser. Clearing the browser's site data
+          removes it, and your PC copy and the public site keep separate lists.
+          Save a spreadsheet copy now and then.
+        </p>
+        <button type="button" class="plain" id="csv" data-dwell>
+          Download spreadsheet (CSV)
+        </button>
+      </details>
+    </main>
+    <footer>
+      PWE CRM. Kept in this browser only; nothing is sent anywhere.
+    </footer>
+    <script type="module" src="js/crm.js?v=e363210a"></script>
+  </body>
+</html>

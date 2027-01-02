@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Join PWE: forex and memecoin auto trading</title>
+    <meta
+      name="description"
+      content="Pick forex auto trading, memecoin auto trading or both, and tell Pak Won E a little about you. Everything starts with practice money."
+    />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'"
+    />
+    <link rel="icon" href="assets/favicon-bird.png" type="image/png" />
+    <link rel="stylesheet" href="css/start.css?v=e363210a" />
+    <link rel="stylesheet" href="css/join.css?v=e363210a" />
+  </head>
+  <body>
+    <header class="top">
+      <a class="home" href="./" data-dwell>
+        <img src="assets/hummingbird.png" alt="" width="44" height="34" />
+        <span>PWE <b>Join</b></span>
+      </a>
+      <a href="how.html" data-dwell>How it works</a>
+    </header>
+    <main id="join">
+      <h1>Join PWE by Pak Won E</h1>
+      <p class="lead">
+        Two auto trading systems in one bundle. Pick one or both, answer a few
+        short questions, and we'll be in touch. Everything starts with practice
+        money.
+      </p>
+
+      <h2>What do you want?</h2>
+      <p class="fine">
+        Pick one or both. Rest the mouse on a choice to pick it.
+      </p>
+      <div class="options products" id="products"></div>
+
+      <div id="questions"></div>
+
+      <h2>How we reach you</h2>
+      <label for="j-name">Your name</label>
+      <input id="j-name" autocomplete="name" maxlength="80" />
+      <label for="j-email">Email</label>
+      <input id="j-email" type="email" autocomplete="email" maxlength="120" />
+      <label for="j-phone">Phone (optional if you gave an email)</label>
+      <input id="j-phone" type="tel" autocomplete="tel" maxlength="40" />
+      <label for="j-note">Anything else? (optional)</label>
+      <textarea id="j-note" maxlength="500" rows="3"></textarea>
+
+      <div class="risk">
+        <h2>Before you sign up</h2>
+        <p>
+          PWE is trading software, not financial advice. Auto trading isn't
+          proven to make money. Forex on margin can lose more than you expect,
+          and most memecoins go to zero. We will never ask for your wallet key,
+          recovery phrase or passwords.
+        </p>
+      </div>
+      <button
+        type="button"
+        id="consent"
+        class="option consent"
+        aria-pressed="false"
+        data-dwell
+      >
+        <b>☐</b> <span>You may contact me about PWE</span>
+      </button>
+
+      <p id="problem" class="problem" role="alert" hidden></p>
+      <button type="button" id="send" class="go" data-dwell>
+        Send my sign-up
+      </button>
+
+      <div id="sent" class="card sent" hidden>
+        <h2 id="sent-title">Your sign-up is ready</h2>
+        <p id="sent-text"></p>
+        <textarea id="sent-body" readonly rows="8" hidden></textarea>
+        <button type="button" id="copy" class="plain" data-dwell hidden>
+          Copy my sign-up
+        </button>
+        <div class="options next">
+          <a class="option" id="go-meme" href="./" data-dwell>
+            <b>🪙 Open PWE Terminal</b>
+            <span>Memecoin auto trading with practice money</span>
+          </a>
+          <a class="option" id="go-forex" href="./#forex" data-dwell>
+            <b>💱 Try forex practice</b>
+            <span>Major and minor pairs, long or short, practice money</span>
+          </a>
+        </div>
+      </div>
+    </main>
+    <footer>
+      Your answers go only into the email you send. A copy stays in this
+      browser. Pak Won E, Napa, California.
+    </footer>
+    <script type="module" src="js/join.js?v=e363210a"></script>
+  </body>
+</html>

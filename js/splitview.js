@@ -7,10 +7,10 @@
 // "add that to the four charts instead of just single"): volume, EMA 34/89,
 // VWAP, the 🔱 Prime Swing band and the 🐦 / ⚡ signal marks, following the
 // main chart's own switches, plus one line of what the strategy reads on it.
-import { esc, fmtPrice } from "./format.js?v=fe97d538";
-import { emaSeries, scalpi } from "./scalpi.js?v=fe97d538";
-import { detect } from "./signals.js?v=fe97d538";
-import { primeRead } from "./primeswing.js?v=fe97d538";
+import { esc, fmtPrice } from "./format.js?v=e363210a";
+import { emaSeries, scalpi } from "./scalpi.js?v=e363210a";
+import { detect } from "./signals.js?v=e363210a";
+import { primeRead } from "./primeswing.js?v=e363210a";
 
 export const MAX = 4;
 export const SECONDS = {

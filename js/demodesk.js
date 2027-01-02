@@ -4,12 +4,12 @@
 // mode. Shares the 4-hour / 1-day timer with the terminal (democore.js).
 // Rest-to-click on every button (dwell.js).
 
-import { initDwell } from "./dwell.js?v=fe97d538";
-import { begin, canExtend, clock, extend, left, read } from "./democore.js?v=fe97d538";
-import * as sim from "./demosim.js?v=fe97d538";
-import { PROVIDERS, krakenCandles, nameOf, pick, picks } from "./demodata.js?v=fe97d538";
-import { candles as fxCandles } from "./forexfeed.js?v=fe97d538";
-import { pairOf } from "./forex.js?v=fe97d538";
+import { initDwell } from "./dwell.js?v=e363210a";
+import { begin, canExtend, clock, extend, left, read } from "./democore.js?v=e363210a";
+import * as sim from "./demosim.js?v=e363210a";
+import { PROVIDERS, krakenCandles, nameOf, pick, picks } from "./demodata.js?v=e363210a";
+import { candles as fxCandles } from "./forexfeed.js?v=e363210a";
+import { pairOf } from "./forex.js?v=e363210a";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => {

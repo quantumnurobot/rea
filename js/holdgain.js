@@ -18,10 +18,10 @@
 // candles sold too early (tools/holdgain-test.mjs).
 // Pure functions, unit tested.
 
-import { targetLock } from "./guardrail.js?v=fe97d538";
-import { emaSeries } from "./scalpi.js?v=fe97d538";
-import { volumeProfile } from "./sophonics.js?v=fe97d538";
-import { candleUp, momentumSeries, shadeLevel } from "./shades.js?v=fe97d538";
+import { targetLock } from "./guardrail.js?v=e363210a";
+import { emaSeries } from "./scalpi.js?v=e363210a";
+import { volumeProfile } from "./sophonics.js?v=e363210a";
+import { candleUp, momentumSeries, shadeLevel } from "./shades.js?v=e363210a";
 
 // Share of the best gain that may be given back after TP1, TP2, TP3 and TP4.
 export const GIVE = [0.4, 0.3, 0.2, 0.12];

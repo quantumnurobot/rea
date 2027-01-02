@@ -6,8 +6,8 @@
 // Extend to 1 day button, and when time is up an end screen covers the
 // terminal and points to the sign-up. Rest-to-click on its buttons.
 
-import { begin, canExtend, clock, extend, left, read } from "./democore.js?v=fe97d538";
-import { nameOf, picks } from "./demodata.js?v=fe97d538";
+import { begin, canExtend, clock, extend, left, read } from "./democore.js?v=e363210a";
+import { nameOf, picks } from "./demodata.js?v=e363210a";
 
 const wants = /[?&]demo\b/.test(location.search);
 let rec = read();
@@ -85,7 +85,7 @@ if (rec) {
         textContent:
           "Thanks for trying PWE Auto Trading with practice money. To keep going, sign up and Pak Won E will be in touch.",
       }),
-      Object.assign(el("a", { className: "btn", href: "start.html", textContent: "📝 Sign up" }), {
+      Object.assign(el("a", { className: "btn", href: "join.html", textContent: "📝 Sign up" }), {
         id: "demo-signup",
       }),
       Object.assign(el("a", { className: "btn", href: "how.html", textContent: "How it works" }), {
