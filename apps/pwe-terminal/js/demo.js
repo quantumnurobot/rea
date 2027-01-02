@@ -1,11 +1,13 @@
 // ⏱ PWE Demo Auto Trading inside the terminal. Opening the terminal with
-// ?demo starts a demo in this browser; after that every visit in this
-// browser is the demo until its time is up. In the demo: practice money only
+// ?demo starts a demo in this browser, on simulated coins (?sim=1) unless
+// the demo desk's Data pick says a free real feed; after that every visit in
+// this browser is the demo until its time is up. In the demo: practice money only
 // (🔴 Live and the bot wallet are locked), a bar shows the time left with one
 // Extend to 1 day button, and when time is up an end screen covers the
 // terminal and points to the sign-up. Rest-to-click on its buttons.
 
 import { begin, canExtend, clock, extend, left, read } from "./democore.js";
+import { nameOf, picks } from "./demodata.js";
 
 const wants = /[?&]demo\b/.test(location.search);
 let rec = read();
@@ -13,6 +15,31 @@ if (wants && !rec) rec = begin();
 
 if (rec) {
   document.documentElement.classList.add("pwe-demo");
+  // The demo runs on simulated coins (?sim=1 picks them in main.js), unless
+  // the demo desk's Data pick for memecoins is a free real feed.
+  const memeData = picks().meme;
+  try {
+    localStorage.setItem("pwe.practice", "true"); // practice money in the demo
+  } catch {
+    // private browsing
+  }
+  if (memeData !== "sim") {
+    try {
+      localStorage.setItem("pwe.source", JSON.stringify(memeData));
+    } catch {
+      // private browsing
+    }
+    if (/[?&]sim=1\b/.test(location.search)) {
+      const q = new URLSearchParams(location.search);
+      q.delete("sim");
+      history.replaceState(null, "", `${location.pathname}?${q}${location.hash}`);
+    }
+  } else if (!/[?&#]sim(=1)?\b/.test(location.search + location.hash) || /[#&]chain=/.test(location.hash)) {
+    const q = new URLSearchParams(location.search);
+    q.set("demo", "1");
+    q.set("sim", "1");
+    history.replaceState(null, "", `${location.pathname}?${q}`);
+  }
   const el = (tag, props = {}, ...kids) => {
     const n = Object.assign(document.createElement(tag), props);
     n.append(...kids);
@@ -28,7 +55,24 @@ if (rec) {
   });
   ext.dataset.dwell = "";
   const said = el("span", { className: "demo-said", id: "demo-said" });
-  bar.append(el("b", { textContent: "⏱ PWE Demo Auto Trading" }), text, ext, said);
+  const other = el("a", {
+    className: "btn small-btn",
+    id: "demo-markets",
+    href: "demodesk.html#forex",
+    textContent: "🌐 Forex, crypto, futures",
+  });
+  other.dataset.dwell = "";
+  bar.append(
+    el("b", { textContent: "⏱ PWE Demo Auto Trading" }),
+    el("b", {
+      className: "demo-sim",
+      textContent: memeData === "sim" ? "🧪 Simulated data" : `📡 ${nameOf("meme", memeData)}, practice money`,
+    }),
+    text,
+    ext,
+    other,
+    said,
+  );
 
   const end = el(
     "div",
@@ -79,6 +123,11 @@ if (rec) {
         e.preventDefault();
         e.stopImmediatePropagation();
         said.textContent = "Live trading is off in the demo. It uses practice money only.";
+      } else if (e.target?.closest?.("#fxd-btn, [data-offer]")) {
+        // Both of these read real prices; the demo stays on simulated data.
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        said.textContent = "The demo uses simulated data. Forex, crypto and futures are under 🌐.";
       }
     },
     true,

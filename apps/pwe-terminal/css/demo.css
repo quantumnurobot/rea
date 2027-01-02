@@ -1,7 +1,10 @@
 /* ⏱ PWE Demo Auto Trading (demo.js) */
 .pwe-demo #live-btn,
 .pwe-demo #live-panel,
-.pwe-demo #live-bar {
+.pwe-demo #live-bar,
+.pwe-demo #fxd-btn,
+.pwe-demo label.source,
+.pwe-demo [data-offer] {
   display: none !important;
 }
 .demo-bar {
@@ -54,4 +57,14 @@
   color: inherit;
   text-decoration: none;
   font-size: 17px;
+}
+.demo-bar .demo-sim {
+  color: #0b1414;
+  background: var(--gold, #f5c04a);
+  border-radius: 6px;
+  padding: 1px 8px;
+}
+.demo-bar a.btn {
+  color: inherit;
+  text-decoration: none;
 }
