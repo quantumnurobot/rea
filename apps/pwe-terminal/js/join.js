@@ -3,6 +3,7 @@
 // works on every choice and button (dwell.js). Nothing is sent from here.
 
 import { initDwell } from "./dwell.js";
+import { keepRef } from "./ref.js";
 import {
   CONTACT_EMAIL,
   MINE_KEY,
@@ -20,7 +21,7 @@ const el = (tag, props = {}, ...kids) => {
   n.append(...kids);
   return n;
 };
-const picked = { products: [], consent: false };
+const picked = { products: [], consent: false, ref: keepRef() };
 const press = (b, on) => b.setAttribute("aria-pressed", String(on));
 
 // ?want=forex or ?want=meme or ?want=both picks for them (for shared links).

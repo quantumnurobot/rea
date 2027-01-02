@@ -5,6 +5,7 @@
 // Rest-to-click on every button (dwell.js).
 
 import { initDwell } from "./dwell.js";
+import { keepRef } from "./ref.js";
 import { begin, beginTrial, canExtend, clock, extend, isTrial, left, read, trialDays } from "./democore.js";
 import * as sim from "./demosim.js";
 import { PROVIDERS, krakenCandles, nameOf, pick, picks } from "./demodata.js";
@@ -321,4 +322,5 @@ paintTimer();
 paintAll();
 setInterval(tick, 1000);
 setInterval(paintTimer, 15_000);
+keepRef();
 initDwell(document);

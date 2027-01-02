@@ -175,3 +175,7 @@ details.crm-add summary {
     --dwell-deg: 360deg;
   }
 }
+#ref-links {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
