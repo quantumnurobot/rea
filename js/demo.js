@@ -6,12 +6,14 @@
 // Extend to 1 day button, and when time is up an end screen covers the
 // terminal and points to the sign-up. Rest-to-click on its buttons.
 
-import { begin, canExtend, clock, extend, left, read } from "./democore.js?v=52bb0a10";
-import { nameOf, picks } from "./demodata.js?v=52bb0a10";
+import { begin, beginTrial, canExtend, clock, extend, isTrial, left, read, trialDays } from "./democore.js?v=c2509e49";
+import { nameOf, picks } from "./demodata.js?v=c2509e49";
 
 const wants = /[?&]demo\b/.test(location.search);
+const trial = trialDays(location.search);
 let rec = read();
-if (wants && !rec) rec = begin();
+if (trial) rec = beginTrial(trial);
+else if (wants && !rec) rec = begin();
 
 if (rec) {
   document.documentElement.classList.add("pwe-demo");
@@ -63,7 +65,7 @@ if (rec) {
   });
   other.dataset.dwell = "";
   bar.append(
-    el("b", { textContent: "⏱ PWE Demo Auto Trading" }),
+    el("b", { textContent: isTrial(rec) ? "🎁 PWE free trial" : "⏱ PWE Demo Auto Trading" }),
     el("b", {
       className: "demo-sim",
       textContent: memeData === "sim" ? "🧪 Simulated data" : `📡 ${nameOf("meme", memeData)}, practice money`,
@@ -80,7 +82,7 @@ if (rec) {
     el(
       "div",
       { className: "demo-end-card" },
-      el("h2", { textContent: "Your PWE demo has ended" }),
+      el("h2", { textContent: isTrial(rec) ? "Your PWE free trial has ended" : "Your PWE demo has ended" }),
       el("p", {
         textContent:
           "Thanks for trying PWE Auto Trading with practice money. To keep going, sign up and Pak Won E will be in touch.",

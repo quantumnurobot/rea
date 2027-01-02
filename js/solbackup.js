@@ -20,7 +20,7 @@ export const SOLANA_RPC = "https://api.mainnet-beta.solana.com";
 export const RUGCHECK = "https://api.rugcheck.xyz/v1";
 export const DEXSCREENER = "https://api.dexscreener.com";
 
-import { isOnCurve } from "./holders.js?v=52bb0a10";
+import { isOnCurve } from "./holders.js?v=c2509e49";
 
 const num = (v) =>
   v === "" || v == null || !Number.isFinite(Number(v)) ? null : Number(v);

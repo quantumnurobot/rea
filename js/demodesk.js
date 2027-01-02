@@ -4,12 +4,12 @@
 // mode. Shares the 4-hour / 1-day timer with the terminal (democore.js).
 // Rest-to-click on every button (dwell.js).
 
-import { initDwell } from "./dwell.js?v=52bb0a10";
-import { begin, canExtend, clock, extend, left, read } from "./democore.js?v=52bb0a10";
-import * as sim from "./demosim.js?v=52bb0a10";
-import { PROVIDERS, krakenCandles, nameOf, pick, picks } from "./demodata.js?v=52bb0a10";
-import { candles as fxCandles } from "./forexfeed.js?v=52bb0a10";
-import { pairOf } from "./forex.js?v=52bb0a10";
+import { initDwell } from "./dwell.js?v=c2509e49";
+import { begin, beginTrial, canExtend, clock, extend, isTrial, left, read, trialDays } from "./democore.js?v=c2509e49";
+import * as sim from "./demosim.js?v=c2509e49";
+import { PROVIDERS, krakenCandles, nameOf, pick, picks } from "./demodata.js?v=c2509e49";
+import { candles as fxCandles } from "./forexfeed.js?v=c2509e49";
+import { pairOf } from "./forex.js?v=c2509e49";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => {
@@ -26,7 +26,13 @@ const money = (v) =>
   `${v < 0 ? "-" : ""}$${Math.abs(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 // ---------- timer ----------
-let demo = begin();
+const trialAsked = trialDays(location.search);
+let demo = trialAsked ? beginTrial(trialAsked) : begin();
+if (isTrial(demo)) {
+  document.title = "PWE free trial: forex, crypto, futures, memecoins";
+  document.querySelector(".dd-home b").textContent = `${demo.days}-day free trial`;
+  document.querySelector("#dd-end h2").textContent = "Your PWE free trial has ended";
+}
 function paintTimer() {
   demo = read() || demo;
   const ms = left(demo);
