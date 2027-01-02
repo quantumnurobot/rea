@@ -2,7 +2,7 @@
 // questions, then an email to Pak Won E with a CRM code in it. Rest-to-click
 // works on every choice and button (dwell.js). Nothing is sent from here.
 
-import { initDwell } from "./dwell.js?v=e363210a";
+import { initDwell } from "./dwell.js?v=52bb0a10";
 import {
   CONTACT_EMAIL,
   MINE_KEY,
@@ -12,7 +12,7 @@ import {
   mailto,
   missing,
   record,
-} from "./signupcore.js?v=e363210a";
+} from "./signupcore.js?v=52bb0a10";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => {
@@ -103,7 +103,7 @@ $("send").addEventListener("click", () => {
   if (link) {
     $("sent-title").textContent = "Your email is ready to send";
     $("sent-text").textContent =
-      `Your email app opened with your sign-up addressed to ${CONTACT_EMAIL}. Press Send there to finish. If it didn't open, copy your sign-up below and email it to ${CONTACT_EMAIL}.`;
+      `Your email app should open with your sign-up addressed to ${CONTACT_EMAIL}. Press Send there to finish. If it doesn't open, copy your sign-up below and email it to ${CONTACT_EMAIL}.`;
     location.href = link;
   } else {
     $("sent-title").textContent = "Your sign-up is ready";

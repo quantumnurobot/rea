@@ -6,8 +6,8 @@
 // Extend to 1 day button, and when time is up an end screen covers the
 // terminal and points to the sign-up. Rest-to-click on its buttons.
 
-import { begin, canExtend, clock, extend, left, read } from "./democore.js?v=e363210a";
-import { nameOf, picks } from "./demodata.js?v=e363210a";
+import { begin, canExtend, clock, extend, left, read } from "./democore.js?v=52bb0a10";
+import { nameOf, picks } from "./demodata.js?v=52bb0a10";
 
 const wants = /[?&]demo\b/.test(location.search);
 let rec = read();

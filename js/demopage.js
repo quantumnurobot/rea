@@ -1,8 +1,8 @@
 // ⏱ The demo landing page (demo.html): shows whether a demo is running in
 // this browser and how long is left. The terminal starts the timer itself.
 
-import { initDwell } from "./dwell.js?v=e363210a";
-import { canExtend, clock, left, read } from "./democore.js?v=e363210a";
+import { initDwell } from "./dwell.js?v=52bb0a10";
+import { canExtend, clock, left, read } from "./democore.js?v=52bb0a10";
 
 const rec = read();
 const state = document.getElementById("demo-state");

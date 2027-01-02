@@ -2,7 +2,7 @@
 // both. Kept in this browser (localStorage pwe.crm). Rest-to-click on every
 // button (dwell.js). Remove takes two rests so it never happens by accident.
 
-import { initDwell } from "./dwell.js?v=e363210a";
+import { initDwell } from "./dwell.js?v=52bb0a10";
 import {
   PRODUCTS,
   QUESTIONS,
@@ -16,7 +16,7 @@ import {
   record,
   save,
   toCsv,
-} from "./signupcore.js?v=e363210a";
+} from "./signupcore.js?v=52bb0a10";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => {

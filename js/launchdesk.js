@@ -2,7 +2,7 @@
 // launchrace.js paper trade them, the same coins with a small and with the
 // largest slippage. Paper only: it holds no wallet and can't place an order.
 
-import { API } from "./config.js?v=e363210a";
+import { API } from "./config.js?v=52bb0a10";
 import {
   LANES,
   LaunchRace,
@@ -10,9 +10,9 @@ import {
   RECENT_URL,
   launchNo,
   readLaunch,
-} from "./launchrace.js?v=e363210a";
-import { MAX_COINS } from "./pricewatch.js?v=e363210a";
-import { esc, fmtSignedUsd, fmtUsdFull } from "./format.js?v=e363210a";
+} from "./launchrace.js?v=52bb0a10";
+import { MAX_COINS } from "./pricewatch.js?v=52bb0a10";
+import { esc, fmtSignedUsd, fmtUsdFull } from "./format.js?v=52bb0a10";
 
 const KEY = "pwe.launchRace";
 const LIST_MS = 2500; // Jupiter keeps the list for up to 5 s

@@ -2,8 +2,8 @@
 // others register themselves this way). The wallet holds the keys and signs;
 // this page never sees a private key.
 
-import { SOLANA } from "./config.js?v=e363210a";
-import { initBot } from "./botwallet.js?v=e363210a";
+import { SOLANA } from "./config.js?v=52bb0a10";
+import { initBot } from "./botwallet.js?v=52bb0a10";
 
 const found = new Map(); // name -> wallet
 const listeners = new Set();
