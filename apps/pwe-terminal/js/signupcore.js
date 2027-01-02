@@ -114,6 +114,10 @@ export function record(raw = {}) {
       .filter((p) => p in PRODUCTS)
       .filter((p, i, a) => a.indexOf(p) === i),
     note: clean(raw.note, 500),
+    ref: String(raw.ref ?? "")
+      .toLowerCase()
+      .replace(/[^a-z0-9-]/g, "")
+      .slice(0, 30),
     stage: STAGES.includes(raw.stage) ? raw.stage : "New",
   };
   for (const q of QUESTIONS) {
@@ -154,6 +158,7 @@ const KEEP = [
   "phone",
   "products",
   "note",
+  "ref",
   ...QUESTIONS.map((q) => q.id),
 ];
 export function encode(r) {
@@ -198,6 +203,7 @@ export function emailText(r) {
   for (const q of QUESTIONS)
     lines.push(`${q.title} ${labelOf(q.id, r[q.id]) || "-"}`);
   if (r.note) lines.push(`Note: ${r.note}`);
+  if (r.ref) lines.push(`Referred by: ${r.ref}`);
   lines.push(
     "",
     "They said OK to be contacted about PWE.",
@@ -233,6 +239,7 @@ export function toCsv(list) {
   const cols = [
     "at",
     "stage",
+    "ref",
     "name",
     "email",
     "phone",

@@ -4,6 +4,7 @@
 // 4-hour demo running here is replaced when the trial starts.
 
 import { initDwell } from "./dwell.js";
+import { keepRef } from "./ref.js";
 import { canExtend, clock, isTrial, left, read } from "./democore.js";
 
 const rec = read();
@@ -22,4 +23,5 @@ if (rec && (!trialPage || isTrial(rec))) {
     go.href = "join.html";
   }
 }
+keepRef();
 initDwell(document);

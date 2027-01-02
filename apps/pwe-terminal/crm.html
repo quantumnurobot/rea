@@ -28,6 +28,7 @@
         trading or both. Move each person along as you talk to them.
       </p>
       <div class="crm-bar" id="filters"></div>
+      <div class="crm-bar" id="ref-filters" hidden></div>
       <p class="crm-count" id="count"></p>
       <div class="stages" id="stages"></div>
 
@@ -60,6 +61,19 @@
           Add to New
         </button>
         <p class="fine" id="add-said" aria-live="polite"></p>
+      </details>
+
+      <details class="crm-add">
+        <summary data-dwell>🤝 Make a referral link</summary>
+        <p class="fine">
+          Type the person's name or a short code. Everyone who signs up through
+          their link shows here as referred by them. This only tracks sign-ups;
+          nothing is paid from here.
+        </p>
+        <label for="ref-code">Name or code</label>
+        <input id="ref-code" maxlength="30" />
+        <p class="fine" id="ref-links" aria-live="polite"></p>
+        <button type="button" class="plain" id="ref-copy" data-dwell hidden>Copy the sign-up link</button>
       </details>
 
       <details class="crm-add">
