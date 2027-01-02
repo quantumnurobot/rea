@@ -27,6 +27,11 @@ export class QuantumView {
     this.orbit = 0;
     this.shock = 0;
     this.symbol = "";
+    this.key = "";
+    // 🧠 Each coin keeps its own picture (Eugenius, 2027-01-01: Quantum is
+    // "an important indicator"): Auto's scan hops coins every few seconds,
+    // and a hop used to wipe the picture. Coming back restores it.
+    this.kept = new Map(); // coin key -> saved picture, newest last
     this.running = false;
     this.reduced =
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
@@ -46,7 +51,32 @@ export class QuantumView {
     if (!this.running) this.draw(0);
   }
 
-  reset(symbol) {
+  reset(symbol, key = symbol) {
+    if (this.key) {
+      this.kept.delete(this.key);
+      this.kept.set(this.key, {
+        particles: this.particles,
+        seen: this.seen,
+        buckets: this.buckets,
+        flow: this.flow,
+        symbol: this.symbol,
+        state: this.state,
+        signals: this.signals,
+        momentum: this.momentum,
+        at: Date.now(),
+      });
+      while (this.kept.size > 40) this.kept.delete(this.kept.keys().next().value);
+    }
+    this.key = key || "";
+    const back = this.kept.get(this.key);
+    // A picture older than 10 minutes says nothing about now.
+    if (back && Date.now() - back.at < 600_000) {
+      Object.assign(this, back);
+      delete this.at;
+      this.symbol = symbol || back.symbol;
+      if (this.reduced || !this.running) this.draw(0);
+      return;
+    }
     this.particles = [];
     this.seen = new Set();
     this.buckets = [];
@@ -69,11 +99,22 @@ export class QuantumView {
   update({ trades = [], momentum = 0, state }) {
     const now = Date.now();
     const first = this.seen.size === 0;
+    // A coin seen for the first time starts from its last minute, at most 40
+    // trades, so the picture isn't empty; older history is never animated.
+    const startFrom = first
+      ? new Set(
+          trades
+            .filter((t) => now - Date.parse(t.time) < 60_000)
+            .slice(-40)
+            .map((t) => t.id),
+        )
+      : null;
     for (const t of trades) {
       if (this.seen.has(t.id)) continue;
       this.seen.add(t.id);
       // Only animate trades from the last two minutes, not old history.
-      if (!first && now - Date.parse(t.time) < 120_000) this.spawn(t);
+      if (first ? startFrom.has(t.id) : now - Date.parse(t.time) < 120_000)
+        this.spawn(t);
     }
     const recent = trades.filter((t) => now - Date.parse(t.time) < 60_000);
     this.flow = {

@@ -8,9 +8,9 @@
 // pwe:buy { pool, reason }. The entry moment can't be predicted: the
 // hummingbird only buys when price darts out of the pullback zone.
 
-import { API } from "./config.js?v=a617e5d9";
-import { cachedHoldings } from "./propicks.js?v=a617e5d9";
-import { fmtAge, fomoSignals, loadFomo } from "./fomo.js?v=a617e5d9";
+import { API } from "./config.js?v=885f06f0";
+import { cachedHoldings } from "./propicks.js?v=885f06f0";
+import { fmtAge, fomoSignals, loadFomo } from "./fomo.js?v=885f06f0";
 
 // ---- pure helpers (tested) -------------------------------------------------
 

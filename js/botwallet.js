@@ -23,7 +23,7 @@
 // Then it signs. It registers as a Wallet Standard wallet, the same way
 // Phantom does, so solswap.js and livedesk.js use it with no other change.
 
-import { LIMITS, readLimits } from "./livecap.js?v=a617e5d9";
+import { LIMITS, readLimits } from "./livecap.js?v=885f06f0";
 
 export const BOT_NAME = "PWE Bot wallet";
 const RPC = "https://api.mainnet-beta.solana.com";

@@ -21,7 +21,7 @@
 // stop, falls back to wave 0 in wave 2, or a wave takes longer than `maxMin`. A
 // reading of past candles, not a forecast. Pure functions, unit tested.
 
-import { emaSeries } from "./scalpi.js?v=a617e5d9";
+import { emaSeries } from "./scalpi.js?v=885f06f0";
 
 export const EMA_WAVE = {
   lens: [34, 89], // the two EMA lines on the chart

@@ -6,7 +6,7 @@
 // there are enough trades to tell it from luck. Past practice, not a forecast.
 // Pure functions, unit tested.
 
-import { COST_PCT } from "./planorder.js?v=a617e5d9";
+import { COST_PCT } from "./planorder.js?v=885f06f0";
 
 // Practice fills charge 0.3% each way plus the pool's price move. A real trade
 // also pays trading fees, network fees and slippage: the rest of the 2%.

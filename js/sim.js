@@ -8,8 +8,8 @@
 // that fails and breaks the floor), rugs (liquidity pulled in seconds) and
 // duds (no push). Quality of the published profile varies, and some rugs
 // look polished, so the scorecard is not a guarantee.
-import { sandwichRisk } from "./mev.js?v=a617e5d9";
-import { impactOf } from "./safety.js?v=a617e5d9";
+import { sandwichRisk } from "./mev.js?v=885f06f0";
+import { impactOf } from "./safety.js?v=885f06f0";
 
 const KEY = "pwe.sim";
 // 🎯 Realistic mode (default on): a launch mix closer to real memecoin
