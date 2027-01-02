@@ -124,6 +124,16 @@
           title="📝 Join PWE: the sign-up for the bundle, forex auto trading, memecoin auto trading or both"
           >📝 Join</a
         >
+        <button
+          id="studio3d-btn"
+          class="btn"
+          type="button"
+          data-dwell
+          aria-pressed="false"
+          title="🎬 PakWonE 3D Studio: turn 2D pictures and video into 3D, in a page over the terminal. The terminal keeps running underneath"
+        >
+          🎬 3D Studio
+        </button>
         <a
           id="crm-btn"
           class="btn"
@@ -4080,6 +4090,15 @@
         or sells, and Auto doesn't listen to it.</small
       >
     </aside>
+    <section id="studio3d" class="studio3d" hidden aria-label="PakWonE 3D Studio">
+      <div class="studio3d-bar">
+        <b>🎬 PakWonE 3D Studio</b>
+        <a class="btn small-btn" href="vendor/pwe3d/index.html" target="_blank" rel="noopener" data-dwell>Open in its own browser tab</a>
+        <button id="studio3d-close" class="btn small-btn" type="button" data-dwell>✕ Back to the terminal</button>
+      </div>
+      <iframe id="studio3d-frame" title="PakWonE 3D Studio"></iframe>
+    </section>
+    <script type="module" src="js/studio3d.js"></script>
     <script type="module" src="js/demo.js"></script>
     <script type="module" src="js/main.js"></script>
   </body>
