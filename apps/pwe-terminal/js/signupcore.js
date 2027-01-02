@@ -53,6 +53,15 @@ export const QUESTIONS = [
     ],
   },
   {
+    id: "data",
+    title: "Which market data do you want to trade on?",
+    options: [
+      ["sim", "Simulated (practice only)"],
+      ["free", "Free real feeds (Kraken, GeckoTerminal, DEX Screener)"],
+      ["broker", "My own broker or data account (OANDA, IBKR, Alpha Vantage)"],
+    ],
+  },
+  {
     id: "reach",
     title: "How should we reach you?",
     options: [
