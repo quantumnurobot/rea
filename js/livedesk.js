@@ -7,13 +7,13 @@
 // wallet signs by itself inside its own limits, and switching on needs FIRE
 // typed each time. ⛔ KILL also pauses the bot wallet for buys.
 
-import * as cap from "./livecap.js?v=885f06f0";
-import * as mev from "./mev.js?v=885f06f0";
-import * as sim from "./sim.js?v=885f06f0";
-import { createLive } from "./liveengine.js?v=885f06f0";
-import { executeSol, holdingsSol, quoteSol } from "./solswap.js?v=885f06f0";
-import { connectSol, listSolWallets, solWallet } from "./solwallet.js?v=885f06f0";
-import * as botw from "./botwallet.js?v=885f06f0";
+import * as cap from "./livecap.js?v=fe97d538";
+import * as mev from "./mev.js?v=fe97d538";
+import * as sim from "./sim.js?v=fe97d538";
+import { createLive } from "./liveengine.js?v=fe97d538";
+import { executeSol, holdingsSol, quoteSol } from "./solswap.js?v=fe97d538";
+import { connectSol, listSolWallets, solWallet } from "./solwallet.js?v=fe97d538";
+import * as botw from "./botwallet.js?v=fe97d538";
 
 const $ = (id) => document.getElementById(id);
 const LAMPORTS = 1e9;

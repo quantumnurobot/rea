@@ -6,7 +6,7 @@
 //
 // A number appears only once the price has turned away from it, so it comes a
 // little late and never moves. A count of what happened, not a forecast.
-import { swings } from "./sophonics.js?v=885f06f0";
+import { swings } from "./sophonics.js?v=fe97d538";
 
 // rows: candles, oldest first; pct: how far a swing must turn to count.
 // -> [{ time, price, n, low }], n is 0-5, or null where the count broke down.

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PWE Demo Auto Trading: forex, crypto, futures, memecoins</title>
+    <meta name="robots" content="noindex" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src https://api.kraken.com https://api.hyperliquid.xyz https://api.frankfurter.dev https://api.coinbase.com"
+    />
+    <link rel="icon" href="assets/favicon-bird.png" type="image/png" />
+    <link rel="stylesheet" href="css/demodesk.css?v=fe97d538" />
+  </head>
+  <body>
+    <header class="dd-top">
+      <a class="dd-home" href="demo.html" data-dwell>
+        <img src="assets/hummingbird.png" alt="" width="40" height="31" />
+        <span>PWE <b>Demo Auto Trading</b></span>
+      </a>
+      <b id="dd-badge" class="dd-badge">🧪 Simulated data</b>
+      <span id="dd-left" class="dd-left"></span>
+      <button type="button" id="dd-extend" class="dd-btn" data-dwell hidden>⏩ Extend to 1 day</button>
+    </header>
+    <nav class="dd-markets" id="dd-markets" aria-label="Markets"></nav>
+    <section class="dd-data">
+      <span class="dd-label">Data</span>
+      <div id="dd-providers" class="dd-row"></div>
+      <span id="dd-data-note" class="dd-note"></span>
+    </section>
+    <main id="dd-main">
+      <div class="dd-row" id="dd-list"></div>
+      <div class="dd-chart" id="dd-chart"></div>
+      <div class="dd-controls">
+        <button type="button" id="dd-auto" class="dd-btn big" data-dwell aria-pressed="false">🤖 Auto OFF</button>
+        <button type="button" id="dd-buy" class="dd-btn" data-dwell>Buy</button>
+        <button type="button" id="dd-sell" class="dd-btn" data-dwell>Sell</button>
+        <button type="button" id="dd-close" class="dd-btn" data-dwell>Close</button>
+        <span id="dd-price" class="dd-price"></span>
+      </div>
+      <p class="dd-note">
+        Auto's rule here: EMA 9 crossing EMA 21 on one-minute candles, risk 1% a
+        trade, stop 1.5 ATR, target twice the stop. It trades every symbol of
+        the market you're on. Practice money only.
+      </p>
+      <div class="dd-cols">
+        <section>
+          <h2>Practice account <span id="dd-bal"></span></h2>
+          <div id="dd-open"></div>
+        </section>
+        <section>
+          <h2>Closed trades <span id="dd-stats"></span></h2>
+          <div id="dd-closed"></div>
+        </section>
+      </div>
+    </main>
+    <section id="dd-meme" class="dd-meme" hidden>
+      <h2>🪙 Memecoin auto trading</h2>
+      <p>
+        Memecoins run in PWE Terminal itself, with practice money and Live
+        locked. Pick the data above, then open the terminal.
+      </p>
+      <a class="dd-btn big" id="dd-meme-go" href="./?demo=1&sim=1" data-dwell>Open the memecoin terminal</a>
+    </section>
+    <div id="dd-end" class="dd-end" hidden role="dialog">
+      <div>
+        <h2>Your PWE demo has ended</h2>
+        <p>Thanks for trying PWE Auto Trading with practice money. To keep going, sign up and Pak Won E will be in touch.</p>
+        <a class="dd-btn big" href="start.html" data-dwell>📝 Sign up</a>
+      </div>
+    </div>
+    <footer class="dd-foot">
+      Simulated prices are made up and tend to move more smoothly than real
+      markets, so demo results don't show what real trading would give. PWE
+      is software, not financial advice. Charts by
+      <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView</a>
+      Lightweight Charts.
+    </footer>
+    <script src="vendor/lightweight-charts.standalone.production.js"></script>
+    <script type="module" src="js/demodesk.js?v=fe97d538"></script>
+  </body>
+</html>

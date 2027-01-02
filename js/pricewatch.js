@@ -3,7 +3,7 @@
 // scan it faster"). The coin lists themselves are up to a minute old.
 // It only decides which coin Auto looks at next; every buy check still runs.
 
-import { API } from "./config.js?v=885f06f0";
+import { API } from "./config.js?v=fe97d538";
 
 export const WATCH_MS = 4_000; // Jupiter's prices are kept for up to 5 s
 export const MAX_COINS = 50; // per request
