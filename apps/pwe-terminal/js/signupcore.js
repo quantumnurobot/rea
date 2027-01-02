@@ -3,9 +3,9 @@
 // "CRM code" line; crm.html reads that code back in. Nothing here talks to
 // any server.
 
-// Where sign-ups go. Empty until Eugenius picks the address: the Send button
-// then offers Copy instead of opening an email.
-export const CONTACT_EMAIL = "";
+// Where sign-ups go (Eugenius, Jan 2 2027: his pakwone.com mailbox, read in
+// Outlook). Empty would make the Send button offer Copy instead of email.
+export const CONTACT_EMAIL = "pakwone@pakwone.com";
 
 export const PRODUCTS = {
   forex: {
