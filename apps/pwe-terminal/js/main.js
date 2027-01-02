@@ -262,6 +262,20 @@ const store = {
   },
 };
 
+// 🖥 His PC copy (the start file serves it on localhost) trades real coins
+// with practice money; prospects get the simulator on the public site
+// (Eugenius, 2027-01-02: "create the simulation just for the prospects and
+// create another one for me to use on my computer"). A demo or free trial
+// opened on the PC still runs on simulated data.
+const PC_COPY =
+  /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) &&
+  !document.documentElement.classList.contains("pwe-demo");
+if (PC_COPY && /[?&#]sim(=1)?\b/.test(location.search + location.hash)) {
+  const q = new URLSearchParams(location.search);
+  q.delete("sim");
+  history.replaceState(null, "", `${location.pathname}${q.size ? `?${q}` : ""}${location.hash.replace(/[#&]sim(=1)?\b/, "")}`);
+}
+
 // Chain shown: Base or Solana (from the link, else the last choice).
 // 📋 ?offer=1 switches the Terminal offer setting on; it trades on Solana.
 const OFFER_LINK = /[?&]offer=1\b/.test(location.search);
@@ -2014,7 +2028,9 @@ function autoBlock(now = Date.now()) {
 // The notice that said this over the chart, with its two buttons, is gone
 // (Eugenius, 2026-12-29: "get rid of that altogether"). The reason stays under
 // stand-by in the P&L box, and 🔥 is a quiet on/off button in the coin list.
-const QUICK_TITLE = document.querySelector("[data-quick]").title;
+const QUICK_TITLE = PC_COPY
+  ? "🔥 Start practice buying (your PC copy): real coins from GeckoTerminal with practice money, Strategy scan, Begin off, Auto on. Live stays off. Click again to put your settings back"
+  : document.querySelector("[data-quick]").title;
 function paintQuick() {
   const undo = quickUndo();
   paintFlag("quick", !!undo);
@@ -2029,6 +2045,7 @@ function paintQuick() {
 // stays when it can still buy; otherwise the quick book opens and the other
 // one is kept as it is. Practice only.
 async function quickPractice() {
+  if (PC_COPY) return realPractice();
   if (offerSaved()) await offerOff({ quiet: true });
   const before = quickUndo() || {
     auto: !!state.sig.auto,
@@ -2113,6 +2130,59 @@ async function quickPractice() {
     "ok",
   );
 }
+// 🖥 🔥 on his PC copy: real coins, practice money, Strategy scan, Begin off,
+// Auto on. Live is never touched. The second click puts it all back.
+async function realPractice() {
+  if (offerSaved()) await offerOff({ quiet: true });
+  const before = quickUndo() || {
+    auto: !!state.sig.auto,
+    begin: !!state.begin,
+    emaWave: !!state.emaWave,
+    agents: { scout: state.agents.scout, scoutMaxAgeMin: state.agents.scoutMaxAgeMin },
+    scanMode: state.scanMode,
+    book: state.book,
+    pick: scan.pick,
+    source: sourcePick(),
+    frozen: frozen(),
+    changed: [],
+  };
+  const changed = new Set(before.changed);
+  if (state.begin) {
+    setBegin(false, { startAuto: false });
+    changed.add("Begin is off");
+  }
+  if (isSim() || sim.isQuick()) {
+    if (sim.isQuick()) sim.setQuick(false);
+    $("source").value = "gecko";
+    $("source").dispatchEvent(new Event("change", { bubbles: true }));
+    changed.add("Data is GeckoTerminal, real coins");
+  }
+  if (state.scanMode !== "strategy") {
+    setScanModeTo("strategy");
+    changed.add("Auto scan is Strategy scan");
+  }
+  if (!state.paper) {
+    setPractice(true);
+    changed.add("practice wallet is on");
+  }
+  if (frozen()) {
+    $("freeze-btn").click();
+    changed.add("Freeze is off");
+  }
+  scan.pausedUntil = 0;
+  scan.next = 0;
+  if (!state.sig.auto) {
+    $("auto-btn").click();
+    changed.add("Auto is on");
+  }
+  store.set(QUICK_UNDO, { ...before, changed: [...changed] });
+  paintQuick();
+  toast(
+    "🔥 Practice buying on real coins: GeckoTerminal prices, practice money, Strategy scan. Live stays off. Click 🔥 again to put your settings back",
+    "ok",
+  );
+}
+
 // Both chain wallets of the open book need a free place and money.
 function quickBookOk() {
   if (simWallets.isWallet(state.book)) return false;
@@ -24267,6 +24337,14 @@ async function start() {
   if (CHART_WIN) state.sig.auto = false;
   // 📋 The offer setting trades real prices, also after a reload.
   const offerOn = !!store.get(OFFER_KEY, null) && state.scanMode === "offer";
+  // 🖥 His PC copy opens on real coins, whatever the simulator left behind.
+  if (PC_COPY) {
+    if (sim.isQuick() && !quickUndo()) sim.setQuick(false);
+    if (state.source === "sim" && !sim.isPweOnly()) {
+      state.source = "gecko";
+      store.set("pwe.source", "gecko");
+    }
+  }
   if (simLink(location, offerOn)) {
     state.source = "sim";
     store.set("pwe.source", "sim");
