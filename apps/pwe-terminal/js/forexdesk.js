@@ -416,6 +416,9 @@ export function init(ctx) {
     .join("");
   $("fxd-exits").textContent = fx.EXITS;
   $("fxd-btn").addEventListener("click", () => show(!isOpen));
+  // ?forex or #forex opens the forex desk (the bundle sign-up links here).
+  if (/[?&#]forex\b/.test(location.search + location.hash))
+    setTimeout(() => show(true), 0);
   $("fxd").addEventListener("click", (e) => {
     const b = e.target.closest("button");
     if (!b) return;
