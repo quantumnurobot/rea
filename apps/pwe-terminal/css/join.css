@@ -1,0 +1,181 @@
+/* 📝 The bundle sign-up (join.html) and the CRM (crm.html). Built on start.css. */
+.option[aria-pressed="true"] {
+  background: rgba(45, 212, 191, 0.14);
+  box-shadow: inset 0 0 0 2px var(--teal);
+}
+.options.compact {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+.options.compact .option {
+  padding: 12px;
+  font-size: 16px;
+}
+.consent {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 12px 0;
+  width: 100%;
+}
+.consent span {
+  color: var(--text);
+}
+main label {
+  display: block;
+  margin: 14px 0 4px;
+  color: var(--muted);
+}
+main input,
+main select {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+}
+main textarea {
+  min-height: 80px;
+}
+.sent {
+  margin-top: 20px;
+  text-align: left;
+  /* start.css paints .card white for the printed invite; here it stays dark
+     so the Copy button and the links can be read. */
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--teal);
+}
+.sent h2,
+.sent p {
+  color: var(--text);
+}
+.next {
+  margin-top: 14px;
+}
+
+/* CRM */
+body.crm {
+  max-width: 1100px;
+}
+.crm-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0;
+}
+.crm-bar .option {
+  padding: 8px 12px;
+  font-size: 15px;
+}
+.crm-count {
+  color: var(--muted);
+}
+.stages {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.stage {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 8px;
+  background: rgba(15, 28, 27, 0.5);
+  min-height: 120px;
+}
+.stage h2 {
+  margin: 4px 4px 10px;
+  font-size: 16px;
+}
+.person {
+  overflow-wrap: anywhere;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px;
+  margin-bottom: 8px;
+  background: var(--panel);
+  font-size: 14px;
+}
+.person b {
+  font-size: 16px;
+}
+.person .tags {
+  color: var(--teal);
+  margin: 4px 0;
+}
+.person .meta {
+  color: var(--muted);
+}
+.person .moves {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+.person .moves button {
+  flex: 1;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+}
+.person .moves button.sure {
+  border-color: #f87171;
+  color: #fca5a5;
+}
+details.crm-add {
+  margin-top: 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 14px;
+}
+details.crm-add summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+/* 🖱 rest-to-click circle (same as the terminal's) */
+.dwell-ring {
+  position: fixed;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 10000;
+  background: conic-gradient(
+    var(--gold) var(--dwell-deg),
+    rgba(245, 192, 74, 0.2) 0deg
+  );
+  -webkit-mask: radial-gradient(circle, transparent 5px, #000 6px);
+  mask: radial-gradient(circle, transparent 5px, #000 6px);
+  animation: dwell-fill var(--dwell-ms, 1500ms) linear forwards;
+}
+.dwell-ring.hit {
+  animation: none;
+  background: var(--gold);
+  -webkit-mask: none;
+  mask: none;
+  opacity: 0.85;
+  transform: scale(0.7);
+}
+@property --dwell-deg {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes dwell-fill {
+  from {
+    --dwell-deg: 0deg;
+  }
+  to {
+    --dwell-deg: 360deg;
+  }
+}
+#ref-links {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}

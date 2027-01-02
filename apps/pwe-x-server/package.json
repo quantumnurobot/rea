@@ -1,0 +1,15 @@
+{
+  "name": "pwe-x-server",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Counts X posts about a coin for the PWE Terminal and keeps the X API key off the page",
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/server.test.mjs",
+    "dev": "npx wrangler@4 dev",
+    "deploy": "npx wrangler@4 deploy"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

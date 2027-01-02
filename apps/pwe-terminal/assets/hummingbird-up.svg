@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 104 80" width="104" height="80">
+  <defs>
+    <linearGradient id="b" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#34d399"/><stop offset="1" stop-color="#047857"/>
+    </linearGradient>
+    <linearGradient id="h" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#10b981"/><stop offset="1" stop-color="#065f46"/>
+    </linearGradient>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fde047"/><stop offset="1" stop-color="#f59e0b"/>
+    </linearGradient>
+    <linearGradient id="w" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#10b981" stop-opacity="0.95"/><stop offset="1" stop-color="#d1fae5" stop-opacity="0.35"/>
+    </linearGradient>
+  </defs>
+  <g transform="rotate(-14 52 40)">
+    <!-- back wing -->
+    <path d="M50 36 C50 18 48 6 44 0 C54 8 60 22 58 36 Z" fill="url(#w)" opacity="0.55"/>
+    <!-- tail -->
+    <path d="M26 46 L4 50 L10 55 Z" fill="#065f46"/>
+    <path d="M26 48 L6 58 L14 61 Z" fill="#10b981"/>
+    <path d="M27 49 L12 64 L19 64 Z" fill="#065f46"/>
+    <!-- body -->
+    <ellipse cx="44" cy="44" rx="23" ry="12.5" fill="url(#b)"/>
+    <ellipse cx="46" cy="50" rx="15" ry="5" fill="#ecfdf5" opacity="0.55"/>
+    <!-- head -->
+    <circle cx="66" cy="36" r="11" fill="url(#h)"/>
+    <!-- gorget (throat) -->
+    <path d="M57 37 Q57 48 67 50 Q76 49 77 40 L75 37 Q67 42 57 37 Z" fill="url(#g)"/>
+    <!-- beak -->
+    <path d="M75 34 L103 33 L75 38 Z" fill="#1f2937"/>
+    <!-- eye -->
+    <circle cx="69" cy="33" r="2.8" fill="#fff"/>
+    <circle cx="69.6" cy="33.2" r="1.8" fill="#0b1414"/>
+    <circle cx="70.2" cy="32.5" r="0.6" fill="#fff"/>
+    <!-- front wing -->
+    <path d="M46 38 C40 20 30 6 22 2 C34 4 52 14 56 36 Z" fill="url(#w)" stroke="#047857" stroke-width="0.8"/>
+    <path d="M48 36 C42 22 34 10 26 4 M52 36 C48 24 42 14 34 8" fill="none" stroke="#047857" stroke-width="0.6" opacity="0.6"/>
+    <!-- sparkle -->
+    <path d="M88 14 l2 5 l5 2 l-5 2 l-2 5 l-2 -5 l-5 -2 l5 -2 Z" fill="#fde047"/>
+  </g>
+</svg>
