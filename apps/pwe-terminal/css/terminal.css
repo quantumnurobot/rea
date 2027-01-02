@@ -8475,3 +8475,37 @@ a.btn {
   display: inline-flex;
   align-items: center;
 }
+
+/* 🎬 PakWonE 3D Studio over the terminal (studio3d.js) */
+.studio3d {
+  position: fixed;
+  inset: 0;
+  z-index: 8800;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+.studio3d[hidden] {
+  display: none;
+}
+.studio3d-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.studio3d-bar b {
+  color: var(--gold);
+  margin-right: auto;
+}
+.studio3d-bar a.btn {
+  color: inherit;
+  text-decoration: none;
+}
+.studio3d iframe {
+  flex: 1;
+  width: 100%;
+  border: 0;
+}
