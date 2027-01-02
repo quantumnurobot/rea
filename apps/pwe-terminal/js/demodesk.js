@@ -5,7 +5,7 @@
 // Rest-to-click on every button (dwell.js).
 
 import { initDwell } from "./dwell.js";
-import { begin, canExtend, clock, extend, left, read } from "./democore.js";
+import { begin, beginTrial, canExtend, clock, extend, isTrial, left, read, trialDays } from "./democore.js";
 import * as sim from "./demosim.js";
 import { PROVIDERS, krakenCandles, nameOf, pick, picks } from "./demodata.js";
 import { candles as fxCandles } from "./forexfeed.js";
@@ -26,7 +26,13 @@ const money = (v) =>
   `${v < 0 ? "-" : ""}$${Math.abs(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 // ---------- timer ----------
-let demo = begin();
+const trialAsked = trialDays(location.search);
+let demo = trialAsked ? beginTrial(trialAsked) : begin();
+if (isTrial(demo)) {
+  document.title = "PWE free trial: forex, crypto, futures, memecoins";
+  document.querySelector(".dd-home b").textContent = `${demo.days}-day free trial`;
+  document.querySelector("#dd-end h2").textContent = "Your PWE free trial has ended";
+}
 function paintTimer() {
   demo = read() || demo;
   const ms = left(demo);
