@@ -8467,3 +8467,11 @@ body.chartwin #chart-full {
 .lr-lists li.loss {
   color: var(--red, #ff6b6b);
 }
+
+/* 📝 Join and 📇 CRM links in the top bar look like the buttons beside them */
+a.btn {
+  color: inherit;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}

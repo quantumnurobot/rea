@@ -15,7 +15,7 @@ if (rec) {
   } else {
     state.textContent = "Your demo in this browser has ended.";
     go.textContent = "Sign up to keep going";
-    go.href = "start.html";
+    go.href = "join.html";
   }
 }
 initDwell(document);

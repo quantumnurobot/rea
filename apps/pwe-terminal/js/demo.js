@@ -85,7 +85,7 @@ if (rec) {
         textContent:
           "Thanks for trying PWE Auto Trading with practice money. To keep going, sign up and Pak Won E will be in touch.",
       }),
-      Object.assign(el("a", { className: "btn", href: "start.html", textContent: "📝 Sign up" }), {
+      Object.assign(el("a", { className: "btn", href: "join.html", textContent: "📝 Sign up" }), {
         id: "demo-signup",
       }),
       Object.assign(el("a", { className: "btn", href: "how.html", textContent: "How it works" }), {
