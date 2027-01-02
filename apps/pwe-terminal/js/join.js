@@ -103,7 +103,7 @@ $("send").addEventListener("click", () => {
   if (link) {
     $("sent-title").textContent = "Your email is ready to send";
     $("sent-text").textContent =
-      `Your email app opened with your sign-up addressed to ${CONTACT_EMAIL}. Press Send there to finish. If it didn't open, copy your sign-up below and email it to ${CONTACT_EMAIL}.`;
+      `Your email app should open with your sign-up addressed to ${CONTACT_EMAIL}. Press Send there to finish. If it doesn't open, copy your sign-up below and email it to ${CONTACT_EMAIL}.`;
     location.href = link;
   } else {
     $("sent-title").textContent = "Your sign-up is ready";

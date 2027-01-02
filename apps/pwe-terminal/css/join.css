@@ -41,6 +41,15 @@ main textarea {
 .sent {
   margin-top: 20px;
   text-align: left;
+  /* start.css paints .card white for the printed invite; here it stays dark
+     so the Copy button and the links can be read. */
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--teal);
+}
+.sent h2,
+.sent p {
+  color: var(--text);
 }
 .next {
   margin-top: 14px;
@@ -81,6 +90,7 @@ body.crm {
   font-size: 16px;
 }
 .person {
+  overflow-wrap: anywhere;
   border: 1px solid var(--line);
   border-radius: 10px;
   padding: 10px;

@@ -163,15 +163,24 @@ export function encode(r) {
 }
 
 // Every CRM code found in a pasted email (or several), as records.
+// A mail app may break the long code line, so a code can run on over line
+// breaks; when that longer read doesn't decode, fewer lines are tried.
 export function decodeAll(text = "") {
   const out = [];
-  for (const m of String(text).matchAll(/PWE1:([A-Za-z0-9_-]{8,6000})/g)) {
+  const tryCode = (code) => {
     try {
-      const r = record(JSON.parse(unb64(m[1])));
-      if (r.name || r.email || r.phone) out.push(r);
+      const r = record(JSON.parse(unb64(code)));
+      return r.name || r.email || r.phone ? r : null;
     } catch {
-      // not a code of ours; skip it
+      return null;
     }
+  };
+  const CODE = /PWE1:([A-Za-z0-9_-]{8,6000}(?:[ \t]*\r?\n[ \t>]*[A-Za-z0-9_-]+)*)/g;
+  for (const m of String(text).matchAll(CODE)) {
+    const lines = m[1].split(/\r?\n/).map((l) => l.replace(/[\s>]/g, ""));
+    let r = null;
+    for (let n = lines.length; n >= 1 && !r; n--) r = tryCode(lines.slice(0, n).join(""));
+    if (r) out.push(r);
   }
   return out;
 }
